@@ -16,8 +16,8 @@
  * this module exists: the row is Stash's, React does not own it, and the button
  * belongs *inside* it — the row is a flex container, so anything rendered beside
  * it lands on a line of its own. The anchor-and-portal arrangement that answers
- * that is below, with useAfterMount (hosts.ts) as the render pass that turns this
- * render's anchor into the next render's slot.
+ * that is below: render draws an anchor and finds the slot, and a layout effect
+ * makes the slot once the anchor is committed.
  */
 import { NS } from "../languages";
 import { t } from "../i18n";
@@ -25,17 +25,12 @@ import { requirePluginApi } from "../plugin-api";
 import { pickLanguage, store, storedIsManga, useGlobalVersion } from "./core";
 import { languageChip } from "./fields-ui";
 import { MangaIcon } from "./icons";
-import { useAfterMount } from "./hosts";
 
 const PluginApi = requirePluginApi();
 
 // Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding. It is named nowhere else
-// here — the hook that used to read React.useState and React.useLayoutEffect
-// lives in hosts.ts — so the linter reads this as unused, and its own fix renames
-// it to `_React`, which type-checks and then fails at run time. See fields-ui.tsx,
-// which carries the same line for the same reason.
-// biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
+// React.createElement, which resolves to this binding. The hooks in the mark
+// below read it by name as well, so the linter sees it used.
 const React = PluginApi.React;
 
 // ─────────────────────── UI locale and flags ───────────────────────
@@ -146,27 +141,61 @@ function ensurePopoverSlot(galleryId: string): HTMLElement | null {
 }
 
 /**
+ * The slot as it is in the document, without creating anything.
+ *
+ * This is what render reads: looking for a node that is already there is a
+ * read, and that is all a render pass may do. Making the row is a DOM write and
+ * belongs in an effect — see MangaPopoverMark.
+ */
+function findPopoverSlot(galleryId: string): HTMLElement | null {
+  const anchor = document.querySelector('[data-gallery="' + galleryId + '"]');
+  const row = anchor?.previousElementSibling;
+  if (!row) return null;
+
+  for (let i = 0; i < row.children.length; i++) {
+    if (hasClass(row.children[i], POPOVER_SLOT_CLASS)) {
+      return row.children[i] as HTMLElement;
+    }
+  }
+
+  return null;
+}
+
+/**
  * The manga icon at the end of a card's popover row, or null when the gallery is
  * not one the plugin manages.
  *
  * An anchor plus a portal rather than the button itself, because the row it
  * belongs in is Stash's and React does not own it — see ensurePopoverSlot. The
- * anchor is rendered on every pass so there is always exactly one to find; on
- * the pass that also has a slot to draw, the two go out together.
+ * anchor is rendered on every pass so there is always exactly one to find.
  *
- * `useAfterMount` is what turns the anchor of this render into the slot of the
- * next one, on a real page: the anchor is not in the document until this render
- * has been committed.
+ * **The row is made in a layout effect, not in render.** Creating (or moving)
+ * it is a DOM write, and a render React discards would leave the row behind;
+ * render now only *finds* the slot. The effect runs after the anchor has been
+ * committed, ensures the slot, and asks for one more render when the node it
+ * found is not the one the committed pass drew — which is also what covers
+ * Stash rebuilding its row under this plugin.
  */
 export function MangaPopoverMark(props: { galleryId: string }) {
   useGlobalVersion();
-  useAfterMount();
 
   const intl = PluginApi.libraries.Intl.useIntl();
   const manga = storedIsManga(props.galleryId);
-  const slot = manga ? ensurePopoverSlot(props.galleryId) : null;
+  const [, bump] = React.useState(0);
+
+  // No dependency list on purpose: Stash can rebuild its row on any render, and
+  // the work is an idempotent lookup that writes only when it has to.
+  React.useLayoutEffect(() => {
+    if (!manga || !NS.coverIcon) return;
+
+    const before = findPopoverSlot(props.galleryId);
+    const after = ensurePopoverSlot(props.galleryId);
+    if (after !== before) bump((n) => n + 1);
+  });
 
   if (!manga || !NS.coverIcon) return null;
+
+  const slot = findPopoverSlot(props.galleryId);
 
   return (
     <>
