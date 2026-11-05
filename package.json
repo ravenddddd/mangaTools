@@ -13,12 +13,16 @@
     "format:check": "biome format",
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run build && node tests/smoke.js && node tests/reader.js"
+    "test": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run build && node tests/smoke.js && node tests/reader.js",
+    "dev:install": "node tools/dev-install.mjs",
+    "dev:serve": "node tools/dev-install.mjs --serve-only",
+    "dev:uninstall": "node tools/dev-install.mjs --uninstall"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.0",
     "@types/react": "^18.3.31",
     "esbuild": "^0.28.2",
+    "fflate": "^0.8.3",
     "js-yaml": "^5.4.2",
     "typescript": "^7.0.2"
   }

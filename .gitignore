@@ -2,3 +2,11 @@ node_modules/
 
 # Build output. The publishing repository packages it; nothing here is committed.
 dist/
+
+# The package index `pnpm dev:install` writes and serves. Generated from dist/.
+_site/
+
+# Local configuration: the test instance's URL and API key live here.
+.env
+.env.*
+!.env.example

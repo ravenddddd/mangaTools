@@ -1953,6 +1953,28 @@ from.
 > the `.yml` are relative to the `.yml`, so the directory has to stay complete —
 > copying the `.yml` alone is not enough.
 
+### Installing a local build
+
+`pnpm dev:install` builds the plugin, writes a package index on this machine
+and asks Stash's own package manager to install or update it. Nothing is copied
+into the plugin directory by hand, and the published index is not involved.
+
+It reads `.env` (gitignored) for the instance and its API key:
+
+```bash
+cp .env.example .env    # fill in STASH_URL; add STASH_API_KEY if the instance has a password
+pnpm dev:install        # build, serve, install or update
+pnpm dev:serve          # only serve the last build, and keep running
+pnpm dev:uninstall      # remove the plugin again
+```
+
+The version written into the packaged manifest is raised above the base one
+(`0.10.36` → `0.10.37-dev.<stamp>`) so that Stash treats it as an update; the
+manifest in this repository keeps its stable version. Because the dev version
+sorts above the published one, point this at a test instance: on a live library
+the officially published update is only offered again after the base version
+passes the dev one, or after uninstalling.
+
 ## Verifying
 
 From the repository root (no Stash required):
