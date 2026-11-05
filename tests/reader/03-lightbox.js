@@ -261,7 +261,7 @@ module.exports = async () => {
       const thumb = dom.makeElement("img");
       thumb.setAttribute(
         "src",
-        "http://nas.local:9998/image/101/thumbnail?t=1"
+        "http://localhost:9998/image/101/thumbnail?t=1"
       );
       card.appendChild(thumb);
       dom.body.appendChild(card);
@@ -305,7 +305,7 @@ module.exports = async () => {
       const cardThumb = dom.makeElement("img");
       cardThumb.setAttribute(
         "src",
-        "http://nas.local:9998/image/101/thumbnail?t=1"
+        "http://localhost:9998/image/101/thumbnail?t=1"
       );
       card.appendChild(cardThumb);
       dom.body.appendChild(card);
@@ -319,7 +319,7 @@ module.exports = async () => {
       grid.className = "gallery";
       const thumb = dom.makeElement("img");
       thumb.className = "gallery-image";
-      thumb.src = "http://nas.local:9998/image/401/thumbnail?t=1";
+      thumb.src = "http://localhost:9998/image/401/thumbnail?t=1";
       grid.appendChild(thumb);
       dom.body.appendChild(grid);
       dom.click(thumb);
@@ -407,7 +407,7 @@ module.exports = async () => {
       grid.className = "gallery";
       const thumb = dom.makeElement("img");
       thumb.className = "gallery-image";
-      thumb.src = "http://nas.local:9998/image/101/thumbnail?t=1";
+      thumb.src = "http://localhost:9998/image/101/thumbnail?t=1";
       grid.appendChild(thumb);
       dom.body.appendChild(grid);
 
@@ -463,7 +463,7 @@ module.exports = async () => {
       const cardThumb = dom.makeElement("img");
       cardThumb.setAttribute(
         "src",
-        "http://nas.local:9998/image/601/thumbnail?t=1"
+        "http://localhost:9998/image/601/thumbnail?t=1"
       );
       card.appendChild(cardThumb);
       dom.body.appendChild(card);
