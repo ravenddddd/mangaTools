@@ -8,7 +8,7 @@ module.exports = async () => {
   /**
    * The namespace document and what the bundle publishes are the same list.
    *
-   * `MangaReaderNamespace` in src/reader/namespace.ts is the whole API the sections
+   * `MangaReaderNamespace` in src/lightbox/namespace.ts is the whole API the sections
    * below are written against: it is what says `NR.pageAtTop` is there, and takes the
    * rows and an edge. Nothing compared it with the runtime, though — a type declaration
    * is not a promise an implementation has to keep, since the module that publishes is
@@ -26,7 +26,7 @@ module.exports = async () => {
     "the namespace declares exactly what the bundle publishes",
     () => {
       const source = fs.readFileSync(
-        path.join(__dirname, "..", "..", "src", "reader", "namespace.ts"),
+        path.join(__dirname, "..", "..", "src", "lightbox", "namespace.ts"),
         "utf8"
       );
       const body = source

@@ -1593,7 +1593,7 @@ module.exports = () => {
       "..",
       "..",
       "src",
-      "messages",
+      "i18n",
       `${locale}.json`
     );
     const seen = new Set();

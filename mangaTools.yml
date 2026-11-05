@@ -11,12 +11,12 @@
 # how the reader is set up — one page or two, the fade, the cover on its own — which
 # belongs beside the lightbox options it sits with; that half's settings are stored
 # as one JSON string in `readerSettings` below, so that every browser reads the same
-# way. See src/reader/settings.ts.
+# way. See src/lightbox/settings.ts.
 name: Manga Tools
 description: Manages manga galleries in Stash — language, censorship and translation group — and reads them two pages at a time.
 # Shown as the link button beside the plugin in Settings → Plugins.
 url: https://github.com/ravenddddd/mangaTools
-version: 0.10.37
+version: 0.10.38
 ui:
   javascript:
     - mangaTools.js
@@ -180,7 +180,7 @@ settings:
   # The shop list, as the JSON string it is stored as: one entry per shop, with its
   # name (its identity), icon, domains and product-code patterns. Not edited here —
   # the plugin's own settings page draws the dialog, and this entry exists so the
-  # map says what it holds. See src/tools/shop-model.ts for the shape, and
+  # map says what it holds. See src/shops/shop-model.ts for the shape, and
   # shopsFromJson for what absent or unreadable means (the four presets).
   icons:
     displayName: Icons
@@ -194,7 +194,7 @@ settings:
   # *not* rendered on the settings page — the plugin's own UI is what draws that page,
   # and where a reader changes these is the lightbox they belong to — but they are
   # declared here because this is the plugin's settings map, and this is what says so.
-  # See src/reader/settings.ts for the shape and for why they live with the library
+  # See src/lightbox/settings.ts for the shape and for why they live with the library
   # rather than with the browser.
   readerSettings:
     displayName: Reader settings

@@ -797,7 +797,7 @@ somebody else's artwork, and a Font Awesome name needs no file at all.
 
 **Settings → Plugins → Manga Tools**, drawn by the plugin itself (see "A custom UI"
 below). Everything the plugin remembers is here — including the reading half's own
-settings, as the one JSON string the lightbox writes them as (see `reader/settings.ts`
+settings, as the one JSON string the lightbox writes them as (see `lightbox/settings.ts`
 for why they live with the library rather than with the browser). On **Stash 0.32+**
 that page starts folded in the plugins list; the **Manga Tools** header is what opens
 it (Stash applies the same to every plugin's settings).
@@ -1394,7 +1394,7 @@ this plugin owns, a turn is arithmetic on it, and Stash's carousel is left where
 lightbox opened it: hidden, because it is not what is on screen, but still there,
 because it is what Stash's own footer is rendered from.
 
-**What it assumes about Stash is written down.** `src/reader/stash-lightbox.ts`
+**What it assumes about Stash is written down.** `src/lightbox/stash/stash-lightbox.ts`
 holds the class names and the image query; `chrome.ts` and `footer.ts` hold the
 markup Stash's own header and footer are made of, which this half borrows rather than
 imitates. If a Stash release renames any of it, the reader stops drawing and says so
@@ -1775,38 +1775,75 @@ scrubbing. The takeover gives selection up for the whole lightbox, and iOS's
 mangaTools/
 ├── src/
 │   ├── mangaTools.tsx        Entry: loads Stash's API, then starts each half inside its own guard
-│   ├── plugin-api.ts         Stash's API as far as either half uses it, and the one gql lookup
-│   ├── i18n.ts               Both halves' strings, resolved per key from the catalogs below
-│   ├── languages.ts          Codes, flags, and the name lookup (pure, no DOM)
-│   ├── messages/             One JSON catalog per locale: en / zh-Hans / zh-Hant
-│   ├── tools/                The managing half
-│   │   ├── core.ts           The state every surface reads: the store, the fetch behind it, the settings
+│   ├── manage.tsx            The managing half's entry: every patch registration, and `install()`
+│   ├── core/                 The logic every surface reads — no UI, no drawing
+│   │   ├── plugin-api.ts     Stash's API as far as either half uses it, and the one gql lookup
+│   │   ├── languages.ts      Codes, flags, and the name lookup (pure, no DOM)
+│   │   ├── gallery-files.ts  Stash's file API: what pages a gallery physically has
+│   │   ├── store.ts          The store, the fetch behind it, and the settings
+│   │   ├── fields.ts         The custom fields this plugin owns, and how to
+│   │   │                     read and write one (pure, no DOM)
 │   │   ├── mark.ts           Whether a gallery is manga now, and the one function that writes a field
+│   │   └── patches.ts        Registering a patch, and the two once-only logs
+│   ├── i18n/
+│   │   ├── index.ts          Both halves' strings, resolved per key from the catalogs beside it
+│   │   ├── en.json           One catalog per locale: en / zh-Hans / zh-Hant
+│   │   ├── zh-Hans.json
+│   │   └── zh-Hant.json
+│   ├── fields/               The four fields, as they are shown
+│   │   ├── fields-ui.tsx     The flag, the badge chip, the select resolver, the option formatter
+│   │   └── censorship.tsx    The censorship vocabulary and its icons
+│   ├── filters/              The gallery list's filters
+│   │   ├── filter-model.ts   Criterion read/write for every field (pure, no DOM)
+│   │   ├── filter-ui.tsx     The rows and tag DOM both filter surfaces share
+│   │   ├── sidebar-filter.tsx  The five sidebar filter sections
+│   │   └── dialog-filter.tsx   The dialog's language card
+│   ├── icons/                The five icons this plugin draws
+│   │   ├── icons.tsx         The mark's icon and the two steaks
+│   │   ├── icon-model.ts     The presets, the validity rules, and what is stored
+│   │   └── icon-settings.tsx   The dialog that edits them
+│   ├── shops/                The shop list, and what a link to one looks like
+│   │   ├── shop-model.ts     Shape, presets and rules (no React)
+│   │   ├── shops.tsx         The badges and the icon lookup
+│   │   ├── shop-urls.tsx     The icon in the link field, and the code beside it
+│   │   └── shop-editor.tsx   The dialog that edits the list
+│   ├── gallery/              What appears on a gallery, or around one
 │   │   ├── edit-page.tsx     The manga block on Stash's gallery edit form, and its group memory
 │   │   ├── details.tsx       The manga block in the details tab, and the boundary around it
 │   │   ├── cards.tsx         The cover badge and the mark on the card's popover row
 │   │   ├── toolbar.tsx       The manga switch in the gallery toolbar, and the question before it
 │   │   ├── bulk.tsx          The bulk edit dialog's rows, their pending state and the mutation hookup
-│   │   ├── patches.ts        Registering a patch, and the two once-only logs
-│   │   ├── index.tsx         Every patch registration, and `install()`
-│   │   ├── diag.ts           `MangaTools.diag()`: the inputs the guards read, for a console
-│   │   ├── settings-page.tsx   The plugin's own settings page, and the multiselect it draws
-│   │   ├── fields-ui.tsx     The flag, the badge chip, the select resolver, the option formatter
-│   │   ├── icons.tsx         The mark's icon and the two steaks
 │   │   ├── hosts.ts          The mount points: the anchors, the host nodes, and the hook that finds them
-│   │   ├── filter-model.ts   Criterion read/write for every field (pure, no DOM)
-│   │   ├── filter-ui.tsx     The rows and tag DOM both filter surfaces share
-│   │   ├── sidebar-filter.tsx  The five sidebar filter sections
-│   │   ├── dialog-filter.tsx   The dialog's language card
-│   │   ├── censorship.tsx    The censorship vocabulary and its icons
-│   │   └── fields.ts         The custom fields this plugin owns, and how to
-│   │                         read and write one (pure, no DOM)
-│   └── reader/               The reading half
+│   │   └── diag.ts           `MangaTools.diag()`: the inputs the guards read, for a console
+│   ├── physical/             Reading by the files a gallery actually contains
+│   │   ├── physical-grid.ts  The grid of occurrences, and the deduped one
+│   │   └── physical-button.tsx  The toggle beside it
+│   ├── settings/             The plugin's own settings page
+│   │   ├── settings-page.tsx   The page, and the multiselect it draws
+│   │   └── clear-fields.tsx    The task and dialog that removes the plugin's fields
+│   ├── chapters/             The chapter list both halves use
+│   │   ├── chapters.ts       What a chapter is, and the arithmetic of changing one (pure, no DOM)
+│   │   ├── chapters-edit.ts  The write path, and who is told about it
+│   │   ├── chapters-import.ts  Copying Stash's own chapter rows, for a whole library
+│   │   └── chapters-tab.ts   The gallery page's Chapters tab, rendered from this list
+│   └── lightbox/             The reading half
 │       ├── takeover.ts       The reader itself: the observer, the drawing, the keys
-│       ├── spreads.ts        The pairing rules (pure, no DOM)
+│       ├── namespace.ts      The reader's own types, and window.MangaReader
 │       ├── settings.ts       What is remembered, and how it is parsed
-│       ├── stash-lightbox.ts   Everything that assumes something about Stash's markup
-│       └── namespace.ts      The reader's own types, and window.MangaReader
+│       ├── stash/            Everything that assumes something about Stash's markup
+│       │   ├── stash-lightbox.ts   Its selectors, how to read it, how to move it
+│       │   └── bridge.ts     The component that rides in its React tree
+│       ├── layout/           How pages become screens
+│       │   ├── spreads.ts    The pairing rules (pure, no DOM)
+│       │   ├── scroll.ts     The column mode
+│       │   └── zoom.ts       Zoom and pan, for a screen rather than a page
+│       ├── chrome/           The furniture drawn over Stash's shell
+│       │   ├── chrome.ts     The header and its two menus
+│       │   ├── progress.ts   The reading progress bar
+│       │   └── footer.ts     The page's name and link, corrected in place
+│       └── input/            Gestures
+│           ├── wheel.ts      Which chord is bound to what, per reading mode
+│           └── touch.ts      Tap, swipe, double tap, pinch — the decisions only
 ├── tests/
 │   ├── smoke.js              The managing half's runner
 │   ├── helpers.js            Its stubs, its fixtures, and the loaded bundle
@@ -1855,7 +1892,7 @@ The reader half's settings are in the plugin config too, as one JSON string unde
 `readerSettings` — written by the lightbox, where they are changed, rather than from
 the settings page. They used to be this browser's, in `localStorage`, and they are not
 read from there any more: a library nobody has written to has no settings, and the
-reader starts from its defaults. See `reader/settings.ts`.
+reader starts from its defaults. See `lightbox/settings.ts`.
 
 `tsc` plays no part in producing that file — it only type-checks, and esbuild
 strips types without reading them, so a name that does not exist compiles fine
@@ -2405,7 +2442,7 @@ to cover fewer locales than the platform already provides for nothing.
 
 **The plugin's own strings are translated too.** The headings, descriptions and
 placeholders it writes itself — `Select language…`, the settings page's groups and
-switches — live in `src/messages/*.json`, and `t(intl, id)` reads them from the
+switches — live in `src/i18n/*.json`, and `t(intl, id)` reads them from the
 catalog for Stash's UI language. Everything else on screen comes from Stash's own
 messages and follows the language for free.
 
@@ -2432,7 +2469,7 @@ used by both fields and by nothing else. What a third field would need is:
 1. a name and its values in `src/fields.ts`, plus a `normalize…` if it is not
    free-form
 2. whatever new surface it needs — see **Adding a surface** below
-3. a message id per string and state in `src/messages/*.json`
+3. a message id per string and state in `src/i18n/*.json`
 4. a line in `refresh()`'s field list, so a gallery carrying only that field is
    still found by the query that feeds the store
 
@@ -2474,7 +2511,7 @@ deliberately faulted, to prove the rest still register.
 
 ### Translating
 
-The plugin's own strings are the ids in `src/messages/en.json` — the edit-page
+The plugin's own strings are the ids in `src/i18n/en.json` — the edit-page
 placeholder, the field headings, the settings blocks, the names a censorship state
 has (current, and what a click would make it), and the reading half's own — the
 lightbox's options panel, the chapter menu, and the two controls in it). Everything else
@@ -2484,13 +2521,13 @@ translates.
 The reading half's ids are prefixed `mangaReader.` where the managing half's are
 `mangaTools.`, and nothing else about them differs: they are read from the same
 catalogs by the same lookup. It takes a locale rather than an `intl` object
-because that half draws outside React — see `stringFor` in `src/i18n.ts`.
+because that half draws outside React — see `stringFor` in `src/i18n/index.ts`.
 
 **Adding a language** is two lines and a file:
 
 1. copy `en.json` to a file named after the tag Stash uses — `de.json`,
    `pt-BR.json`, `zh-Hant.json`
-2. import it in `src/i18n.ts` and add it to `CATALOGS` there
+2. import it in `src/i18n/index.ts` and add it to `CATALOGS` there
 
 The list is written out by hand, deliberately: esbuild has no equivalent of Vite's
 `import.meta.glob`, so a catalog has to be imported by name, and a file the build
