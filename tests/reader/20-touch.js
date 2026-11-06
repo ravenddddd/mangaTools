@@ -333,7 +333,7 @@ module.exports = async () => {
 
     assert.strictEqual(
       counter(),
-      "4 / 5",
+      "3 / 5",
       "a finger on the middle of the line is a jump to the page there"
     );
 

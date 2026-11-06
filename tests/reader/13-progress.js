@@ -628,8 +628,8 @@ module.exports = async () => {
     assert.strictEqual(ticks().length, 2, "one tick per chapter");
     assert.deepStrictEqual(
       ticks().map((tick) => tick.style.left),
-      ["25.000%", "50.000%"],
-      "at the page each begins on, which is 2 of 8 and 4 of 8"
+      ["28.571%", "57.143%"],
+      "at the page each begins on, which is 2/7 and 4/7 of the way along"
     );
 
     // The name comes from the plugin's own bubble, at once, rather than from a
@@ -701,8 +701,8 @@ module.exports = async () => {
     assert.deepStrictEqual(drawn(), ["/image/702/image", "/image/703/image"]);
     assert.strictEqual(
       read.style.width,
-      "12.500%",
-      "a screen later, the fill ends where the reader is: page 2 of 8"
+      "14.286%",
+      "a screen later, the fill ends where the reader is: page 2 of 8, 1/7 along"
     );
 
     // And the width follows the pages: a screen of one page is a narrower bar than a
@@ -720,11 +720,11 @@ module.exports = async () => {
     const still = container().style.transform;
     track.dispatch(
       "mousedown",
-      dom.makeEvent("mousedown", { button: 0, clientX: 700 })
+      dom.makeEvent("mousedown", { button: 0, clientX: 780 })
     );
     assert.strictEqual(
       thumb.style.left,
-      "87.500%",
+      "97.500%",
       "the handle is where the pointer is, not on the nearest page"
     );
     assert.deepStrictEqual(
@@ -898,7 +898,7 @@ module.exports = async () => {
     const held = track.style.width;
     track.dispatch(
       "mousedown",
-      dom.makeEvent("mousedown", { button: 0, clientX: 700 })
+      dom.makeEvent("mousedown", { button: 0, clientX: 780 })
     );
     assert.strictEqual(
       track.style.width,

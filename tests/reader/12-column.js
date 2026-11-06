@@ -830,10 +830,10 @@ module.exports = async () => {
       const read = bar.querySelector(".manga-reader-progress-read");
       const tick = bar.querySelector(".manga-reader-progress-node");
 
-      // Two pages of eight gone: a quarter of the way down.
+      // Two pages of eight in: the marks run 0, 1/7 … 1, so this is 2/7 down.
       assert.strictEqual(
         read.style.height,
-        "25.000%",
+        "28.571%",
         "the fill runs down the bar"
       );
       assert.strictEqual(

@@ -14,12 +14,15 @@
  * because a jump is a fetch and a decode. So the bar tracks the pointer exactly and
  * the picture chases it.
  *
- * **A page is a mark on the bar, and the boundary is halfway between two marks.**
- * Page 3 sits at 3/40 and page 4 at 4/40, so letting go at 3.4 lands on 3 and at 3.5
- * on 4: the nearest mark. (Snapping to the slice the pointer is *in* — the `floor`
- * reading — means always arriving backwards, which is what this replaced.) Which
- * *screen* that page belongs to is not this half's business: a jump hands the reader
- * a page and the reader finds the screen holding it.
+ * **A page is a mark on the bar, and the marks span the whole of it.** The first
+ * page is at 0 and the last at 1, so the handle reaches the end of the line exactly
+ * when the reader reaches the end of the book. Page 3 of 40 sits at 3/39 and page 4
+ * at 4/39; letting go halfway between two marks — 3.4 in page terms, 3.5 for the
+ * boundary by the same arithmetic — lands on the nearer of them. (Snapping to the
+ * slice the pointer is *in* — the `floor` reading — means always arriving backwards,
+ * which is what this replaced.) Which *screen* that page belongs to is not this
+ * half's business: a jump hands the reader a page and the reader finds the screen
+ * holding it.
  *
  * **The read fill ends at that same mark**, which is why the handle sits on its edge
  * and not past it: everything before the mark has been read.
@@ -132,16 +135,24 @@ export const PROGRESS_NEVER = -1;
 /** The longest the reader can ask for, in milliseconds — the slider's top step but one */
 export const PROGRESS_IDLE_MAX_MS = 10000;
 
-/** Where a page sits on the bar, as a fraction — see the note above */
+/**
+ * Where a page sits on the bar, as a fraction — see the note above.
+ *
+ * The marks span the whole track: page 0 at 0 and the last page at 1, which is
+ * what dividing by `total - 1` buys. Dividing by `total` put the last page at
+ * `(total - 1) / total` — a mark short of the end, with the bar's last slice left
+ * empty in the one place the reader is certainly at the end of the book (visible
+ * at four pages, where the marks sat at 0, 25, 50 and 75 per cent).
+ */
 export function fractionOfPage(page: number, total: number): number {
   if (total <= 1) return 0;
-  return Math.min(Math.max(page, 0), total - 1) / total;
+  return Math.min(Math.max(page, 0), total - 1) / (total - 1);
 }
 
 /** The page a point on the bar is nearest to, which is the boundary at the half */
 export function pageAtFraction(fraction: number, total: number): number {
   if (total <= 1) return 0;
-  const page = Math.round(fraction * total);
+  const page = Math.round(fraction * (total - 1));
   return Math.min(Math.max(page, 0), total - 1);
 }
 

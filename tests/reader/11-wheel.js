@@ -340,11 +340,13 @@ module.exports = async () => {
    * a page is a mark, and the boundary between two marks is halfway between them.
    */
   await runSection("the progress bar's arithmetic", () => {
-    // Eight pages, so the marks are at 0, 1/8, 2/8 … and the boundaries at the
-    // halves: 3.4 in page terms lands on 3, 3.5 on 4.
-    assert.strictEqual(NR.pageAtFraction(3.4 / 8, 8), 3);
-    assert.strictEqual(NR.pageAtFraction(3.5 / 8, 8), 4);
-    assert.strictEqual(NR.pageAtFraction(3.6 / 8, 8), 4);
+    // Eight pages, so the marks span the track: 0, 1/7, 2/7 … 1 — the first page at
+    // its start and the last at its end, which is what makes the last mark reach the
+    // end of the line. The boundary is halfway between two marks: 3.4 in page terms
+    // lands on 3, 3.5 on 4.
+    assert.strictEqual(NR.pageAtFraction(3.4 / 7, 8), 3);
+    assert.strictEqual(NR.pageAtFraction(3.5 / 7, 8), 4);
+    assert.strictEqual(NR.pageAtFraction(3.6 / 7, 8), 4);
     assert.strictEqual(
       NR.pageAtFraction(1, 8),
       7,
@@ -354,13 +356,13 @@ module.exports = async () => {
     assert.strictEqual(NR.pageAtFraction(0.99, 8), 7);
 
     assert.strictEqual(NR.fractionOfPage(0, 40), 0);
-    assert.strictEqual(NR.fractionOfPage(3, 40), 3 / 40);
+    assert.strictEqual(NR.fractionOfPage(3, 40), 3 / 39);
     assert.strictEqual(
       NR.fractionOfPage(39, 40),
-      39 / 40,
-      "the last page is a mark short of the end, like every other page"
+      1,
+      "the last page is the end of the bar, not a mark short of it"
     );
-    assert.strictEqual(NR.fractionOfPage(999, 40), 39 / 40);
+    assert.strictEqual(NR.fractionOfPage(999, 40), 1);
 
     // A gallery with one page has no fractions to speak of, and no bar.
     assert.strictEqual(NR.fractionOfPage(0, 1), 0);
@@ -380,7 +382,7 @@ module.exports = async () => {
       ),
       [
         { name: "開幕", at: 0, fraction: 0 },
-        { name: "中盤", at: 4, fraction: 4 / 20 },
+        { name: "中盤", at: 4, fraction: 4 / 19 },
       ],
       "at the page each chapter begins on, and once"
     );
@@ -394,12 +396,12 @@ module.exports = async () => {
         20,
         "zh-Hans"
       ),
-      [{ name: "第 1 章", at: 2, fraction: 2 / 20 }],
+      [{ name: "第 1 章", at: 2, fraction: 2 / 19 }],
       "an unnamed chapter is numbered in the interface's own words"
     );
     assert.deepStrictEqual(
       NR.progressNodes([{ title: "", at: 2, to: 3, images: [] }], 20, "en"),
-      [{ name: "Chapter 1", at: 2, fraction: 2 / 20 }],
+      [{ name: "Chapter 1", at: 2, fraction: 2 / 19 }],
       "…which is the same number in a different place in English"
     );
   });
