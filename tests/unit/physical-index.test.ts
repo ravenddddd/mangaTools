@@ -9,6 +9,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  physicalIndexText,
   restorePhysicalIndex,
   rewritePhysicalIndex,
 } from "../../src/physical/physical-grid";
@@ -54,5 +55,37 @@ describe("the count line", () => {
     document.body.innerHTML = "";
     expect(rewritePhysicalIndex("1-3 of 3")).toBe(false);
     expect(restorePhysicalIndex()).toBe(false);
+  });
+});
+
+describe("the line after React has redrawn it", () => {
+  it("keeps Stash's newer numbers instead of restoring the remembered ones", () => {
+    const span = line("1-2 of 3");
+    rewritePhysicalIndex("1-2 of 4");
+
+    // React draws its own numbers on every commit, so a page turn or a filter
+    // change lands here without this module being asked. Those are Stash's
+    // current answer, and putting the remembered text back over them would be a
+    // line about the previous page.
+    span.textContent = "3-3 of 3";
+    expect(
+      restorePhysicalIndex(),
+      "fresh numbers are not a line to restore"
+    ).toBe(false);
+    expect(span.textContent, "Stash's newer text stands").toBe("3-3 of 3");
+  });
+});
+
+describe("the line's numbers", () => {
+  it("goes through the interface's number formatting when there is one", () => {
+    expect(
+      physicalIndexText(
+        { formatNumber: (n: number) => `[${n}]` } as never,
+        1,
+        2,
+        4
+      ),
+      "every number, not just the file total"
+    ).toBe("[1]-[2] of [4]");
   });
 });

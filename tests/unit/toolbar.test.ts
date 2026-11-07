@@ -11,13 +11,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { mutations } from "./fakes/plugin-api";
+import { answers, mutations, queries } from "./fakes/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
 import { DEFAULT_ICONS } from "../../src/icons/icon-model";
 import { GalleryToolbar } from "../../src/gallery/toolbar";
+import { setEditForm } from "../../src/core/mark";
 
 const MANGA = { "plugin.mangaTools.manga": "true" };
 
@@ -46,6 +47,7 @@ beforeEach(() => {
   mutations.length = 0;
   NS.icons = { ...DEFAULT_ICONS };
   NS.confirmUnmark = false;
+  answers.failMutations = false;
 });
 
 describe("the toolbar switch", () => {
@@ -84,5 +86,124 @@ describe("the toolbar switch", () => {
       ).input?.custom_fields?.partial,
       "the mark goes as a partial map, so the server merges it"
     ).toStrictEqual(MANGA);
+  });
+});
+
+describe("unmarking from the toolbar", () => {
+  const MANGA = "plugin.mangaTools.manga";
+  const LANGUAGE = "plugin.mangaTools.language";
+  const CENSORSHIP = "plugin.mangaTools.censorship";
+
+  /** Every custom-fields write the toolbar sent */
+  const removals = () =>
+    mutations
+      .filter((mutation) => mutation.text.includes("galleryUpdate"))
+      .map(
+        (mutation) =>
+          (
+            mutation.variables as {
+              input?: {
+                custom_fields?: { remove?: string[]; partial?: object };
+              };
+            }
+          ).input?.custom_fields
+      );
+
+  it("takes its own fields with it when the setting says so", async () => {
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: {
+          [MANGA]: "true",
+          [LANGUAGE]: "ja",
+          [CENSORSHIP]: "censored",
+        },
+      },
+    ]);
+    NS.deleteOnUnmark = true;
+    toolbar();
+
+    fireEvent.click(toggle() as HTMLElement);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const sent = removals().find((fields) => fields?.remove)?.remove || [];
+    expect(sent.sort(), "the mark and the values beneath it").toStrictEqual(
+      [MANGA, LANGUAGE, CENSORSHIP].sort()
+    );
+  });
+
+  it("takes only the mark when the setting says to keep the values", async () => {
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: {
+          [MANGA]: "true",
+          [LANGUAGE]: "ja",
+        },
+      },
+    ]);
+    NS.deleteOnUnmark = false;
+    toolbar();
+
+    fireEvent.click(toggle() as HTMLElement);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // A plugin that took the language off while the setting promised to keep it
+    // would be destroying values it had just said it would leave alone.
+    const sent = removals().find((fields) => fields?.remove)?.remove || [];
+    expect(sent).toStrictEqual([MANGA]);
+  });
+
+  it("clears the open edit form, which would otherwise save the mark back", async () => {
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: {
+          [MANGA]: "true",
+          [LANGUAGE]: "ja",
+        },
+      },
+    ]);
+    NS.deleteOnUnmark = true;
+    const written: Record<string, string>[] = [];
+    setEditForm({
+      galleryId: "1",
+      values: { [MANGA]: "true", [LANGUAGE]: "ja" },
+      onChange: (values) => written.push(values as Record<string, string>),
+    });
+    toolbar();
+
+    fireEvent.click(toggle() as HTMLElement);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // The form's own copy goes too: its Save sends the whole map, and one still
+    // holding the mark puts it back.
+    expect(written.length, "the form is told").toBeGreaterThan(0);
+    const last = written[written.length - 1];
+    expect(last[MANGA] ?? "").toBe("");
+    expect(last[LANGUAGE] ?? "").toBe("");
+  });
+
+  it("asks the server again when the write fails", async () => {
+    await storeOf([{ id: "1", custom_fields: { [MANGA]: "true" } }]);
+    NS.deleteOnUnmark = true;
+    answers.failMutations = true;
+    toolbar();
+
+    const before = queries.filter((query) =>
+      query.text.includes("findGalleries")
+    ).length;
+
+    fireEvent.click(toggle() as HTMLElement);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const after = queries.filter((query) =>
+      query.text.includes("findGalleries")
+    ).length;
+    // The store was told the gallery is not manga before the write; the refetch is
+    // what puts it right if the write never landed.
+    expect(after, "the map is read again after a failed write").toBeGreaterThan(
+      before
+    );
   });
 });

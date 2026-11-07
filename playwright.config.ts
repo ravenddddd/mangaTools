@@ -39,8 +39,8 @@ if (!baseURL) {
 
 export default defineConfig({
   testDir: "tests/e2e",
-  // One at a time: the specs mark and unmark real galleries, which is state
-  // another spec would be reading.
+  // One at a time: the specs share one instance, and a spec that opened a
+  // lightbox leaves the next one starting from the same page state.
   workers: 1,
   timeout: 60_000,
   expect: { timeout: 15_000 },

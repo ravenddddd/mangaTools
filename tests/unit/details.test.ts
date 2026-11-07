@@ -73,4 +73,45 @@ describe("the details block", () => {
     const panel = detailsOf({});
     expect(panel.querySelector(".manga-tools-panel-body")).toBeNull();
   });
+
+  it("puts the raw mark on the language row, not in a row of its own", () => {
+    const panel = detailsOf({
+      "plugin.mangaTools.language": "zh-Hant",
+      "plugin.mangaTools.original": "true",
+    });
+    const rows = [...panel.querySelectorAll(".manga-tools-detail")];
+
+    expect(rows.length, "one row, not a row per field").toBe(1);
+    expect(
+      rows[0].textContent,
+      "the mark follows the name it qualifies"
+    ).toMatch(/\(raw\)\s*$/);
+  });
+
+  it("reads as the language alone for a work with no language", () => {
+    const panel = detailsOf({ "plugin.mangaTools.language": "zxx" });
+    const row = panel.querySelector(".manga-tools-detail") as HTMLElement;
+
+    expect(row.textContent).toContain("No linguistic content");
+    // A work with no language is raw by definition, so the bracket would only
+    // repeat what the name has just said.
+    expect(row.textContent).not.toContain("(raw)");
+    expect(
+      // The fake's Icon is Stash's component as a tag, so its class is the
+      // `classname` attribute React gives a custom element rather than `class`.
+      row.querySelector('[classname*="manga-tools-language-mark"]'),
+      "this plugin's own mark where a flag would go"
+    ).toBeTruthy();
+  });
+
+  it("draws an unrecognised value without a flag", () => {
+    const panel = detailsOf({ "plugin.mangaTools.language": "klingon" });
+    const row = panel.querySelector(".manga-tools-detail") as HTMLElement;
+
+    expect(row.textContent).toContain("klingon");
+    expect(
+      row.querySelector(".fi"),
+      "an unknown code has no flag, and the row must not leave a gap for one"
+    ).toBeNull();
+  });
 });

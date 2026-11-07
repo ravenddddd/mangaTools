@@ -18,7 +18,8 @@
     "dev:serve": "node tools/dev-install.mjs --serve-only",
     "dev:uninstall": "node tools/dev-install.mjs --uninstall",
     "test:unit": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.0",
@@ -28,6 +29,7 @@
     "@types/node": "^26.6.6",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
+    "@vitest/coverage-v8": "5.1.0",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.3",
     "js-yaml": "^5.4.2",

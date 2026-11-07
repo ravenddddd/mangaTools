@@ -11,9 +11,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
+import "../../src/core/fields";
 import { DEFAULT_ICONS } from "../../src/icons/icon-model";
 import { BulkFieldsRow, captureSelection } from "../../src/gallery/bulk";
 import { resetClient, storeOf } from "./fakes/store";
@@ -35,8 +36,12 @@ const host = () =>
   document.querySelector(".manga-tools-field-host") as HTMLElement | null;
 
 beforeEach(() => {
-  cleanup();
+  // Blank the dialog before unmounting: the component throws its pending values
+  // away when it unmounts and the dialog's rows are gone, which is how a closed
+  // dialog is recognised. Unmounting with the form still in place would keep
+  // one case's picked values for the next.
   document.body.innerHTML = "";
+  cleanup();
   window.history.replaceState({}, "", "/galleries");
   resetClient();
   captureSelection(new Set<string>());
@@ -47,6 +52,7 @@ beforeEach(() => {
   NS.fieldOriginal = true;
   NS.showFlags = true;
   NS.icons = { ...DEFAULT_ICONS };
+  NS.deleteOnUnmark = false;
 });
 
 describe("the bulk dialog's manga rows", () => {
@@ -82,5 +88,187 @@ describe("the bulk dialog's manga rows", () => {
     bulkForm();
     render(React.createElement(BulkFieldsRow));
     expect(host()).toBeNull();
+  });
+});
+
+/** The mark's checkbox, and the three states it has to express */
+const mark = () =>
+  document.querySelector("#manga_tools_manga") as HTMLInputElement;
+const markState = () => ({
+  checked: mark().checked,
+  indeterminate: mark().indeterminate,
+});
+const fields = () => document.querySelectorAll('select[id^="manga_tools_"]');
+
+describe("the mark's tri-state cycle", () => {
+  it("keeps, marks, unmarks and keeps a mixed selection", async () => {
+    // Gallery 8 is not in the store, so it is not manga: 1 + 8 is a mix.
+    await storeOf([{ id: "1", custom_fields: MANGA }]);
+    captureSelection(new Set(["1", "8"]));
+    bulkForm();
+    render(React.createElement(BulkFieldsRow));
+
+    expect(markState(), "a mix is the indeterminate box").toStrictEqual({
+      checked: false,
+      indeterminate: true,
+    });
+    expect(
+      fields().length,
+      "a mixed selection names no values, so no fields are drawn yet"
+    ).toBe(0);
+
+    fireEvent.click(mark());
+    expect(
+      markState(),
+      "mark first: the direction that removes nothing"
+    ).toStrictEqual({ checked: true, indeterminate: false });
+    expect(fields().length, "marking reveals the fields").toBeGreaterThan(0);
+
+    fireEvent.click(mark());
+    expect(markState(), "then unmark").toStrictEqual({
+      checked: false,
+      indeterminate: false,
+    });
+    expect(
+      document.querySelector(".alert.alert-warning"),
+      "and the removal is stated above the mark"
+    ).toBeTruthy();
+    expect(
+      document.querySelector(".alert.alert-warning")?.textContent,
+      "naming what this settings value will actually remove"
+    ).toContain("Only the manga mark is removed");
+
+    fireEvent.click(mark());
+    expect(
+      markState(),
+      "a third click is back to leaving them alone"
+    ).toStrictEqual({ checked: false, indeterminate: true });
+  });
+
+  it("has only two states for a selection that agrees", async () => {
+    await storeOf([
+      { id: "1", custom_fields: MANGA },
+      { id: "6", custom_fields: MANGA },
+    ]);
+    captureSelection(new Set(["1", "6"]));
+    bulkForm();
+    render(React.createElement(BulkFieldsRow));
+
+    expect(markState(), "all manga starts checked").toStrictEqual({
+      checked: true,
+      indeterminate: false,
+    });
+    fireEvent.click(mark());
+    expect(markState(), "and one click unmarks").toStrictEqual({
+      checked: false,
+      indeterminate: false,
+    });
+    fireEvent.click(mark());
+    expect(markState(), "the second returns to keeping them").toStrictEqual({
+      checked: true,
+      indeterminate: false,
+    });
+
+    cleanup();
+    captureSelection(new Set(["8"]));
+    bulkForm();
+    render(React.createElement(BulkFieldsRow));
+    expect(markState(), "no manga starts unchecked").toStrictEqual({
+      checked: false,
+      indeterminate: false,
+    });
+    fireEvent.click(mark());
+    expect(markState(), "and one click marks").toStrictEqual({
+      checked: true,
+      indeterminate: false,
+    });
+    fireEvent.click(mark());
+    expect(markState(), "back to leaving them alone").toStrictEqual({
+      checked: false,
+      indeterminate: false,
+    });
+  });
+
+  it("states the unticked warning differently when values are kept", async () => {
+    await storeOf([{ id: "1", custom_fields: MANGA }]);
+    NS.deleteOnUnmark = false;
+    captureSelection(new Set(["1"]));
+    bulkForm();
+    render(React.createElement(BulkFieldsRow));
+
+    fireEvent.click(mark());
+    expect(
+      document.querySelector(".alert.alert-warning")?.textContent,
+      "the setting promised to keep the values, and the warning says so"
+    ).toContain("custom fields are kept");
+  });
+});
+
+describe("the rows' prefill", () => {
+  it("shows the value every selected gallery agrees on", async () => {
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: {
+          ...MANGA,
+          "plugin.mangaTools.language": "ja",
+          "plugin.mangaTools.censorship": "censored",
+        },
+      },
+    ]);
+    captureSelection(new Set(["1"]));
+    bulkForm();
+    render(React.createElement(BulkFieldsRow));
+
+    const select = (id: string) =>
+      document.querySelector(`select[id="${id}"]`) as HTMLSelectElement;
+    expect(select("manga_tools_language").value).toBe("ja");
+    expect(select("manga_tools_censorship").value).toBe("censored");
+  });
+
+  it("shows nothing for a selection that disagrees", async () => {
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: { ...MANGA, "plugin.mangaTools.language": "ja" },
+      },
+      {
+        id: "2",
+        custom_fields: { ...MANGA, "plugin.mangaTools.language": "en" },
+      },
+    ]);
+    captureSelection(new Set(["1", "2"]));
+    bulkForm();
+    render(React.createElement(BulkFieldsRow));
+
+    expect(
+      (
+        document.querySelector(
+          'select[id="manga_tools_language"]'
+        ) as HTMLSelectElement
+      ).value,
+      "a mixed selection is the placeholder, as Stash's studio field behaves"
+    ).toBe("");
+  });
+
+  it("offers the remove entry at the end of every row", async () => {
+    await storeOf([{ id: "1", custom_fields: MANGA }]);
+    captureSelection(new Set(["1"]));
+    bulkForm();
+    render(React.createElement(BulkFieldsRow));
+
+    for (const id of ["manga_tools_language", "manga_tools_censorship"]) {
+      const options = Array.from(
+        (document.querySelector(`select[id="${id}"]`) as HTMLSelectElement)
+          .options
+      );
+      const last = options[options.length - 1];
+      expect(last.textContent, `${id} ends with the remove entry`).toBe(
+        "Remove"
+      );
+      // The clear button already means "leave this field alone"; the sentinel is
+      // the opposite answer, and both have to be reachable.
+      expect(last.value).toBe("__manga_tools_remove__");
+    }
   });
 });

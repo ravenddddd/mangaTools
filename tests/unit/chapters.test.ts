@@ -15,6 +15,7 @@ import {
   parseChapterList,
   parseChapters,
   placeChapters,
+  readChapters,
   removeChapterAt,
   removeChapterStartingAt,
   renameChapterAt,
@@ -385,5 +386,59 @@ describe("many chapters at once", () => {
       ]),
       "one page the gallery does not have loses the whole list, not half of it"
     ).toBeNull();
+  });
+});
+
+describe("the field's two identities", () => {
+  // The physical mode stores file ids and keeps the image ids beside them, so a
+  // reader with the setting off still draws the right chapters. The conversion is
+  // one-way-safe: each image becomes its first occurrence, because an
+  // image-level chapter could only ever have meant "this image".
+  const PAGES: MangaReaderPage[] = [
+    { id: "f1", imageId: "901", width: 1000, height: 1500 },
+    { id: "f2", imageId: "902", width: 1000, height: 1500 },
+    { id: "f3", imageId: "901", width: 1000, height: 1500 },
+    { id: "f4", imageId: "903", width: 1000, height: 1500 },
+  ];
+  const v1 = JSON.stringify({
+    v: 1,
+    chapters: [{ title: "a", images: ["901", "903"] }],
+  });
+
+  it("reads a v1 field into file ids when physical pages are on", () => {
+    expect(
+      readChapters(v1, PAGES, true),
+      "each image becomes its first occurrence"
+    ).toStrictEqual([{ title: "a", images: ["f1", "f4"] }]);
+    expect(
+      readChapters(v1, PAGES, false),
+      "…and is untouched with them off"
+    ).toStrictEqual([{ title: "a", images: ["901", "903"] }]);
+  });
+
+  it("writes v2 with both identities, and reads each back by the setting", () => {
+    const v2 = serializeChapters(
+      [{ title: "b", images: ["f3", "f4"] }],
+      true,
+      PAGES
+    );
+    expect(v2).toBe(
+      '{"v":2,"chapters":[{"title":"b","files":["f3","f4"],' +
+        '"images":["901","903"]}]}'
+    );
+    expect(
+      parseChapters(v2, true),
+      "with physical pages on, the files are the membership"
+    ).toStrictEqual([{ title: "b", images: ["f3", "f4"] }]);
+    expect(
+      parseChapters(v2, false),
+      "with them off, the images are"
+    ).toStrictEqual([{ title: "b", images: ["901", "903"] }]);
+  });
+
+  it("still writes exactly v1 with the setting off", () => {
+    expect(
+      serializeChapters([{ title: "c", images: ["901"] }], false, PAGES)
+    ).toBe('{"v":1,"chapters":[{"title":"c","images":["901"]}]}');
   });
 });

@@ -25,5 +25,21 @@ export default defineConfig({
     include: ["tests/unit/**/*.test.ts", "tests/artifacts/**/*.test.ts"],
     environment: "node",
     setupFiles: ["tests/vitest.setup.ts"],
+    // Measured with `pnpm test:coverage`; the ordinary run does not instrument.
+    // The floors are a couple of points under what the suite reached when the
+    // old sections retired (66 / 55 / 62 / 68 over `src/`), so an ordinary change
+    // is not a red build and a module losing its tests is. Raise them when the
+    // suite grows.
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      reporter: ["text-summary"],
+      thresholds: {
+        statements: 64,
+        branches: 54,
+        functions: 60,
+        lines: 66,
+      },
+    },
   },
 });

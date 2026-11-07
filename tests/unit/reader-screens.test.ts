@@ -9,6 +9,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
+import { answers, queries } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import {
   drawn,
@@ -85,5 +86,147 @@ describe("a screen on its way", () => {
       drawn(),
       "the screen in hand, not the one left behind"
     ).toStrictEqual(["/image/404/image", "/image/405/image"]);
+  });
+});
+
+describe("the URLs the reader draws", () => {
+  it("keeps the image's cache stamp, so the request is the one the browser has", async () => {
+    answers.pageQuery = "t=7";
+    // A gallery this file has not read yet: the reader keeps a gallery per session,
+    // and a cached one is revalidated rather than read.
+    const world = await startReader({ galleryId: "81", ids: IDS, at: 1 });
+    expect(world.drawn).toStrictEqual(["/image/401/image?t=7"]);
+  });
+
+  it("asks in the address bar's order, and re-reads in path when the carousel disagrees", async () => {
+    // The fake answers a sort with the list it names, so the address bar's order and
+    // the carousel's disagree here — which is the case the reader dislikes: it would
+    // draw a book in an order its own counter cannot describe, so it reads path.
+    const world = await startReader({
+      galleryId: "82",
+      ids: IDS,
+      at: 1,
+      search: "?sortby=date",
+    });
+
+    const sorts = queries
+      .filter(
+        (query) => query.variables && "sort" in (query.variables as object)
+      )
+      .map((query) => (query.variables as { sort?: string }).sort);
+    expect(
+      sorts.slice(0, 2),
+      "the address bar's order, then path"
+    ).toStrictEqual(["date", "path"]);
+    expect(world.drawn, "and the path list is what is drawn").toStrictEqual([
+      "/image/401/image",
+    ]);
+  });
+});
+
+/** The gallery reads, in the order the reader asked for them */
+const reads = () =>
+  queries.filter(
+    (query) => query.variables && "sort" in (query.variables as object)
+  );
+
+describe("the gallery read", () => {
+  it("is asked once, and never written into Apollo's cache", async () => {
+    await startReader({ galleryId: "83", ids: IDS, at: 1 });
+    expect(reads().length, "one read for the opening").toBe(1);
+    expect(
+      reads()[0].fetchPolicy,
+      "no-cache: the lightbox's own query lives in that cache, and this one must not " +
+        "overwrite it"
+    ).toBe("no-cache");
+
+    // The same gallery again in the same session: the reader keeps it, so a second
+    // opening — or turning the mode on — is not another request.
+    await startReader({ galleryId: "83", ids: IDS, at: 2 });
+    expect(
+      reads().length,
+      "a gallery already read is not asked for again"
+    ).toBe(1);
+  });
+});
+
+describe("where the reader draws", () => {
+  it("puts its container inside the display area, beside the carousel", async () => {
+    const world = await startReader({ galleryId: "84", ids: IDS, at: 1 });
+    const container = world.container as HTMLElement;
+    const display = container.parentNode as HTMLElement;
+    const carousel = world.box.carousel;
+
+    expect(display.className, "the lightbox's own display area").toBe(
+      "Lightbox-display"
+    );
+    expect(
+      Array.from(display.children).indexOf(container),
+      "after Stash's carousel rather than in place of it — what keeps React free " +
+        "to re-render its own subtree without ours going with it"
+    ).toBeGreaterThan(Array.from(display.children).indexOf(carousel));
+    expect(
+      world.box.lightbox.classList.contains("manga-reader-active"),
+      "and the class that hides the carousel"
+    ).toBe(true);
+  });
+});
+
+describe("the next screen", () => {
+  it("is warmed, so a turn does not wait for bytes", async () => {
+    const warmed: string[] = [];
+    const RealImage = window.Image;
+    // A wrapper rather than a subclass: jsdom's generated DOM constructors do
+    // not hand their prototype to a subclass, so a `src` accessor there never
+    // runs. Only the preload's own images are made this way.
+    function TrackedImage() {
+      const element = new RealImage();
+      let value = "";
+      Object.defineProperty(element, "src", {
+        configurable: true,
+        get: () => value,
+        set: (next: string) => {
+          warmed.push(String(next));
+          value = String(next);
+        },
+      });
+      return element;
+    }
+    (window as unknown as { Image: unknown }).Image = TrackedImage;
+    try {
+      await startReader({ galleryId: "85", ids: IDS, at: 1 });
+    } finally {
+      (window as unknown as { Image: unknown }).Image = RealImage;
+    }
+
+    expect(
+      warmed,
+      "the pages of the screens either side, fetched into the browser's cache"
+    ).toContain("/image/402/image");
+  });
+});
+
+describe("the place the reader opens at", () => {
+  it("is found by which image is showing, not by counting to it", async () => {
+    const world = await startReader({
+      galleryId: "86",
+      ids: IDS,
+      at: 4,
+      mode: "double",
+      // The address bar names date order; the carousel is showing path order, as
+      // it is whenever the lightbox was opened from a different list.
+      search: "?sortby=date",
+    });
+
+    // Counted down the address bar's list, page 4 would be a different pair; the
+    // carousel's fourth slide names 404, and the place is found from that.
+    expect(
+      world.drawn,
+      "the screen holding the image the lightbox is showing"
+    ).toStrictEqual(["/image/404/image", "/image/405/image"]);
+    expect(
+      reads().map((query) => (query.variables as { sort?: string }).sort),
+      "and the list that disagreed is thrown away for path order"
+    ).toStrictEqual(["date", "path"]);
   });
 });

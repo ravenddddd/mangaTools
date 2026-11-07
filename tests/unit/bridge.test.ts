@@ -1,0 +1,109 @@
+// @vitest-environment jsdom
+/**
+ * The handover to Stash's lightbox: what the plugin hands it, and what it
+ * deliberately leaves out.
+ *
+ * Ported from the bridge block of `tests/reader/09-chapters.js`. The bridge is a
+ * component that publishes a handle through `useLightbox`; the reader then asks
+ * Stash's lightbox to show the plugin's list. The *shape* of that request is the
+ * contract with a component this plugin does not own, so it is pinned here.
+ */
+import { beforeEach, describe, expect, it } from "vitest";
+import "./fakes/plugin-api";
+import "./fakes/intl";
+import { cleanup, render } from "@testing-library/react";
+import * as React from "react";
+import { lightboxShows, patches } from "./fakes/plugin-api";
+import {
+  bridged,
+  installBridge,
+  takeOver,
+} from "../../src/lightbox/stash/bridge";
+import type { LightboxImage } from "../../src/lightbox/stash/stash-lightbox";
+
+const images = [
+  { id: "801", paths: { image: "/image/801/image" } },
+  { id: "802", paths: { image: "/image/802/image" } },
+] as unknown as LightboxImage[];
+
+const last = () =>
+  lightboxShows[lightboxShows.length - 1] as Record<string, unknown>;
+
+/** Mounts the bridge the way the installed patch does */
+function mountBridge() {
+  installBridge();
+  const patch = patches.find(
+    (entry) => entry.target === "ImageList" && entry.order === "after"
+  );
+  expect(
+    patch,
+    "the bridge is mounted from ImageList's own output"
+  ).toBeTruthy();
+  const tree = (patch?.fn as (props: unknown, result: unknown) => unknown)(
+    {},
+    null
+  );
+  return render(tree as React.ReactElement);
+}
+
+beforeEach(() => {
+  cleanup();
+  lightboxShows.length = 0;
+});
+
+describe("handing the reader's list to Stash's lightbox", () => {
+  it("sends the whole list as one page of everything", () => {
+    mountBridge();
+    expect(bridged(), "the component publishes a handle").toBe(true);
+
+    takeOver({ images, totalCount: 5, at: 0 });
+
+    expect(last()).toStrictEqual({
+      images,
+      // One page of everything: a page callback would be a second way of saying
+      // which images the gallery holds.
+      pages: 1,
+      pageSize: images.length,
+      totalCount: 5,
+      initialIndex: 0,
+      slideshowEnabled: false,
+      slideshowAutostart: false,
+    });
+  });
+
+  it("sends the starting place only when one was asked for", () => {
+    mountBridge();
+
+    takeOver({ images, totalCount: 5 });
+    expect(
+      "initialIndex" in last(),
+      "handing a list to a lightbox that is already up must leave its place alone"
+    ).toBe(false);
+  });
+
+  it("sends a still carousel, so Stash's timer cannot move it underneath", () => {
+    mountBridge();
+    takeOver({ images, totalCount: 5 });
+
+    expect(
+      last().slideshowEnabled,
+      "0.32 can open with its slideshow running"
+    ).toBe(false);
+    expect(last().slideshowAutostart).toBe(false);
+  });
+
+  it("says nothing when no bridge is mounted", () => {
+    // Nothing happens — an honest answer: a page with no list behind the
+    // lightbox has nothing to replace, and Stash's own chapters are already right.
+    expect(() => takeOver({ images, totalCount: 5 })).not.toThrow();
+    expect(lightboxShows.length).toBe(0);
+  });
+
+  it("stops publishing the handle when it unmounts", () => {
+    const view = mountBridge();
+    expect(bridged()).toBe(true);
+
+    view.unmount();
+    expect(bridged(), "an unmounted bridge is not asked").toBe(false);
+  });
+});

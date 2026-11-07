@@ -1,0 +1,450 @@
+// @vitest-environment jsdom
+/**
+ * Reading a gallery by the files it actually contains: what one physical page
+ * holds, what the grid caches, and what Stash's own mutation invalidates.
+ *
+ * Ported from the expansion and cache blocks of `tests/sections/10-physical-grid.js`.
+ * The expansion is pure — a list's props and a gallery's files in, one page out —
+ * which is why it is driven directly here rather than through a render. The memo
+ * that wraps it is not pure at all, so it is driven through a render: its
+ * dependencies are the filter's values, and a missing one is a list frozen at the
+ * state it first saw.
+ */
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import "./fakes/plugin-api";
+import "./fakes/intl";
+import { patches } from "./fakes/plugin-api";
+import { cleanup, render } from "@testing-library/react";
+import * as React from "react";
+import type { GalleryGrid } from "../../src/physical/physical-grid";
+import {
+  expandPhysicalPage,
+  forgetPhysicalGrids,
+  primePhysicalGrid,
+  registerPhysicalPagePatches,
+  rememberPhysicalGrid,
+  watchPhysicalGrids,
+} from "../../src/physical/physical-grid";
+import { NS } from "../../src/core/languages";
+import { forgetsGridAfter } from "../../src/core/store";
+import {
+  GALLERY_FILES_QUERY_TEXT,
+  GALLERY_FILES_WITH_IMAGES_QUERY_TEXT,
+  GALLERY_FILE_COUNT_QUERY_TEXT,
+  GALLERY_SCOPE_QUERY_TEXT,
+} from "../../src/core/gallery-files";
+
+/** The image object every occurrence carries, with the fields the grid reads */
+const physicalImage = (imageId: string) => ({
+  id: imageId,
+  title: "Image " + imageId,
+  paths: {
+    image: "/image/" + imageId + "/image",
+    thumbnail: "/thumb/" + imageId,
+    preview: "/preview/" + imageId,
+  },
+  tags: [{ id: "t1" }],
+  performers: [{ id: "p1" }],
+  galleries: [{ id: "801" }],
+  studio: { id: "s1" },
+  organized: false,
+  o_counter: 2,
+});
+
+const file = (
+  fileId: string,
+  imageId: string,
+  path: string
+): GalleryGrid["files"][number] => ({
+  fileId,
+  imageId,
+  path,
+  basename: path.split("/").pop() || path,
+  width: 1000,
+  height: 1500,
+  title: "Image " + imageId,
+  imageUrl: "/image/" + imageId + "/image",
+  thumbnail: "/thumb/" + imageId,
+  preview: "/preview/" + imageId,
+  parentFolderId: null,
+  zipFileId: "9001",
+  image: physicalImage(imageId),
+});
+
+// 1001 occurs twice — the duplicate the mode exists for — and 1003 once.
+const GRID: GalleryGrid = {
+  total: 4,
+  files: [
+    file("p1", "1001", "/zip/001.jpg"),
+    file("p2", "1002", "/zip/002.jpg"),
+    file("p3", "1001", "/zip/003.jpg"),
+    file("p4", "1003", "/zip/004.jpg"),
+  ],
+};
+
+type ListProps = Parameters<typeof expandPhysicalPage>[0];
+
+/**
+ * One selection set, reused across renders.
+ *
+ * `props.selectedIds` is a dependency of the list's memo and React hands it a
+ * set whose identity is stable while the selection is — a fresh one per render
+ * would re-run the memo every time and hide a missing dependency. So the tests
+ * reuse this one the same way the real list does.
+ */
+const SELECTED = new Set(["1001"]);
+
+const listProps = (over: Partial<ListProps> = {}): ListProps => ({
+  filter: {
+    sortBy: "path",
+    sortDirection: "ASC",
+    currentPage: 1,
+    itemsPerPage: 2,
+    searchTerm: "",
+    criteria: [],
+  },
+  // What Stash passes. `pageCount` is the one count 0.31.1 and 0.32 both give
+  // (`totalCount` arrived in 0.32; the expansion keeps it only as a fallback).
+  pageCount: 2,
+  totalCount: 3,
+  selectedIds: SELECTED,
+  images: [],
+  onSelectChange: () => undefined,
+  ...over,
+});
+
+const ids = (page: { images: { id: string }[] } | null) =>
+  (page?.images || []).map((image) => image.id);
+
+beforeAll(() => {
+  registerPhysicalPagePatches();
+});
+
+beforeEach(() => {
+  cleanup();
+  document.body.innerHTML = "";
+  window.history.replaceState({}, "", "/galleries/801");
+  NS.physicalPages = true;
+  NS.readerTakeover = true;
+});
+
+describe("one physical page", () => {
+  it("is one slice of the files, as occurrences with their own identity", () => {
+    const page = expandPhysicalPage(listProps(), GRID);
+
+    expect(page, "a path-ordered list is expanded").toBeTruthy();
+    expect(
+      ids(page),
+      "the first page is the first two files, in path order, and the repeated image gets an id per occurrence"
+    ).toStrictEqual(["1001::p1", "1002::p2"]);
+    expect(
+      page?.images[0].paths.image,
+      "the card's URL carries the occurrence, so Stash's keys and the reader agree"
+    ).toBe("/image/1001/image#p1");
+    expect(
+      page?.images[0].visual_files[0].path,
+      "and the card's name is the occurrence's own file"
+    ).toBe("/zip/001.jpg");
+    expect(
+      [...(page?.selectedIds || [])],
+      "selecting the image selects its occurrence on this page"
+    ).toStrictEqual(["1001::p1"]);
+    expect(page?.total).toBe(4);
+  });
+
+  it("chooses the image Stash knows when an occurrence is chosen", () => {
+    let changed: unknown[] | null = null;
+    const page = expandPhysicalPage(
+      listProps({
+        onSelectChange: (id, selected, shiftKey) => {
+          changed = [id, selected, shiftKey];
+        },
+      }),
+      GRID
+    );
+
+    page?.onSelectChange?.("1001::p3", true, false);
+    expect(changed).toStrictEqual(["1001", true, false]);
+  });
+
+  it("clamps a page past the files to the last page that exists", () => {
+    const short: GalleryGrid = { total: 2, files: GRID.files.slice(0, 2) };
+    const past = expandPhysicalPage(
+      listProps({
+        pageCount: 2,
+        filter: {
+          sortBy: "path",
+          sortDirection: "ASC",
+          currentPage: 2,
+          itemsPerPage: 2,
+        },
+      }),
+      short
+    );
+
+    expect(past?.pages, "the page count the files can fill").toBe(1);
+    expect(
+      ids(past),
+      "the requested past-the-end page clamped to the one that is there"
+    ).toStrictEqual(["1001::p1", "1002::p2"]);
+  });
+
+  it("keeps a page size of one, with the remainder on the last page", () => {
+    // The bug this pins: the plan used to be derived from `totalCount`, which this
+    // Stash does not pass to `ImageList` — the count became 1, every file landed on
+    // one page, and `perPage=1` did nothing.
+    const filter = {
+      sortBy: "path",
+      sortDirection: "ASC",
+      currentPage: 1,
+      itemsPerPage: 1,
+    };
+    const first = expandPhysicalPage(
+      listProps({ filter, pageCount: 3, totalCount: undefined }),
+      GRID
+    );
+
+    expect(first?.perPage).toBe(1);
+    expect(
+      ids(first),
+      "one file on the first page, not all four"
+    ).toStrictEqual(["1001::p1"]);
+    expect(first?.pages, "Stash's three pages").toBe(3);
+
+    const last = expandPhysicalPage(
+      listProps({
+        filter: { ...filter, currentPage: 3, searchTerm: "", criteria: [] },
+        pageCount: 3,
+        totalCount: undefined,
+      }),
+      GRID
+    );
+    expect(ids(last), "the last page takes the remainder").toStrictEqual([
+      "1001::p3",
+      "1003::p4",
+    ]);
+  });
+});
+
+describe("when the list is left alone", () => {
+  it("is Stash's own list when a search or a criterion filtered it", () => {
+    const search = expandPhysicalPage(
+      listProps({
+        filter: {
+          sortBy: "path",
+          sortDirection: "ASC",
+          currentPage: 1,
+          itemsPerPage: 2,
+          searchTerm: "RJ01133881_003",
+        },
+      }),
+      GRID
+    );
+    expect(
+      search,
+      "a search is Stash's own list — expanding it would show files it excluded"
+    ).toBeNull();
+
+    const filtered = expandPhysicalPage(
+      listProps({
+        filter: {
+          sortBy: "path",
+          sortDirection: "ASC",
+          currentPage: 1,
+          itemsPerPage: 2,
+          criteria: [{ type: "tags" }],
+        },
+      }),
+      GRID
+    );
+    expect(filtered, "…and so is any criterion").toBeNull();
+  });
+
+  it("is Stash's own list for any order but path ascending", () => {
+    expect(
+      expandPhysicalPage(
+        listProps({
+          filter: {
+            sortBy: "title",
+            sortDirection: "ASC",
+            currentPage: 1,
+            itemsPerPage: 2,
+          },
+        }),
+        GRID
+      ),
+      "a title sort has no physical positions to count"
+    ).toBeNull();
+
+    expect(
+      expandPhysicalPage(
+        listProps({
+          filter: {
+            sortBy: "path",
+            sortDirection: "DESC",
+            currentPage: 1,
+            itemsPerPage: 2,
+          },
+        }),
+        GRID
+      ),
+      "…nor does the same order read backwards"
+    ).toBeNull();
+
+    expect(
+      expandPhysicalPage(listProps(), { files: [], total: 0 }),
+      "and a gallery with no files keeps Stash's list"
+    ).toBeNull();
+  });
+});
+
+describe("the expansion's memo", () => {
+  /** Renders the registered `ImageList` patch and records what it hands `next` */
+  function renderList(props: ListProps) {
+    const patch = patches.find(
+      (entry) => entry.target === "ImageList" && entry.order === "instead"
+    );
+    expect(patch, "the list patch is registered").toBeTruthy();
+    const handed: ListProps[] = [];
+
+    const fn = patch?.fn as (
+      p: ListProps,
+      next: (p: ListProps) => null
+    ) => React.ReactNode;
+    function Host(current: ListProps) {
+      return fn(current, (merged) => {
+        handed.push(merged);
+        return null;
+      }) as React.ReactElement;
+    }
+
+    const view = render(React.createElement(Host, props));
+    return {
+      handed,
+      last: () => handed[handed.length - 1] as { images?: unknown[] },
+      rerender: (next: ListProps) =>
+        view.rerender(React.createElement(Host, next)),
+    };
+  }
+
+  it("re-reads the filter it was given, so a search is honoured and a cleared one comes back", () => {
+    const grid: GalleryGrid = { total: 4, files: GRID.files };
+    primePhysicalGrid("801", grid);
+
+    const list = renderList(listProps());
+    expect(
+      (list.last().images || []).length,
+      "a path-ascending list is drawn expanded"
+    ).toBe(2);
+
+    list.rerender(
+      listProps({
+        filter: {
+          sortBy: "path",
+          sortDirection: "ASC",
+          currentPage: 1,
+          itemsPerPage: 2,
+          searchTerm: "RJ01133881_003",
+        },
+      })
+    );
+    // A memo that omitted the search term would keep the expansion from before
+    // the search — showing the files the search excluded.
+    expect(
+      list.last().images,
+      "a searched list hands Stash's own images back"
+    ).toStrictEqual([]);
+
+    list.rerender(listProps());
+    expect(
+      (list.last().images || []).length,
+      "and a cleared search is expanded again, not stuck at Stash's list"
+    ).toBe(2);
+  });
+});
+
+describe("the file cache", () => {
+  it("does not keep every gallery", () => {
+    const cache = new Map<string, GalleryGrid>();
+    for (let i = 0; i < 10; i++) {
+      rememberPhysicalGrid(cache, "g" + i, { files: [], total: 0 });
+    }
+
+    expect(cache.size, "the grid cache is capped like the reader's").toBe(8);
+    expect(cache.has("g0"), "the oldest insertions go").toBe(false);
+    expect(cache.has("g1")).toBe(false);
+    expect(cache.has("g9"), "the newest stays").toBe(true);
+  });
+});
+
+describe("the physical queries", () => {
+  it("name what a real Stash accepts", () => {
+    // Both fakes answer whatever they are asked: a renamed argument or a
+    // misspelt field passes every other test and fails only in a browser, where
+    // the grid silently keeps the deduplicated list.
+    expect(
+      /query MangaToolsGalleryScope\(\$id: ID!\)/.test(
+        GALLERY_SCOPE_QUERY_TEXT
+      ) &&
+        GALLERY_SCOPE_QUERY_TEXT.includes("folder {") &&
+        GALLERY_SCOPE_QUERY_TEXT.includes("files {"),
+      "the scope query asks the gallery for its folder and its files"
+    ).toBe(true);
+
+    expect(
+      GALLERY_FILES_WITH_IMAGES_QUERY_TEXT.includes(
+        "image_filter: { galleries: { value: [$galleryId], modifier: INCLUDES } }"
+      ),
+      "the grid's files query filters by gallery with Stash's own argument name"
+    ).toBe(true);
+    expect(
+      GALLERY_FILES_WITH_IMAGES_QUERY_TEXT.includes("visual_files {") &&
+        GALLERY_FILES_WITH_IMAGES_QUERY_TEXT.includes("... on ImageFile {") &&
+        GALLERY_FILES_WITH_IMAGES_QUERY_TEXT.includes("parent_folder {") &&
+        GALLERY_FILES_WITH_IMAGES_QUERY_TEXT.includes("zip_file {"),
+      "…and reaches each image's occurrences through `visual_files`"
+    ).toBe(true);
+
+    expect(
+      GALLERY_FILES_QUERY_TEXT.includes("title") &&
+        GALLERY_FILES_QUERY_TEXT.includes("paths {") &&
+        GALLERY_FILES_QUERY_TEXT.includes("... on VideoFile {"),
+      "the reader's lighter query keeps the name, the URL and both file kinds"
+    ).toBe(true);
+
+    expect(
+      GALLERY_FILE_COUNT_QUERY_TEXT.includes(
+        "findFiles(file_filter: $fileFilter"
+      ) && GALLERY_FILE_COUNT_QUERY_TEXT.includes("count"),
+      "the count query names Stash's file filter and asks only for the count"
+    ).toBe(true);
+  });
+});
+
+describe("an image deletion", () => {
+  it("invalidates the cached file lists, and only it does", () => {
+    expect(forgetsGridAfter("ImageDestroy"), "a single deletion").toBe(true);
+    expect(forgetsGridAfter("ImagesDestroy"), "and a bulk one").toBe(true);
+    expect(
+      forgetsGridAfter("GalleryUpdate"),
+      "a gallery save does not change membership"
+    ).toBe(false);
+    expect(
+      forgetsGridAfter("ImageUpdate"),
+      "nor an image edit that leaves it alone"
+    ).toBe(false);
+  });
+
+  it("tells every watcher, and a stopped one hears nothing", () => {
+    let heard = 0;
+    const stop = watchPhysicalGrids(() => {
+      heard += 1;
+    });
+
+    forgetPhysicalGrids();
+    expect(heard, "forgetting tells the grid to read again").toBe(1);
+    stop();
+    forgetPhysicalGrids();
+    expect(heard, "and a stopped watcher hears nothing").toBe(1);
+  });
+});

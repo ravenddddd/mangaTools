@@ -40,8 +40,8 @@ import { fetchGallery } from "../lightbox/stash/stash-lightbox";
  * every test in this repository: the first version of this one did, and the settings
  * panel's button did nothing at all until it was run against a real instance. The
  * criterion is a list of objects with a `field` on each, `value` is a list of `Any`,
- * and the two together are what Stash's schema accepts. `tests/reader.js` pins the
- * text for that reason — an edit here has to be re-run against a real Stash, and the
+ * and the two together are what Stash's schema accepts. `tests/unit/chapters-import.test.ts`
+ * pins the text for that reason — an edit here has to be re-run against a real Stash, and the
  * test failing is the reminder.
  */
 export const CHAPTERS_QUERY_TEXT = [

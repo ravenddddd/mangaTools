@@ -7,6 +7,7 @@
  * are one, and how far a pinch has taken the zoom.
  */
 import { describe, expect, it } from "vitest";
+import { VIEW_MAX_ZOOM } from "../../src/lightbox/layout/zoom";
 import {
   isDoubleTap,
   pinched,
@@ -72,11 +73,9 @@ describe("a pinch", () => {
       2
     );
     expect(pinched(1, 100, 100), "…and not moving leaves it alone").toBe(1);
-    expect(pinched(1, 100, 100000)).toBe(pinched(1, 100, 100000));
-    expect(
-      pinched(1, 100, 100000),
-      "the ceiling the wheel has"
-    ).toBeLessThanOrEqual(8);
+    expect(pinched(1, 100, 100000), "the ceiling the wheel has").toBe(
+      VIEW_MAX_ZOOM
+    );
     expect(
       pinched(1, 100, 101),
       "a pinch that comes back is the fit again"

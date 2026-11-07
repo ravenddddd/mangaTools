@@ -11,7 +11,14 @@
  * itself wholesale, so "the answer landed" is a question about what is in it,
  * and a test that merely slept would sometimes read the previous answer.
  */
-import { answers, queries } from "./plugin-api";
+import {
+  answers,
+  eventListeners,
+  historyReplaces,
+  lightboxShows,
+  mutations,
+  queries,
+} from "./plugin-api";
 import { refreshAfterWrite, store } from "../../../src/core/store";
 
 export interface StoreGallery {
@@ -42,10 +49,27 @@ export async function storeOf(galleries: StoreGallery[]): Promise<void> {
   throw new Error("the store never took the answer the client gave it");
 }
 
-/** Clears the client's answers and the log of what was asked */
+/**
+ * Clears every answer the fake can give, and every log of what was asked.
+ *
+ * A test file runs its cases in one process: an answer left set by one case is an
+ * answer the next one reads without meaning to. Patch registrations and the
+ * module-level caches of the plugin itself are deliberately not touched — they are
+ * what the file is about.
+ */
 export function resetClient(): void {
   answers.galleries = [];
   answers.pluginConfig = {};
+  answers.readerGallery = null;
+  answers.readerImageCount = null;
+  answers.physicalGallery = null;
   answers.failQueries = false;
+  answers.failMutations = false;
+  answers.pageQuery = null;
+  answers.strict = true;
   queries.length = 0;
+  mutations.length = 0;
+  lightboxShows.length = 0;
+  historyReplaces.length = 0;
+  for (const name of Object.keys(eventListeners)) delete eventListeners[name];
 }

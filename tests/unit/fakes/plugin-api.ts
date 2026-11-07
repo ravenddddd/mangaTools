@@ -102,27 +102,60 @@ function formatMessage(
  * is kept, so the call sites under test are the real ones. Everything else it
  * needs from react-select — a menu portal, search, clear — has no meaning for a
  * test that only wants to choose a value.
+ *
+ * **Typing cannot be expressed by a native select**, and one field is a text box
+ * in a select's clothing (the translation group: every keystroke is a write). So
+ * the element carries a `mangaInputChange` function a test calls to act as the
+ * keystroke, with react-select's own `{ action: "input-change" }` metadata. It
+ * is the only seam here that is not the DOM's.
  */
 function SelectControl(props: {
   inputId?: string;
   className?: string;
   options?: { value: string; label: string }[];
-  value?: { value: string } | null;
+  value?: { value: string } | { value: string }[] | null;
   isDisabled?: boolean;
-  onChange?: (option: { value: string; label: string } | null) => void;
+  isMulti?: boolean;
+  placeholder?: string;
+  onChange?: (option: unknown) => void;
+  onInputChange?: (text: string, meta: { action: string }) => void;
 }): React.ReactElement {
+  const chosenOf = (value: string) =>
+    (props.options || []).find((option) => option.value === value);
+
   return React.createElement(
     "select",
     {
       id: props.inputId,
       className: props.className,
+      // A native select can show its placeholder, and the settings page's
+      // multi-select is asserted on the wording ("All languages") that a reader
+      // with no restriction sees.
+      "data-placeholder": props.placeholder,
       disabled: props.isDisabled === true,
-      value: props.value?.value ?? "",
-      onChange: (event: { target: { value: string } }) => {
-        const chosen = (props.options || []).find(
-          (option) => option.value === event.target.value
-        );
-        props.onChange?.(chosen ?? null);
+      multiple: props.isMulti === true,
+      value: props.isMulti
+        ? ((props.value as { value: string }[] | null) || []).map(
+            (option) => option.value
+          )
+        : ((props.value as { value: string } | null)?.value ?? ""),
+      ref: (element: HTMLSelectElement | null) => {
+        if (!element) return;
+        (
+          element as unknown as { mangaInputChange?: (text: string) => void }
+        ).mangaInputChange = (text: string) => {
+          props.onInputChange?.(text, { action: "input-change" });
+        };
+      },
+      onChange: (event: { target: HTMLSelectElement }) => {
+        if (props.isMulti) {
+          const chosen = [...event.target.selectedOptions]
+            .map((option) => chosenOf(option.value))
+            .filter(Boolean);
+          props.onChange?.(chosen);
+          return;
+        }
+        props.onChange?.(chosenOf(event.target.value) ?? null);
       },
     },
     React.createElement("option", { key: "", value: "" }, ""),
@@ -205,6 +238,8 @@ export interface FakeGallery {
   id: string;
   custom_fields?: { [key: string]: string };
   urls?: string[];
+  /** Stash's own chapter rows, as the import's plan query asks for them */
+  chapters?: { title: string; image_index: number }[];
   [key: string]: unknown;
 }
 
@@ -248,6 +283,10 @@ export const answers: {
   failQueries: boolean;
   /** Every write is refused, as a server that would not take it */
   failMutations: boolean;
+  /** What every page URL ends with, as Stash stamps its images; null for none */
+  pageQuery: string | null;
+  /** Throw on a document the fake does not know, rather than answer `{}` */
+  strict: boolean;
 } = {
   galleries: [],
   pluginConfig: {},
@@ -256,6 +295,8 @@ export const answers: {
   physicalGallery: null,
   failQueries: false,
   failMutations: false,
+  pageQuery: null,
+  strict: true,
 };
 
 /** Every query the plugin ran, with the document it ran */
@@ -363,10 +404,19 @@ export const client = {
     }
     if (text.includes("findGallery(")) {
       const gallery = answers.readerGallery;
-      const pages = (gallery?.pages || []).map((page) => ({
+      const sort = (options.variables as { sort?: string } | undefined)?.sort;
+      // A list asked for in another order is another list: the answer follows the
+      // request, so a reader that asks for the wrong order is visible in what it
+      // draws rather than silently in step.
+      const ordered =
+        sort && sort !== "path"
+          ? [...(gallery?.pages || [])].reverse()
+          : gallery?.pages || [];
+      const stamp = answers.pageQuery ? "?" + answers.pageQuery : "";
+      const pages = ordered.map((page) => ({
         id: page.id,
         title: "",
-        paths: { image: "/image/" + page.id + "/image" },
+        paths: { image: "/image/" + page.id + "/image" + stamp },
         visual_files: [
           {
             __typename: "ImageFile",
@@ -394,7 +444,14 @@ export const client = {
           findGallery: {
             id: gallery?.id || "",
             custom_fields: gallery?.custom_fields || {},
-            chapters: gallery?.chapters || [],
+            // Stash's own chapter rows: the reader's gallery answer carries them,
+            // and so does the map's answer — one server, one set of rows.
+            chapters:
+              gallery?.chapters ??
+              answers.galleries.find(
+                (known) => String(known.id) === String(gallery?.id)
+              )?.chapters ??
+              [],
           },
           pages: { images: pages },
         },
@@ -409,6 +466,12 @@ export const client = {
       return Promise.resolve({
         data: { configuration: { plugins: answers.pluginConfig } },
       });
+    }
+    if (answers.strict) {
+      throw new Error(
+        "the fake does not know this query: " +
+          text.slice(0, 60).replace(/s+/g, " ")
+      );
     }
     return Promise.resolve({ data: {} });
   },

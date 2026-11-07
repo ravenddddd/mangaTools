@@ -15,6 +15,7 @@ import { NS } from "../../src/core/languages";
 // The field names are published by this module; the tag test reads them.
 import "../../src/core/fields";
 import "../../src/filters/dialog-filter";
+import "../../src/filters/sidebar-filter";
 
 /** Stash's tag, as its dialog draws one */
 function tag(text: string): HTMLElement {
@@ -63,5 +64,142 @@ describe("the dialog's tag row", () => {
     expect(
       NS.ownTagLabels(["Language is Japanese", "Language is not censor"])
     ).toStrictEqual(["Language is not censor"]);
+  });
+});
+
+/** The list's own tag row — everything outside the dialog */
+function listRow(...texts: (string | null)[]): HTMLElement[] {
+  document.body.innerHTML =
+    '<div class="filter-tags">' +
+    texts
+      .map((text) =>
+        text === null
+          ? '<span class="tag-item"><br></span>'
+          : `<span class="tag-item">${text}</span>`
+      )
+      .join("") +
+    "</div>";
+  return Array.from(document.querySelectorAll(".tag-item")) as HTMLElement[];
+}
+
+const textOf = (tag: Element) => tag.firstChild?.nodeValue;
+
+describe("the list's tag row", () => {
+  it("re-words this plugin's tags and leaves every other one alone", () => {
+    const [ours, studio, similar, empty] = listRow(
+      "plugin.mangaTools.language (custom field) is ja, en",
+      "Studio is J-Model",
+      "plugin.mangaTools.languageNotes (custom field) is x",
+      null
+    );
+
+    NS.relabelTags(["Language is Japanese, English"]);
+
+    expect(textOf(ours), "the language tag is re-worded").toBe(
+      "Language is Japanese, English"
+    );
+    expect(textOf(studio), "another criterion's tag is untouched").toBe(
+      "Studio is J-Model"
+    );
+    expect(
+      textOf(similar),
+      "a field whose name merely starts with the language field's is not ours"
+    ).toBe("plugin.mangaTools.languageNotes (custom field) is x");
+    expect(
+      empty,
+      "a tag with no text node is skipped, not crashed on"
+    ).toBeTruthy();
+  });
+
+  it("recognises its own wording again, by the mark it left", () => {
+    const [ours] = listRow("plugin.mangaTools.language (custom field) is ja");
+    NS.relabelTags(["Language is Japanese"]);
+    expect(ours.getAttribute("data-manga-tools-language")).toBe(
+      "Language is Japanese"
+    );
+
+    // A re-worded tag no longer opens with the raw field name, so the mark is
+    // the only way to find it again on the next pass.
+    NS.relabelTags(["Language is Japanese"]);
+    expect(textOf(ours)).toBe("Language is Japanese");
+  });
+
+  it("takes the labels in order, one per tag of ours", () => {
+    const [studio, included, excluded] = listRow(
+      "Studio is J-Model",
+      "plugin.mangaTools.language (custom field) is ja",
+      "plugin.mangaTools.language (custom field) is not ko"
+    );
+
+    NS.relabelTags(["Language is Japanese", "Language is not Korean"]);
+
+    expect(textOf(included)).toBe("Language is Japanese");
+    expect(
+      textOf(excluded),
+      "a filter with an exclusion is two tags, and the second takes the second label"
+    ).toBe("Language is not Korean");
+    expect(
+      textOf(studio),
+      "a tag in between that is not ours does not take a label"
+    ).toBe("Studio is J-Model");
+  });
+
+  it("says nothing when there are no labels", () => {
+    const [ours] = listRow("plugin.mangaTools.language (custom field) is ja");
+    NS.relabelTags([]);
+    expect(textOf(ours)).toBe(
+      "plugin.mangaTools.language (custom field) is ja"
+    );
+  });
+});
+
+describe("the dialog tag's remove button", () => {
+  function dialogTag(text: string): HTMLElement {
+    document.body.innerHTML = `<div class="edit-filter-dialog">
+        <div class="filter-tags">
+          <span class="tag-item">${text}<button>x</button></span>
+        </div>
+      </div>`;
+    return document.querySelector(".tag-item button") as HTMLElement;
+  }
+
+  it("is recognised inside the dialog's own tag row", () => {
+    const button = dialogTag("plugin.mangaTools.language (custom field) is ja");
+    expect(NS.clickedTagRemove(button)).toBe(true);
+  });
+
+  it("is not what a click on the label is", () => {
+    // The label is Stash's way into the card; only the ✗ takes the filter out.
+    const button = dialogTag("plugin.mangaTools.language (custom field) is ja");
+    expect(NS.clickedTagRemove(button.closest(".tag-item"))).toBe(false);
+  });
+
+  it("is not a tag outside the dialog, nor the criterion editor's own", () => {
+    const button = dialogTag("plugin.mangaTools.language (custom field) is ja");
+    expect(
+      NS.clickedTagRemove(
+        button.closest(".edit-filter-dialog")?.querySelector(".tag-item") ||
+          null
+      )
+    ).toBe(false);
+
+    // The editor's row is the dialog's working copy in another place: removing
+    // there is Stash's own business, and the card reads the filter, not the editor.
+    const button2 = dialogTag(
+      "plugin.mangaTools.language (custom field) is ja"
+    );
+    (button2.closest(".tag-item") as HTMLElement).className =
+      "tag-item criterion-list";
+    expect(NS.clickedTagRemove(button2)).toBe(false);
+  });
+
+  it("is not another criterion's remove button", () => {
+    const button = dialogTag("Studio is J-Model");
+    expect(NS.clickedTagRemove(button)).toBe(false);
+  });
+
+  it("answers false to whatever a stray event hands it", () => {
+    expect(NS.clickedTagRemove(null)).toBe(false);
+    expect(NS.clickedTagRemove({} as never)).toBe(false);
   });
 });

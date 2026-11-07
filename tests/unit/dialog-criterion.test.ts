@@ -8,8 +8,13 @@
  * old suite.
  */
 import { describe, expect, it } from "vitest";
-import { registerLanguageCriterionOption } from "../../src/filters/filter-model";
-import { makeFilterModel } from "./fakes/filter-model";
+import { NS } from "../../src/core/languages";
+import "../../src/core/fields";
+import {
+  adoptLanguageCriterion,
+  registerLanguageCriterionOption,
+} from "../../src/filters/filter-model";
+import { customFieldsCriterion, makeFilterModel } from "./fakes/filter-model";
 
 const withLanguageOption = () => {
   const model = makeFilterModel();
@@ -94,5 +99,104 @@ describe("the Language card's criterion option", () => {
         value: ["ja"],
       },
     ]);
+  });
+});
+
+/** A model carrying one custom-fields criterion, and the Language option */
+function adoptable(
+  conditions: { field: string; modifier: string; value?: unknown[] }[]
+) {
+  const model = makeFilterModel([customFieldsCriterion(conditions)]);
+  registerLanguageCriterionOption(model);
+  return model;
+}
+
+const language = (field = NS.FIELD_NAME) => [
+  { field, modifier: "EQUALS", value: ["ja"] },
+];
+
+describe("handing our criterion to Stash's Language card", () => {
+  it("swaps the type, and keeps storing it as a custom field", () => {
+    const model = adoptable(language());
+    const criterion = model.criteria[0];
+
+    adoptLanguageCriterion(model);
+
+    expect(
+      criterion.criterionOption?.type,
+      "Stash has to be told that this is the Language criterion"
+    ).toBe("language");
+    expect(
+      criterion.toQueryParams?.(),
+      "the URL must keep carrying custom_fields — the only stored type that " +
+        "can be read back on a reload, when this option does not exist yet"
+    ).toStrictEqual({ type: "custom_fields", value: language() });
+  });
+
+  it("adds two properties and touches nothing else", () => {
+    const model = adoptable(language());
+    adoptLanguageCriterion(model);
+
+    // The other places Stash writes a criterion out are overridden on the
+    // custom-fields class; shadowing one of them would file a saved filter under
+    // a type nothing can read back.
+    expect(Object.keys(model.criteria[0]).sort()).toStrictEqual([
+      "criterionOption",
+      "toQueryParams",
+      "value",
+    ]);
+  });
+
+  it("survives the clone Stash makes before committing", () => {
+    const model = adoptable(language());
+    adoptLanguageCriterion(model);
+
+    const copy = Object.assign({}, model.criteria[0]);
+    expect(copy.criterionOption?.type).toBe("language");
+    expect(copy.toQueryParams?.().type).toBe("custom_fields");
+  });
+
+  it("reads the criterion it is called on, not the one it was attached to", () => {
+    const model = adoptable(language());
+    adoptLanguageCriterion(model);
+
+    expect(
+      model.criteria[0].toQueryParams?.call({ value: [] }).value,
+      "a closure would write the stale value into every clone"
+    ).toStrictEqual([]);
+  });
+
+  it("wraps nothing twice", () => {
+    const model = adoptable(language());
+    adoptLanguageCriterion(model);
+    const first = model.criteria[0].toQueryParams;
+
+    adoptLanguageCriterion(model);
+    expect(model.criteria[0].criterionOption?.type).toBe("language");
+    expect(model.criteria[0].toQueryParams, "the same function").toBe(first);
+  });
+
+  it("recognises a capitalised field name", () => {
+    const model = adoptable(language("plugin.mangaTools.Language"));
+    adoptLanguageCriterion(model);
+    expect(model.criteria[0].criterionOption?.type).toBe("language");
+  });
+
+  it("leaves a criterion that is not wholly ours alone", () => {
+    for (const conditions of [
+      [{ field: "artist", modifier: "EQUALS", value: ["x"] }],
+      [
+        { field: NS.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
+        { field: "artist", modifier: "EQUALS", value: ["x"] },
+      ],
+      [],
+    ]) {
+      const model = adoptable(conditions);
+      adoptLanguageCriterion(model);
+      expect(
+        model.criteria[0].criterionOption?.type,
+        "adopting another field's criterion would mislabel it"
+      ).toBe("custom_fields");
+    }
   });
 });

@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
 /**
- * The plugin's own settings page: the feature switches, and what a toggle writes.
+ * The plugin's own settings page: a switch per feature, and what a toggle writes.
  *
  * Ported from the settings-page block of `tests/sections/02-settings.js`. The
- * page is drawn by patching Stash's `PluginSettings` component, so the test
- * renders the plugin's own component directly — the patch that puts it there is
- * the registration test's business.
+ * page is drawn by patching Stash's `PluginSettings` component, so this renders
+ * the plugin's own component directly — the patch that puts it there is the
+ * registration test's business.
+ *
+ * **The write is the whole map.** `configurePlugin` replaces everything the
+ * plugin has stored, so a page that saved only what changed would take the rest
+ * with it; and a save before the settings have been read would write the defaults
+ * over a library's own values. Both are asserted here, because both are silent.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { mutations } from "./fakes/plugin-api";
@@ -17,6 +22,34 @@ import * as React from "react";
 import { NS } from "../../src/core/languages";
 import { DEFAULT_ICONS } from "../../src/icons/icon-model";
 import { MangaToolsSettings } from "../../src/settings/settings-page";
+
+/** Every key the plugin stores, as the settings page writes them */
+const KEYS = [
+  "coverIcon",
+  "confirmUnmark",
+  "deleteOnUnmark",
+  "enabledLanguages",
+  "fieldCensorship",
+  "fieldLanguage",
+  "fieldOriginal",
+  "fieldTranslationGroup",
+  "fields",
+  "groupOrder",
+  "hidePerformers",
+  "icons",
+  "manageChapters",
+  "openDetailsBlock",
+  "openEditBlock",
+  "physicalPages",
+  "readerSettings",
+  "readerTakeover",
+  "showCoverBadge",
+  "showDisabledFields",
+  "showFlags",
+  "shopLinks",
+  "shops",
+  "sidebarFilters",
+].sort();
 
 beforeEach(() => {
   cleanup();
@@ -34,12 +67,14 @@ beforeEach(() => {
   NS.sidebarFilters = null;
   NS.openDetailsBlock = true;
   NS.openEditBlock = true;
-  // What the page may assume once Stash has answered: saving before then would
-  // write the defaults over the stored map.
+  // What the page may assume once Stash has answered.
   NS.settingsLoaded = true;
 });
 
 const page = () => render(React.createElement(MangaToolsSettings)).container;
+
+const write = () =>
+  mutations.find((mutation) => mutation.text.includes("configurePlugin"));
 
 describe("the settings page", () => {
   it("draws a switch for each feature", () => {
@@ -49,7 +84,7 @@ describe("the settings page", () => {
     expect(text).toContain("Custom fields");
   });
 
-  it("writes the whole map when a switch is turned", () => {
+  it("writes the whole map, every key of it", () => {
     NS.readerTakeover = true;
     const input = page().querySelector(
       "#mangaTools-readerTakeover"
@@ -60,16 +95,134 @@ describe("the settings page", () => {
 
     expect(NS.readerTakeover, "the live value follows the switch").toBe(false);
 
-    const write = mutations.find((mutation) =>
-      mutation.text.includes("configurePlugin")
-    );
+    const recorded = write();
     expect(
-      write,
+      recorded,
       "the setting is written, not only changed in memory"
     ).toBeTruthy();
+    const payload =
+      (recorded?.variables as {
+        plugin_id?: string;
+        input?: Record<string, unknown>;
+      }) || {};
+
+    expect(payload.plugin_id).toBe("mangaTools");
     expect(
-      (write?.variables as { input: { readerTakeover: boolean } }).input
-        .readerTakeover
-    ).toBe(false);
+      Object.keys(payload.input || {}).sort(),
+      "every key, or a write would reset the ones it left out"
+    ).toStrictEqual(KEYS);
+    expect(payload.input?.readerTakeover).toBe(false);
+    // The JSON-shaped settings are written as strings, every slot in them.
+    expect(typeof payload.input?.shops).toBe("string");
+    expect(typeof payload.input?.icons).toBe("string");
+    expect(typeof payload.input?.readerSettings).toBe("string");
+  });
+
+  it("refuses to save before the settings have been read", () => {
+    // Writing the defaults over the stored map is one toggle resetting every
+    // setting — so the save is refused, and said once.
+    NS.settingsLoaded = false;
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+      errors.push(args.map(String).join(" "));
+    });
+
+    const input = page().querySelector(
+      "#mangaTools-readerTakeover"
+    ) as HTMLInputElement;
+    fireEvent.click(input);
+
+    expect(write(), "nothing is sent").toBeUndefined();
+    expect(
+      errors.some((line) => /have not been read from Stash/.test(line)),
+      "and the refusal is reported rather than silent"
+    ).toBe(true);
+  });
+});
+
+describe("the enabled-languages box", () => {
+  /** Opens every fold — the box lives under a group that starts shut */
+  function unfold(container: HTMLElement): void {
+    for (let pass = 0; pass < 6; pass++) {
+      const shut = container.querySelectorAll(
+        '.manga-tools-fold[aria-expanded="false"]'
+      );
+      if (!shut.length) return;
+      shut.forEach((button) => {
+        fireEvent.click(button as HTMLElement);
+      });
+    }
+  }
+
+  const picker = (container: HTMLElement) =>
+    container.querySelector(
+      ".manga-tools-settings-select"
+    ) as HTMLSelectElement;
+
+  it("shows no pre-selection when every language is enabled", () => {
+    NS.enabledLanguages = null;
+    const container = page();
+    unfold(container);
+    const select = picker(container);
+
+    expect(select.multiple).toBe(true);
+    expect(
+      [...select.selectedOptions],
+      "no restriction is an empty box, not every language pre-selected"
+    ).toStrictEqual([]);
+    expect(
+      select.getAttribute("data-placeholder"),
+      "and the empty box says what it means"
+    ).toBe("All languages");
+  });
+
+  it("shows the languages that are enabled", () => {
+    NS.enabledLanguages = new Set(["ja", "en"]);
+    const container = page();
+    unfold(container);
+    const select = picker(container);
+
+    expect(
+      [...select.selectedOptions].map((option) => option.value).sort()
+    ).toStrictEqual(["en", "ja"]);
+  });
+
+  it("writes the picked set, immediately and to the server", () => {
+    NS.enabledLanguages = null;
+    const container = page();
+    unfold(container);
+    const select = picker(container);
+
+    for (const option of select.options) {
+      option.selected = option.value === "ja" || option.value === "en";
+    }
+    fireEvent.change(select);
+
+    expect(
+      [...(NS.enabledLanguages || [])].sort(),
+      "the page's own state follows the box"
+    ).toStrictEqual(["en", "ja"]);
+
+    const payload = (write()?.variables as { input?: Record<string, unknown> })
+      ?.input;
+    expect(
+      payload?.enabledLanguages,
+      "and the stored form is code-ordered, whoever writes it"
+    ).toBe("en,ja");
+  });
+
+  it("clearing the box means 'all languages', not 'none'", () => {
+    NS.enabledLanguages = new Set(["ja"]);
+    const container = page();
+    unfold(container);
+    const select = picker(container);
+
+    for (const option of select.options) option.selected = false;
+    fireEvent.change(select);
+
+    expect(
+      NS.enabledLanguages,
+      "an empty set parses back as no restriction"
+    ).toBeNull();
   });
 });

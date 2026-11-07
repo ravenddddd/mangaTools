@@ -9,7 +9,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
+import { mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
+import { NS } from "../../src/core/languages";
 import { FADE_MS, readSettings } from "../../src/lightbox/settings";
 import { settle, startReader, turn } from "../support/reader";
 
@@ -21,6 +23,8 @@ const calls = () =>
 
 beforeEach(() => {
   resetClient();
+  mutations.length = 0;
+  NS.settingsLoaded = true;
   vi.spyOn(Element.prototype, "animate").mockImplementation(
     () => ({ cancel() {}, finished: Promise.resolve() }) as unknown as Animation
   );
@@ -81,9 +85,21 @@ describe("the fade's control", () => {
       "and a screen after it is drawn with no animation"
     ).toBe(held);
 
-    // Put back: the setting is the library's.
+    // Put back: the setting is the library's, and the write carries the map.
     on.click();
     await settle();
     expect(readSettings().fade).toBe(true);
+
+    const write = [...mutations]
+      .reverse()
+      .find((mutation) => mutation.text.includes("configurePlugin"));
+    const saved = JSON.parse(
+      (write?.variables as { input?: { readerSettings?: string } })?.input
+        ?.readerSettings || "{}"
+    );
+    expect(
+      saved.profiles?.double?.fade,
+      "the choice is written with the library, not only changed in memory"
+    ).toBe(true);
   });
 });

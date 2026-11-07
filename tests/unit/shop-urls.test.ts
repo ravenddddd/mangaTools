@@ -11,10 +11,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { NS } from "../../src/core/languages";
-import { decorateShopUrls } from "../../src/shops/shop-urls";
+import { decorateShopUrls, watchShopUrls } from "../../src/shops/shop-urls";
 
 const DL_URL = "https://www.dlsite.com/books/work/=/product_id/BJ03044888.html";
 const FANZA_URL = "https://www.dmm.co.jp/dc/doujin/-/detail/=/cid=d_790745/";
+const MELON_URL =
+  "https://www.melonbooks.co.jp/detail/detail.php?product_id=2500562";
 
 /** A form with one URL row (a scrape button and an input) and one plain text row */
 function editForm(url = DL_URL): HTMLFormElement {
@@ -103,5 +105,70 @@ describe("the head on a link row", () => {
     const form = editForm();
     decorateShopUrls(form);
     expect(prefix(form)).toBeNull();
+  });
+});
+
+describe("watching the form", () => {
+  const shopOf = (form: Element) =>
+    form
+      .querySelector("#url-row .manga-tools-shop-prefix")
+      ?.getAttribute("data-shop");
+
+  it("re-decorates a value React rewrote in place", () => {
+    const form = editForm();
+    const run = () => decorateShopUrls(form);
+    run();
+    watchShopUrls(form, run);
+
+    const input = form.querySelector("#url-row input") as HTMLInputElement;
+
+    // The drag-reorder case: two rows swap values and no event is dispatched, so
+    // `dragend` is the only signal there is.
+    input.value = FANZA_URL;
+    form.dispatchEvent(new Event("dragend"));
+    expect(shopOf(form), "dragend re-decorates the row").toBe("FANZA");
+
+    // A rewrite that lands on blur is the other one.
+    input.value = MELON_URL;
+    form.dispatchEvent(new Event("change"));
+    expect(shopOf(form), "change does too").toBe("Melonbooks");
+  });
+
+  it("notices a row added to the form", async () => {
+    const form = editForm();
+    const run = () => decorateShopUrls(form);
+    run();
+    const stop = watchShopUrls(form, run);
+
+    // A row becomes a link row when it grows a scrape button; the observer, not
+    // the decorator, is what brings the pass back.
+    const row = form.querySelector("#text-row") as HTMLElement;
+    const input = row.querySelector("input") as HTMLInputElement;
+    input.value = MELON_URL;
+    const button = document.createElement("button");
+    button.className = "scrape-url-button";
+    row.appendChild(button);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(
+      row.querySelector(".manga-tools-shop-prefix")?.getAttribute("data-shop"),
+      "the new row is decorated"
+    ).toBe("Melonbooks");
+    stop();
+  });
+
+  it("stops listening when the form goes away", () => {
+    const form = editForm();
+    const run = () => decorateShopUrls(form);
+    run();
+    const stop = watchShopUrls(form, run);
+    stop();
+
+    const input = form.querySelector("#url-row input") as HTMLInputElement;
+    input.value = FANZA_URL;
+    form.dispatchEvent(new Event("dragend"));
+
+    expect(shopOf(form), "a stopped watcher hears nothing").toBe("DLsite");
   });
 });

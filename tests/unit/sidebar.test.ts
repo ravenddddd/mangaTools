@@ -10,24 +10,63 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
+import { fakeHistory, historyReplaces } from "./fakes/plugin-api";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
+import "../../src/core/fields";
 import { DEFAULT_ICONS } from "../../src/icons/icon-model";
-import { SidebarLanguageFilter } from "../../src/filters/sidebar-filter";
-import { makeFilterModel } from "./fakes/filter-model";
+import {
+  SidebarLanguageFilter,
+  SidebarMangaFilter,
+} from "../../src/filters/sidebar-filter";
+import {
+  conditionsOf,
+  customFieldsCriterion,
+  encodedCriteria,
+  makeFilterModel,
+  mangaConditionsOf,
+} from "./fakes/filter-model";
 
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   NS.fields = true;
   NS.fieldLanguage = true;
+  NS.fieldCensorship = true;
+  NS.fieldTranslationGroup = true;
+  NS.fieldOriginal = true;
   NS.showFlags = true;
   NS.icons = { ...DEFAULT_ICONS };
   // `null`, not an empty set: no restriction is the absence of the setting, and an
   // empty set would mean "no language is enabled".
   NS.enabledLanguages = null;
+  NS.sidebarFilters = null;
+  encodedCriteria.length = 0;
+  historyReplaces.length = 0;
+  fakeHistory.location.state = undefined;
 });
+
+/** The condition a filter is expected to write for one field */
+function writtenConditions() {
+  const criteria = encodedCriteria[encodedCriteria.length - 1] || [];
+  return criteria.flatMap((criterion) => criterion.value || []);
+}
+
+/** The row whose words contain `text` */
+function rowWith(container: HTMLElement, text: string): HTMLElement {
+  const rows = Array.from(
+    container.querySelectorAll("li.manga-tools-row")
+  ) as HTMLElement[];
+  const row = rows.find((li) => (li.textContent || "").includes(text));
+  expect(row, `a row saying ${text}`).toBeTruthy();
+  return row as HTMLElement;
+}
+
+/** Opens a section, which is where its candidates are drawn */
+function open(container: HTMLElement): void {
+  fireEvent.click(container.querySelector(".collapse-button") as HTMLElement);
+}
 
 describe("the language section", () => {
   it("draws the shell, with the field's own heading and this plugin's mark", () => {
@@ -58,5 +97,199 @@ describe("the language section", () => {
     const text = container.textContent || "";
     expect(text).toContain("Japanese");
     expect(text).toContain("Simplified Chinese");
+  });
+});
+
+describe("a click in the language section", () => {
+  const renderWith = (conditions: ReturnType<typeof conditionsOf>[] = []) =>
+    render(
+      React.createElement(SidebarLanguageFilter, {
+        filter: makeFilterModel(
+          conditions.length ? [customFieldsCriterion(conditions)] : []
+        ),
+      })
+    );
+
+  it("includes the value it was clicked on, and nothing else", () => {
+    const { container } = renderWith();
+    open(container);
+
+    fireEvent.click(
+      rowWith(container, "Japanese").querySelector("a") as Element
+    );
+
+    expect(
+      writtenConditions(),
+      "one EQUALS condition, holding the value Stash's field expects"
+    ).toStrictEqual([
+      { field: NS.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
+    ]);
+  });
+
+  it("excludes through its own button, and the row's own click does not fire too", () => {
+    const { container } = renderWith();
+    open(container);
+
+    const row = rowWith(container, "Korean");
+    const exclude = row.querySelector(".exclude-button") as HTMLElement;
+    expect(exclude, "a candidate row offers an exclude button").toBeTruthy();
+    const opened = historyReplaces.length;
+    fireEvent.click(exclude);
+
+    // The exclude button sits inside the row's own anchor. Without
+    // stopPropagation both handlers run, the row is included as well, and the
+    // value ends up in neither list — or, worse, in both.
+    expect(historyReplaces.length - opened, "one change, from the button").toBe(
+      1
+    );
+    expect(writtenConditions()).toStrictEqual([
+      { field: NS.FIELD_NAME, modifier: "NOT_EQUALS", value: ["ko"] },
+    ]);
+  });
+
+  it("writes (Any) and (None) as Stash's two presence modifiers", () => {
+    const any = renderWith();
+    open(any.container);
+    fireEvent.click(
+      rowWith(any.container, "(Any)").querySelector("a") as Element
+    );
+    expect(writtenConditions()).toStrictEqual([
+      { field: NS.FIELD_NAME, modifier: "NOT_NULL" },
+    ]);
+    cleanup();
+
+    // Opening the first section wrote its open flag into the history entry, which
+    // survives the unmount; clearing it makes the second render start closed, the
+    // way a fresh page would.
+    fakeHistory.location.state = undefined;
+    const none = renderWith();
+    open(none.container);
+    fireEvent.click(
+      rowWith(none.container, "(None)").querySelector("a") as Element
+    );
+    expect(writtenConditions()).toStrictEqual([
+      { field: NS.FIELD_NAME, modifier: "IS_NULL" },
+    ]);
+  });
+
+  it("shows the chosen value above the fold, and takes a modifier back", () => {
+    const chosen = renderWith([conditionsOf("EQUALS", ["ja"])]);
+    expect(
+      chosen.container.querySelector(".selected-list")?.textContent,
+      "the selected language is outside the collapse"
+    ).toContain("Japanese");
+    cleanup();
+
+    // A modifier is a statement that no particular value is asked for, so the
+    // candidates step aside while one is set — two sections behaving differently
+    // here is the kind of drift one hook exists to prevent.
+    const any = renderWith([conditionsOf("NOT_NULL")]);
+    const modifier = any.container.querySelector(
+      ".selected-object.modifier-object"
+    ) as HTMLElement;
+    expect(modifier, "the modifier is drawn as a chosen row").toBeTruthy();
+    open(any.container);
+    expect(
+      any.container.textContent,
+      "and no language is offered beside it"
+    ).not.toContain("Japanese");
+
+    fireEvent.click(modifier.querySelector("a") as Element);
+    expect(
+      writtenConditions(),
+      "clicking it asks for no modifier and no value"
+    ).toStrictEqual([]);
+  });
+
+  it("takes the one candidate Enter was pressed on, then empties the box", () => {
+    const { container } = renderWith();
+    open(container);
+
+    const search = container.querySelector(
+      ".clearable-text-field"
+    ) as HTMLInputElement;
+    expect(search, "the language section has a search box").toBeTruthy();
+    fireEvent.change(search, { target: { value: "Japanese" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+
+    expect(writtenConditions()).toStrictEqual([
+      { field: NS.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
+    ]);
+    expect(
+      search.value,
+      "the box is emptied so a second value can be typed"
+    ).toBe("");
+  });
+});
+
+describe("a section's open state", () => {
+  const renderSection = () =>
+    render(
+      React.createElement(SidebarLanguageFilter, { filter: makeFilterModel() })
+    );
+
+  it("is written to the history entry, where Stash keeps its own", () => {
+    const { container } = renderSection();
+    open(container);
+
+    const state = historyReplaces[historyReplaces.length - 1]?.state as Record<
+      string,
+      unknown
+    >;
+    expect(
+      state?.mangaToolsLanguageOpen,
+      "the section remembers it was opened"
+    ).toBe(true);
+  });
+
+  it("is read back on the first render, so it does not move afterwards", () => {
+    fakeHistory.location.state = { mangaToolsLanguageOpen: true };
+    const { container } = renderSection();
+
+    expect(
+      container.querySelector("x-collapse"),
+      "an open section draws its candidates without a click"
+    ).toBeTruthy();
+  });
+});
+
+describe("the manga section", () => {
+  it("trades the chosen value for the other, as Stash's boolean section does", () => {
+    const chosen = render(
+      React.createElement(SidebarMangaFilter, {
+        filter: makeFilterModel([
+          customFieldsCriterion([mangaConditionsOf("NOT_NULL")]),
+        ]),
+      })
+    );
+    expect(
+      chosen.container.querySelector(".selected-list")?.textContent,
+      "marked is above the fold"
+    ).toContain("Yes");
+
+    open(chosen.container);
+    fireEvent.click(
+      rowWith(chosen.container, "No").querySelector("a") as Element
+    );
+    expect(
+      writtenConditions(),
+      "choosing No asks for galleries the mark has not touched"
+    ).toStrictEqual([{ field: NS.MANGA_FIELD_NAME, modifier: "IS_NULL" }]);
+  });
+
+  it("clears the filter when the chosen value is clicked again", () => {
+    const chosen = render(
+      React.createElement(SidebarMangaFilter, {
+        filter: makeFilterModel([
+          customFieldsCriterion([mangaConditionsOf("IS_NULL")]),
+        ]),
+      })
+    );
+    open(chosen.container);
+
+    fireEvent.click(
+      rowWith(chosen.container, "No").querySelector("a") as Element
+    );
+    expect(writtenConditions(), "the same answer taken back").toStrictEqual([]);
   });
 });

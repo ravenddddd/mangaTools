@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { answers } from "./fakes/plugin-api";
+import { answers, mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { NS } from "../../src/core/languages";
 import "../../src/core/mark";
@@ -17,6 +17,7 @@ import {
   watchChapters,
   writeChapters as writeReaderChapters,
 } from "../../src/chapters/chapters-edit";
+import { setEditForm, takePendingFields } from "../../src/core/mark";
 
 const LIST = JSON.stringify({
   v: 1,
@@ -25,6 +26,7 @@ const LIST = JSON.stringify({
 
 beforeEach(() => {
   resetClient();
+  mutations.length = 0;
   answers.failMutations = false;
   vi.restoreAllMocks();
 });
@@ -65,5 +67,73 @@ describe("a refused chapter write", () => {
     );
 
     stop();
+  });
+});
+
+describe("what a chapter write leaves for a form", () => {
+  it("is remembered for a form opened after the write", async () => {
+    answers.failMutations = false;
+    await NS.writeChapters("1", LIST);
+
+    // A form opened later is built from the cache this write leaves alone, so the
+    // value it missed is handed to it — once.
+    expect(takePendingFields("1")).toStrictEqual({
+      "plugin.mangaTools.chapters": LIST,
+    });
+    expect(
+      takePendingFields("1"),
+      "taken rather than read: a second form must not get it again"
+    ).toBeNull();
+  });
+
+  it("is written straight into a form that is already open", async () => {
+    answers.failMutations = false;
+    const written: Record<string, unknown>[] = [];
+    setEditForm({
+      galleryId: "1",
+      values: {},
+      onChange: (values) => written.push(values as Record<string, unknown>),
+    });
+
+    await NS.writeChapters("1", LIST);
+
+    expect(written.length, "the open form is told").toBe(1);
+    expect(written[0]["plugin.mangaTools.chapters"]).toBe(LIST);
+    expect(
+      takePendingFields("1"),
+      "and nothing is left over for the next form"
+    ).toBeNull();
+  });
+
+  it("leaves nothing behind when the write is refused", async () => {
+    answers.failMutations = true;
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await expect(NS.writeChapters("1", LIST)).rejects.toThrow();
+
+    // The server never heard it, so a form opened later must not carry it.
+    expect(takePendingFields("1")).toBeNull();
+  });
+});
+
+describe("the write itself", () => {
+  it("sends the serialised list as a partial, so nothing else is touched", async () => {
+    answers.failMutations = false;
+    await writeReaderChapters("1", [{ title: "A", images: ["1"] }]);
+
+    const write = mutations.find((mutation) =>
+      mutation.text.includes("galleryUpdate")
+    );
+    expect(write, "the quiet mutation is what goes out").toBeTruthy();
+    const input = (
+      write?.variables as {
+        input?: { id?: string; custom_fields?: { partial?: unknown } };
+      }
+    ).input;
+    expect(input?.id).toBe("1");
+    expect(input?.custom_fields?.partial).toStrictEqual({
+      "plugin.mangaTools.chapters":
+        '{"v":1,"chapters":[{"title":"A","images":["1"]}]}',
+    });
   });
 });

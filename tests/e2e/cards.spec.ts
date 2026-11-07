@@ -6,30 +6,27 @@ import { openRoute, pluginLoaded } from "./helpers";
  *
  * The card is Stash's, and the button is portalled into its popover row — so
  * this is the one place to see that the row is found in the page Stash actually
- * renders. Exactly one gallery on the test instance is marked, which is what
- * makes "one mark, on that card" an assertion rather than a guess.
+ * renders. The instance's required state is in `tests/e2e/README.md`: gallery 1
+ * is marked manga, gallery 2 is not.
  */
-test("the marked gallery's card carries the mark, and only it", async ({
+test("the marked gallery's card carries the mark, and the unmarked one's does not", async ({
   page,
 }) => {
   await openRoute(page, "/galleries");
   await pluginLoaded(page);
 
-  const card = page
-    .locator(".gallery-card")
-    .filter({ has: page.locator('a[href="/galleries/1"]') })
-    .first();
-  await expect(card).toBeVisible();
+  const cardOf = (id: string) =>
+    page
+      .locator(".gallery-card")
+      .filter({ has: page.locator(`a[href="/galleries/${id}"]`) })
+      .first();
 
+  const marked = cardOf("1");
+  await expect(marked).toBeVisible();
   // The button lives inside Stash's own popover row, not beside it.
-  await expect(card.locator(".manga-tools-mark")).toHaveCount(1);
+  await expect(marked.locator(".manga-tools-mark")).toHaveCount(1);
 
-  // And no other card on the list has one.
-  await expect(page.locator(".manga-tools-mark")).toHaveCount(1);
-
-  const other = page
-    .locator(".gallery-card")
-    .filter({ has: page.locator('a[href="/galleries/2"]') })
-    .first();
-  await expect(other.locator(".manga-tools-mark")).toHaveCount(0);
+  // Not "no other card anywhere": the instance may hold more galleries than the
+  // two this suite is about, and what the plugin promises is per card.
+  await expect(cardOf("2").locator(".manga-tools-mark")).toHaveCount(0);
 });

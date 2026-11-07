@@ -9,6 +9,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
+import { NS } from "../../src/core/languages";
+import { mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { readSettings } from "../../src/lightbox/settings";
 import { settle, startReader } from "../support/reader";
@@ -24,7 +26,21 @@ const CHAPTERS = JSON.stringify({
 
 beforeEach(() => {
   resetClient();
+  mutations.length = 0;
+  // The reader's settings are saved through the plugin's whole map, and a save
+  // before Stash has answered is refused — so the page may assume it has.
+  NS.settingsLoaded = true;
 });
+
+/** The reader settings the last settings write carried */
+const savedReaderSettings = () => {
+  const write = [...mutations]
+    .reverse()
+    .find((mutation) => mutation.text.includes("configurePlugin"));
+  const raw = (write?.variables as { input?: { readerSettings?: string } })
+    ?.input?.readerSettings;
+  return raw ? JSON.parse(raw) : null;
+};
 
 describe("the progress bar's switches", () => {
   it("take the marks, then the bar, and write what they say", async () => {
@@ -68,6 +84,10 @@ describe("the progress bar's switches", () => {
     expect(
       readSettings().showChapterMarks,
       "and the setting is with the library, like every other one"
+    ).toBe(false);
+    expect(
+      savedReaderSettings()?.profiles?.double?.showChapterMarks,
+      "…written into the map Stash is sent, not only into memory"
     ).toBe(false);
 
     flip("#manga-reader-show-marks");

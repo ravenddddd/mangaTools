@@ -45,8 +45,10 @@ function operation() {
 }
 
 beforeEach(() => {
-  cleanup();
+  // Blank the dialog before unmounting, so the rows throw away the previous
+  // case's pending values the way a closed dialog does.
   document.body.innerHTML = "";
+  cleanup();
   window.history.replaceState({}, "", "/galleries");
   resetClient();
   mutations.length = 0;
@@ -59,7 +61,50 @@ beforeEach(() => {
   NS.showFlags = true;
   NS.icons = { ...DEFAULT_ICONS };
   NS.confirmUnmark = false;
+  NS.deleteOnUnmark = false;
 });
+
+const MANGA = { "plugin.mangaTools.manga": "true" };
+
+/** Runs the dialog's own Apply through the chain the plugin installed, and
+ * returns what it merged into the operation's custom fields */
+function applyCustomFields(): unknown {
+  const chain = client.link as { __chain: unknown[] };
+  const link = chain.__chain[0] as {
+    request: (op: unknown, forward: unknown) => unknown;
+  };
+  let forwarded: unknown = null;
+  const forward = (op: unknown) => {
+    forwarded = op;
+    return { map: (fn: (value: unknown) => unknown) => fn({ data: {} }) };
+  };
+  link.request(operation(), forward);
+  return (
+    forwarded as {
+      variables?: { input?: { custom_fields?: unknown } };
+    } | null
+  )?.variables?.input?.custom_fields;
+}
+
+/** Picks a value in one of the dialog's rows */
+function pick(id: string, value: string): void {
+  const select = document.querySelector(
+    `select[id="${id}"]`
+  ) as HTMLSelectElement;
+  expect(select, `the ${id} row`).toBeTruthy();
+  fireEvent.change(select, { target: { value } });
+}
+
+/** A selection with the dialog open over it */
+async function openFor(
+  ids: string[],
+  galleries: { id: string; custom_fields?: Record<string, string> }[]
+): Promise<void> {
+  await storeOf(galleries);
+  captureSelection(new Set(ids));
+  dialog();
+  render(React.createElement(BulkFieldsRow));
+}
 
 describe("the bulk write", () => {
   it("carries the values picked in the dialog into the dialog's own update", async () => {
@@ -127,5 +172,113 @@ describe("the bulk write", () => {
       "a bulk edit of something else goes out exactly as Stash built it"
     ).toBe(sent);
     expect(sent.variables.input).toStrictEqual({ ids: ["1"] });
+  });
+
+  it("sends a picked value once, not on every Apply after it", async () => {
+    await openFor(["1"], [{ id: "1", custom_fields: MANGA }]);
+    pick("manga_tools_language", "ja");
+    expect(applyCustomFields()).toStrictEqual({
+      partial: { "plugin.mangaTools.language": "ja" },
+    });
+
+    expect(
+      applyCustomFields(),
+      "the pending value is dropped, so a second Apply sends nothing"
+    ).toBeUndefined();
+  });
+
+  it("writes the mark and a picked value in one update", async () => {
+    await openFor(["1", "8"], [{ id: "1", custom_fields: MANGA }]);
+    // 1 + 8 is a mix, so the mark is what has to be set before the fields exist.
+    fireEvent.click(
+      document.querySelector("#manga_tools_manga") as HTMLElement
+    );
+    pick("manga_tools_language", "ja");
+
+    expect(applyCustomFields()).toStrictEqual({
+      partial: {
+        "plugin.mangaTools.manga": "true",
+        "plugin.mangaTools.language": "ja",
+      },
+    });
+  });
+});
+
+describe("removing a value across a selection", () => {
+  it("writes the remove entry as a delete, not as an empty value", async () => {
+    await openFor(["1"], [{ id: "1", custom_fields: MANGA }]);
+
+    pick("manga_tools_language", "__manga_tools_remove__");
+    expect(
+      applyCustomFields(),
+      "the clear button already means 'leave this field alone'; this is its opposite"
+    ).toStrictEqual({ remove: ["plugin.mangaTools.language"] });
+
+    pick("manga_tools_censorship", "__manga_tools_remove__");
+    expect(applyCustomFields()).toStrictEqual({
+      remove: ["plugin.mangaTools.censorship"],
+    });
+  });
+
+  it("takes the translation group with a 'no language' answer", async () => {
+    await openFor(["1"], [{ id: "1", custom_fields: MANGA }]);
+    pick("manga_tools_language", NS.NO_LANGUAGE);
+
+    // A work with no language of its own was not translated, so it is the
+    // original and any group goes — said as one write.
+    expect(applyCustomFields()).toStrictEqual({
+      partial: {
+        "plugin.mangaTools.language": NS.NO_LANGUAGE,
+        "plugin.mangaTools.original": "true",
+      },
+      remove: ["plugin.mangaTools.translationGroup"],
+    });
+  });
+});
+
+describe("unmarking a selection", () => {
+  const LANGUAGE = "plugin.mangaTools.language";
+  const CENSORSHIP = "plugin.mangaTools.censorship";
+  const MARK = "plugin.mangaTools.manga";
+
+  const selection = () =>
+    openFor(
+      ["1", "2"],
+      [
+        {
+          id: "1",
+          custom_fields: {
+            [MARK]: "true",
+            [LANGUAGE]: "ja",
+            [CENSORSHIP]: "censored",
+          },
+        },
+        { id: "2", custom_fields: { [MARK]: "true" } },
+      ]
+    );
+
+  it("removes every field the selection carries, when the setting says so", async () => {
+    NS.deleteOnUnmark = true;
+    await selection();
+    fireEvent.click(
+      document.querySelector("#manga_tools_manga") as HTMLElement
+    );
+
+    // One mutation covers N galleries and names one key list, so the list is the
+    // union of what any of them carries — removing a key a gallery does not have
+    // is a no-op on the server.
+    expect(applyCustomFields()).toStrictEqual({
+      remove: [MARK, LANGUAGE, CENSORSHIP],
+    });
+  });
+
+  it("removes only the mark when the setting promised to keep the values", async () => {
+    NS.deleteOnUnmark = false;
+    await selection();
+    fireEvent.click(
+      document.querySelector("#manga_tools_manga") as HTMLElement
+    );
+
+    expect(applyCustomFields()).toStrictEqual({ remove: [MARK] });
   });
 });

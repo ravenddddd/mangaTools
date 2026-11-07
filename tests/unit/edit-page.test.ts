@@ -10,10 +10,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
 import { MangaFieldBlock } from "../../src/gallery/edit-page";
+import type { MangaToolsCustomFields } from "../../src/core/plugin-api";
+import { resetClient, storeOf } from "./fakes/store";
 
 const MANGA = "plugin.mangaTools.manga";
 
@@ -24,10 +26,16 @@ function editForm(): HTMLElement {
   return document.querySelector('[data-field="studio_id"]') as HTMLElement;
 }
 
-function block(values: { [key: string]: string } = {}) {
+type Values = { [key: string]: string };
+
+function block(
+  values: Values = {},
+  onChange?: (next: Values) => void
+): HTMLElement | null {
   render(
     React.createElement(MangaFieldBlock, {
       values: { [MANGA]: "true", ...values },
+      onChange: onChange as unknown as (values: MangaToolsCustomFields) => void,
     })
   );
   return document.querySelector(
@@ -35,10 +43,20 @@ function block(values: { [key: string]: string } = {}) {
   ) as HTMLElement | null;
 }
 
+/** The group field's control, and the seam that types into it */
+const groupSelect = (host: HTMLElement) =>
+  host.querySelector(
+    'select[id="manga_tools_translation_group"]'
+  ) as HTMLSelectElement & { mangaInputChange: (text: string) => void };
+
+const optionValues = (select: HTMLSelectElement) =>
+  [...select.options].map((option) => option.value).filter(Boolean);
+
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   window.history.replaceState({}, "", "/galleries/1");
+  resetClient();
   NS.fields = true;
   NS.fieldLanguage = true;
   NS.fieldCensorship = true;
@@ -46,6 +64,7 @@ beforeEach(() => {
   NS.fieldOriginal = true;
   NS.openEditBlock = true;
   NS.hidePerformers = false;
+  NS.showFlags = true;
 });
 
 describe("the edit form's manga block", () => {
@@ -106,5 +125,161 @@ describe("the edit form's manga block", () => {
     NS.hidePerformers = true;
     const host = block({ "plugin.mangaTools.language": "ja" });
     expect(host?.classList.contains("hide-performers")).toBe(true);
+  });
+});
+
+const TG = "plugin.mangaTools.translationGroup";
+const ORIGINAL = "plugin.mangaTools.original";
+
+/** The library the group menu reads its names from */
+async function library(): Promise<void> {
+  await storeOf([
+    {
+      id: "1",
+      custom_fields: { [MANGA]: "true", [TG]: "Lily Manga" },
+    },
+    {
+      id: "2",
+      custom_fields: { [MANGA]: "true", [TG]: "Aozora" },
+    },
+    {
+      id: "4",
+      // Typed with its spaces; the same group as gallery 1's once trimmed.
+      custom_fields: { [MANGA]: "true", [TG]: "  Lily Manga  " },
+    },
+  ]);
+}
+
+describe("the translation group's row", () => {
+  it("offers each group in the library once, in name order", async () => {
+    await library();
+    editForm();
+    const host = block({ [TG]: "Lily Manga" }) as HTMLElement;
+
+    expect(
+      optionValues(groupSelect(host)),
+      "a name that trims to one in use is not a second group"
+    ).toStrictEqual(["Aozora", "Lily Manga"]);
+  });
+
+  it("writes every keystroke into Stash's form, which is where the value lives", async () => {
+    await library();
+    editForm();
+    const edits: Values[] = [];
+    const host = block({ [TG]: "Lily Manga", other: "x" }, (next) =>
+      edits.push(next)
+    ) as HTMLElement;
+
+    groupSelect(host).mangaInputChange("Lily Mang");
+
+    expect(edits[0][TG], "the box is a text box in a select's clothing").toBe(
+      "Lily Mang"
+    );
+    expect(edits[0].other, "and the rest of the map is left alone").toBe("x");
+  });
+
+  it("treats a box of spaces as nothing, and a pick as its own spelling", async () => {
+    await library();
+    editForm();
+    const edits: Values[] = [];
+    const host = block({ [TG]: "Lily Manga", other: "x" }, (next) =>
+      edits.push(next)
+    ) as HTMLElement;
+
+    groupSelect(host).mangaInputChange("   ");
+    expect(
+      TG in edits[0],
+      "whitespace reads as empty everywhere else, so it removes the key"
+    ).toBe(false);
+
+    // Choosing from the list is how a name typed in another case is put right.
+    fireEvent.change(groupSelect(host), { target: { value: "Aozora" } });
+    expect(edits[1][TG]).toBe("Aozora");
+  });
+
+  it("takes the group with the raw mark, and puts it back once", async () => {
+    await library();
+    editForm();
+    const marked: Values[] = [];
+    const host = block({ [TG]: "Lily Manga", other: "x" }, (next) =>
+      marked.push(next)
+    ) as HTMLElement;
+
+    fireEvent.click(host.querySelector(".manga-tools-original") as HTMLElement);
+    expect(
+      marked[0],
+      "a gallery holding both a group and the raw mark has answered twice"
+    ).toStrictEqual({ [MANGA]: "true", other: "x", [ORIGINAL]: "true" });
+
+    // The name waits outside the gallery; un-marking is the undo, in one write.
+    cleanup();
+    editForm();
+    const restored: Values[] = [];
+    const raw = block({ [ORIGINAL]: "true", other: "x" }, (next) =>
+      restored.push(next)
+    ) as HTMLElement;
+    const chip = raw.querySelector(".manga-tools-original") as HTMLElement;
+    expect(chip.title, "the tooltip says a name is waiting").toMatch(
+      /translation group back/i
+    );
+
+    fireEvent.click(chip);
+    expect(restored[0]).toStrictEqual({
+      [MANGA]: "true",
+      other: "x",
+      [TG]: "Lily Manga",
+    });
+
+    // One shot: the name was given back and the memory dropped with it.
+    cleanup();
+    editForm();
+    const again: Values[] = [];
+    const second = block({ [ORIGINAL]: "true", other: "x" }, (next) =>
+      again.push(next)
+    ) as HTMLElement;
+    fireEvent.click(
+      second.querySelector(".manga-tools-original") as HTMLElement
+    );
+    expect(again[0], "un-marking again restores nothing").toStrictEqual({
+      [MANGA]: "true",
+      other: "x",
+    });
+  });
+
+  it("suggests the language the group's galleries usually carry", async () => {
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: {
+          [MANGA]: "true",
+          [TG]: "Lily Manga",
+          "plugin.mangaTools.language": "ja",
+        },
+      },
+      {
+        id: "2",
+        custom_fields: {
+          [MANGA]: "true",
+          [TG]: "Lily Manga",
+          "plugin.mangaTools.language": "ja",
+        },
+      },
+    ]);
+    editForm();
+    const edits: Values[] = [];
+    const host = block({ [TG]: "Lily Manga", other: "x" }, (next) =>
+      edits.push(next)
+    ) as HTMLElement;
+
+    const chip = host.querySelector(
+      ".manga-tools-chip:not(.manga-tools-original)"
+    ) as HTMLElement;
+    expect(
+      chip,
+      "the row offers the usual language beside its field"
+    ).toBeTruthy();
+
+    fireEvent.click(chip);
+    expect(edits[0]["plugin.mangaTools.language"]).toBe("ja");
   });
 });
