@@ -91,7 +91,7 @@ buildSync({
 // cannot be read, and everything that would read it runs against this build's output.
 //
 // The structural contract — which keys a setting has, what its type may be — is asserted in
-// tests/sections/04-artifacts.js, against the copy this makes. Two questions, two places: this
+// tests/artifacts/artifacts.test.ts, against the copy this makes. Two questions, two places: this
 // one is "can it be parsed at all", and that one is "does it say what Stash expects".
 const manifestPath = path.join(ROOT, MANIFEST);
 try {

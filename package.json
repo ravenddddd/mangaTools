@@ -13,7 +13,7 @@
     "format:check": "biome format",
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm build && pnpm test:unit && node tests/smoke.js && node tests/reader.js",
+    "test": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm build && pnpm test:unit",
     "dev:install": "node tools/dev-install.mjs",
     "dev:serve": "node tools/dev-install.mjs --serve-only",
     "dev:uninstall": "node tools/dev-install.mjs --uninstall",

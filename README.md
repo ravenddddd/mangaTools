@@ -1873,18 +1873,18 @@ kept apart rather than concatenated.
 time and each inside its own guard.** What that guard cannot catch is anything
 evaluated in a module *body* — a class derived from `React.Component` at the top
 of a file, a startup call made where it stands — so neither half resolves Stash's
-API there. That is the whole reason `guardedBlock` in `tools/details.tsx` is a
+API there. That is the whole reason `guardedBlock` in `gallery/details.tsx` is a
 factory rather than a class.
 
-`languages.ts` and `fields.ts` still publish themselves at `window.MangaTools` as
-well, because that is the handle `tests/helpers.js` uses to call the pure
-functions directly; the plugin itself never reads it. They share one namespace
-object, each adding its own members — which is why `fields.ts` holds the field
+`languages.ts` and `fields.ts` publish one namespace object at
+`window.MangaTools`: both halves and the unit tests read that same object (`NS`)
+rather than keeping a second copy of the field names or the language table. They
+share it, each adding its own members — which is why `fields.ts` holds the field
 *names* while `languages.ts` holds the table of language codes they can point at.
 The four filter modules do the same, each publishing the members it owns at the
 end of its own file; that is what keeps the sidebar and dialog from having to
 import each other. The reader half keeps to the same arrangement at
-`window.MangaReader`, with its own types in `reader/namespace.ts`. The tools half
+`window.MangaReader`, with its own types in `lightbox/namespace.ts`. The tools half
 starts the reader half and reads nothing back out of it: what the two halves share is
 the plugin's own fields, through the one module that names them.
 
@@ -1910,8 +1910,8 @@ file Stash reads and the one whose syntax it refuses outright: an unquoted colon
 indent belongs, a quote left open — any of them means the plugin does not load, and the settings
 page, the fields, the lightbox and the reader go with it. That is not a hypothetical: it shipped
 once, and the plugin disappeared from a running Stash. So `build.mjs` parses the file with
-`js-yaml` before copying it, and `tests/sections/04-artifacts.js` parses the copy for what it has
-to *say* — a name, a three-part version, a `displayName`/`description`/legal `type` for every
+`js-yaml` before copying it, and `tests/artifacts/artifacts.test.ts` parses the copy for what it
+has to *say* — a name, a three-part version, a `displayName`/`description`/legal `type` for every
 setting, and a file behind every entry `ui.javascript` and `ui.css` names. Two questions, two
 places: the build asks whether it can be read at all; the suite asks whether it says what Stash
 expects. That is what the one runtime-shaped dependency in this repository is for — `js-yaml` is
@@ -1944,15 +1944,14 @@ gone: "this is not a gallery route" is the ordinary case (galleries, images, sce
 draw the rating row the rows are mounted from), and a missing react-select is already named where
 it is looked up. A diagnostic that cries wolf is worse than none.
 
-**A stub that answers differently from a browser is worse than no stub at all.** The section
+**A stub that answers differently from a browser is worse than no stub at all.** The old section
 tests' DOM answered `tagName` in lower case, as written; a browser answers it in upper case. That
 one difference hid a real bug for as long as it existed: the bulk dialog's anchor was looked for by
 walking parents comparing `tagName === "form"`, which can never be true in a browser, so the rows
 were never placed and nothing said why — while every assertion about them passed, because the stub
-was kinder than the thing it stood in for. `tests/dom.js` had it right all along and the two stubs
-disagreeing is how it went unnoticed, so they now agree with each other and with the browser, and
-the lower-case expectation they had propagated is spelled out in the assertion that catches it.
-The general rule this is the worked example of: when a stub has to choose, it chooses what the
+was kinder than the thing it stood in for. The reader's own stub had it right all along, and the
+two disagreeing is how it went unnoticed. The suite is jsdom now, which answers the way a browser
+does; the lesson stands as the rule to hold any stub to: when it has to choose, it chooses what the
 browser does, even when that makes the test harder to write.
 
 `tests/` is not packaged — the zip holds only what the entry point bundles plus
@@ -2022,43 +2021,37 @@ pnpm lint           # biome lint
 pnpm format         # biome format --write, when the check below complains
 pnpm typecheck      # tsc over the sources
 pnpm build          # bundle into dist/ (no type-check)
-pnpm test           # lint, format check, type-check, build, then both suites
+pnpm test           # lint, format check, type-check, build, then the suite
+pnpm test:coverage  # the same suite, instrumented, against the floors in vitest.config.mts
 ```
 
 `pnpm test` runs the tests against the **bundled** plugin in `dist/`, which is
 why it builds before them rather than relying on a build that happens to be
-there: they then exercise exactly the file that gets published. A type error
-would not reach them — esbuild types are stripped without being read — which is
-the second reason `pnpm test` runs `tsc` first.
+there: the artifacts tests then check exactly the file that gets published. A
+type error would not reach them — esbuild types are stripped without being read —
+which is the second reason `pnpm test` runs `tsc` first.
 
-There are two suites, one per half, and they run as two processes: each builds its
-own fake world and loads the bundle into it, and the two worlds disagree about
-almost everything (one renders React components, the other drives a fake DOM and a
-fake lightbox). Both load the *same* bundle, though, so each world has to satisfy
-both halves — which is itself worth having, since it is the same thing a page does.
+The suite is vitest, organised the way `src/` is. `tests/unit/` holds one file per
+module or surface; `tests/artifacts/` checks the built package (`dist/`) — the
+bundle's shape, the manifest, the shipped stylesheets — and therefore needs the
+build. `tests/support/` and `tests/unit/fakes/` hold the world they share: a fake
+`PluginApi` (React, Bootstrap markers, a native `<select>` in react-select's
+clothing, Apollo documents, a recording history), the store filled the way the
+plugin fills it, Stash's filter model as data, and a jsdom reader world that
+builds a lightbox the way Stash does. A test opts into jsdom with a per-file
+`@vitest-environment jsdom`; the rest run in node.
 
-They cover value normalisation, the unknown-value fallback, route scoping,
-write/clear semantics, badge rendering, the generic field read/write rules, the
-censorship mark's placement in Stash's own popover row and the toolbar button's
-cycle and mutation, settings parse/serialise and the settings UI's write path,
-the filter's read/merge/replace/clear rules and the sidebar section it renders,
-the shape of the bundle (one file, no module syntax, JSX really transformed), and
-the string/CSS surface of every patched component.
+The setup file supplies what jsdom does not: image `complete`/`decode` behaviour
+(the reader waits for both), `matchMedia`, and the Web Animations stub. Where a
+behaviour lives in a stylesheet rather than in the DOM — the sibling rule that
+hides a field, a popover's anchoring, a gesture the pages claim — the test reads
+the shipped CSS and says what the rule is for; a layout engine's answer is not
+visible to jsdom, and those are the failures only a browser would otherwise
+catch.
 
-They are split by area. `tests/smoke.js` is the managing half's runner — what
-runs, in what order, and what failed — and `tests/sections/` holds one file per
-area, in the order they run. What the sections share lives in `tests/helpers.js`
-(the stubs, the fixtures, and the loaded bundle) and `tests/renders.js` (the two
-surfaces more than one of them drives). `tests/reader.js` is the reading half's
-runner, against `tests/dom.js` — a fake DOM holding only the parts that half
-touches, and a fake lightbox built the way Stash's is.
-
-Two things about that split are load-bearing. The sections that read the gallery
-map the plugin fetches as it loads run in a timer, so the ones that do not care
-whether it has settled go first. And what the tests *move* — the UI locale, the
-tags the DOM stub answers with — sits in one `state` object in `helpers.js`: a
-section file is its own module, so a test that set its own copy of a variable
-would leave the stub reading the original and go on passing.
+What only a real page can prove lives in `tests/e2e/` and runs against a Stash of
+your own: `pnpm test:e2e`. The instance it needs and the rules it keeps are in
+`tests/e2e/README.md`.
 
 Against a real Stash:
 
