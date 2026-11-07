@@ -1,0 +1,366 @@
+/*
+ * ── Shop links ───────────────────────────────────────────────────────────
+ *
+ * The head in the edit form's link row, and the badges in the manga info block.
+ * The head is a 38px square slot like Stash's own input-group-text, and one
+ * favicon per shop is used in both places — a square asset fits both, and a
+ * second icon family for one shop is a choice nobody needs to make.
+ */
+
+.manga-tools-shop-prefix .input-group-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.45rem;
+  /*
+   * The same recipe as Stash's own `.text-input` (index.scss): a translucent
+   * field with no border of its own — the inset shadow is the line. Bootstrap's
+   * default for `.input-group-text` is the light grey tile, which is what made the
+   * head white on the dark form.
+   */
+  background-color: rgba(16, 22, 26, 0.3);
+  border: 0;
+  box-shadow:
+    inset 0 0 0 1px rgba(16, 22, 26, 0.3),
+    inset 0 1px 1px rgba(16, 22, 26, 0.4);
+  color: #f5f8fa;
+}
+
+.manga-tools-shop-prefix img {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+/*
+ * The label hangs, and the wrapped badges hang with it.
+ *
+ * The row is one flex line — the label, then the badges as a single item — so
+ * the badges always start after the label, and the lines they wrap onto start at
+ * the badges' own left edge, under the first badge rather than under the label.
+ * Left as one inline run, a run too wide for what was left of the line after the
+ * label moved down whole, which put every badge under the label.
+ *
+ * Baseline rather than centre: the badges have a height of their own, and centre
+ * would also re-centre the label against a block of three wrapped lines instead
+ * of keeping it on the first. The gap after the colon is relative to the text,
+ * like the space it replaces.
+ */
+
+.manga-tools-shops {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+}
+
+.manga-tools-shops-label {
+  flex: none;
+  white-space: nowrap;
+}
+
+.manga-tools-shop-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+/* The badges take what the label leaves, and wrap there. `min-width: 0` is what
+ * lets a flex item shrink below its content's own width instead of overflowing. */
+
+.manga-tools-shops .manga-tools-shop-badges {
+  min-width: 0;
+}
+
+.manga-tools-shop-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px 0 5px;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(138, 155, 168, 0.14);
+  color: inherit;
+  text-decoration: none;
+  font-weight: 400;
+}
+
+.manga-tools-shop-badge:hover,
+.manga-tools-shop-badge:focus {
+  background: rgba(138, 155, 168, 0.22);
+  color: inherit;
+  text-decoration: none;
+}
+
+.manga-tools-shop-badge img.is-favicon {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.manga-tools-shop-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+
+/*
+ * ── The shop editor ──────────────────────────────────────────────────────
+ *
+ * The row that opens it, the dialog's list and the expanded form. Everything
+ * here is drawn inside Stash's own settings page and modal, so the colours are
+ * Stash's: `rgba(138, 155, 168, …)` is the plugin's usual translucent fill, and
+ * the inputs are Stash's `.text-input`, not Bootstrap's white default.
+ *
+ * The list fields are Stash's `StringListInput` shape — an input-group-looking
+ * row per value, the actions butted against the input's right edge, and an empty
+ * row at the end to type into.
+ */
+
+/*
+ * Nothing in the editor is text to be selected: a row is a target, a grip is a
+ * drag, and a label names the field beside it. Left selectable, a press-and-drag
+ * on a row paints a selection across the name and the label instead of moving the
+ * row — and the grip's own drag is exactly that gesture. The inputs are left
+ * alone: what is typed in them is meant to be copied.
+ */
+
+.manga-tools-shop-row,
+.manga-tools-shop-name,
+.manga-tools-shop-icon,
+.manga-tools-shop-grip,
+.manga-tools-shop-form label,
+.manga-tools-shop-list-actions,
+.manga-tools-popover {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* An image left draggable starts a native image drag, which would shadow the
+ * row's own drag. */
+
+.manga-tools-shop-icon {
+  -webkit-user-drag: none;
+}
+
+.manga-tools-shop-entry + .manga-tools-shop-entry {
+  margin-top: 2px;
+}
+
+/* Where a drop would land: a line over the row that would be split, drawn inside
+ * it so the list does not reflow while the pointer moves. */
+
+.manga-tools-shop-entry.drop-before {
+  box-shadow: inset 0 2px 0 #137cbd;
+}
+
+.manga-tools-shop-entry.drop-after {
+  box-shadow: inset 0 -2px 0 #137cbd;
+}
+
+.manga-tools-shop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+/* The row is a button to the keyboard as well as to the mouse: without a ring,
+ * tabbing through the list would say nothing about where you are. */
+
+.manga-tools-shop-row:focus-visible {
+  outline: 2px solid #137cbd;
+  outline-offset: -2px;
+}
+
+.manga-tools-shop-row:hover {
+  background: rgba(138, 155, 168, 0.1);
+}
+
+/* The open row is marked by its fill alone: the blue outline it used to carry
+ * read as a selection rather than as "this one is unfolded", and the form under
+ * it already says which row it belongs to. */
+
+.manga-tools-shop-row.is-open {
+  background: rgba(19, 124, 189, 0.1);
+}
+
+.manga-tools-shop-grip {
+  display: flex;
+  align-items: center;
+  color: rgba(245, 248, 250, 0.45);
+  cursor: grab;
+}
+
+.manga-tools-shop-grip:active {
+  cursor: grabbing;
+}
+
+.manga-tools-shop-name {
+  flex: 1;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manga-tools-shop-delete {
+  flex: none;
+}
+
+.manga-tools-shop-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+  border-radius: 3px;
+}
+
+/* The expanded form. Its rows are Bootstrap's own `form-group row`s — the same
+ * markup Stash's `renderField` draws — so what is here is only the block's frame. */
+
+.manga-tools-shop-form {
+  padding: 12px 24px;
+  border-radius: 4px;
+  background: rgba(19, 124, 189, 0.07);
+}
+
+.manga-tools-shop-list-row {
+  display: flex;
+  margin-bottom: 4px;
+}
+
+.manga-tools-shop-list-row:last-child {
+  margin-bottom: 0;
+}
+
+/* The label and the input share the row: whatever wrapper React renders around
+ * the words is a flex item of its own, and the field inside it fills it. */
+
+.manga-tools-shop-list-row > span {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.manga-tools-shop-list-row input {
+  flex: 1;
+  min-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.manga-tools-shop-list-actions {
+  display: flex;
+}
+
+.manga-tools-shop-list-actions .btn {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  margin-left: 0;
+}
+
+.manga-tools-shop-list-actions .btn + .btn {
+  border-left: 0;
+}
+
+.manga-tools-shop-list-actions .btn:last-child {
+  border-top-right-radius: 0.25rem;
+  border-bottom-right-radius: 0.25rem;
+}
+
+.manga-tools-shop-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+/*
+ * The add menu, drawn the way Stash draws its own "set image" popover.
+ *
+ * The rows are Bootstrap buttons carrying Stash's `.minimal` — that class is
+ * global, so the grey hover, the pressed fill and the disabled fade are Stash's
+ * own rules rather than copies. What is here is what Stash adds for that one
+ * popover: a full-width, left-aligned row, the icon in a fixed slot, and a
+ * divider that runs the width of the card.
+ */
+
+/*
+ * The dialog's footer holds two groups: the add button, pushed to the left edge,
+ * and the two buttons Stash's footer already pushes right.
+ */
+
+.modal-footer > .manga-tools-shop-add {
+  margin-right: auto;
+}
+
+/* A shop with no icon of its own: its first character on a colour derived from
+ * its name, the same block in the badges, the link row's head and this editor. */
+
+.manga-tools-shop-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.manga-tools-shop-badge .manga-tools-shop-letter {
+  width: 15px;
+  height: 15px;
+  font-size: 9px;
+}
+
+.manga-tools-popover .btn.minimal {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+}
+
+.manga-tools-popover .btn.minimal .fa-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 0;
+  margin-right: 0.4rem;
+  width: 1.25em;
+}
+
+.manga-tools-popover .btn.minimal .manga-tools-shop-icon,
+.manga-tools-popover .btn.minimal .manga-tools-shop-letter,
+.manga-tools-popover .btn.minimal .manga-tools-slot-icon {
+  flex-shrink: 0;
+  margin-right: 0.4rem;
+}
+
+.manga-tools-popover .manga-tools-shop-menu-divider {
+  border-top: 1px solid rgba(16, 22, 26, 0.3);
+  height: 0;
+  margin: 0.25rem -0.75rem;
+  overflow: hidden;
+}
+
+.manga-tools-popover .manga-tools-shop-menu-title {
+  color: #8a9ba8;
+  font-size: 0.8rem;
+  margin: 2px 0 4px;
+  padding-left: 0.75rem;
+}
+
+.manga-tools-shop-empty {
+  color: #8a9ba8;
+}

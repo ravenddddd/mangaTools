@@ -1,0 +1,243 @@
+/*
+ * The detail-page row. It is deliberately rendered as an <h6>, matching the
+ * "studio code" and "photographer" rows above it; font and line-height come from
+ * Stash's own `.gallery-details h6`, so all this does is align the flag.
+ *
+ * There is deliberately **no margin** between the flag and the name: that gap
+ * comes from a single space in the JSX, making it exactly as wide as the space
+ * after the colon. A margin would be a magic number that stops matching as soon
+ * as Stash changes its font size or the user picks a different UI font.
+ *
+ * The host (.manga-tools-detail-host) is an empty div with no padding or
+ * border, so the h6's margins collapse through it and spacing matches the
+ * sibling h6 elements.
+ */
+
+.manga-tools-detail .manga-tools-flag {
+  vertical-align: -0.15rem;
+}
+
+/*
+ * The censorship icon, and only it — Stash's index.scss has an unscoped
+ * `.fa-icon { margin: 0 0.4rem }`, so every icon carries a left and right margin
+ * unless something takes it off. Its two exemptions are an icon alone in a button
+ * (the collapse header's chevron, which is why that one looks right) and one in a
+ * popover or dropdown item; neither is this.
+ *
+ * Zeroed rather than replaced, because the gap this row wants is the text space
+ * already in the markup — the same arrangement as the language row above it, so
+ * both read the same at any font size.
+ */
+
+.manga-tools-detail .fa-icon {
+  margin: 0;
+}
+
+/*
+ * A manga gallery's edit page leaves Stash's performers field out, when the
+ * setting asks it to: the mount point is inserted directly after the studio row,
+ * which is the row before the performers one, so one sibling selector is enough.
+ *
+ * Hidden with CSS rather than by not rendering the row, because the row is
+ * Stash's and its value lives in Stash's form. `display: none` takes the field
+ * off the page and leaves the value untouched, so a gallery that does have
+ * performers keeps them on save; nothing this plugin does can clear one.
+ *
+ * The class is toggled on this plugin's own node (see MangaFieldBlock) rather
+ * than written onto Stash's row, so a re-render of the form cannot undo it.
+ */
+
+.manga-tools-field-host.hide-performers
+~ .form-group[data-field="performer_ids"] {
+  display: none;
+}
+
+.manga-tools-select {
+  min-width: 14rem;
+}
+
+/*
+ * The group box's statement reads at full strength while the control around it is
+ * dimmed: the statement is what the field is saying while it is off, not a hint
+ * about what to type, and a grey sentence in a grey box is the look of an empty
+ * field — which is the state this is at pains to be told apart from.
+ *
+ * `color: inherit` rather than a colour, so it is the form's ordinary foreground
+ * whatever the theme says that is; the same meaning the toolbar switch gives it.
+ * `opacity: 1` because a disabled control is dimmed as a whole in some themes,
+ * which would undo the colour — react-select's own disabled style is a background
+ * and a border, but Stash's theme is what decides, and it is not read here.
+ *
+ * Scoped to the group's select and to the disabled state, so the ordinary
+ * placeholder of all three dropdowns keeps the muted colour it should have.
+ */
+
+.manga-tools-group-select .react-select__control--is-disabled
+  .react-select__placeholder {
+  color: inherit;
+  opacity: 1;
+}
+
+/* ──────────────── The language row's suggested language ──────────────── */
+
+/*
+ * A row that holds a chip beside its select: the language row (the suggestion
+ * button) and the group row (the original-text toggle). Rows that hold one select
+ * are laid out by Bootstrap's columns alone, so the modifier is written on the
+ * control column by the block that draws the chip, and those rows keep the markup
+ * they had.
+ *
+ * The select is the item that gives — it grows into what the chip leaves. It is
+ * also allowed to shrink below the 14rem floor `.manga-tools-select` sets for the
+ * other rows, because that floor would otherwise push the chip out of the column
+ * on a narrow screen. The chip never shrinks: it is a control, and half a button
+ * is not a control.
+ */
+
+.manga-tools-chip-row {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.manga-tools-chip-row .manga-tools-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
+ * The chips themselves need no look of their own: they carry Stash's own
+ * `btn btn-secondary`, which is exactly what the date field's calendar button
+ * wears, so they are the same button as far as the theme is concerned — including
+ * in dark mode, where a hand-drawn chip would have had to be repainted.
+ *
+ * What is left is their height, which has to be the field's rather than the
+ * content's. `height: 100%` is the obvious guess and does nothing: a percentage
+ * resolves against a definite height, and this row's height is whatever its
+ * tallest item (the field) turns out to be. `align-self: stretch` is how a flex
+ * item is taken to that height, and it is set here rather than as `align-items`
+ * on the row so that only the chip stretches — the field is the item that *sets*
+ * the height, and stretching it would only mean enlarging the box its dropdown
+ * menu hangs off the bottom of.
+ *
+ * `inline-flex` then, because a button taller than its content has to centre that
+ * content itself: Bootstrap's `.btn` lays its content out as text on a baseline,
+ * which is right for a button sized by its own label and wrong for one stretched
+ * to something else's height. (This is also why the flag inside needs no
+ * `vertical-align` — a flex item has no baseline to be nudged off.)
+ */
+
+.manga-tools-chip-row .manga-tools-chip {
+  align-items: center;
+  align-self: stretch;
+  display: inline-flex;
+}
+
+/*
+ * The wand, for a reader who has flags turned off. Two things, both of them
+ * forced by code elsewhere:
+ *
+ * `margin: 0` because Stash's index.scss has an unscoped
+ * `.fa-icon { margin: 0 0.4rem }` — the same margin the option rows and the
+ * detail row each zero for the same reason. Left on, it opens the button up
+ * unevenly and makes it wider than the flag version.
+ *
+ * `font-size: 0.9rem` is `.manga-tools-flag`'s height, so flipping the setting
+ * does not resize the button: FontAwesome draws its glyphs at 1em, and an
+ * inherited 1rem would come out a little taller than the flag it replaces.
+ */
+
+.manga-tools-chip .fa-icon {
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+/*
+ * The steak's third state, which only the bulk dialog has.
+ *
+ * On the edit page the button is one gallery's and has two states. In a dialog it
+ * is a selection's, and a selection can be part raw — so the button says so the
+ * way a button can: a dashed border, which is the shape an indeterminate control
+ * wears everywhere else on the web, and the icon dimmed. `aria-pressed="mixed"`
+ * is what carries the same thing to a screen reader; the title carries it in
+ * words.
+ *
+ * Deliberately *not* a separate colour: the two colours the icon is drawn in mean
+ * raw and translated, and a third colour would have to mean something that is
+ * neither. The border is the part of the chrome that is not already saying
+ * something.
+ */
+
+.manga-tools-original.mixed {
+  border-style: dashed;
+  /* The same dimmed text the stylesheet uses wherever a control is present but
+     not claiming anything — the icon is drawn in `currentColor`. */
+  color: rgba(191, 204, 214, 0.5);
+}
+
+/*
+ * ─────────────────────────── The manga panel ───────────────────────────
+ *
+ * Deliberately almost nothing: the collapse header copies Stash's own
+ * `CollapseButton` markup and the rows are its own `<h6>` detail rows, so both
+ * are styled by Stash's stylesheet and this block only has to place them.
+ *
+ * TWICE NOW this block has vanished, and both times the same way: an edit that
+ * deleted "everything from section X to section Y" where X came first in the file
+ * and this section sat in between. If it disappears a third time, that is why —
+ * grep for manga-tools-panel before assuming the rules were never written.
+ */
+
+.manga-tools-panel {
+  /*
+   * Padding, not margin, and that is the whole point of it being here.
+   *
+   * The same value as a row's margin — Bootstrap gives every heading 0.5rem, and
+   * that is what the <h6>s in this section are separated by — but expressed as
+   * padding so the two *add* rather than collapse. Adjacent vertical margins
+   * collapse to the larger of the two, so as a margin this one was invisible
+   * whenever the block was open: the last row's own bottom margin swallowed it
+   * and the block closed with exactly one row's spacing and no breathing room of
+   * its own.
+   */
+  padding-bottom: 0.5rem;
+}
+
+.manga-tools-panel-body {
+  margin-top: 0.25rem;
+}
+
+/*
+ * The left alignment is not cosmetic tidying, it is the whole reason this block
+ * has a rule at all.
+ *
+ * Bootstrap's `.btn` is `text-align: center`. Stash's own CollapseButton is left
+ * aligned by `.sidebar-section .collapse-button { text-align: left }` — a rule
+ * scoped to the sidebar, which this block is not in. The only other left-align
+ * Stash writes is on `button.collapse-button.btn-primary:hover, :focus, :active`
+ * (components/Shared/styles.scss), i.e. only *while* the button is hovered or
+ * focused. So without this line the label sits in the middle until the pointer
+ * touches it and snaps left, and back to the middle when focus moves on.
+ *
+ * `.manga-tools-panel .collapse-button` is two classes against `.btn`'s one, so
+ * it wins without needing `!important`. Stash's hover rule is more specific
+ * still, and says the same thing.
+ */
+
+.manga-tools-panel .collapse-button {
+  text-align: left;
+  width: 100%;
+}
+
+/*
+ * The steak inside the original-text button. It is the button's whole content, so
+ * it is sized and aligned for one: a little larger than the 1em an icon takes in a
+ * line of text, and centred rather than sitting on the text baseline — the button
+ * is a flex box (see .manga-tools-chip-row), so the second is automatic.
+ */
+
+.manga-tools-original .manga-tools-raw-icon,
+.manga-tools-original .manga-tools-cooked-icon {
+  height: 1.15em;
+  width: 1.15em;
+}

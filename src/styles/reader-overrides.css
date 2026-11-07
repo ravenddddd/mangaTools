@@ -1,0 +1,160 @@
+.Lightbox.manga-reader-takeover {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/*
+ * The carousel is hidden, not removed. It is what holds the lightbox's idea of
+ * which page it is on, and React goes on updating it — that is how the header, the
+ * keyboard and the nav strip all keep working while this plugin draws instead.
+ *
+ * `visibility` rather than `display`, deliberately: the carousel keeps its size,
+ * so nothing that measures it (react-slick measures its container on every
+ * change) is told the viewport has become zero-sized.
+ */
+
+.Lightbox.manga-reader-active .Lightbox-carousel {
+  visibility: hidden;
+}
+
+/*
+ * Stash's own header, while this plugin draws its own.
+ *
+ * `:not(.manga-reader-chrome)` because this plugin's header wears the same class — it
+ * is a `Lightbox-header`, so that Stash's own stylesheet is what makes it look like
+ * one. What is hidden is Stash's copy of it and nothing else.
+ *
+ * The footer stays. It is the image's own name and the way back to the gallery it
+ * came from, which is Stash's to say and not this plugin's to replace — and the
+ * numbers this plugin does keep are in its own header, not down there.
+ */
+
+.Lightbox.manga-reader-takeover .Lightbox-header:not(.manga-reader-chrome) {
+  display: none;
+}
+
+/*
+ * The pages are cut off at the edge of the picture area, so a zoom cannot reach the
+ * header.
+ *
+ * This is what Stash's own lightbox does, by a different road: its slides are
+ * painted with containment (`content-visibility: auto`), and a contained box clips
+ * what is inside it. Without a clip the pages are a transformed layer that paints
+ * over the header and takes the clicks meant for it — and a click that reaches the
+ * pages but not an image is the click that closes the lightbox, so a reader who
+ * zoomed in and then reached for the gear closed their lightbox instead.
+ *
+ * On the display rather than on the container: `overflow` on the container would be
+ * clipped *after* its transform, which is to say the clip would grow with the zoom
+ * and clip nothing.
+ */
+
+.Lightbox.manga-reader-takeover .Lightbox-display {
+  overflow: hidden;
+}
+
+/*
+ * And the next-page chevron steps inboard of it.
+ *
+ * The chevron is Stash's own button, sitting against the right edge of the picture
+ * area because that is where its own lightbox puts it — which is exactly where this
+ * bar now is. Two controls in one place is a control the reader cannot use and a bar
+ * they cannot see, so the one that is optional moves: the arrow still turns a page,
+ * and the keyboard's own arrow does the same without moving a pixel.
+ */
+
+.manga-reader-position-scrolling .Lightbox-navbutton:last-of-type {
+  margin-right: 2rem;
+}
+
+/*
+ * The footer's left column: the O counter and the rating stars.
+ *
+ * Not this half's to offer — and not, in a lightbox that is reading a book, anything
+ * a reader wants under their thumb. The controls themselves are Stash's and stay in
+ * the DOM; what is hidden is the two of them, rather than the column they sit in,
+ * because that column is one of the footer's three `flex: 1` thirds and dropping it
+ * would move the image's own name off the middle of the screen.
+ */
+
+.Lightbox.manga-reader-takeover .Lightbox-footer-left > * {
+  display: none;
+}
+
+/*
+ * Stash 0.32 puts a delete button beside the image's name in that centre column
+ * (#7022), and a `d d` shortcut with it. In takeover mode there is no image it can
+ * name: Stash's carousel index stays where the plugin handed the list over while the
+ * reader draws its own `place`, so the button — and the shortcut, which the key
+ * handler swallows — would open Stash's delete dialog on a different image from the
+ * one under the reader's eyes. Hidden rather than removed: it is Stash's node and
+ * React owns it. The class does not exist before 0.32, so the rule is a no-op there.
+ */
+
+.Lightbox.manga-reader-takeover .Lightbox-footer-center .delete-button {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  /* **The header's own line, which had no room on a phone.** Stash's indicator is a
+     column — the chapter's name over the counter — sitting between two flexible
+     halves; its own stylesheet gives the right-hand group a 100px left margin, which
+     is a desktop's spacing and, with a 44px close button beside it, left the name a
+     few characters wide. A long Japanese title wrapped to four lines and shoved the
+     counter down beside it. The margin goes, the left spacer stops taking half the
+     row, and the name is one line with an ellipsis — the full name is in the chapter
+     menu, one tap away. */
+
+  .manga-reader-chrome .Lightbox-header-options {
+    margin-left: 0;
+  }
+
+  .manga-reader-chrome .Lightbox-header-left-spacer {
+    flex: 0 0 auto;
+  }
+
+  .manga-reader-chrome .Lightbox-header-indicator {
+    min-width: 0;
+  }
+
+  /* **The bottom of the screen on a phone.** Stash's footer is a fixed 4.5rem row
+     holding a bold file name and, under it, a gallery title that wraps — on a phone
+     that title runs to several lines and is clipped by the fixed height. The two
+     lines are each clamped to one with an ellipsis, and the row grows with them (the
+     picture area gives the height up). */
+
+  .Lightbox-footer {
+    height: auto;
+    min-height: 3.25rem;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .Lightbox-footer-center {
+    min-width: 0;
+    padding-left: 0.5rem;
+  }
+
+  .Lightbox-footer-center > div {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .Lightbox-footer-center .image-link,
+  .Lightbox-footer-center .image-gallery-link {
+    display: block;
+    font-size: 0.8rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The thumbnail strip above it is Stash's own navigation. On a phone it is a fifth
+     of the screen, and a finger has the swipe and the bar instead. */
+
+  .Lightbox.manga-reader-takeover .Lightbox-nav {
+    display: none;
+  }
+}

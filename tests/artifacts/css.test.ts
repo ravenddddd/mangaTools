@@ -11,15 +11,13 @@
  * `pnpm test` builds before this runs, which is why the files are read from
  * `dist/`.
  */
-import fs from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { allCss } from "../support/stylesheets";
 
-const DIST = path.resolve("dist");
-const read = (name: string) => fs.readFileSync(path.join(DIST, name), "utf8");
-
-const tools = () => read("mangaTools.css");
-const reader = () => read("mangaReader.css");
+// One stylesheet per surface now, and the manifest's list is the order. The
+// checks below are about the package as loaded, so they read it whole: a rule
+// is somewhere in it, and where is the split's business, not theirs.
+const styles = () => allCss();
 
 /** Comments stripped, for the checks that must not read prose */
 const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -378,7 +376,7 @@ const READER_RULES: [RegExp, string][] = [
 describe("the managing half's stylesheet", () => {
   for (const [pattern, message] of TOOLS_RULES) {
     it(message, () => {
-      expect(pattern.test(tools()), String(pattern)).toBe(true);
+      expect(pattern.test(styles()), String(pattern)).toBe(true);
     });
   }
 });
@@ -386,7 +384,7 @@ describe("the managing half's stylesheet", () => {
 describe("the reader's stylesheet", () => {
   for (const [pattern, message] of READER_RULES) {
     it(message, () => {
-      expect(pattern.test(reader()), String(pattern)).toBe(true);
+      expect(pattern.test(styles()), String(pattern)).toBe(true);
     });
   }
 });
@@ -395,13 +393,13 @@ describe("rules that must not be written", () => {
   it("draws no line down a settings group's left edge", () => {
     // The indent says the same thing without making the page read as a table.
     expect(
-      /border/.test(ruleBodyOf(tools(), ".manga-tools-settings-group"))
+      /border/.test(ruleBodyOf(styles(), ".manga-tools-settings-group"))
     ).toBe(false);
   });
 
   it("stops a help panel from staying open", () => {
     expect(
-      /:focus-within/.test(tools()),
+      /:focus-within/.test(styles()),
       "a click focuses the button, and the panel is not meant to stay"
     ).toBe(false);
   });
@@ -410,12 +408,12 @@ describe("rules that must not be written", () => {
     // The badge it goes around is absolutely positioned in the cover's corner;
     // a `position` here would pull it into the flow.
     const ring =
-      /\.manga-tools-help-lit\s*\{([^}]*)\}/.exec(tools())?.[1] ?? "";
+      /\.manga-tools-help-lit\s*\{([^}]*)\}/.exec(styles())?.[1] ?? "";
     expect(/position/.test(ring)).toBe(false);
   });
 
   it("indents a settings group with padding, never a margin", () => {
-    const group = ruleBodyOf(tools(), ".manga-tools-settings-group");
+    const group = ruleBodyOf(styles(), ".manga-tools-settings-group");
     expect(/padding-left:\s*\d/.test(group), "the indent itself").toBe(true);
     expect(
       /margin-left/.test(group),
@@ -427,13 +425,13 @@ describe("rules that must not be written", () => {
   it("puts the settings body one level in, like a group's rows", () => {
     expect(
       /padding-left:\s*1\.25rem/.test(
-        ruleBodyOf(tools(), ".manga-tools-settings-body")
+        ruleBodyOf(styles(), ".manga-tools-settings-body")
       )
     ).toBe(true);
   });
 
   it("centres the chevron on its heading's line", () => {
-    const fold = /\.manga-tools-fold\s*\{([^}]*)\}/.exec(tools())?.[1] ?? "";
+    const fold = /\.manga-tools-fold\s*\{([^}]*)\}/.exec(styles())?.[1] ?? "";
     expect(fold, "the chevron needs a rule of its own").toBeTruthy();
     expect(
       /position:\s*absolute/.test(fold) && /left:\s*-\d/.test(fold),
@@ -444,7 +442,7 @@ describe("rules that must not be written", () => {
       "measured from the line, so its size and the box's padding stop mattering"
     ).toBe(true);
     expect(
-      /\.manga-tools-heading-line\s*\{[^}]*position:\s*relative/.test(tools()),
+      /\.manga-tools-heading-line\s*\{[^}]*position:\s*relative/.test(styles()),
       "the line it is measured from has to be positioned"
     ).toBe(true);
   });
@@ -453,7 +451,7 @@ describe("rules that must not be written", () => {
     // The chevron is the h3's sibling, so an h3 can never be its reference.
     expect(
       /\.manga-tools-settings-heading\s*>\s*h3\s*\{[^}]*position:\s*relative/.test(
-        tools()
+        styles()
       )
     ).toBe(false);
   });
@@ -461,7 +459,7 @@ describe("rules that must not be written", () => {
   it("draws the line above each block, in both of its shapes", () => {
     const rule =
       /\.setting-section\s+\.setting\.manga-tools-setting-head,[\s\S]*?\}/.exec(
-        tools()
+        styles()
       )?.[0] || "";
     expect(
       /\.setting\.manga-tools-setting-head/.test(rule),
@@ -483,13 +481,13 @@ describe("rules that must not be written", () => {
       /\.manga-tools-settings-body\s*>\s*\.setting:last-child/,
       /\.collapsible-section\s*>\s*\.setting\.manga-tools-setting:last-child/,
     ]) {
-      expect(gone.test(tools()), String(gone)).toBe(false);
+      expect(gone.test(styles()), String(gone)).toBe(false);
     }
   });
 
   it("makes the note a centred flex row that hugs its words", () => {
     const note =
-      /\.manga-tools-settings-note\s*\{([^}]*)\}/.exec(tools())?.[1] ?? "";
+      /\.manga-tools-settings-note\s*\{([^}]*)\}/.exec(styles())?.[1] ?? "";
     expect(
       /display:\s*flex/.test(note) &&
         /align-items:\s*center/.test(note) &&
@@ -503,7 +501,8 @@ describe("rules that must not be written", () => {
   });
 
   it("lays out the chip row as a flex box", () => {
-    const row = /\.manga-tools-chip-row\s*\{([^}]*)\}/.exec(tools())?.[1] ?? "";
+    const row =
+      /\.manga-tools-chip-row\s*\{([^}]*)\}/.exec(styles())?.[1] ?? "";
     expect(/display:\s*flex/.test(row)).toBe(true);
   });
 
@@ -512,22 +511,22 @@ describe("rules that must not be written", () => {
     // would push their icon and label to opposite ends.
     expect(
       /space-between/.test(
-        /\.manga-tools-option\s*\{([^}]*)\}/.exec(tools())?.[1] ?? ""
+        /\.manga-tools-option\s*\{([^}]*)\}/.exec(styles())?.[1] ?? ""
       )
     ).toBe(false);
   });
 
   it("keeps the ordinary placeholder muted", () => {
     expect(
-      /^\.react-select__placeholder/m.test(tools()) ||
-        /\.manga-tools-select\s+\.react-select__placeholder/.test(tools()),
+      /^\.react-select__placeholder/m.test(styles()) ||
+        /\.manga-tools-select\s+\.react-select__placeholder/.test(styles()),
       "the rule must name the disabled state, not just the field"
     ).toBe(false);
   });
 
   it("draws the example at 80% by zooming rather than scaling", () => {
     const example = withoutComments(
-      /\.manga-tools-help-card\s*\{([^}]*)\}/.exec(tools())?.[1] ?? ""
+      /\.manga-tools-help-card\s*\{([^}]*)\}/.exec(styles())?.[1] ?? ""
     );
     expect(example, "the example needs a frame of its own").toBeTruthy();
     expect(
@@ -550,7 +549,7 @@ describe("rules that must not be written", () => {
   it("puts the mark's spotlight above the badge's z-index", () => {
     const slot =
       /\.manga-tools-popover-slot\.manga-tools-help-lit\s*\{([^}]*)\}/.exec(
-        tools()
+        styles()
       )?.[1] ?? "";
     expect(
       slot,
@@ -568,7 +567,7 @@ describe("the reader's rules that must not be written", () => {
   it("does not centre the settings popover with a transform", () => {
     const popover =
       /\.manga-reader-chrome \.popover\.show\s*\{([^}]*)\}/.exec(
-        reader()
+        styles()
       )?.[1] ?? "";
     expect(
       popover.indexOf("transform"),
@@ -578,7 +577,7 @@ describe("the reader's rules that must not be written", () => {
 
   it("centres a column row safely, with plain centring as the fallback", () => {
     const column = withoutComments(
-      /\.manga-reader-spread\.is-scroll\s*\{([^}]*)\}/.exec(reader())?.[1] ?? ""
+      /\.manga-reader-spread\.is-scroll\s*\{([^}]*)\}/.exec(styles())?.[1] ?? ""
     );
     expect(
       /align-items:\s*center;\s*align-items:\s*safe center/.test(column),
@@ -589,20 +588,20 @@ describe("the reader's rules that must not be written", () => {
 
   it("lays the bar out as a row rather than over the pages", () => {
     expect(
-      /\.manga-reader-progress\s*\{[^}]*position:\s*absolute/.test(reader())
+      /\.manga-reader-progress\s*\{[^}]*position:\s*absolute/.test(styles())
     ).toBe(false);
   });
 
   it("does not hide Stash's footer", () => {
     // The image's own name and the way back to its gallery are down there.
-    expect(/\.Lightbox-footer\s*[,{][^}]*display:\s*none/.test(reader())).toBe(
+    expect(/\.Lightbox-footer\s*[,{][^}]*display:\s*none/.test(styles())).toBe(
       false
     );
   });
 
   it("leaves the sleeping bar able to be woken by the pointer", () => {
     const idle =
-      /\.manga-reader-progress\.is-idle\s*\{([^}]*)\}/.exec(reader())?.[1] ??
+      /\.manga-reader-progress\.is-idle\s*\{([^}]*)\}/.exec(styles())?.[1] ??
       "";
     expect(idle, "the bar needs a rule for its most common state").toBeTruthy();
     expect(
@@ -615,8 +614,8 @@ describe("the reader's rules that must not be written", () => {
   it("draws both ?s the same way", () => {
     const glyph = (sheet: string, name: string) =>
       new RegExp("\\." + name + "\\s*\\{([^}]*)\\}").exec(sheet)?.[1] ?? "";
-    const toolsGlyph = glyph(tools(), "manga-tools-help-button");
-    const readerGlyph = glyph(reader(), "manga-reader-help-button");
+    const toolsGlyph = glyph(styles(), "manga-tools-help-button");
+    const readerGlyph = glyph(styles(), "manga-reader-help-button");
 
     for (const property of ["color", "cursor", "font-size", "line-height"]) {
       const value = (body: string) =>

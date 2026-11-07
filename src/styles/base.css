@@ -1,0 +1,236 @@
+/*
+ * Manga Tools — styles
+ *
+ * Only adds its own class names; it never overrides Stash's (the single
+ * exception is .thumbnail-section below).
+ *
+ * Flags use flag-icons' `.fi` / `.fi-<country>`. That stylesheet is loaded
+ * globally by Stash (index.scss imports `flag-icons/css/flag-icons.min.css`),
+ * so all this file has to do is size them — no assets to ship.
+ */
+
+/* ───────────────────────── Cover badge ───────────────────────── */
+
+/*
+ * The badge sits at the bottom of the cover, so it needs a positioning context.
+ *
+ * Stash does not position .thumbnail-section (position: relative is only set on
+ * the same-named class inside performer cards). In a gallery card the nearest
+ * positioned ancestor is actually Bootstrap's .card, which is why
+ * .studio-overlay's top/right happen to line up with the cover's top-right
+ * corner — that looks right, but it is a coincidence. A badge using `bottom`
+ * would land below the card title instead, so establish the context here.
+ *
+ * Scoped to gallery cards: with this in place .studio-overlay anchors to
+ * .thumbnail-section rather than .card. That box is exactly the same size as the
+ * cover, so its top-right corner does not move.
+ */
+
+/* A react-select option (the menu item and the selected value share one renderer) */
+
+.manga-tools-option {
+  align-items: center;
+  display: flex;
+  gap: 0.45rem;
+}
+
+/*
+ * The translation group's menu row: the name, and — at the far end, faint — the
+ * flag of the language that group's galleries usually carry.
+ *
+ * A class of its own rather than `.manga-tools-option`, which the language and
+ * censorship dropdowns draw too. That one spaces an icon off the label it
+ * belongs to, and the `justify-content` that pushes this row's flag to the far
+ * end would push their icon and name to opposite ends of the menu with it.
+ *
+ * A block-level flex box, so it fills the option and `space-between` has
+ * something to space: an inline one would be as wide as its own content and the
+ * flag would sit right against the name.
+ */
+
+.manga-tools-group-option {
+  align-items: center;
+  display: flex;
+  gap: 0.45rem;
+  justify-content: space-between;
+}
+
+/*
+ * The flag at the end of that row. Faint on purpose: the menu is two dozen names
+ * long and most of them are not the reader's language, so a solid flag on each
+ * would read as a row of flags rather than as a hint. The order already says
+ * which groups match — this only says why. Raise it if it is too quiet to
+ * notice; the cover badge's resting opacity is 0.75 for comparison, but that one
+ * is the gallery's own language rather than a remark about somebody else's row.
+ */
+
+.manga-tools-hint {
+  opacity: 0.4;
+}
+
+/*
+ * The same hint as a name, for a reader who has flags turned off — the same thing
+ * the badge and the detail row fall back to, and for the same reason.
+ *
+ * Slightly more opaque than the flag, because the two do not read as equally
+ * quiet: a flag is a block of colour and a word is a word. `0.75rem` sets it
+ * apart from the group name without making it something to read first.
+ *
+ * It is the hint that gives way when the row runs out of room, never the name:
+ * a language under a long UI locale is a great deal wider than a flag
+ * ("Chinesisch (traditionell)"), and the group's own name is what the row is
+ * *for*. Clipped rather than wrapped — the same three declarations the badge's
+ * unknown-value chip uses — so a long one shortens the hint instead of making
+ * every row in the menu two lines tall.
+ */
+
+.manga-tools-hint-text {
+  flex: 0 1 auto;
+  font-size: 0.75rem;
+  min-width: 0;
+  opacity: 0.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * The icon inside one of those options — the censorship dropdown's, since the
+ * language one draws a flag instead.
+ *
+ * Stash's index.scss has an unscoped `.fa-icon { margin: 0 0.4rem }`, so every
+ * icon carries a margin on both sides unless something takes it off. This icon is
+ * already spaced by the option's own `gap`, so the margin lands as a second gap
+ * and the option reads wider than the ones with flags in them.
+ *
+ * Scoped to `.manga-tools-option`, which is this plugin's own class, so nothing
+ * else on the page is touched — the details block's icon has a rule of its own
+ * for the same reason, and neither reaches the other.
+ */
+
+.manga-tools-option .fa-icon {
+  margin: 0;
+}
+
+/* Not ordered by specificity: the row- and detail-specific flag rules live with
+   their own surfaces, and the manifest's order — not this file's — is what
+   settles a cascade between them. */
+
+.manga-tools-flag {
+  border-radius: 2px;
+  flex: 0 0 auto;
+  height: 0.9rem;
+  width: 1.35rem;
+}
+
+/*
+ * What this plugin draws where a language has no flag to draw: a speech bubble struck
+ * through, for "no linguistic content".
+ *
+ * Sized to the flag it stands in for rather than to the text around it — `.manga-tools-flag`
+ * is 0.9rem tall, and FontAwesome draws a glyph at 1em, so the same 0.9rem here makes
+ * the two the same height in the row, the dropdown and the badge. Same reasoning, and
+ * the same number, as `.manga-tools-chip .fa-icon` below.
+ */
+
+.manga-tools-language-mark {
+  flex: 0 0 auto;
+  font-size: 0.9rem;
+}
+
+/* ───────────────────────── Edit-page dropdown ───────────────────────── */
+
+/*
+ * The mount point has to be completely transparent to layout.
+ *
+ * It holds a Form.Group (Bootstrap's .form-group.row). That row's column widths
+ * rely on its own negative margins cancelling out the parent .col's padding. If
+ * the mount point were a plain block-level div it would add an extra layer, the
+ * negative margins would resolve against that instead, and the field would sit
+ * at a different offset than the native ones.
+ *
+ * `display: contents` removes the box from layout entirely and lets its children
+ * lay out against the parent (.col) — identical to not having the layer at all.
+ */
+
+.manga-tools-field-host {
+  display: contents;
+}
+
+/*
+ * The physical-pages button's mount point in the Images tab's toolbar.
+ *
+ * `display: contents`, for the same reason as the field host above and a sharper
+ * one: Stash spaces a toolbar's children with a direct-child rule, so a span
+ * between the toolbar and the button would take the spacing onto itself and the
+ * button would sit at a different offset from every control beside it.
+ */
+
+.manga-tools-physical-host {
+  display: contents;
+}
+
+/*
+ * This plugin's own artwork, masked into shape: the file supplies the outline and
+ * this supplies the colour. Three of them — the manga mark, and the two steaks the
+ * original-text button draws — and they share every declaration below except the
+ * file each one names.
+ *
+ * Not an <svg> and not an <img>. Inlining the markup would let `currentColor`
+ * work — that is what every other icon here does — but the artwork is somebody
+ * else's file, worth keeping byte for byte with its attribution comment in it. A
+ * served image cannot be recoloured at all, and a mask can: it reads the alpha
+ * channel and ignores the paint, so the toggle's two states above are a colour
+ * rule each.
+ *
+ * The height is 1em to match the FontAwesome icons beside it, which are sized in
+ * em, and the vertical-align is FontAwesome's own — the toolbar holds both kinds
+ * and they have to sit on the same line.
+ *
+ * The URL is **relative**, and that is the only form that can work. An absolute
+ * /plugin/<id>/assets/... has to name the plugin's ID, which this code does not
+ * know: `mangaTools` is what the source says, but the ID is whatever the yml file
+ * is called, and the test build's is `mangaToolsTest`. A relative URL is resolved
+ * against this stylesheet's own address instead, which Stash derives from that
+ * same ID — so the icon follows the plugin wherever it is installed, and follows
+ * a Stash served under a base path too.
+ *
+ * `assets/` sits beside this file in the plugin, and the yml maps `/` to that
+ * directory, so the relative URL lands on /plugin/<id>/assets/<path> as long as
+ * the stylesheet is served from anywhere under /plugin/<id>/.
+ */
+
+/*
+ * ── The five icons ─────────────────────────────────────────────────────────
+ *
+ * One box per slot, 1em square, in the colour of whatever it sits in. A Font
+ * Awesome glyph fills it; an uploaded SVG is drawn as a mask, so the file supplies
+ * the shape and the colour comes from here — which is also what keeps an uploaded
+ * file harmless: a mask is an image, and an image cannot run script.
+ */
+
+.manga-tools-slot-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1em;
+  width: 1em;
+  vertical-align: -0.125em;
+}
+
+/* The glyph fills the box rather than a line: the box is 1em by default, and the
+ * sidebar draws the same icon at 0.8em — an icon sized in em of its own would
+ * overflow the smaller box. */
+
+.manga-tools-slot-icon > .fa-icon {
+  height: 100%;
+  margin: 0;
+  width: 100%;
+}
+
+.manga-tools-slot-icon.is-mask {
+  background-color: currentColor;
+  display: inline-block;
+  -webkit-mask: var(--manga-tools-icon) center / contain no-repeat;
+  mask: var(--manga-tools-icon) center / contain no-repeat;
+}

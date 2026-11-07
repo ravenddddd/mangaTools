@@ -1,0 +1,144 @@
+/* ───────────────────── Flags in the dropdown / detail row ───────────────────── */
+
+/*
+ * The flag inside a list row, spaced away from the icon before it and the name
+ * after it.
+ *
+ * A margin rather than a flex `gap` on the row: those rows are Stash's
+ * `label-group`, which is a flex box, so a gap would open up the icon-to-name
+ * spacing as well — and in Stash's own rows those two abut.
+ *
+ * Scoped to the row classes, which both surfaces use and which the dropdown and
+ * the detail row do not: those two already have spacing of their own (a flex gap
+ * and a real space respectively), so a margin here would double it.
+ */
+
+.selected-object .manga-tools-flag,
+.unselected-object .manga-tools-flag {
+  margin: 0 0.45rem;
+}
+
+/* ─────────────────── Language list in the filter dialog ─────────────────── */
+
+/*
+ * The dialog's card draws our list, and Stash's own editor for the same criterion
+ * sits underneath it. The editor is never used — the card keeps its own selection
+ * and merges it into the URL when Apply is pressed — but Stash still renders it,
+ * so it is hidden rather than removed: hiding leaves `CriterionEditor` and
+ * everything above it untouched, where removing would mean the criterion had no
+ * editor at all.
+ *
+ * Scoped to our card by the type Stash keys cards on. If Stash ever changes that
+ * attribute both simply become visible again, beside our list: degraded, not
+ * broken.
+ */
+
+.criterion-list [data-type="language"] .custom-field-filter {
+  display: none;
+}
+
+/*
+ * And the row of condition tags that editor draws beside itself — one pill per
+ * condition it holds, which is the same selection again in Stash's raw wording
+ * ("manga_tools_language = ja").
+ *
+ * A sibling of the editor, not a child, so hiding the editor above does not reach
+ * it. This used to be hidden only while empty, on the grounds that it was the
+ * honest record of what the criterion holds; it is not one any more, now that the
+ * criterion is handed to Stash as the Language criterion and the real tag — the
+ * one in the dialog's tag row, which this plugin re-words — says the same thing
+ * in the reader's own language.
+ *
+ * `!important` because it has to be. The row carries Bootstrap's `d-flex`, which
+ * is `display: flex !important` — a plain `display: none` loses to it whatever
+ * selector is used. Overriding a utility class that is itself important is the
+ * one case where this is the right tool. (`margin-bottom: 0` does not work
+ * either: `mb-2` is important too.)
+ */
+
+.criterion-list [data-type="language"] .filter-tags {
+  /* biome-ignore lint/complexity/noImportantStyles: see above — the whole point
+     is to beat a utility class that is itself important. */
+  display: none !important;
+}
+
+/*
+ * No rule for the header itself. The button inside it already carries
+ * Bootstrap's `.btn` padding — one layer is the block's height, two is a taller
+ * one for no reason — and Stash's `button.collapse-button { padding-left: 0 }`
+ * already pulls the label flush with the rows below it.
+ */
+
+/*
+ * The mark's icon after a sidebar section's heading, saying which headings in that
+ * column are this plugin's.
+ *
+ * Dimmed rather than drawn at full strength: a full-strength mark beside a heading
+ * reads as one more icon *of* the section — a thing to click, or a state — where
+ * this is a label on the heading. `0.4` is close to the dimming the unmarked manga
+ * switch uses for "present, not claiming anything".
+ *
+ * At 0.8em rather than the 1em the artwork takes everywhere else, because it sits
+ * in a line of *text* rather than beside a control: at the shared size it came out
+ * taller than the heading's own letters and read as a badge. `vertical-align:
+ * middle` is what centres it on that line — the artwork's own `-0.125em` is
+ * FontAwesome's baseline nudge, which is right for an icon in a row of icons and
+ * leaves a stroked shape sitting low against a word.
+ *
+ * The margin is Stash's own icon margin (the `.fa-icon { margin: 0 0.4rem }` its
+ * index.scss sets unscoped) — written here rather than inherited because this is a
+ * span and not an `<i>`, so that rule never reaches it, and the heading would
+ * otherwise end flush against the icon.
+ */
+
+.sidebar-list-filter .manga-tools-sidebar-mark {
+  height: 0.8em;
+  margin-left: 0.4rem;
+  opacity: 0.4;
+  vertical-align: middle;
+  width: 0.8em;
+}
+
+/*
+ * A flag in one of this plugin's own rows: the sidebar sections and the filter
+ * dialog's card. One gap, in the one place.
+ *
+ * flag-icons' `.fi` is `display: inline-block; width: 1.333em` and nothing else —
+ * no margin — so the flag sat flush against the label in every one of these rows
+ * until this rule. The value is the same `0.4rem` the plugin's own icons take from
+ * FontAwesome, which is what the flag is standing in for.
+ *
+ * Deliberately not a rule on `.fi` itself: that class is flag-icons', the
+ * stylesheet is loaded by Stash for its own use, and a plugin reaching into it
+ * would be restyling somebody else's furniture everywhere on the page.
+ *
+ * `flex-shrink: 0` is the same fix the row's icon gets below: a truncated label
+ * would otherwise squash this 1.333em-wide span with it (measured: to 38% of its
+ * width in a narrow sidebar).
+ */
+
+.manga-tools-row-flag {
+  flex-shrink: 0;
+  margin-right: 0.4rem;
+}
+
+/*
+ * **The plus in one of this plugin's own rows does not shrink.**
+ *
+ * `.label-group` is a flex box, and when a name is longer than the column the
+ * item that has to give way is the label: it is the one with an automatic minimum
+ * of 0, because `.TruncatedText` clips and so sets `overflow: hidden`. The icon is
+ * an SVG with the default `flex-shrink: 1`, so it gave way with it — measured in a
+ * browser, a row whose name truncated drew its plus 30% narrower than a row whose
+ * name fitted, and the two rows' labels no longer lined up. The fixed width is the
+ * whole reason it is a `fa-fw` icon.
+ *
+ * Scoped to the rows this plugin draws (`manga-tools-row`, on every one of them)
+ * rather than to `.label-group` or to Stash's `.sidebar-list-filter`: Stash's own
+ * rows have the same latent shrink, and its list is not this stylesheet's to
+ * restyle.
+ */
+
+.manga-tools-row .label-group .fa-icon {
+  flex-shrink: 0;
+}

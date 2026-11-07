@@ -1,0 +1,616 @@
+/* ─────────────────────── Settings-page multiselect ─────────────────────── */
+
+/*
+ * Stash lays a `.setting` out as two side-by-side columns (label | control),
+ * which suits a short input but not a wide multiselect. The whole settings UI
+ * is wrapped in one block so the heading, description and select stack
+ * vertically and the select gets the full width of the row.
+ */
+
+.manga-tools-settings-block {
+  width: 100%;
+}
+
+/*
+ * Two of Stash's rules assume a setting row is a label|control pair and push
+ * the last child to the right:
+ *
+ *   .setting-section .setting > div:last-child   { min-width: 100px; text-align: right }
+ *   .setting-group   .setting > div:last-child   { margin-left: auto }
+ *
+ * This setting is a full-width vertical stack instead, so both have to be
+ * undone. `text-align` is the one that shows: it inherits into the h3 and
+ * .sub-heading inside the block and right-aligns their text.
+ *
+ * Both selectors are needed now that this block sits inside a
+ * `.manga-tools-settings-group`: the first still covers it at the page's own
+ * level, the second wherever a field switch has it nested under itself.
+ *
+ * The third class name gives these rules enough specificity to win; !important
+ * is not needed.
+ */
+
+.setting-section .setting.manga-tools-settings > div:last-child,
+.setting-group .setting.manga-tools-settings > div:last-child {
+  margin-left: 0;
+  min-width: 0;
+  text-align: left;
+}
+
+/*
+ * The settings page is grouped, and the groups nest: a switch that turns a feature
+ * on, the rows that only mean anything under it, and — for the fields — a switch
+ * per field with its own rows under that.
+ *
+ * A group adds indent and nothing else. It used to carry a rule down its left edge
+ * too, so that "which row is this under" did not depend on an indent Stash's own
+ * stylesheet might not be applying; it read as a table cell rather than as nesting,
+ * and the rows already have 2.5rem of Stash's indent behind them (see the heading
+ * rule below) for the extra step to be visible against.
+ *
+ * The indent is all padding, and that is load-bearing rather than a preference: a
+ * `margin-left` shifts the group's box right without narrowing it, so with
+ * Bootstrap's `box-sizing: border-box` the rows inside it end a little further right
+ * than the rows outside — 6px a level, and every switch on the page is supposed to
+ * be on one vertical line. Padding narrows the box instead, so the right edge stays
+ * where the level above had it.
+ */
+
+/*
+ * Two things are a group: the rows under a switch, and the rows under a heading
+ * that is not a switch. They indent by the same amount, and by padding rather than
+ * by a margin — see the note above.
+ */
+
+.manga-tools-settings-group,
+.manga-tools-settings-body {
+  padding-left: 1.25rem;
+}
+
+/*
+ * ── Where the lines between rows go ───────────────────────────────────────────
+ *
+ * **One line per block, drawn above it.** A line means "a new section starts
+ * here", so it is the row that opens a section that carries it — a `SettingSwitch`'s
+ * own row, and the heading of a group that has no switch — and nothing else draws
+ * one: no line between the rows inside a group, none at the bottom of a group, and
+ * none at the top or the bottom of the page (the page's boundary is the plugin list's
+ * business).
+ *
+ * **The reset has to out-rank Stash's own rule, and it did not.** Stash draws
+ * `border-bottom` under every `.setting` that is not its parent's last child, with
+ * `.setting-section .setting:not(:last-child)` — three class selectors. The first
+ * version of this block reset it with two (`.setting.manga-tools-setting`), lost the
+ * cascade, and the page showed Stash's line under every row on top of the plugin's
+ * own additions: the "messy lines" a reader saw. Both rules below now carry
+ * `.setting-section` so they are `(0,3,0)` like Stash's, and this stylesheet is loaded
+ * after it, which is what makes them win. If Stash renames or re-nests that rule,
+ * this is the pair that breaks and a line comes back under every row.
+ *
+ * Stash also gives `.setting-group:not(:last-child)` a full-width line. The plugin's
+ * groups are `.setting-group`s too, and that line would cut across a block at a
+ * width no row has — killed the same way.
+ */
+
+.setting-section .setting.manga-tools-setting,
+.setting-section .setting.manga-tools-settings {
+  border-bottom: none;
+}
+
+.setting-section .setting-group.manga-tools-settings-group {
+  border-bottom: none;
+}
+
+/*
+ * …and the line a block opens with. Two shapes: a switch's row, and a heading that
+ * has no switch to own its rows — both drawn with the plugin's own classes, so a row
+ * that is merely inside a group never gets one.
+ */
+
+.setting-section .setting.manga-tools-setting-head,
+.manga-tools-settings-heading {
+  border-top: 1px solid #000;
+}
+
+/*
+ * The page's first block follows the plugin's header row, which the plugin list
+ * draws: no line above it. `.collapsible-section` is Stash's own wrapper around a
+ * plugin's settings on both versions — `div.plugin-settings` belongs to the
+ * `PluginSettings` component this plugin *replaces*, so our rows are its children
+ * directly.
+ */
+
+.collapsible-section > .setting.manga-tools-setting-head:first-child {
+  border-top: none;
+}
+
+/*
+ * The "?" beside a heading, and the example it opens.
+ *
+ * The icon and the panel are two children of one wrapper rather than one inside
+ * the other: the panel holds a card, and a card inside a <button> is not a thing
+ * a browser is required to lay out. The wrapper is also what the panel is
+ * measured from, which is what makes `left: 100%` mean "beside the icon".
+ *
+ * Opening is the stylesheet's job, and it is hover — nothing is stateful, and the
+ * panel is in the page whether it is shown or not. That is also what the smoke
+ * tests can see of it, since their React stub's state setters do nothing.
+ *
+ * The glyph is left as it was drawn before any of this existed: muted, at the size
+ * of the text it sits in, with no box of its own. A button only because it has to
+ * be one to be reachable — everything the browser puts on a button is taken off
+ * it, and the focus ring is deliberately left alone, which is what a keyboard gets
+ * and a mouse never sees.
+ *
+ * `margin: 0` on the glyph for the reason the wand button in MangaFieldBlock
+ * gives: Stash's index.scss sets an unscoped `.fa-icon { margin: 0 0.4rem }`, and
+ * this wrapper already spaces it.
+ */
+
+.manga-tools-help {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 0.4rem;
+}
+
+.manga-tools-help-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(191, 204, 214, 0.5);
+  cursor: help;
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+.manga-tools-help-button .fa-icon {
+  margin: 0;
+}
+
+/*
+ * The panel, which is a card's worth of space over whatever it covers. It opens
+ * to the right of the icon: the "?" sits just after a heading, so the left is the
+ * heading and the right is the rest of the row.
+ */
+
+.manga-tools-help-panel {
+  display: none;
+  position: absolute;
+  z-index: 30;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 0.5rem;
+}
+
+/*
+ * Hover, and `:focus-visible` — the second is what a keyboard gets and a mouse
+ * never sees: it does not match when a button is focused *by being clicked*, so
+ * nothing about this panel is kept open by a click.
+ */
+
+.manga-tools-help:hover .manga-tools-help-panel,
+.manga-tools-help-button:focus-visible + .manga-tools-help-panel {
+  display: block;
+}
+
+/*
+ * The example inside it. The card wears Stash's own classes — see HelpExampleCard
+ * — so what is here is the frame around it, plus the two things Stash has no
+ * class for: a cover with no image behind it, and the ring that says which part
+ * of the card the setting is about.
+ */
+
+.manga-tools-help-card {
+  padding: 10px;
+  background: #202b33;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  border-radius: 3px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  /*
+   * The type Stash's card expects, put back. The panel hangs off the "?" inside
+   * the setting's own `<h3>`, and an h3 is a heading: its weight (Bootstrap's
+   * 500) and its line-height (1.2) are inherited by everything in here — so the
+   * date and the language on the badge came out heavier and tighter than they are
+   * on a real card, which is what "the font looks a bit off" was. The size is
+   * reset for the same reason: this page's headings are 1.25rem at the top level
+   * and 1rem under a group, and the card should not follow either.
+   */
+  font-size: 1rem;
+  font-weight: normal;
+  line-height: 1.5;
+  /*
+   * The example at 80% — the card, its type, and the frame around it together. `zoom`
+   * and not `transform: scale()`: a transform draws the same thing in a box that stays
+   * its full size, and this is a panel whose size *is* its content, so the popover
+   * would sit in an invisible box a fifth wider than what it shows. (The name is a
+   * coincidence: `zoom-1` on the card inside is Stash's own class for a cover height,
+   * nothing to do with this property.)
+   */
+  zoom: 0.8;
+  /*
+   * The spotlight's clipping box, done here rather than by Stash's card.
+   * `.gallery-card.card` is `overflow: hidden`, which is what keeps a 9999px
+   * shadow from painting the page — but the mark sits at the card's own bottom
+   * edge, and that box cuts the ring around it off. One box further out, the ring
+   * has this frame's padding to live in and the dim still stops at an edge.
+   */
+  overflow: hidden;
+}
+
+/* …which is why the card itself must stop clipping. Ours only: a real card is
+   untouched by this, which is the whole reason the class is on the example. */
+
+.manga-tools-help-card .gallery-card.card {
+  overflow: visible;
+  /*
+   * Not `pointer-events: none`, which is the obvious way to say "this is a
+   * picture". Two things are worse with it: the panel stops being part of what
+   * the pointer is hovering, so it closes the moment the mouse leaves the "?" —
+   * and it lets a click through to whatever is underneath, which on this page is
+   * a switch. Everything inside it is inert instead: the buttons in the example
+   * are `tabIndex={-1}` and carry no handler, so a click on one does nothing.
+   */
+}
+
+/*
+ * The cover. It carries `.gallery-card-image`, so its height is the `zoom-1`
+ * height Stash gives a real cover — and what is left is the surface, which is
+ * standing in for an image the settings page has no gallery to borrow.
+ */
+
+.manga-tools-help-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(150deg, #66757f 0%, #45535e 55%, #38434c 100%);
+  border-radius: 2px;
+  color: rgba(255, 255, 255, 0.35);
+  /* The card's title size, not the small print the other labels are in: Bootstrap
+     gives an h5 1.25rem and that is what `.card-section-title` is, and this word is
+     standing in for the cover itself rather than labelling a detail of it. */
+  font-size: 1.25rem;
+  letter-spacing: 0.2em;
+}
+
+/*
+ * What the panel is about gets a ring and a spotlight: the rest of the card is
+ * pushed back, and that one part is left at full brightness. The ring answers
+ * "which of these is it", the dim answers it from a glance.
+ *
+ * `outline` and not a border, and no `position` in this rule: the badge it goes
+ * around is absolutely positioned in the cover's corner, and a `position` on this
+ * class would drop it back into the flow — which is exactly what the mock did
+ * until the browser showed it.
+ *
+ * The shadow has to be painted *above* everything else in the card, which is
+ * what `z-index` says. The badge already has one (its own rule gives it 9), so
+ * the one element that needs a `position` to go with it is the mark's slot — and
+ * that is written below, on the slot's own class, so that it cannot reach the
+ * badge.
+ */
+
+.manga-tools-help-lit {
+  outline: 2px solid #48aff0;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/*
+ * The dim: a `box-shadow` with a spread wide enough to cover the card, drawn with
+ * the element, so there is no overlay to keep in step. What clips it is the frame
+ * around the example (see `.manga-tools-help-card`), not Stash's card.
+ *
+ * Written twice, and the second one is not a duplicate. The badge's text chips
+ * carry a drop shadow of their own, declared on two class names
+ * (`.manga-tools-badge.is-name`, and `.is-unknown` with it), and a spotlight
+ * declared on one class loses to that — which is what "the dim is missing when
+ * the flags are off" *was*: the chip kept its one-pixel shadow, the card stayed
+ * bright, and only the flag version of the same example dimmed anything.
+ */
+
+.manga-tools-help-card .manga-tools-help-lit,
+.manga-tools-help-card .manga-tools-badge.manga-tools-help-lit {
+  box-shadow: 0 0 0 9999px rgba(12, 17, 22, 0.62);
+}
+
+/*
+ * The mark's slot is a plain span in the info row, so `z-index` needs a
+ * `position` to go with it — and it needs to be *above* the badge's own `z-index`
+ * (9, set so the badge sits over Stash's studio overlay). Below it, the badge
+ * would stay bright while everything else dimmed, which is the one thing a
+ * spotlight must not do.
+ */
+
+.manga-tools-popover-slot.manga-tools-help-lit {
+  position: relative;
+  z-index: 10;
+}
+
+/*
+ * The lightbox's note, inside that row's description: boxed and tinted so it is
+ * read as a remark rather than as the description's next sentence — which is what
+ * it was, in the same grey, and nobody read it.
+ *
+ * A flex row with the icon centred against the text, rather than an icon aligned
+ * on the text's baseline: a small circle set on the baseline sits a little low, no
+ * single `vertical-align` value fixes it at every font size, and it is the kind of
+ * misalignment that reads as "something is off" without being nameable. The box
+ * hugs its words (`fit-content`) so it does not stretch the column, and the text
+ * still wraps inside it.
+ */
+
+.manga-tools-settings-note {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  background: rgba(19, 124, 189, 0.16);
+  border: 1px solid rgba(72, 175, 240, 0.35);
+  border-radius: 3px;
+  color: #f5f8fa;
+}
+
+.manga-tools-settings-note .fa-icon {
+  /* Stash's unscoped `.fa-icon { margin: 0 0.4rem }` again, and here the flex
+     `gap` is what spaces the icon from the words. */
+  margin: 0;
+  color: #48aff0;
+}
+
+.manga-tools-settings-control {
+  margin-top: 0.75rem;
+}
+
+/*
+ * The settings multiselect holds several selected tags, so it can grow wider
+ * than the edit-page dropdown. Cap it so it does not stretch the whole setting
+ * row on wide screens.
+ */
+
+.manga-tools-settings-select {
+  max-width: 30rem;
+}
+
+/*
+ * Stash gives every row on a plugin's settings page `flex-wrap: wrap`. Its own
+ * rows are short enough that it never shows; this plugin's are not — the text
+ * column is as wide as its sub-heading on one line, so the row is wider than the
+ * page and the switch, which no longer fits beside the text, wraps onto a line of
+ * its own under it.
+ *
+ * Undone for this plugin's rows by name. Three class names and the row's own,
+ * because the rule being beaten is Stash's own three-class one — see the same
+ * reasoning on the multiselect reset above. Nothing else has to change: the first
+ * column goes on taking the width it needs and Stash's `margin-left: auto` goes on
+ * pushing the switch right, and with no wrapping it sits *beside* the text, centred
+ * against it by Stash's `align-items: center`.
+ *
+ * The class is on the row rather than on a wrapper, because `div.plugin-settings`
+ * is Stash's wrapper for every plugin's settings and a rule scoped to that would
+ * change plugins this one knows nothing about.
+ */
+
+.setting-section .setting-group .setting.manga-tools-setting {
+  flex-wrap: nowrap;
+}
+
+/*
+ * A group heading that is not a switch — "the manga mark", "how the manga info is
+ * shown". Deliberately not a `.setting` row: those are a label|control pair, and
+ * Stash's `.setting > div:last-child { margin-left: auto; text-align: right }`
+ * would push a lone heading to the right edge of the page.
+ *
+ * Its size is the size of every other heading on this page. It was a step above them
+ * — the idea being that a group should read as a level above the rows under it — but
+ * what says that is the indent and the chevron, and a heading that is a different
+ * size from the heading of the row above it reads as a different *kind* of thing when
+ * it is the same kind: a name for a group of rows. So the number here is Stash's own,
+ * copied from what a row's heading gets on this page rather than chosen.
+ *
+ * What it does have to do is stand where the rows it belongs to stand. Stash puts
+ * them 2.5rem in through `.setting-section .setting-group .collapsible-section
+ * .setting` — a selector that matches anything carrying the class and nothing that
+ * does not, so a heading with none of the box was left 2.5rem to the left of its own
+ * rows.
+ */
+
+.manga-tools-settings-heading {
+  margin-left: 2.5rem;
+  margin-right: 1.5rem;
+  margin-top: 0.6rem;
+  /*
+   * 10px above and below, which is the padding a row of settings has on this page —
+   * so a heading sits between the line above it and the rows under it the way a row
+   * does.
+   */
+  padding: 10px 0;
+}
+
+/* Descendant and not child: the heading sits inside its own line with the chevron
+   (see .manga-tools-heading-line), so a `> h3` here would describe nothing. */
+
+.manga-tools-settings-heading h3 {
+  /* An h3 carries Bootstrap's own 1.75rem, so this cannot simply be left out. */
+  font-size: 1rem;
+  /* No margin of its own: the padding above is the whole of the space, and a margin
+     on top of it would make the gap under a heading 14px where a row has 10. */
+  margin-bottom: 0;
+}
+
+/*
+ * ── Folding a group ───────────────────────────────────────────────────────────
+ *
+ * The chevron sits in the indent to the left of a heading, not in front of it and
+ * not in the right-hand column. In front of it, a heading with a chevron would
+ * start a glyph further right than a sibling row without one — the field rows are
+ * exactly that pair. The right-hand column is the vertical line every switch on
+ * this page is aligned to. Of the three places it could go, the left gutter is the
+ * only one with nothing in it.
+ *
+ * `top` because the heading is the first line of the row, and the row may be two
+ * lines tall.
+ */
+
+.manga-tools-settings-heading.manga-tools-foldable,
+.manga-tools-foldable > h3 {
+  cursor: pointer;
+}
+
+.manga-tools-foldable:hover > h3 {
+  color: #48aff0;
+}
+
+.manga-tools-fold {
+  position: absolute;
+  left: -1.05rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0.7rem;
+  height: 0.9rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* A triangle pointing down while the group is open, right while it is folded */
+
+.manga-tools-fold > .fa-icon {
+  display: block;
+  margin: 0;
+  width: 0;
+  height: 0;
+  border-left: 0.26rem solid transparent;
+  border-right: 0.26rem solid transparent;
+  border-top: 0.32rem solid rgba(191, 204, 214, 0.75);
+  transition: transform 0.15s;
+}
+
+.manga-tools-fold.is-folded > .fa-icon {
+  transform: rotate(-90deg);
+}
+
+/*
+ * The chevron is measured from the heading's own line and centred on it. Not from
+ * the box around the heading: a row's box also holds its description, and a heading
+ * that is not a switch sits in a box with padding above it — a chevron hung off
+ * *that* came out a few pixels high, which is what "the mark's chevron is not
+ * centred" was. The line is a row of its own, so the heading's size and its box's
+ * padding stop mattering.
+ */
+
+.manga-tools-heading-line {
+  position: relative;
+}
+
+/* Nothing in a heading that is not the chevron should look clickable. */
+
+.manga-tools-settings-heading.manga-tools-foldable > .sub-heading {
+  cursor: default;
+}
+
+/*
+ * ── The icons dialog ──────────────────────────────────────────────────────
+ *
+ * Three blocks, each a heading on the left and its rows on the right — the same
+ * shape as the settings rows the dialog stands in for. The preview box is the size
+ * the icon is actually drawn at (18px), not a blown-up version of it, so a name
+ * that reads badly small reads badly here too.
+ */
+
+.manga-tools-icon-block {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.manga-tools-icon-block + .manga-tools-icon-block {
+  border-top: 1px solid rgba(16, 22, 26, 0.6);
+}
+
+.manga-tools-icon-block h3 {
+  font-size: 0.95rem;
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* One grid for the whole block, not one per row: the label, the preview, the
+ * field and the three buttons are columns, and every row's cell lands in the same
+ * column whatever the language — a fixed label width was either too narrow for
+ * "Uncensored" or too wide for 「無修正」, and per-row widths put the inputs at
+ * different x. The rows themselves are `display: contents`, so their cells are
+ * the grid's. */
+
+.manga-tools-icon-lines {
+  display: grid;
+  grid-template-columns: 8em 22px 150px max-content max-content 2.375rem;
+  align-items: center;
+  gap: 8px;
+  justify-content: end;
+}
+
+.manga-tools-icon-line-wrap,
+.manga-tools-icon-line {
+  display: contents;
+}
+
+/* The buttons keep their words on one line: three of them share the row, and a
+ * shrunk button that wraps "Upload" over "SVG" reads as two controls. */
+
+.manga-tools-icon-line > .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The message spans the row under it, right-aligned: the label column is the
+ * only one that can be short, and the message belongs to the whole row. */
+
+.manga-tools-icon-line-wrap .invalid-feedback {
+  grid-column: 1 / -1;
+  text-align: right;
+}
+
+.manga-tools-icon-name {
+  color: #8a9ba8;
+  flex: none;
+  font-size: 0.78rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.manga-tools-icon-preview {
+  align-items: center;
+  display: inline-flex;
+  font-size: 18px;
+  height: 22px;
+  justify-content: center;
+  width: 22px;
+}
+
+.manga-tools-icon-line input {
+  width: 150px;
+}
+
+/* The clear button is square and as tall as the buttons beside it — Bootstrap
+ * sizes a button from its padding, and this one has none. */
+
+.manga-tools-icon-clear {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  height: 2.375rem;
+  padding: 0;
+  width: 2.375rem;
+}
+
+.manga-tools-icon-clear .fa-icon {
+  margin: 0;
+}

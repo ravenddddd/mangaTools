@@ -33,20 +33,41 @@ const MANIFEST = "mangaTools.yml";
 /**
  * Copied as they are: a file the manifest names, or the README.
  *
- * Two stylesheets because there are two halves — the tools half's and the
- * reader's, which `ui.css` lists in that order. They are kept apart rather than
- * concatenated: neither is large, both name their own classes, and a browser
- * caching the one that did not change is worth more than one file.
+ * The stylesheets are not here — see STYLESHEETS: they are many files named by
+ * `ui.css`, and the list of them is what the manifest and this build agree on.
  */
 const FILES = [
   MANIFEST,
-  "mangaTools.css",
-  "mangaReader.css",
   "README.md",
   // The manifest's `exec`: the plugin's server-side task, run by Stash itself
   // rather than loaded into the page, so it is copied as it is and not bundled.
   "mangaToolsTasks.js",
 ];
+
+/**
+ * The stylesheets: source → the name the package publishes.
+ *
+ * One file per surface, under `src/styles/`, copied rather than bundled — there
+ * is no `@import` and no preprocessor, and what is built is what is read.
+ *
+ * **The manifest's `ui.css` lists these published names in load order, and that
+ * order is the cascade order.** The build checks the two agree; the manifest is
+ * the authority, because it is what Stash reads.
+ */
+const STYLESHEETS = [
+  "base",
+  "cards",
+  "filters",
+  "forms",
+  "shops",
+  "settings",
+  "chapters",
+  "reader",
+  "reader-overrides",
+].map((surface) => ({
+  source: path.join("src", "styles", surface + ".css"),
+  name: surface + ".css",
+}));
 
 /** Copied whole: the directory the manifest maps at `ui.assets` */
 const DIRECTORIES = ["assets"];
@@ -94,15 +115,33 @@ buildSync({
 // tests/artifacts/artifacts.test.ts, against the copy this makes. Two questions, two places: this
 // one is "can it be parsed at all", and that one is "does it say what Stash expects".
 const manifestPath = path.join(ROOT, MANIFEST);
+let manifest;
 try {
-  load(fs.readFileSync(manifestPath, "utf8"));
+  manifest = load(fs.readFileSync(manifestPath, "utf8"));
 } catch (e) {
   console.error(`${MANIFEST} is not valid YAML: ${e.message}`);
   process.exit(1);
 }
 
+// The two lists say the same thing in two places, and the manifest is the one
+// Stash reads: a stylesheet the build does not publish is a 404 the page draws
+// around, and one it publishes without naming is a file nobody loads.
+const named = (manifest?.ui?.css || []).join(", ");
+const built = STYLESHEETS.map((sheet) => sheet.name).join(", ");
+if (named !== built) {
+  console.error(
+    `ui.css in ${MANIFEST} names "${named}", but the build copies "${built}". ` +
+      "They have to agree, in the same order: that order is the cascade."
+  );
+  process.exit(1);
+}
+
 for (const file of FILES) {
   fs.copyFileSync(path.join(ROOT, file), path.join(DIST, file));
+}
+
+for (const sheet of STYLESHEETS) {
+  fs.copyFileSync(path.join(ROOT, sheet.source), path.join(DIST, sheet.name));
 }
 
 for (const directory of DIRECTORIES) {
@@ -111,4 +150,6 @@ for (const directory of DIRECTORIES) {
   });
 }
 
-console.log(`built dist/${ID}.js and copied ${FILES.join(", ")}`);
+console.log(
+  `built dist/${ID}.js and copied ${FILES.join(", ")} and ${STYLESHEETS.length} stylesheet(s)`
+);

@@ -1,0 +1,109 @@
+.gallery-card .thumbnail-section {
+  position: relative;
+}
+
+.manga-tools-badge {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 9;
+
+  line-height: 0;
+
+  /* Resting opacity matches Stash's .studio-overlay (see GridCard/styles.scss)
+     so the badge reads as part of the same family as the studio icon.
+     Raise this to 1 if it looks too faint. */
+  opacity: 0.75;
+  transition: opacity 0.5s;
+
+  /* Important: without this the badge covers the card's <a>, so that patch of
+     the cover is no longer clickable. */
+  pointer-events: none;
+}
+
+/*
+ * The flag itself. A drop-shadow rather than a background keeps it legible on
+ * light covers — the same approach Stash uses for flags on performer cards
+ * (the .fi rule in Performers/styles.scss).
+ */
+
+.manga-tools-badge .fi {
+  border-radius: 2px;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+  height: 1.25rem;
+  width: 1.875rem;
+}
+
+/*
+ * The text chip, used whenever the badge has no flag to draw. Two cases, which
+ * look the same but are not the same thing:
+ *
+ *   .is-unknown  an unrecognised value — arbitrary data, so it is bounded and
+ *                ellipsised. "klingon" and a pasted paragraph both behave.
+ *   .is-name     a recognised language with the "Show flags" setting turned off.
+ *                The name is one of ours and can be long — a language's own name,
+ *                "Traditional Chinese", "Chinesisch (traditionell)" — so it is
+ *                shown whole rather than clipped to a few characters.
+ *
+ * The line-height has to be reset explicitly, overriding the `line-height: 0`
+ * left behind by the .fi rule above.
+ */
+
+.manga-tools-badge.is-unknown,
+.manga-tools-badge.is-name {
+  background-color: #6b7280;
+  border-radius: 3px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03rem;
+  line-height: 1.5;
+  padding: 0.05rem 0.4rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.manga-tools-badge.is-unknown {
+  max-width: 5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * Fade out while the whole card is hovered — exactly what Stash does to
+ * .rating-banner and .studio-overlay (same 0.5s transition).
+ *
+ * One difference: the studio icon is a link and can be hovered itself, which is
+ * why Stash also has `.studio-overlay:hover { opacity: 0.75 }` to bring it back.
+ * The badge is pointer-events: none, so it never receives hover, and it simply
+ * disappears once the card is hovered. That is the intent — hovering means the
+ * user wants to look at the cover.
+ */
+
+.gallery-card:hover .manga-tools-badge,
+.gallery-card:active .manga-tools-badge {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+/*
+ * ─────────────────────── The manga switch ───────────────────────
+ *
+ * The switch that makes a gallery manga — this plugin's entry point, and the only
+ * thing it shows on a gallery that has not been marked.
+ *
+ * The two states are Stash's own organized pair: dimmed when off, in the page's
+ * own colour when on. That second colour is `inherit` rather than a value, so it
+ * follows whatever theme is in use instead of naming a colour that only looks
+ * right in one of them. The classes carry two each so they outrank
+ * `button.minimal` (styles/_theme.scss), which also sets a colour.
+ */
+
+button.minimal.manga-tools-manga-toggle {
+  color: rgba(191, 204, 214, 0.5);
+}
+
+button.minimal.manga-tools-manga-toggle.is-manga {
+  color: inherit;
+}

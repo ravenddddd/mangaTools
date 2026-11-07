@@ -1789,7 +1789,17 @@ mangaTools/
 │   │   ├── index.ts          Both halves' strings, resolved per key from the catalogs beside it
 │   │   ├── en-GB.json        One catalog per Stash interface tag: en-GB / zh-CN / zh-TW
 │   │   ├── zh-CN.json
-│   │   └── zh-TW.json
+│   │   ├── zh-TW.json
+│   ├── styles/               The stylesheets, one per surface (see below)
+│   │   ├── base.css          Shared atoms: react-select, rows, chips, mount points
+│   │   ├── cards.css         The mark on gallery surfaces: cover badge, toolbar switch
+│   │   ├── filters.css       The sidebar sections and the dialog's card
+│   │   ├── forms.css         The edit page's block and the details block
+│   │   ├── shops.css         The link-row heads, badges and shop editor
+│   │   ├── settings.css      The settings page, its help panels and the icons dialog
+│   │   ├── chapters.css      The Chapters tab, its form and its bulk table
+│   │   ├── reader.css        The lightbox the reader draws
+│   │   └── reader-overrides.css  Rules that hide or re-place Stash's own lightbox
 │   ├── fields/               The four fields, as they are shown
 │   │   ├── fields-ui.tsx     The flag, the badge chip, the select resolver, the option formatter
 │   │   └── censorship.tsx    The censorship vocabulary and its icons
@@ -1845,15 +1855,11 @@ mangaTools/
 │           ├── wheel.ts      Which chord is bound to what, per reading mode
 │           └── touch.ts      Tap, swipe, double tap, pinch — the decisions only
 ├── tests/
-│   ├── smoke.js              The managing half's runner
-│   ├── helpers.js            Its stubs, its fixtures, and the loaded bundle
-│   ├── renders.js            The two surfaces more than one section drives
-│   ├── sections/             One file per area, in the order they run
-│   ├── reader.js             The reading half's runner, against the same bundle
-│   └── dom.js                A fake DOM: only the parts the reader touches
+│   ├── unit/                 One file per module or surface
+│   ├── artifacts/            The built package: the bundle, the manifest, the stylesheets
+│   ├── e2e/                  Playwright, against a Stash of your own
+│   └── support/              The world those tests share: the reader, the stylesheet loader
 ├── mangaTools.yml            Plugin config (the file name is the plugin ID)
-├── mangaTools.css            The managing half's styles
-├── mangaReader.css           The reading half's styles
 ├── build.mjs                 The bundler's entry point
 ├── tsconfig.json             Compiler options, inlined (nothing is shared)
 ├── biome.jsonc               Lint and format rules — Stash's own, in full
@@ -1866,8 +1872,28 @@ mangaTools/
 with everything it imports — both halves and the shared modules — into
 `dist/mangaTools.js`, loaded by Stash through a plain `<script>` tag — hence
 `format: "iife"` in `build.mjs`. The source files talk to each other by importing,
-not through the window. `ui.css` names two, because the halves' stylesheets are
-kept apart rather than concatenated.
+not through the window.
+
+`ui.css` names **nine**, one per surface, in `src/styles/`. The manifest's list is
+their load order — which is the cascade order, and the only place it is decided.
+They are copied as they are, not bundled: no `@import`, no preprocessor, and a
+browser caching the one surface that changed is worth more than one file. The
+build checks the two lists (its own and the manifest's) agree; the tests read the
+manifest to find them.
+
+**The split is by surface, not by half.** The old two files — one per half — were
+a historical accident: a surface like the settings page's help panel draws a
+gallery card, and the reader's chapters tab is nothing like its lightbox. So
+`base.css` carries what several surfaces share, each surface carries its own
+rules, and `reader-overrides.css` carries the rules whose job is to hide or
+re-place Stash's own lightbox — they are not this plugin's look, and they load
+last.
+
+**Two rules of thumb when adding a rule.** It goes in the file of the surface it
+draws. If it has to override a rule in another partial, raise its specificity
+rather than move it: specificity survives a reordering, the manifest's order may
+not. `tests/artifacts/css.test.ts` pins the rules that matter one by one, so a
+rule that moves and loses its effect is a failing test, not a visual accident.
 
 **One bundle means one load, which is why the entry starts the halves one at a
 time and each inside its own guard.** What that guard cannot catch is anything

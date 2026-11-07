@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { load } from "js-yaml";
 import { describe, expect, it } from "vitest";
+import { allCss } from "../support/stylesheets";
 import {
   CLEARABLE_FIELDS,
   CLEAR_FIELDS_TASK,
@@ -148,21 +149,19 @@ describe("the manifest", () => {
   });
 });
 
-describe("the reader's stylesheet", () => {
+describe("the reader's rules", () => {
   it("hides what the reader marks as hidden", () => {
     // The chapters tab's own button is marked, not restyled — and a mark with no
     // rule behind it hides nothing. A marked-but-visible button once shipped for
     // exactly this reason.
     expect(
-      /\[data-manga-reader-hidden\]\s*\{[^}]*display:\s*none/.test(
-        read("mangaReader.css")
-      )
+      /\[data-manga-reader-hidden\]\s*\{[^}]*display:\s*none/.test(allCss())
     ).toBe(true);
   });
 });
 
 describe("the managing half's stylesheet", () => {
-  const css = () => read("mangaTools.css");
+  const css = () => allCss();
 
   it("has balanced braces", () => {
     const text = css();

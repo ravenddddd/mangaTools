@@ -23,29 +23,12 @@
  * came after the particular rules it applies to would be the cascade's last word
  * on every one of them, and the linter is right to want the general rule first.
  */
-.Lightbox.manga-reader-takeover {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-/*
- * The carousel is hidden, not removed. It is what holds the lightbox's idea of
- * which page it is on, and React goes on updating it — that is how the header, the
- * keyboard and the nav strip all keep working while this plugin draws instead.
- *
- * `visibility` rather than `display`, deliberately: the carousel keeps its size,
- * so nothing that measures it (react-slick measures its container on every
- * change) is told the viewport has become zero-sized.
- */
-.Lightbox.manga-reader-active .Lightbox-carousel {
-  visibility: hidden;
-}
 
 /*
  * The two pages. Fills the display area, which takeover.ts makes a containing
  * block for it.
  */
+
 .manga-reader-spread {
   position: absolute;
   inset: 0;
@@ -67,6 +50,7 @@
  * The images keep the pointer Stash's own images have, which is the cursor a click
  * that turns a page deserves.
  */
+
 .manga-reader-spread.is-zoomed {
   cursor: grab;
 }
@@ -76,6 +60,7 @@
  * read right to left, so the earlier page is the *right-hand* one. One rule, and
  * the whole direction question is answered.
  */
+
 .manga-reader-spread {
   flex-direction: row-reverse;
 }
@@ -85,6 +70,7 @@
  * whole: a spread of two tall pages has to shrink to fit the height, not be
  * cropped to fill the width.
  */
+
 .manga-reader-page {
   display: flex;
   align-items: center;
@@ -95,6 +81,7 @@
 }
 
 /* A single page takes the middle of the screen on its own */
+
 .manga-reader-spread.is-single .manga-reader-page {
   max-width: 100%;
 }
@@ -120,6 +107,7 @@
  * to put the centring back by hand (and the first attempt at this mock did exactly
  * that, and drew a column pinned to the left).
  */
+
 .manga-reader-spread.is-scroll {
   flex-direction: column;
   justify-content: flex-start;
@@ -165,6 +153,7 @@
  * shape asks for. The reserved height is what keeps the column still while the
  * pictures arrive (see buildColumn in scroll.ts).
  */
+
 .manga-reader-scroll-page {
   width: 100%;
   flex-shrink: 0;
@@ -179,6 +168,7 @@
  * column flex box with a definite height would otherwise shrink it, and the scroll
  * range would come up short by however much it gave up.
  */
+
 .manga-reader-scroll-pad {
   width: 100%;
   flex-shrink: 0;
@@ -194,25 +184,11 @@
 }
 
 /*
- * Stash's own header, while this plugin draws its own.
- *
- * `:not(.manga-reader-chrome)` because this plugin's header wears the same class — it
- * is a `Lightbox-header`, so that Stash's own stylesheet is what makes it look like
- * one. What is hidden is Stash's copy of it and nothing else.
- *
- * The footer stays. It is the image's own name and the way back to the gallery it
- * came from, which is Stash's to say and not this plugin's to replace — and the
- * numbers this plugin does keep are in its own header, not down there.
- */
-.Lightbox.manga-reader-takeover .Lightbox-header:not(.manga-reader-chrome) {
-  display: none;
-}
-
-/*
  * The two menus are Stash's own: a `dropdown-menu` under the chapter button, and a
  * `popover` under the gear. Bootstrap hides both until they are shown, which is all
  * the styling either of them needs.
  */
+
 .manga-reader-chrome .popover,
 .manga-reader-chrome .dropdown-menu {
   display: none;
@@ -231,6 +207,7 @@
  * the box it is drawn in. Without a positioned box to be measured from it is measured
  * from the page, and `top: 100%` of a page is below the bottom of the screen.
  */
+
 .manga-reader-options-anchor {
   position: relative;
 }
@@ -248,6 +225,7 @@
  * the chevron took the clicks meant for the row under it. `1050` is Bootstrap's own
  * layer for a modal, so this is as high as a panel belongs.
  */
+
 .manga-reader-chrome .popover.show,
 .manga-reader-chrome .dropdown-menu.show {
   z-index: 1050;
@@ -283,6 +261,7 @@
  * itself) is specific enough to beat a single class of this plugin's, and it is the
  * *usual* shape of a dropdown this panel is departing from.
  */
+
 .manga-reader-chrome .manga-reader-menu-chapters {
   padding: 0;
   max-height: none;
@@ -353,6 +332,7 @@
  * blue slab across the row, and in a lightbox whose buttons are all white icons it
  * was the loudest thing on the screen for a mark that only says "you are here".
  */
+
 .manga-reader-chrome .manga-reader-menu-chapters
   .manga-reader-menu-item.is-current {
   border-left-color: #48aff0; /* Stash's $link-color */
@@ -388,6 +368,7 @@
  * shaped like the ones on its settings page (the words on the left, the control on
  * the right).
  */
+
 /*
  * The panel's width, said out loud.
  *
@@ -402,6 +383,7 @@
  * the wheel's rows are a label and a dropdown, and the dropdown is a fixed 7.25rem, so what a
  * wider panel buys is room for the words beside it rather than for the control.
  */
+
 .manga-reader-chrome .manga-reader-menu-settings {
   width: 20rem;
   max-width: calc(100vw - 2rem);
@@ -437,6 +419,7 @@
  * on its own buttons): it drops the ring in both cases, and the keyboard is the case
  * worth keeping.
  */
+
 .manga-reader-chrome .manga-reader-segment:focus:not(:focus-visible),
 .manga-reader-chrome .manga-reader-menu-item:focus:not(:focus-visible) {
   box-shadow: none;
@@ -457,6 +440,7 @@
  * Stash's own `.sub-heading` does not have) and its place: a heading is followed by a
  * control rather than sharing its line with one.
  */
+
 .manga-reader-group-label {
   /*
    * A block, and that is the whole of why this rule has a `display` in it: the heading
@@ -490,6 +474,7 @@
 
 /* The label takes the room that is left, which is what holds the control against the
    far edge of the panel however long the words are. */
+
 .manga-reader-row-label {
   flex: 1;
   min-width: 0;
@@ -504,6 +489,7 @@
  * one control with two labels. The last row carries none — there is nothing after it
  * for the gap to separate it from.
  */
+
 .manga-reader-row:not(:last-child) {
   margin-bottom: 0.75rem;
 }
@@ -516,6 +502,7 @@
  * a flex item in it: its own margin-bottom would push the "?" off the heading's line instead
  * of holding the next row away.
  */
+
 .manga-reader-heading-line {
   display: flex;
   align-items: baseline;
@@ -540,6 +527,7 @@
  * nothing here is stateful, which matters because this panel is drawn from the reader's state
  * on every change.
  */
+
 .manga-reader-help {
   position: relative;
   display: inline-flex;
@@ -577,6 +565,7 @@
  * it stands beside, which is what every other icon in this plugin does. The wrapper is in the
  * selector to outrank Stash's rule rather than to describe anything.
  */
+
 .manga-reader-help .manga-reader-help-button .fa-icon {
   margin: 0;
   width: 1em;
@@ -622,6 +611,7 @@
  * shaped like this one — the words taking the room there is — would take the room the words
  * need; the width is this panel's to say, and no more than the longest word it can show needs.
  */
+
 .manga-reader-chrome .manga-reader-settings .manga-reader-select {
   flex: 0 0 7.25rem;
   width: 7.25rem;
@@ -640,6 +630,7 @@
  * The row's class is doubled in the selector so that this beats
  * `.manga-reader-row:not(:last-child)` above, which is one class and one pseudo-class.
  */
+
 .manga-reader-row.manga-reader-row-slider {
   margin-bottom: 0.25rem;
 }
@@ -658,6 +649,7 @@
  * faces, and in tabular figures, so that the words do not shuffle sideways as the number
  * under them goes from 2 to 10.
  */
+
 .manga-reader-readout {
   opacity: 0.7;
   font-variant-numeric: tabular-nums;
@@ -669,6 +661,7 @@
  * row. The empty label still reserves that space — 0.5rem of it — so the row takes
  * it back, or the switch floats away from the edge every other control lines up on.
  */
+
 .manga-reader-row .custom-control {
   margin-right: -0.5rem;
 }
@@ -683,6 +676,7 @@
  * this sits in, so inside here it has no shape at all — the two buttons and the gap
  * between them are the same colour as the panel behind them.
  */
+
 .manga-reader-pages {
   display: flex;
   width: 100%;
@@ -702,6 +696,7 @@
 /* The half that is not chosen stays quieter than the half that is: both are
    `$text-color` otherwise, and the only thing saying which is which would be a
    shade of grey. */
+
 .manga-reader-segment:not(.is-on) {
   color: #bfccd6;
 }
@@ -719,27 +714,9 @@
  * one there is nothing after it for the gap to separate it from, so all it did was
  * put a strip of nothing under the final switch.
  */
+
 .manga-reader-chrome .manga-reader-settings .manga-reader-group:last-child {
   margin-bottom: 0;
-}
-
-/*
- * The pages are cut off at the edge of the picture area, so a zoom cannot reach the
- * header.
- *
- * This is what Stash's own lightbox does, by a different road: its slides are
- * painted with containment (`content-visibility: auto`), and a contained box clips
- * what is inside it. Without a clip the pages are a transformed layer that paints
- * over the header and takes the clicks meant for it — and a click that reaches the
- * pages but not an image is the click that closes the lightbox, so a reader who
- * zoomed in and then reached for the gear closed their lightbox instead.
- *
- * On the display rather than on the container: `overflow` on the container would be
- * clipped *after* its transform, which is to say the clip would grow with the zoom
- * and clip nothing.
- */
-.Lightbox.manga-reader-takeover .Lightbox-display {
-  overflow: hidden;
 }
 
 /*
@@ -754,6 +731,7 @@
  * a guest in this lightbox: it takes a strip of the lightbox rather than any part of
  * the picture. The row is the height of something to aim at, not the height of paint.
  */
+
 .manga-reader-progress {
   flex-shrink: 0;
   height: 18px;
@@ -779,6 +757,7 @@
  * control rather than a decoration, and a control that answered only where its four
  * pixels of paint are would be one nobody could grab.
  */
+
 .manga-reader-progress.is-idle {
   opacity: 0;
 }
@@ -788,6 +767,7 @@
  * the row it is in. Its height is the whole of the aim, with the 4px of paint drawn
  * inside it, because a 4px target is a target a reader misses.
  */
+
 .manga-reader-progress-track {
   position: relative;
   height: 16px;
@@ -828,6 +808,7 @@
  * Faint on purpose: they are there to be found, not to compete with the handle for
  * the eye. The one being read is not marked — the handle is already sitting on it.
  */
+
 /*
  * A chapter's tick: a block of white on the line, drawn inside a box the height of the
  * track.
@@ -837,6 +818,7 @@
  * reader has to aim at, and one they will miss. Four pixels across rather than two, for
  * the same reason: the track is a thing to be aimed at, and so is what sits on it.
  */
+
 .manga-reader-progress-node {
   position: absolute;
   top: 0;
@@ -893,6 +875,7 @@
  * easing above is for everything else — above all for the moment the reader lets go
  * and the handle settles onto the page they chose.
  */
+
 .manga-reader-progress.is-scrubbing .manga-reader-progress-read,
 .manga-reader-progress.is-scrubbing .manga-reader-progress-thumb {
   transition: none;
@@ -903,8 +886,10 @@
 }
 
 /* The page the drag is on, above the bar it belongs to */
+
 /* In the track rather than in the row, because the track is what it is about: the
  * same width, so a fraction of one is a place on the other. */
+
 .manga-reader-progress-label {
   position: absolute;
   bottom: 100%;
@@ -937,6 +922,7 @@
  * It is drawn *over* the picture area rather than in a row of its own, because that
  * is what it is as long as: the pages.
  */
+
 .manga-reader-progress.is-vertical {
   position: absolute;
   right: 10px;
@@ -947,21 +933,9 @@
   z-index: 5;
 }
 
-/*
- * And the next-page chevron steps inboard of it.
- *
- * The chevron is Stash's own button, sitting against the right edge of the picture
- * area because that is where its own lightbox puts it — which is exactly where this
- * bar now is. Two controls in one place is a control the reader cannot use and a bar
- * they cannot see, so the one that is optional moves: the arrow still turns a page,
- * and the keyboard's own arrow does the same without moving a pixel.
- */
-.manga-reader-position-scrolling .Lightbox-navbutton:last-of-type {
-  margin-right: 2rem;
-}
-
 /* The aim, and what it is a fraction of: the height of the picture area. Written
    nowhere — this is the rule that decides it. */
+
 .manga-reader-progress.is-vertical .manga-reader-progress-track {
   width: 16px;
   height: 100%;
@@ -993,6 +967,7 @@
 /* The tick: 4px of paint along the line, in a box the full 16px across it — the same
    division as the horizontal one, where the paint is a 4×4 square and the box it
    answers to is 16px tall. */
+
 .manga-reader-progress.is-vertical .manga-reader-progress-node {
   top: auto;
   bottom: auto;
@@ -1029,6 +1004,7 @@
  * horizontal one has `translateX(-50%)`, and `top` where it has `left` — which the
  * drawing code writes, in whichever of the two the axis says.
  */
+
 .manga-reader-progress.is-vertical .manga-reader-progress-label {
   bottom: auto;
   right: 100%;
@@ -1038,279 +1014,19 @@
 }
 
 /* Where the reader is — a number, and no line of its own when a tick is named */
+
 .manga-reader-progress-page:empty {
   display: none;
 }
 
 /* What the chapter there is called */
+
 .manga-reader-progress-chapter:empty {
   display: none;
 }
 
 .manga-reader-progress.is-showing .manga-reader-progress-label {
   opacity: 1;
-}
-
-/*
- * The footer's left column: the O counter and the rating stars.
- *
- * Not this half's to offer — and not, in a lightbox that is reading a book, anything
- * a reader wants under their thumb. The controls themselves are Stash's and stay in
- * the DOM; what is hidden is the two of them, rather than the column they sit in,
- * because that column is one of the footer's three `flex: 1` thirds and dropping it
- * would move the image's own name off the middle of the screen.
- */
-.Lightbox.manga-reader-takeover .Lightbox-footer-left > * {
-  display: none;
-}
-
-/*
- * Stash 0.32 puts a delete button beside the image's name in that centre column
- * (#7022), and a `d d` shortcut with it. In takeover mode there is no image it can
- * name: Stash's carousel index stays where the plugin handed the list over while the
- * reader draws its own `place`, so the button — and the shortcut, which the key
- * handler swallows — would open Stash's delete dialog on a different image from the
- * one under the reader's eyes. Hidden rather than removed: it is Stash's node and
- * React owns it. The class does not exist before 0.32, so the rule is a no-op there.
- */
-.Lightbox.manga-reader-takeover .Lightbox-footer-center .delete-button {
-  display: none;
-}
-
-/*
- * Stash's own controls that this plugin stands in for.
- *
- * The chapters tab's Create button: this plugin is what will edit chapters, and its
- * editing is not written yet — so the button that would open Stash's editor, and write
- * Stash's rows, is marked by the plugin and hidden here.
- *
- * An attribute and a rule rather than an inline style, because that tab is rebuilt by
- * React: the plugin sets the mark on whatever button it finds, and this is what makes
- * setting it mean anything.
- */
-[data-manga-reader-hidden] {
-  display: none;
-}
-
-/* Stash's own Create button, while this plugin's chapter form is open. Stash replaces
-   its panel with the form — button and all — so while the form is up there is no
-   button to press. This markup is React's and comes back on the next render, so it is
-   put out of *sight* rather than away: hidden by a class of this plugin's own, not by
-   the `data-manga-reader-hidden` attribute, which means "this is Stash's and has been
-   dealt with" and is what keeps this plugin able to find the panel at all. */
-.manga-reader-chapters-editing {
-  display: none;
-}
-
-/* The page field of the single-chapter form — the same question the bulk table's page
-   column asks, so the same button stands beside it (see .manga-reader-page-peek-box).
- *
- * `.form-control` is a block that takes the whole column, which would put the button on
- * a line of its own below it; the last 44px of the field are the button's, and the
- * number — four digits of a page — does not need the rest. The spin buttons go for the
- * same reason they go in the table: this is a number somebody reads off a page and
- * types, and the arrows on the keyboard still step it.
- *
- * `position: relative` is what the preview's box is measured from. Bootstrap's own
- * columns happen to be positioned, which is why this looks like it would work without
- * it — relying on that would be relying on somebody else's rule staying true. */
-.manga-reader-chapter-page {
-  position: relative;
-  white-space: nowrap;
-}
-
-.manga-reader-chapter-page .form-control {
-  display: inline-block;
-  width: calc(100% - 44px);
-  vertical-align: middle;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.manga-reader-chapter-page .form-control::-webkit-outer-spin-button,
-.manga-reader-chapter-page .form-control::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-/* The gap from the number to its button, carried by the button: it is the field's own
-   right-hand end, and a margin on the input would be a margin on every other field. */
-.manga-reader-chapter-page .manga-reader-page-peek {
-  margin-left: 4px;
-}
-
-/* …and in the table the same button is the first of the row's two, so its gap is on the
-   other side, from the delete that follows it. */
-.manga-reader-bulk-acts .manga-reader-page-peek {
-  margin-right: 4px;
-}
-
-/* The bulk editor's table: one row per pasted line, with validity first, the title,
-   the page the chapter would begin at, and a delete.
- *
- * Nothing here is a colour of Stash's: the ✓ and the ✕ are Stash's own `$success` and
- * `$danger` from `_theme.scss`, and the rest is spacing. The table is this plugin's
- * own markup — Stash has no table on that tab to copy — so it borrows the form's
- * widths instead: `.form-control` for the inputs, as the single-chapter form uses. */
-.manga-reader-bulk-table {
-  width: 100%;
-  margin-top: 10px;
-  border-collapse: collapse;
-}
-
-.manga-reader-bulk-table th {
-  text-align: left;
-  font-weight: 500;
-  color: #bfccd6;
-  font-size: 12px;
-  padding: 2px 6px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.25);
-}
-
-.manga-reader-bulk-table td {
-  padding: 2px 6px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.15);
-}
-
-/* The validity column, and the one thing in the table that is a colour: a row nobody
-   can create is the row to look at, so it says so where the eye already is. The page
-   column is a number and never needs the width a title does.
- *
- * The tick and the cross are Stash's own icons, drawn through Stash's own component
- * (see drawIcon), rather than the two text glyphs this started with: a glyph is a
- * different font at a different size, and an icon is a shade wider than a glyph, which
- * is what the column's width is for. */
-.manga-reader-bulk-valid {
-  width: 28px;
-  text-align: center;
-}
-
-/* Stash's index.scss carries `.fa-icon { margin: 0 0.4rem }` unscoped, so every icon
-   on the page is spaced on both sides unless something takes it off — and this one is
-   in a column twenty-eight pixels wide, where the margin is most of the room and
-   pushes the mark off centre. Zeroed rather than replaced: the column's own
-   `text-align: center` is what places it.
- *
- * The two buttons in the next cell need nothing: Stash exempts an icon that is the
- * only child of a `.btn` (`.btn .fa-icon { &:last-child:first-child { margin: 0 } }`),
- * which is what drawIcon leaves in each of them. */
-/* biome-ignore lint/style/noDescendingSpecificity: measured against the header's "?"
-   three classes deep, which is a different element on a different part of the page —
-   the two share the `.fa-icon` they end in and nothing else. */
-.manga-reader-bulk-valid .fa-icon {
-  margin: 0;
-}
-
-/* The number, and nothing else — so the spin buttons come off. Stash's own number
-   fields keep them, and here they are fifteen pixels of a column four digits wide,
-   standing where the page number is meant to be typed; the up and down arrows on the
-   keyboard step it either way, so what goes is only the pair of buttons.
- *
- * `appearance: textfield` is the standard-ish spelling both engines answer, and the two
- * `::-webkit-` rules are what Chrome and Safari actually read. Without the spinners the
- * column gives back the room they were taking, which goes to the title. */
-.manga-reader-bulk-page {
-  width: 76px;
-}
-
-.manga-reader-bulk-page .form-control {
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.manga-reader-bulk-page .form-control::-webkit-outer-spin-button,
-.manga-reader-bulk-page .form-control::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-/* The row's two buttons, in a column of their own: a look at the page the number
-   points at, and taking the row out. Sharing the number's cell instead would make that
-   column a number *and* a button, and the two buttons of a twenty-row table are the one
-   thing worth having line up down its side.
- *
- * **`position: relative` or the picture is drawn somewhere else entirely.** The box is
- * absolutely positioned and measured from its nearest positioned ancestor; with none
- * here that is whatever Stash's own layout happens to have positioned, so `bottom:
- * 100%` is the bottom of a column, or of the page, and the picture lands off the screen
- * rather than above the row. The same fault, and the same fix, as the header's options
- * box — see .manga-reader-options-anchor. */
-.manga-reader-bulk-acts {
-  width: 84px;
-  white-space: nowrap;
-  position: relative;
-}
-
-.manga-reader-bulk-ok {
-  color: #3dcc91;
-}
-
-.manga-reader-bulk-bad {
-  position: relative;
-  color: #db3737;
-  cursor: help;
-}
-
-/* **This plugin's own bubble, not the browser's.** A `title` is drawn by the browser,
-   in the browser's colours, after the browser's delay, and cannot be styled at all —
-   which is why the reason is carried on `data-why` and put on screen here instead:
-   `attr()` reads it out of the markup, so there is no JavaScript in it and nothing to
-   keep in step. `$secondary` is Stash's own, so the bubble is the colour of the
-   popovers it already draws. */
-.manga-reader-bulk-bad[data-why]:hover::after {
-  content: attr(data-why);
-  position: absolute;
-  bottom: 100%;
-  /* **Anchored at the left, not centred**: the ✕ is the first column, so a bubble
-     centred on it hangs off the left of the screen — which is what it did. */
-  left: 0;
-  /* **`max-content` or it is a column of single characters.** Absolutely positioned
-     with only `left`, the bubble's width is shrunk to fit its *containing block* —
-     and that is the ✕ itself, ten pixels wide, so a sentence wraps one character at a
-     time. `max-content` asks for the width the text needs and `max-width` is what stops
-     a long one running off the right. */
-  width: max-content;
-  max-width: 22em;
-  margin-bottom: 4px;
-  padding: 1px 8px;
-  border-radius: 3px;
-  background: #394b59;
-  color: #f5f8fa;
-  font-size: 12px;
-  pointer-events: none;
-  z-index: 10;
-}
-
-/* The page a number points at, shown on the way in. `hidden` is the one thing that
-   changes, so nothing here is rebuilt to show or hide it. **One rule for both editors**
-   — the bulk table's rows and the single-chapter form's page field share the button and
-   its box, because it is the same question about the same number.
- *
- * Anchored by its **right** edge and growing left: in both places the button stands at
- * the right-hand end of the field, so a box anchored by its left would run off that end,
- * while to the left there is the width of the field to stand in. */
-.manga-reader-page-peek-box {
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  margin-bottom: 4px;
-  padding: 2px;
-  border-radius: 3px;
-  background: #202b33;
-  border: 1px solid rgba(0, 0, 0, 0.4);
-  z-index: 20;
-}
-
-.manga-reader-page-peek-box img {
-  display: block;
-  max-width: 200px;
-  max-height: 280px;
-}
-
-.manga-reader-bulk-empty {
-  color: #bfccd6;
-  font-size: 13px;
-  margin-top: 8px;
 }
 
 /*
@@ -1323,6 +1039,7 @@
  * A gesture the browser claims is a gesture nobody else receives, which is why this
  * is a rule and not a hint.
  */
+
 .manga-reader-spread {
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
@@ -1335,11 +1052,13 @@
 
 /* The bar is dragged with a finger too (progress.ts), so a touch on the line is the
    line's and not the page's. */
+
 .manga-reader-progress-track {
   touch-action: none;
 }
 
-/*
+@media (pointer: coarse) {
+  /*
  * A finger's worth of every control.
  *
  * 44px is the smallest box a thumb hits reliably, and the icons keep their size — it
@@ -1347,7 +1066,7 @@
  * rather than a button: its painted line stays 4px, and what a finger answers to is
  * the 24px box around it (32px across, when it is down the side of the column).
  */
-@media (pointer: coarse) {
+
   .manga-reader-chrome .btn {
     align-items: center;
     display: inline-flex;
@@ -1358,27 +1077,11 @@
 
   /* The options panel hangs off the gear's right edge. On a phone that edge is the
      screen's, and a width written for a desktop would run off the left of it. */
+
   .manga-reader-chrome .popover {
     max-width: calc(100vw - 24px);
   }
 
-  /* **The header's own line, which had no room on a phone.** Stash's indicator is a
-     column — the chapter's name over the counter — sitting between two flexible
-     halves; its own stylesheet gives the right-hand group a 100px left margin, which
-     is a desktop's spacing and, with a 44px close button beside it, left the name a
-     few characters wide. A long Japanese title wrapped to four lines and shoved the
-     counter down beside it. The margin goes, the left spacer stops taking half the
-     row, and the name is one line with an ellipsis — the full name is in the chapter
-     menu, one tap away. */
-  .manga-reader-chrome .Lightbox-header-options {
-    margin-left: 0;
-  }
-  .manga-reader-chrome .Lightbox-header-left-spacer {
-    flex: 0 0 auto;
-  }
-  .manga-reader-chrome .Lightbox-header-indicator {
-    min-width: 0;
-  }
   .manga-reader-chrome .manga-reader-chapter {
     display: block;
     max-width: 100%;
@@ -1388,6 +1091,7 @@
   }
 
   /* A row of the chapter menu is a control a finger taps, not a line to aim at. */
+
   .manga-reader-chrome .manga-reader-menu-chapters .manga-reader-menu-item {
     min-height: 44px;
   }
@@ -1395,54 +1099,23 @@
   /* A phone's own furniture: the notch at the top, the home indicator at the bottom.
      `env()` is 0 wherever there is no such inset, so the rule costs nothing on a
      desktop that happens to report a coarse pointer. */
+
   .manga-reader-chrome {
     padding-top: env(safe-area-inset-top);
-  }
-
-  /* **The bottom of the screen on a phone.** Stash's footer is a fixed 4.5rem row
-     holding a bold file name and, under it, a gallery title that wraps — on a phone
-     that title runs to several lines and is clipped by the fixed height. The two
-     lines are each clamped to one with an ellipsis, and the row grows with them (the
-     picture area gives the height up). */
-  .Lightbox-footer {
-    height: auto;
-    min-height: 3.25rem;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .Lightbox-footer-center {
-    min-width: 0;
-    padding-left: 0.5rem;
-  }
-  .Lightbox-footer-center > div {
-    max-width: 100%;
-    min-width: 0;
-  }
-  .Lightbox-footer-center .image-link,
-  .Lightbox-footer-center .image-gallery-link {
-    display: block;
-    font-size: 0.8rem;
-    max-width: 100%;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* The thumbnail strip above it is Stash's own navigation. On a phone it is a fifth
-     of the screen, and a finger has the swipe and the bar instead. */
-  .Lightbox.manga-reader-takeover .Lightbox-nav {
-    display: none;
   }
 
   .manga-reader-progress {
     height: 28px;
   }
+
   .manga-reader-progress-track {
     height: 24px;
   }
+
   .manga-reader-progress.is-vertical {
     width: 32px;
   }
+
   .manga-reader-progress.is-vertical .manga-reader-progress-track {
     width: 32px;
   }
