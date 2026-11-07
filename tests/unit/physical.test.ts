@@ -21,6 +21,11 @@ import {
   physicalQuery,
   repeatingPages,
 } from "../../src/physical/physical-button";
+import {
+  physicalIndexRange,
+  physicalIndexText,
+  physicalPagePlan,
+} from "../../src/physical/physical-grid";
 
 const filter = (over: Record<string, unknown> = {}) =>
   ({ sortBy: "path", sortDirection: "ASC", ...over }) as never;
@@ -122,5 +127,59 @@ describe("the button", () => {
       React.createElement(PhysicalPagesButton, { filter: null, files: null })
     );
     expect(document.querySelector(".manga-tools-physical-button")).toBeNull();
+  });
+});
+
+describe("the physical page plan", () => {
+  // Stash's page count, capped to what the files can fill: a page Stash offers
+  // that the files cannot fill would be drawn empty.
+  it("keeps Stash's page count when the files fill it", () => {
+    expect(physicalPagePlan(4, 100, 316)).toStrictEqual({
+      pages: 4,
+      perPage: 100,
+    });
+    expect(physicalPagePlan(4, 100, 511)).toStrictEqual({
+      pages: 4,
+      perPage: 100,
+    });
+  });
+
+  it("does not offer a page the files cannot fill, nor raise the count", () => {
+    expect(
+      physicalPagePlan(2, 2, 2),
+      "the files set a floor under the count, not a ceiling over it"
+    ).toStrictEqual({ pages: 1, perPage: 2 });
+    expect(physicalPagePlan(2, 2, 3)).toStrictEqual({ pages: 2, perPage: 2 });
+  });
+});
+
+describe("the count line's numbers", () => {
+  it("range Stash's way, with the file total in place of the image count", () => {
+    expect(physicalIndexRange(1, 100, 316)).toStrictEqual({
+      first: 1,
+      last: 100,
+    });
+    expect(
+      physicalIndexRange(4, 100, 316),
+      "the last page ends at the file total"
+    ).toStrictEqual({ first: 301, last: 316 });
+    expect(
+      physicalIndexRange(2, 2, 3),
+      "a page with one file left"
+    ).toStrictEqual({
+      first: 3,
+      last: 3,
+    });
+    expect(
+      physicalIndexRange(9, 2, 4),
+      "a page past the files reports the last one, which is Stash's clamp"
+    ).toStrictEqual({ first: 4, last: 4 });
+  });
+
+  it("is written with the interface's number formatting when there is one", () => {
+    expect(
+      physicalIndexText({} as never, 4, 100, 316),
+      "without react-intl's formatter the bare digits are written"
+    ).toBe("301-316 of 316");
   });
 });

@@ -160,3 +160,70 @@ describe("the reader's stylesheet", () => {
     ).toBe(true);
   });
 });
+
+describe("the managing half's stylesheet", () => {
+  const css = () => read("mangaTools.css");
+
+  it("has balanced braces", () => {
+    const text = css();
+    expect((text.match(/\{/g) || []).length).toBe(
+      (text.match(/\}/g) || []).length
+    );
+  });
+
+  it("rests the badge at the same opacity as Stash's studio overlay, and fades it on hover", () => {
+    const text = css();
+    expect(/\.manga-tools-badge\s*\{[^}]*opacity:\s*0\.75/.test(text)).toBe(
+      true
+    );
+    expect(
+      /\.gallery-card:hover\s+\.manga-tools-badge[^{]*\{[^}]*opacity:\s*0/.test(
+        text
+      ),
+      "the hover fade-out rule is what keeps it off the cover"
+    ).toBe(true);
+  });
+
+  it("gives the badge a positioning context", () => {
+    // Without it the badge lands below the title rather than on the cover.
+    expect(
+      /\.gallery-card\s+\.thumbnail-section\s*\{[^}]*position:\s*relative/.test(
+        css()
+      )
+    ).toBe(true);
+  });
+
+  it("sizes the flag, and the mark that stands in for one", () => {
+    const text = css();
+    expect(/\.manga-tools-badge\s+\.fi\s*\{[^}]*height:/.test(text)).toBe(true);
+    // Sized to the flag rather than to the text around it, or the one badge that
+    // carries it comes out a different height from every other badge.
+    expect(
+      /\.manga-tools-language-mark\s*\{[^}]*font-size:\s*0\.9rem/.test(text)
+    ).toBe(true);
+  });
+
+  it("bounds only the values it cannot name", () => {
+    const text = css();
+    const bounded = /\.manga-tools-badge\.is-unknown\s*\{([^}]*)\}/.exec(text);
+    expect(
+      bounded && /text-overflow:\s*ellipsis/.test(bounded[1]),
+      "an unrecognised value is bounded and ellipsised"
+    ).toBe(true);
+    expect(
+      /\.manga-tools-badge\.is-name\s*\{[^}]*text-overflow/.test(text),
+      "a recognised language name is shown whole"
+    ).toBe(false);
+  });
+
+  it("hides the criterion's own tag row with !important", () => {
+    // Bootstrap's d-flex is display: flex !important, so a plain display: none
+    // loses — and the row would show the same selection twice.
+    const rule =
+      /\.criterion-list \[data-type="language"\] \.filter-tags\s*\{([^}]*)\}/.exec(
+        css()
+      );
+    expect(rule, "the editor's own tag row should be hidden").toBeTruthy();
+    expect(/display:\s*none\s*!important/.test(rule?.[1] || "")).toBe(true);
+  });
+});

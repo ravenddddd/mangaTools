@@ -33,7 +33,8 @@ export interface LightboxBox {
 export function buildLightbox(
   current = 1,
   total = 5,
-  ids: string[] = []
+  ids: string[] = [],
+  fragments: (string | null)[] = []
 ): LightboxBox {
   const lightbox = document.createElement("div");
   lightbox.className = "Lightbox";
@@ -63,7 +64,13 @@ export function buildLightbox(
     slide.className = "Lightbox-carousel-image";
     if (ids[at] && Math.abs(at - (current - 1)) <= 1) {
       const img = document.createElement("img");
-      img.src = "/image/" + ids[at] + "/image?t=1";
+      // The fragment is what tells two occurrences of one image apart; the reader
+      // reads it to find the exact page the lightbox is showing.
+      img.src =
+        "/image/" +
+        ids[at] +
+        "/image?t=1" +
+        (fragments[at] ? "#" + fragments[at] : "");
       slide.appendChild(img);
     }
     carousel.appendChild(slide);
@@ -166,6 +173,10 @@ export interface ReaderOptions {
   customFields?: { [key: string]: string };
   /** Fails the reader's own query after the store has answered */
   failReaderQuery?: boolean;
+  /** The gallery's files, which is what the physical-page mode reads */
+  physical?: { fileId: string; imageId: string }[];
+  /** The occurrences Stash's lightbox was handed, one per page */
+  fragments?: (string | null)[];
 }
 
 export interface ReaderWorld {
@@ -222,6 +233,19 @@ export async function startReader(
       },
     ]);
   }
+  if (options.physical) {
+    NS.physicalPages = true;
+    answers.physicalGallery = {
+      id: galleryId,
+      folderId: "0",
+      zipId: "9001",
+      files: options.physical.map((file) => ({
+        fileId: file.fileId,
+        imageId: file.imageId,
+        path: "/data/comic/" + file.fileId + ".jpg",
+      })),
+    };
+  }
   if (options.failReaderQuery) answers.failQueries = true;
   if (mode || options.profile)
     setReadingMode(mode || "single", options.profile);
@@ -236,7 +260,7 @@ export async function startReader(
   // the lightbox is drawn, or the first screen is drawn with the old ones.
   emit();
 
-  const box = buildLightbox(at, total, ids);
+  const box = buildLightbox(at, total, ids, options.fragments);
   if (options.counterText !== undefined)
     box.counter.textContent = options.counterText;
   // The observer only sees what happens after it is watching. Two nudges, with a

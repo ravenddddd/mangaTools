@@ -95,6 +95,47 @@ function formatMessage(
   );
 }
 
+/**
+ * The plugin's select, as a native one.
+ *
+ * react-select's value is an option object and its onChange hands one back; that
+ * is kept, so the call sites under test are the real ones. Everything else it
+ * needs from react-select — a menu portal, search, clear — has no meaning for a
+ * test that only wants to choose a value.
+ */
+function SelectControl(props: {
+  inputId?: string;
+  className?: string;
+  options?: { value: string; label: string }[];
+  value?: { value: string } | null;
+  isDisabled?: boolean;
+  onChange?: (option: { value: string; label: string } | null) => void;
+}): React.ReactElement {
+  return React.createElement(
+    "select",
+    {
+      id: props.inputId,
+      className: props.className,
+      disabled: props.isDisabled === true,
+      value: props.value?.value ?? "",
+      onChange: (event: { target: { value: string } }) => {
+        const chosen = (props.options || []).find(
+          (option) => option.value === event.target.value
+        );
+        props.onChange?.(chosen ?? null);
+      },
+    },
+    React.createElement("option", { key: "", value: "" }, ""),
+    (props.options || []).map((option) =>
+      React.createElement(
+        "option",
+        { key: option.value, value: option.value },
+        option.label
+      )
+    )
+  );
+}
+
 const Bootstrap = {
   Form: {
     Label: marker("x-form-label"),
@@ -189,12 +230,32 @@ export const answers: {
   galleries: FakeGallery[];
   pluginConfig: { [id: string]: unknown };
   readerGallery: FakeReaderGallery | null;
+  /** The count the reader's revalidation asks about; null means "as many as the pages" */
+  readerImageCount: number | null;
+  /** The gallery as a set of files, for the physical-page mode */
+  physicalGallery: {
+    id: string;
+    folderId: string;
+    zipId: string;
+    files: {
+      fileId: string;
+      imageId: string;
+      path: string;
+      width?: number;
+      height?: number;
+    }[];
+  } | null;
   failQueries: boolean;
+  /** Every write is refused, as a server that would not take it */
+  failMutations: boolean;
 } = {
   galleries: [],
   pluginConfig: {},
   readerGallery: null,
+  readerImageCount: null,
+  physicalGallery: null,
   failQueries: false,
+  failMutations: false,
 };
 
 /** Every query the plugin ran, with the document it ran */
@@ -216,6 +277,11 @@ export const patches: {
 const textOf = (document: unknown) => String(document);
 
 export const client = {
+  /** Stash's own link chain, which the bulk dialog replaces with one of its own */
+  link: { __previous: true } as unknown,
+  setLink(next: unknown): void {
+    client.link = next;
+  },
   query(options: {
     query: unknown;
     variables?: unknown;
@@ -232,6 +298,69 @@ export const client = {
     // The reader's own document asks for the gallery, its pages and the
     // interface language in one query — checked first, because it also contains
     // "configuration" and would otherwise take the settings branch.
+    // The reader's revalidation asks for one number, not the gallery.
+    if (text.includes("image_count")) {
+      return Promise.resolve({
+        data: {
+          findGallery: {
+            id: answers.readerGallery?.id || "",
+            image_count:
+              answers.readerImageCount ??
+              answers.readerGallery?.pages?.length ??
+              0,
+          },
+        },
+      });
+    }
+    // The reader in physical-page mode: the gallery's scope, then its files.
+    if (text.includes("MangaReaderPhysicalGallery")) {
+      const gallery = answers.physicalGallery;
+      return Promise.resolve({
+        data: {
+          configuration: { interface: { language: null } },
+          findGallery: {
+            id: gallery?.id || "",
+            title: "",
+            folder: { id: gallery?.folderId || "0", path: "/data/comic" },
+            files: [{ id: gallery?.zipId || "9001" }],
+            custom_fields: { "plugin.mangaTools.manga": "true" },
+            chapters: [],
+          },
+          byPath: {
+            images: (gallery?.files || []).map((file) => ({
+              id: file.imageId,
+            })),
+          },
+        },
+      });
+    }
+    if (text.includes("MangaToolsGalleryFiles")) {
+      const gallery = answers.physicalGallery;
+      const images = new Map<string, unknown>();
+      for (const file of gallery?.files || []) {
+        if (images.has(file.imageId)) continue;
+        images.set(file.imageId, {
+          id: file.imageId,
+          title: "",
+          paths: { image: "/image/" + file.imageId + "/image" },
+          visual_files: (gallery?.files || [])
+            .filter((entry) => entry.imageId === file.imageId)
+            .map((entry) => ({
+              __typename: "ImageFile",
+              id: entry.fileId,
+              path: entry.path,
+              basename: entry.path.split("/").pop(),
+              width: entry.width ?? 1000,
+              height: entry.height ?? 1500,
+              parent_folder: { id: gallery?.folderId || "0" },
+              zip_file: { id: gallery?.zipId || "9001" },
+            })),
+        });
+      }
+      return Promise.resolve({
+        data: { findImages: { images: [...images.values()] } },
+      });
+    }
     if (text.includes("findGallery(")) {
       const gallery = answers.readerGallery;
       const pages = (gallery?.pages || []).map((page) => ({
@@ -287,6 +416,9 @@ export const client = {
     mutation: unknown;
     variables?: unknown;
   }): Promise<unknown> {
+    if (answers.failMutations) {
+      return Promise.reject(new Error("the write was refused"));
+    }
     mutations.push({
       text: textOf(options.mutation),
       variables: options.variables,
@@ -327,7 +459,10 @@ api.libraries = {
   },
   FontAwesomeSolid,
   FontAwesomeRegular,
-  ReactSelect: { default: marker("x-select") },
+  // react-select is a namespace import whose default is the component. A real
+  // `<select>` here, not a marker: the plugin's selects are how a value is picked,
+  // and a test that cannot pick one cannot drive the paths that hang off it.
+  ReactSelect: { default: SelectControl },
   ReactRouterDOM: {
     useHistory: () => fakeHistory,
     useLocation: () => fakeHistory.location,
@@ -354,6 +489,16 @@ api.libraries = {
 export const eventListeners: {
   [name: string]: ((event: unknown) => void)[];
 } = {};
+
+/** Every list handed to Stash's lightbox, as the bridge hands one over */
+export const lightboxShows: unknown[] = [];
+
+api.hooks = {
+  ...(api.hooks as Record<string, unknown>),
+  useLightbox: () => (request: unknown) => {
+    lightboxShows.push(request);
+  },
+};
 
 api.Event = {
   addEventListener(name: string, cb: (event: unknown) => void): void {

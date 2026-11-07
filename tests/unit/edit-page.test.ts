@@ -59,8 +59,8 @@ describe("the edit form's manga block", () => {
       "the block sits directly after the row it hangs off"
     ).toBe(host);
 
-    const ids = [...(host?.querySelectorAll("x-select") || [])].map((select) =>
-      select.getAttribute("inputid")
+    const ids = [...(host?.querySelectorAll("select") || [])].map((select) =>
+      select.getAttribute("id")
     );
     // Censorship first: it is about the copy in hand, the other two about where
     // the text came from — the same order the details block uses.
@@ -78,12 +78,12 @@ describe("the edit form's manga block", () => {
       "plugin.mangaTools.original": "true",
     });
     const group = host?.querySelector(
-      'x-select[inputid="manga_tools_translation_group"]'
+      'select[id="manga_tools_translation_group"]'
     );
     expect(
-      group?.getAttribute("isdisabled"),
+      group?.getAttribute("disabled"),
       "there is no group to enter for the original text"
-    ).toBe("true");
+    ).not.toBeNull();
   });
 
   it("draws nothing when every field is switched off", () => {

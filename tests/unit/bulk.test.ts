@@ -70,8 +70,8 @@ describe("the bulk dialog's manga rows", () => {
     bulkForm();
     render(React.createElement(BulkFieldsRow));
 
-    const ids = [...(host()?.querySelectorAll("x-select") || [])].map(
-      (select) => select.getAttribute("inputid")
+    const ids = [...(host()?.querySelectorAll("select") || [])].map((select) =>
+      select.getAttribute("id")
     );
     expect(ids).toContain("manga_tools_language");
     expect(ids).toContain("manga_tools_censorship");
