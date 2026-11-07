@@ -51,5 +51,5 @@
   // `tests` is here for the vitest suite only: these are TypeScript files, so
   // tsc type-checks them, while the old .js sections are ignored (allowJs is
   // off) and stay with their own runners until they are ported.
-  "include": ["src", "tests", "vitest.config.mts"]
+  "include": ["src", "tests", "vitest.config.mts", "playwright.config.ts"]
 }

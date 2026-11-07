@@ -10,3 +10,7 @@ _site/
 .env
 .env.*
 !.env.example
+
+# Playwright's output. E2E runs against a real Stash, not this tree.
+test-results/
+playwright-report/
