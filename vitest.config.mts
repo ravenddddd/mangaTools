@@ -9,6 +9,10 @@ import { defineConfig } from "vitest/config";
  * sections are ported across. Those two still run against `dist/`, so they are
  * not in this config; they are run by the same `pnpm test`.
  *
+ * The artifacts suite reads `dist/`, so it needs `pnpm build` first — which is
+ * what `pnpm test` does before this runs. Running `pnpm test:unit` on a clean
+ * checkout fails there, deliberately: the bundle is what is being checked.
+ *
  * `environment: "node"` is deliberate and not a placeholder. The modules this
  * suite starts with are pure: their DOM work happens inside functions, and the
  * only browser object they read at import time is `window`, which the setup
@@ -18,7 +22,7 @@ import { defineConfig } from "vitest/config";
  */
 export default defineConfig({
   test: {
-    include: ["tests/unit/**/*.test.ts"],
+    include: ["tests/unit/**/*.test.ts", "tests/artifacts/**/*.test.ts"],
     environment: "node",
     setupFiles: ["tests/vitest.setup.ts"],
   },

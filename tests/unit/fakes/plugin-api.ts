@@ -285,6 +285,18 @@ api.libraries = {
   },
 };
 
+/** Stash's own event target, by name, as the plugin subscribes to it */
+export const eventListeners: {
+  [name: string]: ((event: unknown) => void)[];
+} = {};
+
+api.Event = {
+  addEventListener(name: string, cb: (event: unknown) => void): void {
+    if (!eventListeners[name]) eventListeners[name] = [];
+    eventListeners[name].push(cb);
+  },
+};
+
 api.patch = {
   before: (target: string, fn: unknown) =>
     patches.push({ order: "before", target, fn }),
