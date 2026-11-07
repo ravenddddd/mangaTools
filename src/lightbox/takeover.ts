@@ -1510,6 +1510,7 @@ NR.REVEAL_BUDGET_MS = REVEAL_BUDGET_MS;
  * no business asking Stash's counter: the tab's form opens on the page somebody was
  * reading, and an *id* is what survives the two halves counting in different orders.
  */
+NR.bridged = bridged;
 NR.readingPageIdNow = (galleryId: string): string | null => {
   const gallery = loaded.get(galleryId);
   if (!gallery || place < 0) return null;

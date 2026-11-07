@@ -316,6 +316,16 @@ export interface MangaReaderNamespace {
    */
   readingPageIdNow(galleryId: string): string | null;
   /**
+   * Whether a bridge to Stash's lightbox is mounted.
+   *
+   * The question the Chapters tab asks before taking the panel over: with no
+   * bridge there is no way to open the lightbox from a chapter row, and the tab
+   * leaves Stash's own panel in place rather than listing chapters nobody could
+   * click. Published because a tab that silently does nothing is the failure mode
+   * this answers — see `MangaTools.diag()` for the same reason.
+   */
+  bridged(): boolean;
+  /**
    * The query the plan is asked with, as the text Stash is sent.
    *
    * Published for the tests, which pin it: the client they run against answers
