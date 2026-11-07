@@ -123,9 +123,16 @@ describe("degrading when the platform cannot help", () => {
     expect(NS.name("ja", "nl-NL")).toBe("ja");
 
     // The one exception: a code the engine cannot name is the code — except for
-    // the value this plugin invented, which it has words of its own for.
-    expect(NS.name(NS.NO_LANGUAGE, "zh-SG")).toBe("无语言");
-    expect(NS.name(NS.NO_LANGUAGE, "fi-FI")).toBe("No language");
+    // the value this plugin invented, which it has words of its own for. This
+    // locale has not been asked for yet, so no cached formatter answers first.
+    expect(NS.name(NS.NO_LANGUAGE, "fr-FR")).toBe("No language");
+    // …and in a language this plugin has translated, that word is the
+    // catalogue's. Asked of the lookup directly: `zh-CN` was used above, so the
+    // per-locale formatter it built would answer before the catalogue could —
+    // which is the branch this is about.
+    expect(NS.stringFor("zh-CN", "mangaTools.language.noLanguage")).toBe(
+      "无语言"
+    );
     expect(NS.describe("zh-Hant", "nl-NL")?.name).toBe("zh-Hant");
 
     restoreFake();

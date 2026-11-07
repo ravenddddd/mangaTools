@@ -15,76 +15,56 @@
  * to go wrong, since a component rendered outside such a wrapper would silently
  * show the fallback text instead of its translation.
  *
+ * **THE CATALOGS ARE NAMED BY STASH'S OWN INTERFACE TAGS.** Stash reports one of
+ * its locales — `en-GB`, `en-US`, `zh-CN`, `zh-TW`, `ja-JP` — and the file names
+ * here are those tags, so the reported tag *is* the lookup key. There is no alias
+ * table and no subtag-dropping: both existed because the catalogs were named by
+ * *script* (`zh-Hans`, `zh-Hant`) while the tag names a *region*, and a map from
+ * one vocabulary to the other was only ever a translation of our own file names.
+ * `en-US` and every language this plugin has not been translated into read
+ * `en-GB`, which is the same role `en-GB` plays inside Stash itself.
+ *
+ * That vocabulary is the **interface** language, and it is not the one in a
+ * gallery's custom field: a stored language is a canonical code (`zh-Hans`,
+ * `ja`), and `languages.ts` deliberately maps no aliases on it, so a value this
+ * plugin did not write shows up as unrecognised rather than being rewritten.
+ *
  * The catalog is chosen per key, not per file: a locale that translates three of
  * these strings keeps English for the rest rather than showing ids.
  */
 import { NS } from "../core/languages";
-import en from "./en.json";
-import zhHans from "./zh-Hans.json";
-import zhHant from "./zh-Hant.json";
+import enGB from "./en-GB.json";
+import zhCN from "./zh-CN.json";
+import zhTW from "./zh-TW.json";
 import type { MangaToolsIntl } from "../core/plugin-api";
 
-/** Message id -> text, per locale. `en` is the one every id must exist in. */
+/** Message id -> text, per locale. `en-GB` is the one every id must exist in. */
 type MangaToolsCatalog = { [id: string]: string };
 
+const BASE_LOCALE = "en-GB";
+
 const CATALOGS: { [locale: string]: MangaToolsCatalog } = {
-  en,
-  "zh-Hans": zhHans,
-  "zh-Hant": zhHant,
+  [BASE_LOCALE]: enGB,
+  "zh-CN": zhCN,
+  "zh-TW": zhTW,
 };
 
-/**
- * Locales whose own tag no catalog uses, mapped to the one that covers them.
- *
- * Chinese needs the whole list, because Stash reports a *region* while what this
- * plugin has is a *script*: `zh-TW` is a tag no catalog is named for, and letting
- * the subtag-dropping below finish the job would land it on `zh` — which is
- * simplified for a Taiwanese reader, in every string this plugin writes. That was
- * the behaviour of the tools half alone until the reader half's own table was
- * merged in here; the reader had it right, because reading in the wrong script is
- * unmissable there.
- *
- * A bare `zh` means simplified — the same reading this plugin gives a bare value
- * in the language field, and the same one its own docs describe.
- */
-const ALIASES: { [locale: string]: string } = {
-  zh: "zh-Hans",
-  "zh-CN": "zh-Hans",
-  "zh-SG": "zh-Hans",
-  "zh-Hans": "zh-Hans",
-  "zh-TW": "zh-Hant",
-  "zh-HK": "zh-Hant",
-  "zh-MO": "zh-Hant",
-  "zh-Hant": "zh-Hant",
-};
-
-/**
- * The catalog to read a locale from.
- *
- * Subtags are dropped one at a time, so `zh-Hant-TW` reads the `zh-Hant` catalog
- * and `de-AT` would read a `de` one — the ordinary BCP 47 fallback. Anything that
- * matches nothing, and every locale this plugin has not been translated into,
- * reads English.
- */
-/** Every catalog, by tag. For the smoke test, which checks they agree on keys. */
+/** Every catalog, by tag. For the test that checks they agree on keys. */
 export function catalogs(): { [locale: string]: MangaToolsCatalog } {
   return CATALOGS;
 }
 
+/**
+ * The catalog to read a locale from.
+ *
+ * The names are Stash's own codes, so there is nothing to map: a language
+ * without a catalog, and the empty value before the interface has reported one,
+ * reads English. `_` is tolerated as a separator because a tag copied from
+ * somewhere else may use it; nothing else is.
+ */
 export function catalogFor(locale: string): MangaToolsCatalog {
-  const parts = String(locale || "")
-    .replace("_", "-")
-    .split("-");
-
-  while (parts.length > 0) {
-    const tag = parts.join("-");
-    const catalog = CATALOGS[ALIASES[tag] || tag];
-    if (catalog) return catalog;
-
-    parts.pop();
-  }
-
-  return CATALOGS.en;
+  const tag = String(locale || "").replace("_", "-");
+  return CATALOGS[tag] || CATALOGS[BASE_LOCALE];
 }
 
 /**
@@ -104,13 +84,13 @@ export function t(intl: MangaToolsIntl, id: string): string {
  * what it has is the locale Stash's configuration reports, not the object the
  * tools half's components are rendered with. Two entry points, one lookup: the
  * alternative was a second catalog table for three strings, which is how the two
- * halves came to disagree about `zh-TW` in the first place.
+ * halves came to disagree about which Chinese a Taiwanese reader gets.
  */
 export function stringFor(
   locale: string | null | undefined,
   id: string
 ): string {
-  return catalogFor(locale ?? "")[id] ?? CATALOGS.en[id] ?? id;
+  return catalogFor(locale ?? "")[id] ?? CATALOGS[BASE_LOCALE][id] ?? id;
 }
 
 /**
@@ -135,7 +115,7 @@ export function numbered(
 }
 
 // Published on the namespace alongside the rest of the plugin's pure logic, so
-// the smoke tests can exercise the fallback chain without rendering anything.
+// tests can exercise the fallback chain without rendering anything.
 NS.t = t;
 NS.stringFor = stringFor;
 NS.catalogFor = catalogFor;

@@ -54,7 +54,7 @@ describe("the chapters as ticks", () => {
           { title: "越界", at: 99, to: 99, images: [] },
         ],
         20,
-        "zh-Hans"
+        "zh-CN"
       )
     ).toStrictEqual([
       { name: "開幕", at: 0, fraction: 0 },
@@ -64,10 +64,10 @@ describe("the chapters as ticks", () => {
 
   it("names an unnamed chapter in the interface's own words", () => {
     expect(
-      progressNodes([{ title: "", at: 2, to: 3, images: [] }], 20, "zh-Hans")
+      progressNodes([{ title: "", at: 2, to: 3, images: [] }], 20, "zh-CN")
     ).toStrictEqual([{ name: "第 1 章", at: 2, fraction: 2 / 19 }]);
     expect(
-      progressNodes([{ title: "", at: 2, to: 3, images: [] }], 20, "en"),
+      progressNodes([{ title: "", at: 2, to: 3, images: [] }], 20, "en-GB"),
       "the same number in a different place in English"
     ).toStrictEqual([{ name: "Chapter 1", at: 2, fraction: 2 / 19 }]);
   });

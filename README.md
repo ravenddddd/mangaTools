@@ -1787,9 +1787,9 @@ mangaTools/
 │   │   └── patches.ts        Registering a patch, and the two once-only logs
 │   ├── i18n/
 │   │   ├── index.ts          Both halves' strings, resolved per key from the catalogs beside it
-│   │   ├── en.json           One catalog per locale: en / zh-Hans / zh-Hant
-│   │   ├── zh-Hans.json
-│   │   └── zh-Hant.json
+│   │   ├── en-GB.json        One catalog per Stash interface tag: en-GB / zh-CN / zh-TW
+│   │   ├── zh-CN.json
+│   │   └── zh-TW.json
 │   ├── fields/               The four fields, as they are shown
 │   │   ├── fields-ui.tsx     The flag, the badge chip, the select resolver, the option formatter
 │   │   └── censorship.tsx    The censorship vocabulary and its icons
@@ -2436,15 +2436,21 @@ to cover fewer locales than the platform already provides for nothing.
 **The plugin's own strings are translated too.** The headings, descriptions and
 placeholders it writes itself — `Select language…`, the settings page's groups and
 switches — live in `src/i18n/*.json`, and `t(intl, id)` reads them from the
-catalog for Stash's UI language. Everything else on screen comes from Stash's own
-messages and follows the language for free.
+catalog named by Stash's UI language. Everything else on screen comes from Stash's
+own messages and follows the language for free.
 
-A locale is chosen by its tag, dropping subtags one at a time, so `zh-Hant-HK` reads
-the `zh-Hant` catalog; a bare `zh` reads the Simplified one, matching how a bare
-value in the language field is read. A locale with no catalog of its own — or one
-that has not translated a particular string — reads English, per key, so a
-half-finished translation shows translated sentences rather than ids. See
-[Translating](#translating).
+**The catalogues are named by Stash's own interface tags** — `en-GB`, `zh-CN`,
+`zh-TW` — so the tag Stash reports *is* the lookup key. There is no alias table
+and no subtag-dropping: `en-US`, a language this plugin has not been translated
+into, and the empty value before Stash has answered all read `en-GB`, the same
+role `en-GB` plays inside Stash itself. A string one catalogue has not translated
+reads English, per key, so a half-finished translation shows translated sentences
+rather than ids. See [Translating](#translating).
+
+That is the **interface** language and not the one in a gallery's custom field: a
+stored language is a canonical code (`zh-Hans`, `ja`), and `fields.ts` maps no
+aliases on it, so a value this plugin did not write shows up as unrecognised
+rather than being quietly rewritten.
 
 Two things stay English, and neither is this plugin's to translate: the label
 `exclude` on a sidebar row, which is a literal in Stash's own sidebar filter, and
@@ -2504,7 +2510,7 @@ deliberately faulted, to prove the rest still register.
 
 ### Translating
 
-The plugin's own strings are the ids in `src/i18n/en.json` — the edit-page
+The plugin's own strings are the ids in `src/i18n/en-GB.json` — the edit-page
 placeholder, the field headings, the settings blocks, the names a censorship state
 has (current, and what a click would make it), and the reading half's own — the
 lightbox's options panel, the chapter menu, and the two controls in it). Everything else
@@ -2518,29 +2524,30 @@ because that half draws outside React — see `stringFor` in `src/i18n/index.ts`
 
 **Adding a language** is two lines and a file:
 
-1. copy `en.json` to a file named after the tag Stash uses — `de.json`,
-   `pt-BR.json`, `zh-Hant.json`
+1. copy `en-GB.json` to a file named after the tag Stash uses —
+   `de-DE.json`, `pt-BR.json`, `ja-JP.json` (the tags are the keys in
+   `reference/stash/ui/v2.5/src/locales/`)
 2. import it in `src/i18n/index.ts` and add it to `CATALOGS` there
 
 The list is written out by hand, deliberately: esbuild has no equivalent of Vite's
 `import.meta.glob`, so a catalog has to be imported by name, and a file the build
-cannot see would simply never load. The smoke test fails if the catalogs disagree
-about which ids exist, which is the mistake that would otherwise only show up as a
-sentence in the wrong language.
+cannot see would simply never load. `tests/unit/i18n.test.ts` fails if the catalogs
+disagree about which ids exist, which is the mistake that would otherwise only show
+up as a sentence in the wrong language.
 
 Keys are not translated, only their values. A locale that has not translated a
 string reads the English one for that string, so a half-finished catalog shows
 translated sentences rather than ids.
 
-Locales are matched by tag, dropping subtags one at a time — `zh-Hant-HK` reads the
-`zh-Hant` catalog — and a bare `zh` reads the Simplified one, matching how a bare
-value in the language field is read. Anything with no catalog reads English.
+**Locales are matched by tag, exactly.** `en-GB`, `en-US`, a language there is no
+catalog for, and the empty value before Stash has answered all read `en-GB` — the
+same fallback Stash itself uses. There is no alias table and no subtag walk: the
+catalog names are Stash's interface tags, so the reported tag is already the key.
 
-Region tags for Chinese are mapped to a script before that walk, in `ALIASES`:
-Stash reports a region, and what this plugin has is one catalog per script. That
-list came in with the reading half, which had it right — reading Traditional text
-in Simplified characters is unmissable — and it fixed the managing half, which had
-been sending `zh-TW` down the subtag walk to `zh` and so to Simplified.
+That is the **interface** vocabulary. A gallery's stored language is a canonical
+code (`zh-Hans`, `ja`), resolved by `fields.ts` with no aliases on purpose, so a
+value this plugin did not write shows up as unrecognised rather than being
+quietly rewritten.
 
 `mangaTools.yml` is not translated, and cannot be: its `displayName`/`description`
 are what Stash's own settings UI would render. The plugin replaces that UI with its
