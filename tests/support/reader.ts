@@ -1,0 +1,450 @@
+/**
+ * The reader's world in jsdom: Stash's lightbox markup, and a way to wait for a
+ * pass.
+ *
+ * The old suite builds the same markup in a hand-written DOM stub and requires
+ * the bundle; this builds it with real elements and lets the source see it. What
+ * the reader reads — the counter, the carousel's own `left`, the slides Stash has
+ * drawn — is what is reproduced here, and nothing else: a fixture that drew every
+ * slide would be modelling a page Stash never renders.
+ */
+import { answers, type FakeReaderPage } from "../unit/fakes/plugin-api";
+import { NS } from "../../src/core/languages";
+import { defaultProfile } from "../../src/lightbox/settings";
+import { install } from "../../src/lightbox/takeover";
+import { storeOf } from "../unit/fakes/store";
+import { emit } from "../../src/core/store";
+
+export interface LightboxBox {
+  lightbox: HTMLElement;
+  counter: HTMLElement;
+  carousel: HTMLElement;
+  navLeft: HTMLElement;
+  navRight: HTMLElement;
+}
+
+/**
+ * Stash's lightbox: a display holding two chevrons and a carousel slid by `left`,
+ * a header holding the counter, and a footer.
+ *
+ * `ids` is which image each slide names; only the current slide and its
+ * neighbours are drawn, as Stash draws them.
+ */
+export function buildLightbox(
+  current = 1,
+  total = 5,
+  ids: string[] = []
+): LightboxBox {
+  const lightbox = document.createElement("div");
+  lightbox.className = "Lightbox";
+
+  const display = document.createElement("div");
+  display.className = "Lightbox-display";
+
+  const nav = (icon: string) => {
+    const button = document.createElement("button");
+    button.className = "Lightbox-navbutton d-none d-lg-block btn btn-link";
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.dataset.icon = icon;
+    button.appendChild(svg);
+    return button;
+  };
+
+  const navLeft = nav("chevron-left");
+  const navRight = nav("chevron-right");
+
+  const carousel = document.createElement("div");
+  carousel.className = "Lightbox-carousel";
+  // This is the whole of how the reader knows where the lightbox is.
+  carousel.style.left = (current - 1) * -100 + "vw";
+
+  for (let at = 0; at < total; at++) {
+    const slide = document.createElement("div");
+    slide.className = "Lightbox-carousel-image";
+    if (ids[at] && Math.abs(at - (current - 1)) <= 1) {
+      const img = document.createElement("img");
+      img.src = "/image/" + ids[at] + "/image?t=1";
+      slide.appendChild(img);
+    }
+    carousel.appendChild(slide);
+  }
+
+  display.appendChild(navLeft);
+  display.appendChild(carousel);
+  display.appendChild(navRight);
+
+  const header = document.createElement("div");
+  header.className = "Lightbox-header";
+  const indicator = document.createElement("div");
+  indicator.className = "Lightbox-header-indicator";
+  const counter = document.createElement("b");
+  counter.textContent = `${current} / ${total}`;
+  indicator.appendChild(counter);
+  header.appendChild(indicator);
+
+  const footer = document.createElement("div");
+  footer.className = "Lightbox-footer";
+
+  lightbox.appendChild(display);
+  lightbox.appendChild(header);
+  lightbox.appendChild(footer);
+  document.body.appendChild(lightbox);
+
+  return { lightbox, counter, carousel, navLeft, navRight };
+}
+
+/** The gallery the reader's query answers with, from a list of page ids */
+export function galleryOf(id: string, ids: string[]): void {
+  answers.readerGallery = {
+    id,
+    pages: ids.map((pageId): FakeReaderPage => ({ id: pageId })),
+  };
+}
+
+/**
+ * Waits for the reader's passes to settle.
+ *
+ * Its work is a promise chain behind a MutationObserver, and jsdom delivers
+ * observer callbacks as microtasks — a macrotask is what lets all of it run.
+ */
+export function settle(ms = 50): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** The container the reader draws in, if it is drawing */
+export function container(): HTMLElement | null {
+  return document.querySelector(".manga-reader-spread");
+}
+
+/** The pages the reader drew, by image URL */
+export function drawn(): string[] {
+  return [...document.querySelectorAll(".manga-reader-spread img")].map(
+    (img) => img.getAttribute("src") || ""
+  );
+}
+
+/** Whether the reader has been started in this file */
+let started = false;
+
+/**
+ * Stores the reading settings the reader reads, in the shape it reads them.
+ *
+ * One set per way of reading, as the panel keeps them; the mode is what chooses
+ * between them, so a section that wants a pair sets it here before the lightbox
+ * is built.
+ */
+export function setReadingMode(
+  mode: "single" | "double" | "scroll",
+  profile: Record<string, unknown> = {}
+): void {
+  const profiles: { [name: string]: unknown } = {};
+  for (const name of ["single", "double", "scroll"] as const) {
+    profiles[name] = {
+      ...defaultProfile(name),
+      ...(name === mode ? profile : {}),
+    };
+  }
+  NS.readerSettingsRaw = JSON.stringify({ readingMode: mode, profiles });
+}
+
+export interface ReaderOptions {
+  galleryId?: string;
+  ids?: string[];
+  at?: number;
+  total?: number;
+  mode?: "single" | "double" | "scroll";
+  /** Settings for the mode in hand, overriding its defaults */
+  profile?: Record<string, unknown>;
+  language?: string | null;
+  /** The address bar's query, which the reader reads the order from */
+  search?: string;
+  /** What the counter says, when a section wants one that cannot be parsed */
+  counterText?: string;
+  /** Whether the store marks the gallery as manga — true unless a section says not */
+  marked?: boolean;
+  /** The gallery's custom fields, as the server carries them */
+  customFields?: { [key: string]: string };
+  /** Fails the reader's own query after the store has answered */
+  failReaderQuery?: boolean;
+}
+
+export interface ReaderWorld {
+  box: LightboxBox;
+  container: HTMLElement | null;
+  drawn: string[];
+}
+
+/**
+ * A lightbox on a gallery page, with the reader started and given time to draw.
+ *
+ * The reader is started once per file: its observer and its module state are
+ * process-wide, and a second `install()` would be a second observer answering the
+ * same mutations. Each call resets the page and builds a fresh lightbox, which is
+ * what the reader expects a navigation to look like.
+ */
+export async function startReader(
+  options: ReaderOptions = {}
+): Promise<ReaderWorld> {
+  const {
+    galleryId = "7",
+    ids = [],
+    at = 1,
+    total = ids.length || 5,
+    mode,
+    search = "",
+  } = options;
+
+  document.body.innerHTML = "";
+  window.history.replaceState(
+    {},
+    "",
+    "/galleries/" + galleryId + (search || "")
+  );
+  answers.readerGallery = {
+    id: galleryId,
+    language: options.language ?? null,
+    custom_fields: {
+      "plugin.mangaTools.manga": "true",
+      ...options.customFields,
+    },
+    pages: ids.map((id): FakeReaderPage => ({ id })),
+  };
+  if (options.marked !== false) {
+    // The reader draws for a gallery the server says is manga; that answer is the
+    // store, so it has to be in place before the lightbox is looked at.
+    await storeOf([
+      {
+        id: galleryId,
+        custom_fields: {
+          "plugin.mangaTools.manga": "true",
+          ...options.customFields,
+        },
+      },
+    ]);
+  }
+  if (options.failReaderQuery) answers.failQueries = true;
+  if (mode || options.profile)
+    setReadingMode(mode || "single", options.profile);
+
+  if (!started) {
+    captureKeyHandlers();
+    install();
+    started = true;
+  }
+  // The reader reads its settings once at import and again when the store
+  // publishes a change; a mode set after that import has to be announced before
+  // the lightbox is drawn, or the first screen is drawn with the old ones.
+  emit();
+
+  const box = buildLightbox(at, total, ids);
+  if (options.counterText !== undefined)
+    box.counter.textContent = options.counterText;
+  // The observer only sees what happens after it is watching. Two nudges, with a
+  // pass between them: the first draws with whatever settings the reader had, the
+  // second is what re-cuts the screens if the mode was changed after its import.
+  document.body.appendChild(document.createElement("span"));
+  await settle();
+  document.body.appendChild(document.createElement("span"));
+  await settle();
+
+  return { box, container: container(), drawn: drawn() };
+}
+
+/**
+ * The reader's own key handler, captured as it is registered.
+ *
+ * jsdom makes every dispatched event untrusted, and `isTrusted` cannot be faked on
+ * one: it is an unforgeable own property of the event. But the reader ignores
+ * untrusted presses on purpose — that is what keeps its own synthetic ones from
+ * looping — so a test that dispatched events could never press a key.
+ *
+ * Capturing the handler and calling it with an object of the same shape is the way
+ * in: the guard still decides, and the event still goes to the document, so
+ * listeners that are not the reader's see it exactly once.
+ */
+const keyHandlers: ((event: unknown) => void)[] = [];
+let captured = false;
+
+function captureKeyHandlers(): void {
+  if (captured) return;
+  captured = true;
+  const original = window.addEventListener.bind(window);
+  window.addEventListener = ((
+    type: string,
+    handler: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions
+  ) => {
+    if (type === "keydown") keyHandlers.push(handler as (e: unknown) => void);
+    return original(type, handler, options);
+  }) as typeof window.addEventListener;
+}
+
+/** The shape a key handler reads off an event */
+interface FakeKeyEvent {
+  key: string;
+  isTrusted: boolean;
+  repeat: boolean;
+  target: EventTarget | null;
+  defaultPrevented: boolean;
+  cancelBubble: boolean;
+  preventDefault(): void;
+  stopPropagation(): void;
+}
+
+/**
+ * A key press the reader will take.
+ *
+ * Runs the reader's captured handlers with a trusted event of the same shape, and
+ * dispatches a real one on the document so anything else listening sees it.
+ */
+export function press(
+  key: string,
+  trusted = true,
+  target: EventTarget = document.body
+): FakeKeyEvent {
+  const fake: FakeKeyEvent = {
+    key,
+    isTrusted: trusted,
+    repeat: false,
+    target,
+    defaultPrevented: false,
+    cancelBubble: false,
+    preventDefault() {
+      fake.defaultPrevented = true;
+    },
+    stopPropagation() {
+      fake.cancelBubble = true;
+    },
+  };
+
+  for (const handler of keyHandlers) handler(fake);
+  return fake;
+}
+
+/**
+ * A key event delivered the way a browser delivers one — to everyone.
+ *
+ * jsdom marks it untrusted, so the reader's guard leaves it alone; what it is for
+ * is the other listeners on the page, which is the case a press this plugin did
+ * not make models.
+ */
+export function dispatchKey(key: string): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", {
+    key,
+    bubbles: true,
+    cancelable: true,
+  });
+  document.dispatchEvent(event);
+  return event;
+}
+
+/** One click on Stash's own right-hand chevron, as a reader turns the page */
+export function turn(box: LightboxBox, screens = 1): void {
+  for (let i = 0; i < screens; i++) box.navRight.click();
+}
+
+interface ImageState {
+  held: boolean;
+  resolvers: (() => void)[];
+}
+
+const imageState = (globalThis as { __mangaTestImages?: ImageState })
+  .__mangaTestImages as ImageState;
+
+/**
+ * Holds every image a screen waits for, so a screen cannot go up until released.
+ *
+ * The reader puts a screen up when its images report themselves complete and
+ * decodable; a page whose images are still arriving is the case that waits. This
+ * is that case, from the DOM's side.
+ */
+export function holdImages(): void {
+  imageState.held = true;
+}
+
+/** Releases what `holdImages` held, and lets the waiting screens go up */
+export function releaseImages(): void {
+  imageState.held = false;
+  for (const resolve of imageState.resolvers.splice(0)) resolve();
+}
+
+/**
+ * A click on a page, where in it the browser would say the pointer landed.
+ *
+ * jsdom lays nothing out: `offsetWidth` is 0 on every element and `offsetX` is
+ * not derived from anything. The reader compares the two, so both are written
+ * onto the objects for this one click — which is what a laid-out page gives it.
+ */
+export function clickPage(
+  image: HTMLElement,
+  offsetX: number,
+  width = 100
+): MouseEvent {
+  Object.defineProperty(image, "offsetWidth", {
+    value: width,
+    configurable: true,
+  });
+  const event = new MouseEvent("click", {
+    bubbles: true,
+    cancelable: true,
+    clientX: offsetX,
+  });
+  Object.defineProperty(event, "offsetX", {
+    value: offsetX,
+    configurable: true,
+  });
+  image.dispatchEvent(event);
+  return event;
+}
+
+/**
+ * Lays an element out for one measurement.
+ *
+ * jsdom measures nothing: every rect is zero, so a drag has no length to be a
+ * fraction of. The reader asks the track where it is and how wide, which is all
+ * this answers.
+ */
+export function layOut(
+  element: Element,
+  rect: { left: number; top: number; width: number; height: number }
+): void {
+  Object.defineProperty(element, "getBoundingClientRect", {
+    configurable: true,
+    value: () => ({
+      ...rect,
+      x: rect.left,
+      y: rect.top,
+      right: rect.left + rect.width,
+      bottom: rect.top + rect.height,
+      toJSON: () => rect,
+    }),
+  });
+}
+
+/**
+ * A pointer event as a finger sends one.
+ *
+ * jsdom's `PointerEvent` is not everywhere, and the properties the reader reads
+ * (which pointer, and whether it is a touch) are the ones it needs; they are
+ * written onto a MouseEvent so the event still travels like one.
+ */
+export function pointer(
+  type: string,
+  options: { id?: number; x: number; y: number; touch?: boolean }
+): MouseEvent {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: options.x,
+    clientY: options.y,
+  });
+  Object.defineProperty(event, "pointerId", {
+    value: options.id ?? 1,
+    configurable: true,
+  });
+  Object.defineProperty(event, "pointerType", {
+    value: options.touch === false ? "mouse" : "touch",
+    configurable: true,
+  });
+  return event;
+}

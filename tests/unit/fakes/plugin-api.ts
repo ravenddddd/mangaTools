@@ -168,11 +168,34 @@ export interface FakeGallery {
 }
 
 /** What a query answers, per document: the gallery map, and the plugin config */
+/** A page as the reader's own gallery query answers with one */
+export interface FakeReaderPage {
+  id: string;
+  width?: number;
+  height?: number;
+  path?: string;
+}
+
+/** The gallery the reader's query answers with */
+export interface FakeReaderGallery {
+  id: string;
+  language?: string | null;
+  chapters?: { title: string; image_index: number }[];
+  custom_fields?: { [key: string]: string };
+  pages?: FakeReaderPage[];
+}
+
 export const answers: {
   galleries: FakeGallery[];
   pluginConfig: { [id: string]: unknown };
+  readerGallery: FakeReaderGallery | null;
   failQueries: boolean;
-} = { galleries: [], pluginConfig: {}, failQueries: false };
+} = {
+  galleries: [],
+  pluginConfig: {},
+  readerGallery: null,
+  failQueries: false,
+};
 
 /** Every query the plugin ran, with the document it ran */
 export const queries: {
@@ -206,6 +229,48 @@ export const client = {
     });
     if (answers.failQueries) return Promise.reject(new Error("no answer"));
 
+    // The reader's own document asks for the gallery, its pages and the
+    // interface language in one query — checked first, because it also contains
+    // "configuration" and would otherwise take the settings branch.
+    if (text.includes("findGallery(")) {
+      const gallery = answers.readerGallery;
+      const pages = (gallery?.pages || []).map((page) => ({
+        id: page.id,
+        title: "",
+        paths: { image: "/image/" + page.id + "/image" },
+        visual_files: [
+          {
+            __typename: "ImageFile",
+            path: page.path || "/data/" + page.id + ".jpg",
+            width: page.width ?? 1000,
+            height: page.height ?? 1500,
+          },
+        ],
+        galleries: [
+          {
+            id: gallery?.id || "",
+            title: "",
+            folder: null,
+            studio: null,
+            tags: [],
+            performers: [],
+          },
+        ],
+      }));
+      return Promise.resolve({
+        data: {
+          configuration: {
+            interface: { language: gallery?.language ?? null },
+          },
+          findGallery: {
+            id: gallery?.id || "",
+            custom_fields: gallery?.custom_fields || {},
+            chapters: gallery?.chapters || [],
+          },
+          pages: { images: pages },
+        },
+      });
+    }
     if (text.includes("findGalleries")) {
       return Promise.resolve({
         data: { findGalleries: { galleries: answers.galleries } },

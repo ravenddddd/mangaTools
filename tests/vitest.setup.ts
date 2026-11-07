@@ -40,6 +40,54 @@ if (win && !win.PluginApi) {
   win.PluginApi = { React, ReactDOM, ReactDOMClient };
 }
 
+// jsdom has no Web Animations. The reader's fade calls `element.animate` without
+// waiting on it — a decoration it never reads back — so a stub that returns an
+// inert animation is enough for the page to behave as it does in a browser with
+// less motion: the fade is skipped, the page is not.
+const elementWithAnimate = (globalThis as { Element?: { prototype: object } })
+  .Element;
+if (elementWithAnimate && !("animate" in elementWithAnimate.prototype)) {
+  (elementWithAnimate.prototype as { animate?: unknown }).animate = () => ({
+    cancel() {},
+    finished: Promise.resolve(),
+  });
+}
+
+// jsdom loads nothing, so an image with a src never reports itself complete — and
+// the reader waits for a screen's images before it puts the screen up. Reporting
+// every image as complete is the "the DOM cannot say" branch the reader has for
+// exactly this: nothing to wait for, the screen goes up with the turn.
+//
+// jsdom has no `decode` either, and the reader's own fallback for that is the same
+// "nothing to wait for" — so a screen the harness *holds* could never be held.
+// Defined here either way, and pending while the images are held.
+//
+// `holdImages()` / `releaseImages()` in the reader support is the control: both
+// answers say "not yet" until it is released, which is a screen arriving in pieces.
+const imageState = { held: false, resolvers: [] as (() => void)[] };
+(globalThis as { __mangaTestImages?: typeof imageState }).__mangaTestImages =
+  imageState;
+
+const imageElement = (
+  globalThis as { HTMLImageElement?: { prototype: object } }
+).HTMLImageElement;
+if (imageElement) {
+  Object.defineProperty(imageElement.prototype, "complete", {
+    configurable: true,
+    get() {
+      return !imageState.held;
+    },
+  });
+  Object.defineProperty(imageElement.prototype, "decode", {
+    configurable: true,
+    writable: true,
+    value: () =>
+      imageState.held
+        ? new Promise<void>((resolve) => imageState.resolvers.push(resolve))
+        : Promise.resolve(),
+  });
+}
+
 // jsdom has no matchMedia; several Stash components branch on it at render.
 if (win && !win.matchMedia) {
   win.matchMedia = (query: string) => ({
