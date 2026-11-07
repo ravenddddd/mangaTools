@@ -1,0 +1,166 @@
+/**
+ * What the reader remembers, read back defensively.
+ *
+ * Ported from the settings block of `tests/reader/01-pairing.js`. The shape is
+ * one table of sets — a set per way of reading — with the mode at the top, so
+ * what is worth pinning is that only the set for the mode in hand is read, and
+ * that anything of the wrong type falls back to that mode's default rather than
+ * being guessed at.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_SETTINGS,
+  defaultProfile,
+  parseSettings,
+} from "../../src/lightbox/settings";
+import {
+  PROGRESS_HOLD_MS,
+  PROGRESS_IDLE_MAX_MS,
+  PROGRESS_IDLE_MS,
+  PROGRESS_NEVER,
+} from "../../src/lightbox/chrome/progress";
+
+const MODES = ["single", "double", "scroll"] as const;
+
+/** A stored settings string, with the sets filled from the declared defaults */
+const storedSettings = ({
+  readingMode = "single",
+  profiles = {},
+}: {
+  readingMode?: string;
+  profiles?: { [mode: string]: Record<string, unknown> };
+} = {}): string => {
+  const sets: { [mode: string]: Record<string, unknown> } = {};
+  for (const mode of MODES) {
+    sets[mode] = { ...defaultProfile(mode), ...(profiles[mode] || {}) };
+  }
+  return JSON.stringify({ readingMode, profiles: sets });
+};
+
+/** The settings a stored set reads back to */
+const at = (profile: Record<string, unknown>, mode = "single") =>
+  parseSettings(storedSettings({ profiles: { [mode]: profile } }));
+
+describe("settings are parsed defensively", () => {
+  it("reads nothing at all as the defaults", () => {
+    expect(parseSettings(null)).toStrictEqual(DEFAULT_SETTINGS);
+    expect(parseSettings("not json")).toStrictEqual(DEFAULT_SETTINGS);
+  });
+
+  it("reads the set for the mode in hand", () => {
+    // The whole of what a section writes is one set per way of reading: the same
+    // object read in two modes is two different sets of settings.
+    expect([
+      parseSettings(storedSettings()).wheel,
+      parseSettings(storedSettings({ readingMode: "scroll" })).wheel,
+    ]).toStrictEqual([
+      { plain: "turn", shift: "scroll", ctrl: "zoom" },
+      { plain: "scroll", shift: "turn", ctrl: "zoom" },
+    ]);
+
+    expect(
+      parseSettings(
+        storedSettings({ profiles: { double: { coverAlone: false } } })
+      ),
+      "the set that is not the one in hand is not read"
+    ).toStrictEqual(DEFAULT_SETTINGS);
+    expect(
+      parseSettings(
+        storedSettings({
+          readingMode: "double",
+          profiles: { double: { coverAlone: false } },
+        })
+      ).coverAlone,
+      "while the mode's own set is the one that was written"
+    ).toBe(false);
+  });
+
+  it("falls back per field, so a set can grow", () => {
+    expect(at({ coverAlone: false }).coverAlone).toBe(false);
+    expect(at({ fade: false }).fade).toBe(false);
+    expect(
+      at({ fade: false }).coverAlone,
+      "a field the stored set does not mention is its default"
+    ).toBe(true);
+    expect(
+      at({ coverAlone: "yes" }).coverAlone,
+      "while a value of the wrong type is not a setting at all"
+    ).toBe(true);
+  });
+
+  it("reads only one of the three modes, and no other value", () => {
+    expect(
+      parseSettings(storedSettings({ readingMode: "scroll" })).readingMode
+    ).toBe("scroll");
+    expect(
+      parseSettings(storedSettings({ readingMode: "double" })).readingMode
+    ).toBe("double");
+    expect(
+      parseSettings('{"readingMode":"scroll"}').readingMode,
+      "the mode is at the top of the object, where it has always been"
+    ).toBe("scroll");
+    expect(
+      parseSettings(storedSettings({ readingMode: "sideways" })).readingMode,
+      "a mode this build has never heard of is the default"
+    ).toBe("single");
+  });
+
+  it("does not migrate the old flat shape", () => {
+    // The shape this build wrote until the table of sets arrived: the settings
+    // themselves at the top. A library with one reads as the defaults, not as a
+    // mixture of the two.
+    const legacy = parseSettings(
+      JSON.stringify({
+        readingMode: "double",
+        coverAlone: false,
+        fade: false,
+      })
+    );
+    expect(legacy.readingMode).toBe("double");
+    expect(
+      { ...legacy, readingMode: "single" },
+      "…and nothing else of it is read"
+    ).toStrictEqual(DEFAULT_SETTINGS);
+  });
+
+  it("checks each wheel chord on its own", () => {
+    const wheel = (
+      bindings: Record<string, string>,
+      inMode: "single" | "double" | "scroll" = "single"
+    ) =>
+      parseSettings(
+        storedSettings({
+          readingMode: inMode,
+          profiles: { [inMode]: { wheel: bindings } },
+        })
+      ).wheel;
+
+    expect(wheel({ plain: "zoom", shift: "off", ctrl: "turn" })).toStrictEqual({
+      plain: "zoom",
+      shift: "off",
+      ctrl: "turn",
+    });
+    expect(
+      wheel({ plain: "sideways" }),
+      "one bad chord does not cost the other two their defaults"
+    ).toStrictEqual({ plain: "turn", shift: "scroll", ctrl: "zoom" });
+    expect(
+      wheel({}, "scroll"),
+      "and the default is the one for the way of reading in hand"
+    ).toStrictEqual({ plain: "scroll", shift: "turn", ctrl: "zoom" });
+  });
+
+  it("reads the bar's clock as a length, with its two ends", () => {
+    const idle = (value: unknown) =>
+      at({ progressIdleMs: value }).progressIdleMs;
+
+    expect(idle(3000)).toBe(3000);
+    expect(idle(PROGRESS_NEVER)).toBe(PROGRESS_NEVER);
+    expect(idle(PROGRESS_HOLD_MS)).toBe(PROGRESS_HOLD_MS);
+    expect(idle("long")).toBe(PROGRESS_IDLE_MS);
+    expect(
+      idle(900000),
+      "a length past the top of the slider is clamped rather than refused"
+    ).toBe(PROGRESS_IDLE_MAX_MS);
+  });
+});

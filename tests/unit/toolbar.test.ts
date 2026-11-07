@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+/**
+ * The manga switch in the gallery toolbar: what it says, and what a click
+ * writes.
+ *
+ * Ported from the toolbar block of `tests/sections/08-card.js`. The switch
+ * portals into Stash's toolbar next to its organized button, and reads the mark
+ * from the plugin's own store once it has answered — the write is deliberately
+ * invisible to the Apollo cache Stash's values come from.
+ */
+import { beforeEach, describe, expect, it } from "vitest";
+import "./fakes/plugin-api";
+import "./fakes/intl";
+import { mutations } from "./fakes/plugin-api";
+import { resetClient, storeOf } from "./fakes/store";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import * as React from "react";
+import { NS } from "../../src/core/languages";
+import { DEFAULT_ICONS } from "../../src/icons/icon-model";
+import { GalleryToolbar } from "../../src/gallery/toolbar";
+
+const MANGA = { "plugin.mangaTools.manga": "true" };
+
+function toolbar() {
+  document.body.innerHTML =
+    '<div class="gallery-toolbar"><button class="organized-button">organized</button></div>';
+  render(
+    React.createElement(GalleryToolbar, {
+      galleryId: "1",
+      values: {},
+    })
+  );
+  return document.querySelector(
+    ".manga-tools-toolbar-host"
+  ) as HTMLElement | null;
+}
+
+const toggle = () =>
+  document.querySelector(".manga-tools-manga-toggle") as HTMLElement | null;
+
+beforeEach(() => {
+  cleanup();
+  document.body.innerHTML = "";
+  window.history.replaceState({}, "", "/galleries/1");
+  resetClient();
+  mutations.length = 0;
+  NS.icons = { ...DEFAULT_ICONS };
+  NS.confirmUnmark = false;
+});
+
+describe("the toolbar switch", () => {
+  it("says the gallery is manga when the store does", async () => {
+    await storeOf([{ id: "1", custom_fields: MANGA }]);
+    toolbar();
+
+    expect(toggle()?.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle()?.getAttribute("title")).toBe("Manga");
+  });
+
+  it("says it is not, for a gallery the store does not hold", async () => {
+    await storeOf([{ id: "2", custom_fields: MANGA }]);
+    toolbar();
+
+    expect(toggle()?.getAttribute("aria-pressed")).toBe("false");
+    expect(toggle()?.getAttribute("title")).toBe("Mark as manga");
+  });
+
+  it("writes the mark through the plugin's own mutation", async () => {
+    await storeOf([{ id: "2", custom_fields: MANGA }]);
+    toolbar();
+
+    fireEvent.click(toggle() as HTMLElement);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const write = mutations.find((mutation) =>
+      mutation.text.includes("galleryUpdate")
+    );
+    expect(write, "the click is a write, not only a redraw").toBeTruthy();
+    expect(
+      (
+        write?.variables as {
+          input?: { custom_fields?: { partial?: unknown } };
+        }
+      ).input?.custom_fields?.partial,
+      "the mark goes as a partial map, so the server merges it"
+    ).toStrictEqual(MANGA);
+  });
+});

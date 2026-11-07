@@ -1,0 +1,313 @@
+/**
+ * Stash's plugin API, as much of it as a surface needs to render.
+ *
+ * The plugin reaches Stash's React, Bootstrap, Font Awesome and Intl through
+ * `window.PluginApi`; a test that renders one of its surfaces has to answer for
+ * every one of those. **The components are markers, not copies**: a marker is a
+ * custom element (`x-button`, `x-control`) whose props are readable off the DOM
+ * node, which is what an assertion wants — "was this a Button, and what did it
+ * say" — without pretending to be Bootstrap's markup.
+ *
+ * Lowercase on purpose: React treats an unknown capitalised type as a tag name
+ * too, and `<Button>` would lower-case to a real `<button>` in the document and
+ * stop being a marker.
+ *
+ * Installed on import, merging into whatever the setup file put there, so a
+ * file's import order decides nothing.
+ */
+import * as React from "react";
+
+type Props = Record<string, unknown>;
+
+/** A custom element with this name — found by tag, props readable as attributes */
+const marker = (tag: string) => tag;
+
+/** A marker that renders as its tag with every prop it was given */
+const wrapper = (tag: string) =>
+  function Marker(props: Props): React.ReactElement {
+    return React.createElement(tag, props);
+  };
+
+const XModal = (props: Props): React.ReactElement =>
+  React.createElement("x-modal", props);
+
+/** The message catalogues Stash's own strings come from, per UI language */
+export const MESSAGES: { [locale: string]: { [id: string]: string } } = {
+  "zh-CN": {
+    "config.ui.language.heading": "语言",
+    "actions.search": "搜索",
+    "actions.clear": "清除",
+    "actions.exclude_lowercase": "排除",
+    "criterion_modifier_values.any": "任意",
+    "criterion_modifier_values.none": "无",
+    "criterion_modifier.format_string":
+      "{criterion} {modifierString} {valueString}",
+    "criterion_modifier.format_string_excludes":
+      "{criterion} {modifierString} {valueString} (excludes {excludedString})",
+    "criterion_modifier.equals": "是",
+    "criterion_modifier.not_equals": "不是",
+    "criterion_modifier.is_null": "为空",
+    "criterion_modifier.not_null": "不为空",
+    true: "是",
+    false: "否",
+  },
+  "zh-TW": {
+    "config.ui.language.heading": "語言",
+    "actions.search": "搜尋",
+    true: "是",
+    false: "否",
+    "actions.clear": "清除",
+    "criterion_modifier_values.any": "任意",
+    "criterion_modifier_values.none": "無",
+  },
+  "en-US": {
+    "config.ui.language.heading": "Language",
+    "actions.search": "Search",
+    "actions.clear": "Clear",
+    "criterion_modifier_values.any": "Any",
+    "criterion_modifier_values.none": "None",
+  },
+  "ja-JP": {
+    "config.ui.language.heading": "言語",
+    "actions.search": "検索",
+    "actions.clear": "クリア",
+    "criterion_modifier_values.any": "任意",
+    "criterion_modifier_values.none": "なし",
+  },
+};
+
+/** What a test may write to: the UI locale, and anything it wants to read back */
+export const PluginState: {
+  currentLocale: string;
+} = { currentLocale: "en-US" };
+
+/** Enough of react-intl for the strings the plugin asks Stash for */
+function formatMessage(
+  descriptor: { id?: string; defaultMessage?: string },
+  values?: Record<string, unknown>
+): string {
+  const text =
+    MESSAGES[PluginState.currentLocale]?.[descriptor.id || ""] ||
+    descriptor.defaultMessage;
+  if (!values || typeof text !== "string") return text || "";
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) =>
+    name in values ? String(values[name]) : whole
+  );
+}
+
+const Bootstrap = {
+  Form: {
+    Label: marker("x-form-label"),
+    Group: marker("x-form-group"),
+    // A real checkbox: Bootstrap's switch is one, and a test has to be able to
+    // toggle it and watch the page react.
+    Switch: (props: Props) =>
+      React.createElement("input", {
+        type: "checkbox",
+        id: props.id,
+        className: "form-check-input",
+        checked: props.checked,
+        onChange: props.onChange,
+      }),
+    Control: marker("x-control"),
+  },
+  // A real button: Bootstrap draws one, and className/disabled then behave
+  // as they do in a page (a custom element would keep them as raw attributes).
+  Button: (props: Props) => React.createElement("button", props),
+  // Faithful about the one thing that matters here: a collapsed section draws no
+  // children, so a test that reads its rows has to open it first.
+  Collapse: (props: Props) =>
+    props.in ? React.createElement("x-collapse", props) : null,
+  Modal: XModal,
+  FormGroup: marker("x-form-group"),
+  Row: marker("x-row"),
+  Col: marker("x-col"),
+  Overlay: wrapper("x-overlay"),
+  Popover: wrapper("x-popover"),
+};
+
+const FontAwesomeSolid = {
+  faMinus: "faMinus",
+  faPlus: "faPlus",
+  faChevronDown: "faChevronDown",
+  faChevronRight: "faChevronRight",
+  faCheckCircle: "faCheckCircle",
+  faTimesCircle: "faTimesCircle",
+  faChessPawn: "faChessPawn",
+  faChessKnight: "faChessKnight",
+  faChessBoard: "faChessBoard",
+  faM: "faM",
+  faFont: "faFont",
+  faLanguage: "faLanguage",
+  faSquare: "faSquare",
+  faMask: "faMask",
+  faTrashCan: "faTrashCan",
+  faWandMagicSparkles: "faWandMagicSparkles",
+  faInfoCircle: "faInfoCircle",
+};
+
+const FontAwesomeRegular = {
+  faTimesCircle: "faTimesCircle(regular)",
+  faSquare: "faSquare(regular)",
+};
+
+const instance = window as unknown as {
+  PluginApi?: Record<string, unknown>;
+};
+instance.PluginApi = instance.PluginApi || {};
+const api = instance.PluginApi;
+
+// ─────────────────────────── The GraphQL side ───────────────────────────
+
+/** A gallery as the store's query answers with one */
+export interface FakeGallery {
+  id: string;
+  custom_fields?: { [key: string]: string };
+  urls?: string[];
+  [key: string]: unknown;
+}
+
+/** What a query answers, per document: the gallery map, and the plugin config */
+export const answers: {
+  galleries: FakeGallery[];
+  pluginConfig: { [id: string]: unknown };
+  failQueries: boolean;
+} = { galleries: [], pluginConfig: {}, failQueries: false };
+
+/** Every query the plugin ran, with the document it ran */
+export const queries: {
+  text: string;
+  variables?: unknown;
+  fetchPolicy?: string;
+}[] = [];
+/** Every mutation the plugin sent, with its variables */
+export const mutations: { text: string; variables?: unknown }[] = [];
+
+/** Every patch the plugin registered, in the order it did */
+export const patches: {
+  order: "before" | "instead" | "after";
+  target: string;
+  fn: unknown;
+}[] = [];
+
+const textOf = (document: unknown) => String(document);
+
+export const client = {
+  query(options: {
+    query: unknown;
+    variables?: unknown;
+    fetchPolicy?: string;
+  }): Promise<unknown> {
+    const text = textOf(options.query);
+    queries.push({
+      text,
+      variables: options.variables,
+      fetchPolicy: options.fetchPolicy,
+    });
+    if (answers.failQueries) return Promise.reject(new Error("no answer"));
+
+    if (text.includes("findGalleries")) {
+      return Promise.resolve({
+        data: { findGalleries: { galleries: answers.galleries } },
+      });
+    }
+    if (text.includes("configuration")) {
+      return Promise.resolve({
+        data: { configuration: { plugins: answers.pluginConfig } },
+      });
+    }
+    return Promise.resolve({ data: {} });
+  },
+  mutate(options: {
+    mutation: unknown;
+    variables?: unknown;
+  }): Promise<unknown> {
+    mutations.push({
+      text: textOf(options.mutation),
+      variables: options.variables,
+    });
+    return Promise.resolve({ data: {} });
+  },
+};
+
+api.components = {
+  ...(api.components as Record<string, unknown>),
+  Icon: marker("x-icon"),
+};
+
+/** The router's history, as the filter writes through it */
+export const historyReplaces: {
+  pathname?: string;
+  search?: string;
+  state?: unknown;
+}[] = [];
+export const fakeHistory = {
+  location: { pathname: "/galleries", search: "", state: undefined as unknown },
+  push(next: { pathname?: string; search?: string; state?: unknown }) {
+    historyReplaces.push(next);
+    Object.assign(fakeHistory.location, next);
+  },
+  replace(next: { pathname?: string; search?: string; state?: unknown }) {
+    historyReplaces.push(next);
+    Object.assign(fakeHistory.location, next);
+  },
+  listen: () => () => undefined,
+};
+
+api.libraries = {
+  ...(api.libraries as Record<string, unknown>),
+  Bootstrap,
+  Intl: {
+    useIntl: () => ({ locale: PluginState.currentLocale, formatMessage }),
+  },
+  FontAwesomeSolid,
+  FontAwesomeRegular,
+  ReactSelect: { default: marker("x-select") },
+  ReactRouterDOM: {
+    useHistory: () => fakeHistory,
+    useLocation: () => fakeHistory.location,
+  },
+  Apollo: {
+    // A document, not the text it was built from: a plugin that hands Apollo a
+    // raw string gets a rejection with nothing useful in it.
+    gql: (text: string) => ({ __document: text, toString: () => text }),
+    // Enough of a link to compose a chain: the instance keeps its request, and
+    // from() records the chain it was handed.
+    ApolloLink: class FakeLink {
+      request: (operation: unknown, forward: unknown) => unknown;
+      constructor(request: (operation: unknown, forward: unknown) => unknown) {
+        this.request = request;
+      }
+      static from(links: unknown[]) {
+        return { __chain: links };
+      }
+    },
+  },
+};
+
+api.patch = {
+  before: (target: string, fn: unknown) =>
+    patches.push({ order: "before", target, fn }),
+  instead: (target: string, fn: unknown) =>
+    patches.push({ order: "instead", target, fn }),
+  after: (target: string, fn: unknown) =>
+    patches.push({ order: "after", target, fn }),
+};
+
+api.utils = {
+  ...(api.utils as Record<string, unknown>),
+  StashService: {
+    getClient: () => client,
+    useConfigurePlugin: () => [
+      (options: { variables?: unknown }) => {
+        mutations.push({
+          text: "ConfigurePlugin",
+          variables: options.variables,
+        });
+        return Promise.resolve({});
+      },
+    ],
+  },
+};
+
+export { Bootstrap, FontAwesomeRegular, FontAwesomeSolid, formatMessage };

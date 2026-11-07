@@ -1,0 +1,186 @@
+/**
+ * The shop list as data: what it parses to, what a domain is, which entry owns
+ * one, and where a dragged row lands.
+ *
+ * Ported from the model half of `tests/sections/11-shops.js`. The half that
+ * draws — `shopOf`, the badges, the editor's dialog — is React work and stays
+ * in the old suite until the DOM batch is ported.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  compilePattern,
+  domainOwner,
+  isValidDomain,
+  moveItem,
+  nameTaken,
+  normalizeDomain,
+  shopsFromJson,
+  shopsToJson,
+} from "../../src/shops/shop-model";
+
+const names = (list: { name: string }[]) => list.map((shop) => shop.name);
+const PRESETS = ["DLsite", "FANZA", "Toranoana", "Melonbooks"];
+
+describe("the shop list as a setting", () => {
+  it("reads absent or unreadable as the presets", () => {
+    expect(
+      names(shopsFromJson(null)),
+      "absent — a library that never opened the editor"
+    ).toStrictEqual(PRESETS);
+    expect(
+      names(shopsFromJson("{not json")),
+      "a value that does not parse"
+    ).toStrictEqual(PRESETS);
+    expect(names(shopsFromJson('{"a":1}')), "the wrong shape").toStrictEqual(
+      PRESETS
+    );
+  });
+
+  it("keeps an empty list as a value, not an absence", () => {
+    expect(shopsFromJson("[]")).toStrictEqual([]);
+  });
+
+  it("keeps usable entries, normalises their domains, drops the rest", () => {
+    const parsed = shopsFromJson(
+      JSON.stringify([
+        {
+          name: "  Example  ",
+          icon: "",
+          domains: ["WWW.Example.com", "m.example.com/"],
+          regexes: ["/x/(\\d+)"],
+        },
+        { name: "", domains: ["nope.com"] },
+        { name: "NoDomains", domains: [] },
+        { name: "NoPatterns", domains: ["plain.test"] },
+      ])
+    );
+
+    expect(parsed).toStrictEqual([
+      {
+        name: "Example",
+        icon: "",
+        domains: ["example.com", "m.example.com"],
+        regexes: ["/x/(\\d+)"],
+      },
+      { name: "NoPatterns", icon: "", domains: ["plain.test"], regexes: [] },
+    ]);
+  });
+
+  it("round-trips through the settings string unchanged", () => {
+    const parsed = shopsFromJson(
+      JSON.stringify([
+        {
+          name: "Example",
+          icon: "",
+          domains: ["example.com"],
+          regexes: ["/x/(\\d+)"],
+        },
+      ])
+    );
+    expect(shopsFromJson(shopsToJson(parsed))).toStrictEqual(parsed);
+  });
+});
+
+describe("domains", () => {
+  it("collapses a URL to the host it names", () => {
+    expect(
+      normalizeDomain(" HTTPS://WWW.DLsite.com:443/a/b?c "),
+      "scheme, case, port, path, `www.` and space all collapse"
+    ).toBe("dlsite.com");
+    expect(
+      normalizeDomain("dlsite.com."),
+      "a trailing dot is the same host"
+    ).toBe("dlsite.com");
+    expect(
+      normalizeDomain("user@www.dlsite.com"),
+      "a user part is not part of the host"
+    ).toBe("dlsite.com");
+  });
+
+  it("keeps an internationalised name the way the browser keeps it", () => {
+    expect(normalizeDomain("例え.jp")).toBe("xn--r8jz45g.jp");
+    expect(isValidDomain("例え.jp")).toBe(true);
+  });
+
+  it("accepts only a domain the matcher could meet", () => {
+    expect(isValidDomain("dlsite.com")).toBe(true);
+    expect(isValidDomain("www.dlsite.com")).toBe(true);
+    expect(isValidDomain("dlsite")).toBe(false);
+    expect(isValidDomain("*.dlsite.com")).toBe(false);
+    expect(isValidDomain("")).toBe(false);
+  });
+
+  it("treats overlapping domains as one shop", () => {
+    const broader = shopsFromJson(
+      JSON.stringify([{ name: "One", domains: ["dmm.co.jp"] }])
+    );
+    const narrower = shopsFromJson(
+      JSON.stringify([{ name: "Two", domains: ["book.dmm.co.jp"] }])
+    );
+
+    expect(
+      domainOwner(broader, "book.dmm.co.jp", -1)?.name,
+      "a subdomain of a taken domain is taken — the broader entry would shadow it"
+    ).toBe("One");
+    expect(
+      domainOwner(narrower, "dmm.co.jp", -1)?.name,
+      "and so is the domain a taken subdomain sits under"
+    ).toBe("Two");
+    expect(
+      domainOwner(broader, "notdmm.co.jp", -1),
+      "a lookalike host is not a subdomain"
+    ).toBeNull();
+  });
+});
+
+describe("patterns", () => {
+  it("compiles a literal and drops the g flag", () => {
+    const literal = compilePattern("/g/(\\d+)/gi");
+    expect(literal).toBeTruthy();
+    expect(
+      [literal?.exec("/g/12/")?.[1], literal?.exec("/g/12/")?.[1]],
+      "one pattern answers the same way every time"
+    ).toStrictEqual(["12", "12"]);
+  });
+
+  it("returns null rather than throwing on a bad one", () => {
+    expect(compilePattern("([a-z")).toBeNull();
+    expect(compilePattern("")).toBeNull();
+  });
+});
+
+describe("the editor's rules", () => {
+  const list = shopsFromJson(
+    JSON.stringify([
+      { name: "One", domains: ["one.test"] },
+      { name: "Two", domains: ["Two.test"] },
+    ])
+  );
+
+  it("compares names ignoring case and space", () => {
+    expect(nameTaken(list, " one ", -1)).toBe(true);
+    expect(nameTaken(list, " One ", 0)).toBe(false);
+  });
+
+  it("reports the owner of a domain as the matcher compares it", () => {
+    expect(domainOwner(list, "www.TWO.test", -1)?.name).toBe("Two");
+    expect(domainOwner(list, "free.test", -1)).toBeNull();
+  });
+});
+
+describe("a dragged row", () => {
+  // The event reports indices from before the move; removing the item first
+  // shifts everything after it down one, so the insertion point has to come
+  // down too. Without that, the two halves of one gap landed in two places.
+  const list = ["A", "B", "C", "D"];
+
+  it("lands on the line the drop names", () => {
+    expect(moveItem(list, 0, 1, true)).toStrictEqual(["B", "A", "C", "D"]);
+    expect(moveItem(list, 0, 1, false)).toStrictEqual(["A", "B", "C", "D"]);
+    expect(moveItem(list, 3, 0, false)).toStrictEqual(["D", "A", "B", "C"]);
+    expect(
+      moveItem(list, 3, 0, true),
+      "the two halves of the gap after A are one place"
+    ).toStrictEqual(moveItem(list, 3, 1, false));
+  });
+});
