@@ -216,5 +216,8 @@
   "mangaTools.icons.emptyHint": "留空则不显示图标",
   "mangaTools.icons.markHint": "不能留空",
   "mangaTools.icons.noteBefore": "图标来自 Stash 自带的 ",
-  "mangaTools.icons.noteAfter": "。描边体需加对应前缀，例如 regular:square。"
+  "mangaTools.icons.noteAfter": "。描边体需加对应前缀，例如 regular:square。",
+  "mangaPage.title": "漫画",
+  "mangaPage.empty": "这里还没有内容。",
+  "mangaPage.hint": "这个页面之后会用来浏览漫画库。"
 }

@@ -216,5 +216,8 @@
   "mangaTools.icons.emptyHint": "留空則不顯示圖示",
   "mangaTools.icons.markHint": "不能留空",
   "mangaTools.icons.noteBefore": "圖示來自 Stash 自帶的 ",
-  "mangaTools.icons.noteAfter": "。描邊體需加對應前綴，例如 regular:square。"
+  "mangaTools.icons.noteAfter": "。描邊體需加對應前綴，例如 regular:square。",
+  "mangaPage.title": "漫畫",
+  "mangaPage.empty": "這裡還沒有內容。",
+  "mangaPage.hint": "這個頁面之後會用來瀏覽漫畫庫。"
 }

@@ -32,6 +32,7 @@
 import { requirePluginApi } from "./core/plugin-api";
 import { install as installReader } from "./lightbox/takeover";
 import { install as installTools } from "./manage";
+import { installMangaPage } from "./manga/page";
 
 // Throws if Stash has not injected its API, and that one is worth being loud
 // about: it is the only failure both halves share, and a plugin that quietly did
@@ -58,3 +59,4 @@ function isolate(half: string, install: () => void): void {
 
 isolate("tools half", installTools);
 isolate("reader half", installReader);
+isolate("Manga page", installMangaPage);

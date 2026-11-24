@@ -1138,6 +1138,18 @@ export interface IPluginApi {
    */
   components: { Icon: ComponentType<Record<string, unknown>> };
 
+  /**
+   * Stash's route registry: one page of the plugin's own, mounted in the app's
+   * router. The path is absolute and is the one the reader visits, e.g.
+   * `/plugins/mangaTools`.
+   */
+  register: {
+    route(
+      path: string,
+      component: ComponentType<Record<string, unknown>>
+    ): void;
+  };
+
   ReactDOM: {
     createPortal(children: ReactNode, container: Element): ReactPortal;
     /**

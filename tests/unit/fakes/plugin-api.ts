@@ -548,6 +548,9 @@ api.libraries = {
   },
 };
 
+/** Every route the plugin registered, in order */
+export const routes: { path: string; component: unknown }[] = [];
+
 /** Stash's own event target, by name, as the plugin subscribes to it */
 export const eventListeners: {
   [name: string]: ((event: unknown) => void)[];
@@ -555,6 +558,13 @@ export const eventListeners: {
 
 /** Every list handed to Stash's lightbox, as the bridge hands one over */
 export const lightboxShows: unknown[] = [];
+
+api.register = {
+  ...(api.register as Record<string, unknown>),
+  route: (path: string, component: unknown) => {
+    routes.push({ path, component });
+  },
+};
 
 api.hooks = {
   ...(api.hooks as Record<string, unknown>),
