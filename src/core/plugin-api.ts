@@ -1203,6 +1203,12 @@ export interface IPluginApi {
         Control?: ComponentType<Record<string, unknown>>;
       };
       Button: ComponentType<Record<string, unknown>>;
+      /**
+       * The card a settings section's rows sit in. Optional: the settings page
+       * falls back to a plain `.card` div, which is the markup react-bootstrap
+       * draws anyway.
+       */
+      Card?: ComponentType<Record<string, unknown>>;
       /** The nav family, for the entry in Stash's own top bar. */
       Nav?: ComponentType<Record<string, unknown>> & {
         Link?: ComponentType<Record<string, unknown>>;
@@ -1244,6 +1250,14 @@ export interface IPluginApi {
       useHistory(): MangaToolsHistory;
       /** The router's link, for the top-bar entry's navigation. */
       NavLink?: ComponentType<Record<string, unknown>>;
+      /**
+       * The router's switch and route, for a plugin page with more than one
+       * path. Stash appends every registered route as a sibling and renders
+       * each one that matches — v5 matches a prefix — so a plugin's own
+       * sub-paths are matched inside its one registered route.
+       */
+      Switch?: ComponentType<Record<string, unknown>>;
+      Route?: ComponentType<Record<string, unknown>>;
     };
     /** react-select as a namespace import: the component is its default export */
     ReactSelect: { default?: unknown; Select?: unknown };

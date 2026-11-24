@@ -384,19 +384,6 @@ function BooleanSetting(props: {
    * be drawn with nothing to show.
    */
   help?: { text: string; example: HelpExample };
-  /**
-   * Set when this row opens a group the reader can fold — see FoldIcon. Absent
-   * for a row with nothing under it, which is what keeps the chevron off.
-   */
-  fold?: { folded: boolean; onToggle: () => void };
-  /**
-   * Set by SettingSwitch for every row it draws: this one is a section of the page
-   * rather than one of a group's rows, which is what the stylesheet reads to decide
-   * where a line goes (see mangaTools.css). A row that has no rows under it — the
-   * lightbox and the chapters tab, since their notes moved into their descriptions —
-   * is still a section.
-   */
-  head?: boolean;
 }) {
   const Bootstrap = PluginApi.libraries.Bootstrap;
   if (!Bootstrap) {
@@ -417,42 +404,15 @@ function BooleanSetting(props: {
   );
 
   return (
-    // `manga-tools-setting` is what the stylesheet needs to undo Stash's
-    // `flex-wrap: wrap` on a plugin's rows, which puts a switch with a long
-    // sub-heading on a line of its own — see the rule in mangaTools.css.
-    <div
-      className={
-        "setting manga-tools-setting" +
-        (props.head ? " manga-tools-setting-head" : "")
-      }
-    >
-      {/* The heading and its description are one click target while there is a
-          group to fold: the chevron alone is a small thing to hit, and clicking a
-          heading to fold what is under it is what everyone tries. The switch's own
-          column is a separate element, so it does not take part. */}
-      <div
-        className={props.fold ? "manga-tools-foldable" : undefined}
-        onClick={props.fold ? props.fold.onToggle : undefined}
-      >
+    // `manga-tools-setting` marks the plugin's own rows; the stylesheet keys the
+    // row layout off `.setting` (copied from Stash), so nothing here depends on
+    // the extra class.
+    <div className="setting manga-tools-setting">
+      <div>
         {/* The heading is a plain string when nothing hangs off it — a heading that
             is an array with a null in it is a different shape to every other one on
             the page, and to anything reading the text of one. */}
-        {/* The chevron and the heading share a row of their own, and that row is what
-            the chevron is positioned against — so it is centred on the heading's
-            line and not on the box around it, which also holds the description. It is
-            not inside the h3: that would make the heading an array with an element in
-            front of the text, and a third shape for anything reading one. */}
-        {props.fold ? (
-          <div className="manga-tools-heading-line">
-            <FoldIcon
-              folded={props.fold.folded}
-              onToggle={props.fold.onToggle}
-            />
-            <h3>{heading}</h3>
-          </div>
-        ) : (
-          <h3>{heading}</h3>
-        )}
+        <h3>{heading}</h3>
         {props.subHeading ? (
           <div className="sub-heading">{props.subHeading}</div>
         ) : null}
@@ -528,50 +488,6 @@ function SelectSetting(props: {
 }
 
 /**
- * Which groups the reader has opened, by the id of the row that opens them.
- *
- * **The page starts shut.** Everything with rows under it is a group, and the
- * settings page is long enough that opening it on every one of them buries the
- * headings a reader is actually scanning for; what a group is called is the
- * question, and its contents are the answer to "and what is in there". Empty is
- * therefore the default, and the set holds what has been *opened*.
- *
- * View state, and nothing else: it is not a setting, it never reaches Stash's
- * configuration, and a group that stays shut changes nothing about what is on.
- * It lives out here rather than in React's state for the reason the settings
- * themselves do — this page is redrawn from `emit()` on every switch, and the
- * smoke tests' React stub has no working state setter, so anything held inside a
- * component would be either lost or untestable. `NS.*` is the pattern; this is the
- * same pattern with a set.
- */
-const unfoldedGroups = new Set<string>();
-
-function setGroupFolded(id: string, folded: boolean): void {
-  if (folded) unfoldedGroups.delete(id);
-  else unfoldedGroups.add(id);
-  emit();
-}
-
-/** The "⌄/›" a row that opens a group carries, in the gutter before its heading */
-function FoldIcon(props: { folded: boolean; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      className={"manga-tools-fold" + (props.folded ? " is-folded" : "")}
-      aria-expanded={!props.folded}
-      onClick={(event) => {
-        // The heading beside it toggles too (clicking a heading to fold what is
-        // under it is the thing everyone tries), so this one stops there.
-        event.stopPropagation();
-        props.onToggle();
-      }}
-    >
-      <span className="fa-icon" />
-    </button>
-  );
-}
-
-/**
  * A switch and the rows that only mean anything under it.
  *
  * The rows are *rendered* only while the switch is on — what a reader has not
@@ -580,17 +496,14 @@ function FoldIcon(props: { folded: boolean; onToggle: () => void }) {
  * on again comes back with the settings it had, which is the same promise the four
  * field switches make about the field values.
  *
- * They go in Stash's own `.setting-group`, which is the class whose styling makes
- * a row read as belonging to the one above it rather than as more of the page.
- * That is also why the rows that are *not* one thing's sub-settings — the mark's
- * three, the display rows — are not wrapped: they are siblings, and wrapping them
- * would say they were children.
+ * The rows are drawn as siblings of the switch, **not** wrapped in Stash's
+ * `.setting-group`: that class indents everything after its first row, and this
+ * page draws one flat list — a row under a switch is its own row, at the same
+ * left edge and in the same size as the switch above it.
  *
- * The chevron beside the heading is the reader's own fold, and it is only drawn
- * when there is something under the row to fold — a row whose rows are missing
- * because the feature is off has no chevron, so there is never a chevron that
- * opens nothing. Folding is not the switch: the switch says whether the plugin
- * does the thing, the chevron says whether you are looking at it.
+ * Nothing folds: every group is drawn open, and the page is a flat run of rows.
+ * (The folds were here until the settings moved onto their own page; with the
+ * rows split into sections the page no longer needs a second layer of hiding.)
  */
 function SettingSwitch(props: {
   id: string;
@@ -603,10 +516,6 @@ function SettingSwitch(props: {
   children?: ReactNode;
 }) {
   const rows = props.checked && props.children ? props.children : null;
-  const folded = !unfoldedGroups.has(props.id);
-  const fold = rows
-    ? { folded, onToggle: () => setGroupFolded(props.id, !folded) }
-    : undefined;
 
   return (
     <>
@@ -617,12 +526,8 @@ function SettingSwitch(props: {
         help={props.help}
         checked={props.checked}
         onChange={props.onChange}
-        head
-        fold={fold}
       />
-      {rows && !folded ? (
-        <div className="setting-group manga-tools-settings-group">{rows}</div>
-      ) : null}
+      {rows}
     </>
   );
 }
@@ -631,76 +536,72 @@ function SettingSwitch(props: {
  * A heading that groups the rows under it without being a setting itself: the mark's
  * behaviour, and how the manga blocks are shown. Its rows are not one thing's
  * sub-settings — they are siblings, and there is no switch to own them — so the
- * heading is all there is to click, and the chevron is the only control it carries.
+ * heading is the only control-less label they get.
  *
- * The rows go in a plain wrapper rather than in Stash's `.setting-group`, and that
- * matters twice over. `.setting-group > .setting:not(:first-child)` would indent the
- * second row on and leave the first one out; and the wrapper is where the indent
- * comes from instead, as padding, so that these rows sit one level in from their
- * heading — like a group's rows do — and end at the same right edge as everything
- * else (see `.manga-tools-settings-body` in the stylesheet).
+ * Both the heading and its rows are drawn flat: no wrapper, no indent. The
+ * heading is a row in Stash's markup — a `.setting` with no control — so it gets
+ * the same line under it as every other row.
  */
 function SettingsGroup(props: {
-  /** Which fold this is, in `unfoldedGroups` — not a setting id */
-  id: string;
   heading: string;
   subHeading?: string;
   children?: ReactNode;
 }) {
-  const folded = !unfoldedGroups.has(props.id);
-
   return (
     <>
-      <SettingsHeading
-        heading={props.heading}
-        subHeading={props.subHeading}
-        fold={{
-          folded,
-          onToggle: () => setGroupFolded(props.id, !folded),
-        }}
-      />
-      {folded ? null : (
-        <div className="manga-tools-settings-body">{props.children}</div>
-      )}
+      <SettingsHeading heading={props.heading} subHeading={props.subHeading} />
+      {props.children}
     </>
   );
 }
 
-function SettingsHeading(props: {
-  heading: string;
-  subHeading?: string;
-  /** Set when the heading opens a group — see SettingsGroup, which is what uses it */
-  fold?: { folded: boolean; onToggle: () => void };
-}) {
+function SettingsHeading(props: { heading: string; subHeading?: string }) {
   return (
-    <div
-      className={
-        "manga-tools-settings-heading" +
-        (props.fold ? " manga-tools-foldable" : "")
-      }
-      onClick={props.fold ? props.fold.onToggle : undefined}
-    >
-      {/* As in BooleanSetting: the chevron shares a row with the heading, and it is
-          that row it is positioned against. */}
-      {props.fold ? (
-        <div className="manga-tools-heading-line">
-          <FoldIcon folded={props.fold.folded} onToggle={props.fold.onToggle} />
-          <h3>{props.heading}</h3>
-        </div>
-      ) : (
+    <div className="setting manga-tools-setting manga-tools-settings-heading">
+      <div>
         <h3>{props.heading}</h3>
-      )}
-      {props.subHeading ? (
-        <div className="sub-heading">{props.subHeading}</div>
-      ) : null}
+        {props.subHeading ? (
+          <div className="sub-heading">{props.subHeading}</div>
+        ) : null}
+      </div>
+      {/* The row's control column, empty: a heading is a label, but it is laid
+          out and ruled as one more row of the list. */}
+      <div />
     </div>
   );
 }
 
-/** The ids `unfoldedGroups` holds the three headings' folds under — not setting ids */
-const MARK_GROUP_ID = "mangaTools-markGroup";
-const MAINTENANCE_GROUP_ID = "mangaTools-maintenanceGroup";
-const DISPLAY_GROUP_ID = "mangaTools-displayGroup";
+/**
+ * One section of the page: a heading, and Stash's own Card of rows under it.
+ *
+ * The shape is Stash's Settings page — `setting-section` > `Card` > `setting`
+ * rows — copied the way the sibling plugin copies it, because a plugin's own
+ * page does not load the settings route's stylesheet (`Settings/styles.scss`).
+ * The rules that shape the rows travel in this plugin's stylesheet under
+ * `.mk-settings-page`; see the top of `settings.css`.
+ *
+ * The heading is an `h1`, at the 2rem the stylesheet gives it, because that is
+ * what a section heading is on that page and this page is nothing but sections.
+ *
+ * Pattern from stashDiscoverLite's `features/settings/fields/setting-section.tsx`.
+ */
+function SettingsSection(props: { heading: string; children: ReactNode }) {
+  const Card = PluginApi.libraries.Bootstrap?.Card;
+
+  return (
+    <div className="setting-section">
+      <h1>{props.heading}</h1>
+      {Card ? (
+        <Card>{props.children}</Card>
+      ) : (
+        // react-bootstrap's Card is the same `div.card`; the fallback is for a
+        // Stash that exposes no Card at all, which the tests' fake does not
+        // have either.
+        <div className="card">{props.children}</div>
+      )}
+    </div>
+  );
+}
 
 export function MangaToolsSettings() {
   useGlobalVersion();
@@ -769,7 +670,8 @@ export function MangaToolsSettings() {
   return (
     <>
       {/* ── The lightbox, and what it reads ──────────────────────────────── */}
-      {/* One child: physical pages. It changes what a page *is* — a file
+      <SettingsSection heading={t(intl, "mangaTools.settings.sections.reader")}>
+        {/* One child: physical pages. It changes what a page *is* — a file
           occurrence instead of an image — and it only has anywhere to be read
           while this half draws the lightbox, which is why it is here and not
           beside the chapters tab. The stored value is kept when this row is off,
@@ -779,225 +681,235 @@ export function MangaToolsSettings() {
           description, set off as a note — see the lightbox's own note string,
           which says "not here" and would otherwise have been a line of grey
           prose. */}
-      <SettingSwitch
-        id="mangaTools-readerTakeover"
-        heading={t(intl, "mangaTools.settings.readerTakeover.heading")}
-        subHeading={
-          <>
-            {t(intl, "mangaTools.settings.readerTakeover.description")}
-            <SettingsNote>
-              {t(intl, "mangaTools.settings.readerTakeover.note")}
-            </SettingsNote>
-          </>
-        }
-        checked={NS.readerTakeover}
-        onChange={writeFlag((next) => {
-          NS.readerTakeover = next;
-        })}
-      >
         <SettingSwitch
-          id="mangaTools-physicalPages"
-          heading={t(intl, "mangaTools.settings.physicalPages.heading")}
+          id="mangaTools-readerTakeover"
+          heading={t(intl, "mangaTools.settings.readerTakeover.heading")}
           subHeading={
             <>
-              {t(intl, "mangaTools.settings.physicalPages.description")}
+              {t(intl, "mangaTools.settings.readerTakeover.description")}
               <SettingsNote>
-                {t(intl, "mangaTools.settings.physicalPages.note")}
+                {t(intl, "mangaTools.settings.readerTakeover.note")}
               </SettingsNote>
             </>
           }
-          checked={NS.physicalPages}
+          checked={NS.readerTakeover}
           onChange={writeFlag((next) => {
-            NS.physicalPages = next;
+            NS.readerTakeover = next;
           })}
-        />
-      </SettingSwitch>
+        >
+          <SettingSwitch
+            id="mangaTools-physicalPages"
+            heading={t(intl, "mangaTools.settings.physicalPages.heading")}
+            subHeading={
+              <>
+                {t(intl, "mangaTools.settings.physicalPages.description")}
+                <SettingsNote>
+                  {t(intl, "mangaTools.settings.physicalPages.note")}
+                </SettingsNote>
+              </>
+            }
+            checked={NS.physicalPages}
+            onChange={writeFlag((next) => {
+              NS.physicalPages = next;
+            })}
+          />
+        </SettingSwitch>
+      </SettingsSection>
 
       {/* ── The chapters tab ─────────────────────────────────────────────── */}
-      {/* No children, and a boxed note inside the description — the same shape as
+      <SettingsSection
+        heading={t(intl, "mangaTools.settings.sections.chapters")}
+      >
+        {/* No children, and a boxed note inside the description — the same shape as
           the lightbox above, because it is the same kind of sentence: what this
           row is about, said in one more line. What it used to be was a row of its
           own under the switch, with `role="alert"` on it, which is a role for a
           message that appears in response to something rather than for a sentence
           that is always part of the row. */}
-      <SettingSwitch
-        id="mangaTools-manageChapters"
-        heading={t(intl, "mangaTools.settings.manageChapters.heading")}
-        subHeading={
-          <>
-            {t(intl, "mangaTools.settings.manageChapters.description")}
-            <SettingsNote>
-              {t(intl, "mangaTools.settings.manageChapters.note")}
-            </SettingsNote>
-          </>
-        }
-        checked={NS.manageChapters}
-        onChange={writeFlag((next) => {
-          NS.manageChapters = next;
-        })}
-      />
+        <SettingSwitch
+          id="mangaTools-manageChapters"
+          heading={t(intl, "mangaTools.settings.manageChapters.heading")}
+          subHeading={
+            <>
+              {t(intl, "mangaTools.settings.manageChapters.description")}
+              <SettingsNote>
+                {t(intl, "mangaTools.settings.manageChapters.note")}
+              </SettingsNote>
+            </>
+          }
+          checked={NS.manageChapters}
+          onChange={writeFlag((next) => {
+            NS.manageChapters = next;
+          })}
+        />
+      </SettingsSection>
 
       {/* ── The shops a gallery's links may point at ─────────────────────── */}
-      {/* One row under the switch: the list itself, with the dialog behind it.
+      <SettingsSection heading={t(intl, "mangaTools.settings.sections.shops")}>
+        {/* One row under the switch: the list itself, with the dialog behind it.
           No style to choose — one icon per shop is both the edit form's square
           head and the manga-info badge. */}
-      <SettingSwitch
-        id="mangaTools-shopLinks"
-        heading={t(intl, "mangaTools.settings.shopLinks.heading")}
-        subHeading={t(intl, "mangaTools.settings.shopLinks.description")}
-        checked={NS.shopLinks}
-        onChange={writeFlag((next) => {
-          NS.shopLinks = next;
-        })}
-      >
-        <ShopsSetting persist={persist} />
-      </SettingSwitch>
-
-      {/* ── The four fields, and how what they hold is shown ─────────────── */}
-      <SettingSwitch
-        id="mangaTools-fields"
-        heading={t(intl, "mangaTools.settings.fields.heading")}
-        subHeading={t(intl, "mangaTools.settings.fields.description")}
-        checked={NS.fields}
-        onChange={writeFlag((next) => {
-          NS.fields = next;
-        })}
-      >
         <SettingSwitch
-          id="mangaTools-fieldLanguage"
-          heading={fieldLabel(intl)}
-          checked={NS.fieldLanguage}
+          id="mangaTools-shopLinks"
+          heading={t(intl, "mangaTools.settings.shopLinks.heading")}
+          subHeading={t(intl, "mangaTools.settings.shopLinks.description")}
+          checked={NS.shopLinks}
           onChange={writeFlag((next) => {
-            NS.fieldLanguage = next;
+            NS.shopLinks = next;
           })}
         >
-          <div className="setting manga-tools-settings">
-            <div className="manga-tools-settings-block">
-              <h3>{t(intl, "mangaTools.settings.enabledLanguages.heading")}</h3>
-              <div className="sub-heading">
-                {t(intl, "mangaTools.settings.enabledLanguages.description")}
-              </div>
-              <div className="manga-tools-settings-control">
-                <Select
-                  className="manga-tools-settings-select"
-                  classNamePrefix="react-select"
-                  isMulti
-                  isClearable
-                  // Flip the menu above the control when there is not enough room
-                  // below (the plugin is usually the last entry on the page).
-                  menuPlacement="auto"
-                  placeholder={t(
-                    intl,
-                    "mangaTools.settings.enabledLanguages.placeholder"
-                  )}
-                  value={value}
-                  options={options}
-                  formatOptionLabel={formatLanguageOption}
-                  components={{ IndicatorSeparator: () => null }}
-                  onChange={(selected: MangaToolsOption[] | null) => {
-                    const codes = (selected || []).map((o) => o.value);
+          <ShopsSetting persist={persist} />
+        </SettingSwitch>
+      </SettingsSection>
 
-                    // Reflect the change immediately (the dropdown and this UI
-                    // both read NS.enabledLanguages), then persist it.
-                    NS.enabledLanguages = NS.parseEnabledLanguages(
-                      NS.serializeEnabledLanguages(codes)
-                    );
-                    emit();
-                    persist();
-                  }}
-                />
+      {/* ── The four fields, and how what they hold is shown ─────────────── */}
+      <SettingsSection heading={t(intl, "mangaTools.settings.sections.fields")}>
+        <SettingSwitch
+          id="mangaTools-fields"
+          heading={t(intl, "mangaTools.settings.fields.heading")}
+          subHeading={t(intl, "mangaTools.settings.fields.description")}
+          checked={NS.fields}
+          onChange={writeFlag((next) => {
+            NS.fields = next;
+          })}
+        >
+          <SettingSwitch
+            id="mangaTools-fieldLanguage"
+            heading={fieldLabel(intl)}
+            checked={NS.fieldLanguage}
+            onChange={writeFlag((next) => {
+              NS.fieldLanguage = next;
+            })}
+          >
+            <div className="setting manga-tools-settings">
+              <div className="manga-tools-settings-block">
+                <h3>
+                  {t(intl, "mangaTools.settings.enabledLanguages.heading")}
+                </h3>
+                <div className="sub-heading">
+                  {t(intl, "mangaTools.settings.enabledLanguages.description")}
+                </div>
+                <div className="manga-tools-settings-control">
+                  <Select
+                    className="manga-tools-settings-select"
+                    classNamePrefix="react-select"
+                    isMulti
+                    isClearable
+                    // Flip the menu above the control when there is not enough room
+                    // below (the plugin is usually the last entry on the page).
+                    menuPlacement="auto"
+                    placeholder={t(
+                      intl,
+                      "mangaTools.settings.enabledLanguages.placeholder"
+                    )}
+                    value={value}
+                    options={options}
+                    formatOptionLabel={formatLanguageOption}
+                    components={{ IndicatorSeparator: () => null }}
+                    onChange={(selected: MangaToolsOption[] | null) => {
+                      const codes = (selected || []).map((o) => o.value);
+
+                      // Reflect the change immediately (the dropdown and this UI
+                      // both read NS.enabledLanguages), then persist it.
+                      NS.enabledLanguages = NS.parseEnabledLanguages(
+                        NS.serializeEnabledLanguages(codes)
+                      );
+                      emit();
+                      persist();
+                    }}
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          <BooleanSetting
-            id="mangaTools-showFlags"
-            heading={t(intl, "mangaTools.settings.showFlags.heading")}
-            subHeading={t(intl, "mangaTools.settings.showFlags.description")}
-            checked={NS.showFlags}
-            onChange={writeFlag((next) => {
-              NS.showFlags = next;
-            })}
-          />
+            <BooleanSetting
+              id="mangaTools-showFlags"
+              heading={t(intl, "mangaTools.settings.showFlags.heading")}
+              subHeading={t(intl, "mangaTools.settings.showFlags.description")}
+              checked={NS.showFlags}
+              onChange={writeFlag((next) => {
+                NS.showFlags = next;
+              })}
+            />
 
-          <BooleanSetting
-            id="mangaTools-showCoverBadge"
-            heading={t(intl, "mangaTools.settings.showCoverBadge.heading")}
-            subHeading={t(
-              intl,
-              "mangaTools.settings.showCoverBadge.description"
-            )}
-            help={{
-              text: t(intl, "mangaTools.settings.showCoverBadge.help"),
-              example: "badge",
-            }}
-            checked={NS.showCoverBadge}
-            onChange={writeFlag((next) => {
-              NS.showCoverBadge = next;
-            })}
-          />
-        </SettingSwitch>
+            <BooleanSetting
+              id="mangaTools-showCoverBadge"
+              heading={t(intl, "mangaTools.settings.showCoverBadge.heading")}
+              subHeading={t(
+                intl,
+                "mangaTools.settings.showCoverBadge.description"
+              )}
+              help={{
+                text: t(intl, "mangaTools.settings.showCoverBadge.help"),
+                example: "badge",
+              }}
+              checked={NS.showCoverBadge}
+              onChange={writeFlag((next) => {
+                NS.showCoverBadge = next;
+              })}
+            />
+          </SettingSwitch>
 
-        {field(
-          "mangaTools-fieldCensorship",
-          t(intl, "mangaTools.censorship.heading"),
-          () => NS.fieldCensorship,
-          (next) => {
-            NS.fieldCensorship = next;
-          }
-        )}
+          {field(
+            "mangaTools-fieldCensorship",
+            t(intl, "mangaTools.censorship.heading"),
+            () => NS.fieldCensorship,
+            (next) => {
+              NS.fieldCensorship = next;
+            }
+          )}
 
-        {/* The translation group's own switch owns one row under it: the order its
+          {/* The translation group's own switch owns one row under it: the order its
             list is offered in. Only this field asks the question — the bulk row and
             the sidebar's candidates are lists to find a name in, not lists to pick
             one from, and they keep the name order. */}
-        <SettingSwitch
-          id="mangaTools-fieldTranslationGroup"
-          heading={t(intl, "mangaTools.translationGroup.heading")}
-          checked={NS.fieldTranslationGroup}
-          onChange={writeFlag((next) => {
-            NS.fieldTranslationGroup = next;
-          })}
-        >
-          <SelectSetting
-            id="mangaTools-groupOrder"
-            heading={t(intl, "mangaTools.settings.groupOrder.heading")}
-            subHeading={t(intl, "mangaTools.settings.groupOrder.description")}
-            value={NS.groupOrder}
-            options={[
-              {
-                value: "name",
-                label: t(intl, "mangaTools.settings.groupOrder.name"),
-              },
-              {
-                value: "use",
-                label: t(intl, "mangaTools.settings.groupOrder.use"),
-              },
-            ]}
-            onChange={writeOrder((next) => {
-              NS.groupOrder = next;
+          <SettingSwitch
+            id="mangaTools-fieldTranslationGroup"
+            heading={t(intl, "mangaTools.translationGroup.heading")}
+            checked={NS.fieldTranslationGroup}
+            onChange={writeFlag((next) => {
+              NS.fieldTranslationGroup = next;
             })}
-          />
-        </SettingSwitch>
+          >
+            <SelectSetting
+              id="mangaTools-groupOrder"
+              heading={t(intl, "mangaTools.settings.groupOrder.heading")}
+              subHeading={t(intl, "mangaTools.settings.groupOrder.description")}
+              value={NS.groupOrder}
+              options={[
+                {
+                  value: "name",
+                  label: t(intl, "mangaTools.settings.groupOrder.name"),
+                },
+                {
+                  value: "use",
+                  label: t(intl, "mangaTools.settings.groupOrder.use"),
+                },
+              ]}
+              onChange={writeOrder((next) => {
+                NS.groupOrder = next;
+              })}
+            />
+          </SettingSwitch>
 
-        {field(
-          "mangaTools-fieldOriginal",
-          // The field's own name, not the raw state's: this switch turns the
-          // field on and off, and "Raw" is the name of one of its two values — the
-          // field itself is what the filter's heading and the clear-fields row
-          // call it.
-          t(intl, "mangaTools.original.heading"),
-          () => NS.fieldOriginal,
-          (next) => {
-            NS.fieldOriginal = next;
-          }
-        )}
+          {field(
+            "mangaTools-fieldOriginal",
+            // The field's own name, not the raw state's: this switch turns the
+            // field on and off, and "Raw" is the name of one of its two values — the
+            // field itself is what the filter's heading and the clear-fields row
+            // call it.
+            t(intl, "mangaTools.original.heading"),
+            () => NS.fieldOriginal,
+            (next) => {
+              NS.fieldOriginal = next;
+            }
+          )}
 
-        {/* Four rows that are not fields: they decide how the manga blocks are
+          {/* Four rows that are not fields: they decide how the manga blocks are
             shown — and, for the last of them, what happens to a field that is off — so
             they belong to the feature rather than to any one field, and they get a
-            heading instead of a switch to say so: a heading that folds, like the
-            mark's, because it is the same kind of group.
+            heading instead of a switch to say so — the same kind of group as the
+            mark's.
 
             The first two have no description, which is not an oversight: the heading
             already says what the switch does ("start expanded", "start expanded"), and
@@ -1005,129 +917,134 @@ export function MangaToolsSettings() {
             wording that *was* there — that this decides the state a block opens in and
             not whether it can be opened — is in the README, where a reader who wants
             to know it will look. */}
-        <SettingsGroup
-          id={DISPLAY_GROUP_ID}
-          heading={t(intl, "mangaTools.settings.display.heading")}
-        >
-          <BooleanSetting
-            id="mangaTools-openDetailsBlock"
-            heading={t(intl, "mangaTools.settings.openDetailsBlock.heading")}
-            checked={NS.openDetailsBlock}
-            onChange={writeFlag((next) => {
-              NS.openDetailsBlock = next;
-            })}
-          />
-          <BooleanSetting
-            id="mangaTools-openEditBlock"
-            heading={t(intl, "mangaTools.settings.openEditBlock.heading")}
-            checked={NS.openEditBlock}
-            onChange={writeFlag((next) => {
-              NS.openEditBlock = next;
-            })}
-          />
-          <BooleanSetting
-            id="mangaTools-hidePerformers"
-            heading={t(intl, "mangaTools.settings.hidePerformers.heading")}
-            subHeading={t(
-              intl,
-              "mangaTools.settings.hidePerformers.description"
-            )}
-            checked={NS.hidePerformers}
-            onChange={writeFlag((next) => {
-              NS.hidePerformers = next;
-            })}
-          />
-          {/* The one row here whose subject is a field that is *off* — see
+          <SettingsGroup
+            heading={t(intl, "mangaTools.settings.display.heading")}
+          >
+            <BooleanSetting
+              id="mangaTools-openDetailsBlock"
+              heading={t(intl, "mangaTools.settings.openDetailsBlock.heading")}
+              checked={NS.openDetailsBlock}
+              onChange={writeFlag((next) => {
+                NS.openDetailsBlock = next;
+              })}
+            />
+            <BooleanSetting
+              id="mangaTools-openEditBlock"
+              heading={t(intl, "mangaTools.settings.openEditBlock.heading")}
+              checked={NS.openEditBlock}
+              onChange={writeFlag((next) => {
+                NS.openEditBlock = next;
+              })}
+            />
+            <BooleanSetting
+              id="mangaTools-hidePerformers"
+              heading={t(intl, "mangaTools.settings.hidePerformers.heading")}
+              subHeading={t(
+                intl,
+                "mangaTools.settings.hidePerformers.description"
+              )}
+              checked={NS.hidePerformers}
+              onChange={writeFlag((next) => {
+                NS.hidePerformers = next;
+              })}
+            />
+            {/* The one row here whose subject is a field that is *off* — see
               showDisabledFields in plugin-api.ts, and the two patches where it decides
               whether a key is lifted out of Stash's own rows. Its note is the second
               half of that: this is about the disabled ones and nothing else. */}
-          <BooleanSetting
-            id="mangaTools-showDisabledFields"
-            heading={t(intl, "mangaTools.settings.showDisabledFields.heading")}
-            subHeading={
-              <>
-                {t(intl, "mangaTools.settings.showDisabledFields.description")}
-                <SettingsNote>
-                  {t(intl, "mangaTools.settings.showDisabledFields.note")}
-                </SettingsNote>
-              </>
-            }
-            checked={NS.showDisabledFields}
-            onChange={writeFlag((next) => {
-              NS.showDisabledFields = next;
-            })}
-          />
+            <BooleanSetting
+              id="mangaTools-showDisabledFields"
+              heading={t(
+                intl,
+                "mangaTools.settings.showDisabledFields.heading"
+              )}
+              subHeading={
+                <>
+                  {t(
+                    intl,
+                    "mangaTools.settings.showDisabledFields.description"
+                  )}
+                  <SettingsNote>
+                    {t(intl, "mangaTools.settings.showDisabledFields.note")}
+                  </SettingsNote>
+                </>
+              }
+              checked={NS.showDisabledFields}
+              onChange={writeFlag((next) => {
+                NS.showDisabledFields = next;
+              })}
+            />
 
-          <SidebarFiltersSetting persist={persist} />
-        </SettingsGroup>
-      </SettingSwitch>
+            <SidebarFiltersSetting persist={persist} />
+          </SettingsGroup>
+        </SettingSwitch>
+      </SettingsSection>
 
-      {/* ── The mark itself ──────────────────────────────────────────────── */}
-      {/* No switch: these three are not one feature, they are three answers about
+      {/* ── The mark itself, and the icons it is drawn with ──────────────── */}
+      <SettingsSection heading={t(intl, "mangaTools.settings.sections.mark")}>
+        {/* No switch: these three are not one feature, they are three answers about
           the mark, and they are deliberately siblings — the pair that is easy to
           mistake for a parent and its child especially.
 
-          They are the one group whose fold is not drawn inside a SettingSwitch,
-          because there is no switch to own it: see SettingsGroup, which owns the
-          fold for this heading and for the display heading alike.
+          They are a heading rather than a switch, because there is no feature to
+          own them: see SettingsGroup.
 
           Two of the three have no description: "ask before unmarking" and "the mark on
           a cover" are the whole of what their headings say, and the sentences that
           were under them said it again at length. Only the one that does something
           with the gallery's own values keeps a sentence — what it clears, and what it
           keeps. */}
-      <SettingsGroup
-        id={MARK_GROUP_ID}
-        heading={t(intl, "mangaTools.settings.mark.heading")}
-      >
-        <BooleanSetting
-          id="mangaTools-confirmUnmark"
-          heading={t(intl, "mangaTools.settings.confirmUnmark.heading")}
-          checked={NS.confirmUnmark}
-          onChange={writeFlag((next) => {
-            NS.confirmUnmark = next;
-          })}
-        />
-        <BooleanSetting
-          id="mangaTools-deleteOnUnmark"
-          heading={t(intl, "mangaTools.settings.deleteOnUnmark.heading")}
-          subHeading={t(intl, "mangaTools.settings.deleteOnUnmark.description")}
-          checked={NS.deleteOnUnmark}
-          onChange={writeFlag((next) => {
-            NS.deleteOnUnmark = next;
-          })}
-        />
-        <BooleanSetting
-          id="mangaTools-coverIcon"
-          heading={t(intl, "mangaTools.settings.coverIcon.heading")}
-          help={{
-            text: t(intl, "mangaTools.settings.coverIcon.help"),
-            example: "mark",
-          }}
-          checked={NS.coverIcon}
-          onChange={writeFlag((next) => {
-            NS.coverIcon = next;
-          })}
-        />
-      </SettingsGroup>
+        <SettingsGroup heading={t(intl, "mangaTools.settings.mark.heading")}>
+          <BooleanSetting
+            id="mangaTools-confirmUnmark"
+            heading={t(intl, "mangaTools.settings.confirmUnmark.heading")}
+            checked={NS.confirmUnmark}
+            onChange={writeFlag((next) => {
+              NS.confirmUnmark = next;
+            })}
+          />
+          <BooleanSetting
+            id="mangaTools-deleteOnUnmark"
+            heading={t(intl, "mangaTools.settings.deleteOnUnmark.heading")}
+            subHeading={t(
+              intl,
+              "mangaTools.settings.deleteOnUnmark.description"
+            )}
+            checked={NS.deleteOnUnmark}
+            onChange={writeFlag((next) => {
+              NS.deleteOnUnmark = next;
+            })}
+          />
+          <BooleanSetting
+            id="mangaTools-coverIcon"
+            heading={t(intl, "mangaTools.settings.coverIcon.heading")}
+            help={{
+              text: t(intl, "mangaTools.settings.coverIcon.help"),
+              example: "mark",
+            }}
+            checked={NS.coverIcon}
+            onChange={writeFlag((next) => {
+              NS.coverIcon = next;
+            })}
+          />
+        </SettingsGroup>
 
-      {/* ── Icons ─────────────────────────────────────────────────────────── */}
-      {/* One row and a dialog behind it — not a group of its own: the row says what
-          it is, and a heading above a heading was one layer more than the thing
-          has. */}
-      <IconsSetting persist={persist} />
+        {/* Icons are drawn with the mark, in the same section: the dialog edits the
+          mark and the three field icons together, so it is the same question —
+          what this plugin's symbols look like — and a heading above a row that
+          already says "Icons" would be one layer more than the thing has. */}
+        <IconsSetting persist={persist} />
+      </SettingsSection>
 
       {/* ── Maintenance ────────────────────────────────────────────────────── */}
-      {/* Last on the page, and folded like the others: it is not part of how the
-          plugin behaves, it is what to do with its data on the way out. The row
-          only queues a task — see clear-fields.tsx for why that is a task and not
-          a loop here. */}
-      <SettingsGroup
-        id={MAINTENANCE_GROUP_ID}
-        heading={t(intl, "mangaTools.settings.maintenance.heading")}
+      {/* Last on the page: it is not part of how the plugin behaves, it is what to
+          do with its data on the way out. The row only queues a task — see
+          clear-fields.tsx for why that is a task and not a loop here. */}
+      <SettingsSection
+        heading={t(intl, "mangaTools.settings.sections.maintenance")}
       >
         <ClearFieldsSetting />
-      </SettingsGroup>
+      </SettingsSection>
     </>
   );
 }

@@ -804,15 +804,18 @@ Everything the plugin remembers is here — including the reading half's own set
 as the one JSON string the lightbox writes them as (see `lightbox/settings.ts` for
 why they live with the library rather than with the browser).
 
-The page is grouped by what each setting is about, and **a group's own rows appear only
-while the switch they belong to is on**:
+The page is split into sections, each a heading and a card of rows — Stash's own
+settings layout, with the sections stacked in a centred column — and **a row's own
+sub-rows appear only while the switch they belong to is on**:
 
-| Group | Holds |
+| Section | Holds |
 |---|---|
-| **Take over Stash's lightbox** | the switch, and — inside its description — a boxed note that the lightbox's own settings are changed on the lightbox |
-| **Take over the Chapters tab** | the switch, and — inside its description — a boxed note on what it commits to: from then on, editing chapters does not touch Stash's own chapter rows |
-| **Custom fields** | the master switch; then one switch per field, with the language's own settings under it; then a heading for the four rows that are not fields — how each of the two Manga info blocks opens, the performers field on the edit page, and whether a disabled field is Stash's to draw |
-| **The manga mark** | three siblings under a heading: unmarking, what unmarking clears, and the mark's icon on covers |
+| **Reader** | the lightbox takeover switch and, under it, physical pages; a boxed note says the lightbox's own settings are changed on the lightbox |
+| **Chapters** | the Chapters-tab switch, and — inside its description — a boxed note on what it commits to: from then on, editing chapters does not touch Stash's own chapter rows |
+| **Shops** | the shop-links switch and, under it, the recognised-shop list with its editor |
+| **Fields** | the master switch; then one switch per field, with the language's own settings under it; then a heading for the rows that are not fields — how each of the two Manga info blocks opens, the performers field on the edit page, whether a disabled field is Stash's to draw, and the sidebar filters |
+| **Mark and icons** | three siblings under a heading — unmarking, what unmarking clears, the mark on covers — and the row that opens the icon dialog |
+| **Maintenance** | the row that queues the task removing this plugin's fields |
 
 Hiding is not writing. A switch turned off and on again comes back with exactly the
 sub-settings it had, and the same goes for the field values on the galleries.
@@ -825,50 +828,22 @@ sentence under each restating it was a line of grey prose under every row. (The 
 there is this paragraph: a description is where a reader looks for it, and a page of nine
 descriptions is a page nobody reads.)
 
-**A group can also be folded shut, and that is a view rather than a setting.** A row
-that has rows under it carries a chevron, and so does a heading that is not a switch —
-the mark's, and how the manga info is shown. **Every group starts shut**: the page
-opens on its headings, because a setting is a row to find rather than a page to read.
-Clicking the chevron, or the heading it shares a row with, takes those rows off the
-page without touching a single value. The
-chevron is drawn in the indent to the left of the heading: in front of the heading it
-would push that heading a glyph to the right of the sibling rows without one, and the
-right-hand column is the vertical line every switch on this page is aligned to, so the
-left gutter is the only place with room. It is centred on the heading's *line* rather
-than on the box around it — a row's box also holds its description, and a heading that
-is not a switch sits in a box with padding above it, so a chevron measured from the box
-comes out a few pixels high. A row with nothing under it has no chevron and never opens
-nothing — the lightbox and the chapters rows have none, since their notes moved into
-their descriptions. The state is a set of ids outside React, for the same reason the
-settings are: this page is redrawn on every switch and the tests' React stub has no
-working state setter.
+**Nothing folds.** Every group is drawn open and the page is a flat run of rows; the
+sections are what separates one subject from the next. (The page used to start with
+every group shut behind a chevron; once it became its own page, split into sections,
+a second layer of hiding was in the way.)
 
-**The rows under a heading that is not a switch sit one level in from it**, in a plain
-wrapper — not in Stash's `.setting-group`, whose `> .setting:not(:first-child)` would
-indent the second row on and leave the first one out. The wrapper indents by padding,
-for the reason below, so those rows end at the same right edge as everything else.
+**Every row is its own row, at the same left edge.** A row under a switch is not
+indented and is not drawn smaller: Stash's `.setting-group` wrapper — which indents
+everything after its first row — is not used, so the page is one flat list and every
+switch lands on the same vertical line. A heading that is not a switch ("The manga
+mark", "How the manga info is shown") is a row too — a `.setting` with no control —
+so it is ruled and spaced like the rows around it.
 
-**The switch column is one vertical line**, and the group indent has to respect it:
-an indent is always padding and never a margin. A `margin-left` moves a group's box
-right without narrowing it, so with Bootstrap's `box-sizing: border-box` the rows
-inside end a few pixels further right than the rows outside — six pixels a level,
-measured — and the switches step outwards as the page nests.
-
-**And the lines between rows were tidied.** Stash draws one under every row that is
-not its parent's last child, which across nested groups means a line between every
-pair of rows *and* another at every group boundary — the page read as a table. This
-plugin's rows carry none of their own; a line is drawn only under a row that is a
-section of the page, under a group's last row, under a heading that is not a switch,
-and under the page's last row. **A group's last row is a row in one shape and a
-wrapper in the other**, and the wrapper is the shape the page has: the fields' group
-ends with the rows under the heading for how the info is shown, and the page itself
-ends with the mark's. So the wrapper's last row is what draws the line at both ends of
-the page as it is drawn today — and without a rule of its own for that shape, neither
-of the two lines the page is meant to end with was drawn at all, silently: a selector
-that matches nothing is a selector nothing reports. The page-last one is a direct
-child of Stash's collapse box rather than of `div.plugin-settings`: that div belongs
-to Stash's own `PluginSettings`, and this plugin *replaces* that component rather than
-adding to it.
+**The line is Stash's own, under each row but the card's last.** Each section is a
+card of rows, and a row is closed by a one-pixel line; the card's border closes the
+last one. That is the layout of Stash's settings page and of the sibling plugin's
+settings view.
 
 **Two rows say a second thing, and it is the second half of their description.**
 "Where the lightbox's own settings live" and "editing chapters does not touch Stash's

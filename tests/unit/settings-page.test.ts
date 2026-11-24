@@ -84,6 +84,35 @@ describe("the settings page", () => {
     expect(text).toContain("Custom fields");
   });
 
+  it("draws the rows in Stash's settings sections, one card each", () => {
+    const container = page();
+    const sections = [...container.querySelectorAll(".setting-section")];
+
+    expect(
+      sections.map((section) => section.querySelector("h1")?.textContent)
+    ).toStrictEqual([
+      "Reader",
+      "Chapters",
+      "Shops",
+      "Fields",
+      "Mark and icons",
+      "Maintenance",
+    ]);
+    for (const section of sections) {
+      const card = section.querySelector(".card");
+      expect(card, "a section is a card").not.toBeNull();
+      expect(card?.querySelector(".setting"), "with rows in it").not.toBeNull();
+      // One flat list: every child of the card is a row, not a group wrapper
+      // that would indent what it holds.
+      for (const child of [...(card?.children ?? [])]) {
+        expect(
+          child.classList.contains("setting"),
+          `${child.className} is a row`
+        ).toBe(true);
+      }
+    }
+  });
+
   it("writes the whole map, every key of it", () => {
     NS.readerTakeover = true;
     const input = page().querySelector(
@@ -141,19 +170,6 @@ describe("the settings page", () => {
 });
 
 describe("the enabled-languages box", () => {
-  /** Opens every fold — the box lives under a group that starts shut */
-  function unfold(container: HTMLElement): void {
-    for (let pass = 0; pass < 6; pass++) {
-      const shut = container.querySelectorAll(
-        '.manga-tools-fold[aria-expanded="false"]'
-      );
-      if (!shut.length) return;
-      shut.forEach((button) => {
-        fireEvent.click(button as HTMLElement);
-      });
-    }
-  }
-
   const picker = (container: HTMLElement) =>
     container.querySelector(
       ".manga-tools-settings-select"
@@ -162,7 +178,6 @@ describe("the enabled-languages box", () => {
   it("shows no pre-selection when every language is enabled", () => {
     NS.enabledLanguages = null;
     const container = page();
-    unfold(container);
     const select = picker(container);
 
     expect(select.multiple).toBe(true);
@@ -179,7 +194,6 @@ describe("the enabled-languages box", () => {
   it("shows the languages that are enabled", () => {
     NS.enabledLanguages = new Set(["ja", "en"]);
     const container = page();
-    unfold(container);
     const select = picker(container);
 
     expect(
@@ -190,7 +204,6 @@ describe("the enabled-languages box", () => {
   it("writes the picked set, immediately and to the server", () => {
     NS.enabledLanguages = null;
     const container = page();
-    unfold(container);
     const select = picker(container);
 
     for (const option of select.options) {
@@ -214,7 +227,6 @@ describe("the enabled-languages box", () => {
   it("clearing the box means 'all languages', not 'none'", () => {
     NS.enabledLanguages = new Set(["ja"]);
     const container = page();
-    unfold(container);
     const select = picker(container);
 
     for (const option of select.options) option.selected = false;

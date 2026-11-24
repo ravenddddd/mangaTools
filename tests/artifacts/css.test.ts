@@ -43,25 +43,8 @@ const TOOLS_RULES: [RegExp, string][] = [
     "the settings block must reset Stash's text-align: right",
   ],
   [
-    /\.setting-section\s+\.setting-group\s+\.setting\.manga-tools-setting\s*\{[^}]*flex-wrap:\s*nowrap/,
-    "a settings row must keep its switch beside its text: Stash's flex-wrap: wrap " +
-      "puts it on a line of its own, and the DOM stub cannot see it",
-  ],
-  [
-    /\.manga-tools-settings-heading h3\s*\{[^}]*font-size:\s*1rem/,
-    "a heading that is not a switch should be the size of one that is",
-  ],
-  [
-    /\.manga-tools-settings-heading\s*\{[^}]*padding:\s*10px 0;/,
-    "a heading that is not a switch should have a row's padding above and below it",
-  ],
-  [
-    /\.manga-tools-settings-heading h3\s*\{[^}]*margin-bottom:\s*0/,
-    "…and no margin of its own, which would add to that space",
-  ],
-  [
-    /\.manga-tools-settings-heading\s*\{[^}]*margin-left:\s*2\.5rem/,
-    "a group heading has to stand where the rows under it stand",
+    /\.setting-section\s+\.setting:not\(:last-child\)\s*\{[^}]*border-bottom:\s*1px solid #000/,
+    "every row is its own row: Stash's line under it and no indent in front of it",
   ],
   [
     /\.manga-tools-help:hover\s+\.manga-tools-help-panel[^{]*\{[^}]*display:\s*block/,
@@ -93,22 +76,6 @@ const TOOLS_RULES: [RegExp, string][] = [
     /\.manga-tools-help-card\s+\.gallery-card\.card\s*\{[^}]*overflow:\s*visible/,
     "the card inside the frame must stop clipping, or the ring around the mark — at " +
       "the card's bottom edge — is cut off",
-  ],
-  [
-    /\.manga-tools-fold\.is-folded\s*>\s*\.fa-icon\s*\{[^}]*transform:\s*rotate\(-90deg\)/,
-    "the triangle should point at what a click does: down while open, right while shut",
-  ],
-  [
-    /\.setting-section\s+\.setting\.manga-tools-setting,\s*[\s\S]*?\.setting-section\s+\.setting\.manga-tools-settings\s*\{[^}]*border-bottom:\s*none/,
-    "the no-line reset must carry `.setting-section`, or it loses to Stash's three-class rule",
-  ],
-  [
-    /\.setting-section\s+\.setting-group\.manga-tools-settings-group\s*\{[^}]*border-bottom:\s*none/,
-    "the plugin's own groups must not draw Stash's full-width group line",
-  ],
-  [
-    /\.collapsible-section\s*>\s*\.setting\.manga-tools-setting-head:first-child\s*\{[^}]*border-top:\s*none/,
-    "the page's first block follows the plugin's header row, so it has no line above it",
   ],
   [
     /\.manga-tools-settings-note\s+\.fa-icon\s*\{[^}]*margin:\s*0/,
@@ -390,11 +357,20 @@ describe("the reader's stylesheet", () => {
 });
 
 describe("rules that must not be written", () => {
-  it("draws no line down a settings group's left edge", () => {
-    // The indent says the same thing without making the page read as a table.
-    expect(
-      /border/.test(ruleBodyOf(styles(), ".manga-tools-settings-group"))
-    ).toBe(false);
+  it("draws every row at the same left edge", () => {
+    // One flat list: nothing under a switch is indented, and a heading that is
+    // not a switch stands where its rows stand.
+    for (const selector of [
+      ".manga-tools-settings-group",
+      ".manga-tools-settings-body",
+      ".manga-tools-settings-heading",
+    ]) {
+      const body = ruleBodyOf(styles(), selector);
+      expect(
+        /padding-left|margin-left/.test(body),
+        `${selector} must not carry an indent`
+      ).toBe(false);
+    }
   });
 
   it("stops a help panel from staying open", () => {
@@ -412,39 +388,10 @@ describe("rules that must not be written", () => {
     expect(/position/.test(ring)).toBe(false);
   });
 
-  it("indents a settings group with padding, never a margin", () => {
-    const group = ruleBodyOf(styles(), ".manga-tools-settings-group");
-    expect(/padding-left:\s*\d/.test(group), "the indent itself").toBe(true);
-    expect(
-      /margin-left/.test(group),
-      "a margin moves the box right without narrowing it, so every switch inside " +
-        "steps outwards from the ones above"
-    ).toBe(false);
-  });
-
-  it("puts the settings body one level in, like a group's rows", () => {
-    expect(
-      /padding-left:\s*1\.25rem/.test(
-        ruleBodyOf(styles(), ".manga-tools-settings-body")
-      )
-    ).toBe(true);
-  });
-
-  it("centres the chevron on its heading's line", () => {
-    const fold = /\.manga-tools-fold\s*\{([^}]*)\}/.exec(styles())?.[1] ?? "";
-    expect(fold, "the chevron needs a rule of its own").toBeTruthy();
-    expect(
-      /position:\s*absolute/.test(fold) && /left:\s*-\d/.test(fold),
-      "drawn in the gutter, outside its heading"
-    ).toBe(true);
-    expect(
-      /top:\s*50%/.test(fold) && /transform:\s*translateY\(-50%\)/.test(fold),
-      "measured from the line, so its size and the box's padding stop mattering"
-    ).toBe(true);
-    expect(
-      /\.manga-tools-heading-line\s*\{[^}]*position:\s*relative/.test(styles()),
-      "the line it is measured from has to be positioned"
-    ).toBe(true);
+  it("draws no fold chevron", () => {
+    // The settings page is flat now: the sections separate subjects, and a
+    // second layer of hide-and-seek was in the way.
+    expect(/\.manga-tools-fold\b/.test(styles())).toBe(false);
   });
 
   it("does not position the heading's h3 for the chevron", () => {
@@ -456,23 +403,19 @@ describe("rules that must not be written", () => {
     ).toBe(false);
   });
 
-  it("draws the line above each block, in both of its shapes", () => {
-    const rule =
-      /\.setting-section\s+\.setting\.manga-tools-setting-head,[\s\S]*?\}/.exec(
-        styles()
-      )?.[0] || "";
+  it("rules the rows below, not above", () => {
+    // Stash's own scheme: the line belongs to the row it closes, so a card's
+    // first row starts flush and its last one ends on the card's border.
+    const css = withoutComments(styles());
     expect(
-      /\.setting\.manga-tools-setting-head/.test(rule),
-      "a switch's row"
+      /\.setting-section\s+\.setting:not\(:last-child\)\s*\{[^}]*border-bottom:\s*1px solid #000/.test(
+        css
+      )
     ).toBe(true);
     expect(
-      /\.manga-tools-settings-heading/.test(rule),
-      "…and a heading that is not a switch"
-    ).toBe(true);
-    expect(
-      /border-top:\s*1px solid #000/.test(rule),
-      "the line is above the block, not under the one before it"
-    ).toBe(true);
+      /manga-tools-setting-head/.test(css),
+      "the old top-line block scheme is gone"
+    ).toBe(false);
   });
 
   it("keeps none of the old bottom-line rules", () => {

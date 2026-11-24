@@ -1,3 +1,8 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: this file is ordered as a
+   cascade — the copied Stash settings baseline first, the plugin's own rows
+   after it — so that the plugin's rules win by coming later; see the note on
+   the copied block. Reordering for the linter would reverse that. */
+
 /* ─────────────────────── Settings-page multiselect ─────────────────────── */
 
 /*
@@ -11,117 +16,117 @@
   width: 100%;
 }
 
+/* ───────────── Stash's settings layout, shipped with this page ───────────── */
+
 /*
- * Two of Stash's rules assume a setting row is a label|control pair and push
- * the last child to the right:
+ * The settings page is this plugin's own route (`/plugins/mangaTools/settings`),
+ * and a plugin's route does not load the stylesheet Stash ships with its own
+ * settings screen (`ui/v2.5/src/components/Settings/styles.scss`, Stash 0.32,
+ * AGPL-3.0). Without these rules a `setting` row has no two-column layout and a
+ * section has no card, which is the unstyled page this block exists to fix.
+ *
+ * Copied from that stylesheet through the sibling plugin's copy
+ * (`stashDiscoverLite`, `src/styles/index.css`), with the same classes and the
+ * same values, and left unscoped on purpose: one of the dialogs these rows
+ * draw — the clear-fields confirmation — is a Bootstrap Modal, which portals to
+ * `document.body` and so is outside the page's own wrapper. The copied rules
+ * are what Stash itself applies wherever this markup already exists, so a page
+ * that is not ours sees no change.
+ *
+ * The `border-bottom` rule is copied too, and that is the point: every row is
+ * its own row, with one line under it and the next row starting at the same
+ * left edge — nothing indents, nothing nests.
+ *
+ * This block sits **before** the plugin's own overrides in this file on
+ * purpose: several of them carry the same specificity and win only by coming
+ * later (the multiselect's `text-align`), so this is the cascade's baseline
+ * rather than its last word. That ordering is also why the file turns off
+ * biome's descending-specificity warning — see the top.
+ */
+
+.mk-settings-page {
+  max-width: 780px;
+  margin-inline: auto;
+  width: 100%;
+  /* Room under the last card, so the page does not end on its own border. */
+  padding-bottom: 2rem;
+}
+
+.setting-section:not(:first-child) {
+  margin-top: 1.5em;
+}
+
+.setting-section .card {
+  padding: 0;
+}
+
+.setting-section h1 {
+  font-size: 2rem;
+}
+
+.setting-section .sub-heading {
+  font-size: 0.8rem;
+  margin-top: 0.5rem;
+}
+
+.setting-section .setting {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 15px;
+  width: 100%;
+}
+
+.setting-section .setting h3 {
+  font-size: 1.25rem;
+  margin-bottom: 0;
+}
+
+.setting-section .setting > div:first-child {
+  flex-grow: 0;
+}
+
+.setting-section .setting > div:last-child {
+  min-width: 100px;
+  text-align: right;
+}
+
+.setting-section .setting > div:last-child .btn {
+  margin: 0.25rem;
+}
+
+/* One line under every row but the card's last: the rows are a flat list. */
+.setting-section .setting:not(:last-child) {
+  border-bottom: 1px solid #000;
+}
+
+/*
+ * Stash's global `select` rule draws the caret 2px from the right edge and
+ * leaves Bootstrap's padding in place, so a long option runs into it. The same
+ * fix the sibling plugin's settings page carries: give the glyph room.
+ */
+.mk-settings-page select.input-control {
+  padding-right: 1.75rem;
+}
+
+/*
+ * Stash's rules assume a setting row is a label|control pair and push the last
+ * child to the right:
  *
  *   .setting-section .setting > div:last-child   { min-width: 100px; text-align: right }
- *   .setting-group   .setting > div:last-child   { margin-left: auto }
  *
- * This setting is a full-width vertical stack instead, so both have to be
+ * This setting is a full-width vertical stack instead, so that has to be
  * undone. `text-align` is the one that shows: it inherits into the h3 and
  * .sub-heading inside the block and right-aligns their text.
- *
- * Both selectors are needed now that this block sits inside a
- * `.manga-tools-settings-group`: the first still covers it at the page's own
- * level, the second wherever a field switch has it nested under itself.
  *
  * The third class name gives these rules enough specificity to win; !important
  * is not needed.
  */
 
-.setting-section .setting.manga-tools-settings > div:last-child,
-.setting-group .setting.manga-tools-settings > div:last-child {
+.setting-section .setting.manga-tools-settings > div:last-child {
   margin-left: 0;
   min-width: 0;
   text-align: left;
-}
-
-/*
- * The settings page is grouped, and the groups nest: a switch that turns a feature
- * on, the rows that only mean anything under it, and — for the fields — a switch
- * per field with its own rows under that.
- *
- * A group adds indent and nothing else. It used to carry a rule down its left edge
- * too, so that "which row is this under" did not depend on an indent Stash's own
- * stylesheet might not be applying; it read as a table cell rather than as nesting,
- * and the rows already have 2.5rem of Stash's indent behind them (see the heading
- * rule below) for the extra step to be visible against.
- *
- * The indent is all padding, and that is load-bearing rather than a preference: a
- * `margin-left` shifts the group's box right without narrowing it, so with
- * Bootstrap's `box-sizing: border-box` the rows inside it end a little further right
- * than the rows outside — 6px a level, and every switch on the page is supposed to
- * be on one vertical line. Padding narrows the box instead, so the right edge stays
- * where the level above had it.
- */
-
-/*
- * Two things are a group: the rows under a switch, and the rows under a heading
- * that is not a switch. They indent by the same amount, and by padding rather than
- * by a margin — see the note above.
- */
-
-.manga-tools-settings-group,
-.manga-tools-settings-body {
-  padding-left: 1.25rem;
-}
-
-/*
- * ── Where the lines between rows go ───────────────────────────────────────────
- *
- * **One line per block, drawn above it.** A line means "a new section starts
- * here", so it is the row that opens a section that carries it — a `SettingSwitch`'s
- * own row, and the heading of a group that has no switch — and nothing else draws
- * one: no line between the rows inside a group, none at the bottom of a group, and
- * none at the top or the bottom of the page (the page's boundary is the plugin list's
- * business).
- *
- * **The reset has to out-rank Stash's own rule, and it did not.** Stash draws
- * `border-bottom` under every `.setting` that is not its parent's last child, with
- * `.setting-section .setting:not(:last-child)` — three class selectors. The first
- * version of this block reset it with two (`.setting.manga-tools-setting`), lost the
- * cascade, and the page showed Stash's line under every row on top of the plugin's
- * own additions: the "messy lines" a reader saw. Both rules below now carry
- * `.setting-section` so they are `(0,3,0)` like Stash's, and this stylesheet is loaded
- * after it, which is what makes them win. If Stash renames or re-nests that rule,
- * this is the pair that breaks and a line comes back under every row.
- *
- * Stash also gives `.setting-group:not(:last-child)` a full-width line. The plugin's
- * groups are `.setting-group`s too, and that line would cut across a block at a
- * width no row has — killed the same way.
- */
-
-.setting-section .setting.manga-tools-setting,
-.setting-section .setting.manga-tools-settings {
-  border-bottom: none;
-}
-
-.setting-section .setting-group.manga-tools-settings-group {
-  border-bottom: none;
-}
-
-/*
- * …and the line a block opens with. Two shapes: a switch's row, and a heading that
- * has no switch to own its rows — both drawn with the plugin's own classes, so a row
- * that is merely inside a group never gets one.
- */
-
-.setting-section .setting.manga-tools-setting-head,
-.manga-tools-settings-heading {
-  border-top: 1px solid #000;
-}
-
-/*
- * The page's first block follows the plugin's header row, which the plugin list
- * draws: no line above it. `.collapsible-section` is Stash's own wrapper around a
- * plugin's settings on both versions — `div.plugin-settings` belongs to the
- * `PluginSettings` component this plugin *replaces*, so our rows are its children
- * directly.
- */
-
-.collapsible-section > .setting.manga-tools-setting-head:first-child {
-  border-top: none;
 }
 
 /*
@@ -376,144 +381,6 @@
 
 .manga-tools-settings-select {
   max-width: 30rem;
-}
-
-/*
- * Stash gives every row on a plugin's settings page `flex-wrap: wrap`. Its own
- * rows are short enough that it never shows; this plugin's are not — the text
- * column is as wide as its sub-heading on one line, so the row is wider than the
- * page and the switch, which no longer fits beside the text, wraps onto a line of
- * its own under it.
- *
- * Undone for this plugin's rows by name. Three class names and the row's own,
- * because the rule being beaten is Stash's own three-class one — see the same
- * reasoning on the multiselect reset above. Nothing else has to change: the first
- * column goes on taking the width it needs and Stash's `margin-left: auto` goes on
- * pushing the switch right, and with no wrapping it sits *beside* the text, centred
- * against it by Stash's `align-items: center`.
- *
- * The class is on the row rather than on a wrapper, because `div.plugin-settings`
- * is Stash's wrapper for every plugin's settings and a rule scoped to that would
- * change plugins this one knows nothing about.
- */
-
-.setting-section .setting-group .setting.manga-tools-setting {
-  flex-wrap: nowrap;
-}
-
-/*
- * A group heading that is not a switch — "the manga mark", "how the manga info is
- * shown". Deliberately not a `.setting` row: those are a label|control pair, and
- * Stash's `.setting > div:last-child { margin-left: auto; text-align: right }`
- * would push a lone heading to the right edge of the page.
- *
- * Its size is the size of every other heading on this page. It was a step above them
- * — the idea being that a group should read as a level above the rows under it — but
- * what says that is the indent and the chevron, and a heading that is a different
- * size from the heading of the row above it reads as a different *kind* of thing when
- * it is the same kind: a name for a group of rows. So the number here is Stash's own,
- * copied from what a row's heading gets on this page rather than chosen.
- *
- * What it does have to do is stand where the rows it belongs to stand. Stash puts
- * them 2.5rem in through `.setting-section .setting-group .collapsible-section
- * .setting` — a selector that matches anything carrying the class and nothing that
- * does not, so a heading with none of the box was left 2.5rem to the left of its own
- * rows.
- */
-
-.manga-tools-settings-heading {
-  margin-left: 2.5rem;
-  margin-right: 1.5rem;
-  margin-top: 0.6rem;
-  /*
-   * 10px above and below, which is the padding a row of settings has on this page —
-   * so a heading sits between the line above it and the rows under it the way a row
-   * does.
-   */
-  padding: 10px 0;
-}
-
-/* Descendant and not child: the heading sits inside its own line with the chevron
-   (see .manga-tools-heading-line), so a `> h3` here would describe nothing. */
-
-.manga-tools-settings-heading h3 {
-  /* An h3 carries Bootstrap's own 1.75rem, so this cannot simply be left out. */
-  font-size: 1rem;
-  /* No margin of its own: the padding above is the whole of the space, and a margin
-     on top of it would make the gap under a heading 14px where a row has 10. */
-  margin-bottom: 0;
-}
-
-/*
- * ── Folding a group ───────────────────────────────────────────────────────────
- *
- * The chevron sits in the indent to the left of a heading, not in front of it and
- * not in the right-hand column. In front of it, a heading with a chevron would
- * start a glyph further right than a sibling row without one — the field rows are
- * exactly that pair. The right-hand column is the vertical line every switch on
- * this page is aligned to. Of the three places it could go, the left gutter is the
- * only one with nothing in it.
- *
- * `top` because the heading is the first line of the row, and the row may be two
- * lines tall.
- */
-
-.manga-tools-settings-heading.manga-tools-foldable,
-.manga-tools-foldable > h3 {
-  cursor: pointer;
-}
-
-.manga-tools-foldable:hover > h3 {
-  color: #48aff0;
-}
-
-.manga-tools-fold {
-  position: absolute;
-  left: -1.05rem;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 0.7rem;
-  height: 0.9rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-/* A triangle pointing down while the group is open, right while it is folded */
-
-.manga-tools-fold > .fa-icon {
-  display: block;
-  margin: 0;
-  width: 0;
-  height: 0;
-  border-left: 0.26rem solid transparent;
-  border-right: 0.26rem solid transparent;
-  border-top: 0.32rem solid rgba(191, 204, 214, 0.75);
-  transition: transform 0.15s;
-}
-
-.manga-tools-fold.is-folded > .fa-icon {
-  transform: rotate(-90deg);
-}
-
-/*
- * The chevron is measured from the heading's own line and centred on it. Not from
- * the box around the heading: a row's box also holds its description, and a heading
- * that is not a switch sits in a box with padding above it — a chevron hung off
- * *that* came out a few pixels high, which is what "the mark's chevron is not
- * centred" was. The line is a row of its own, so the heading's size and its box's
- * padding stop mattering.
- */
-
-.manga-tools-heading-line {
-  position: relative;
-}
-
-/* Nothing in a heading that is not the chevron should look clickable. */
-
-.manga-tools-settings-heading.manga-tools-foldable > .sub-heading {
-  cursor: default;
 }
 
 /*
