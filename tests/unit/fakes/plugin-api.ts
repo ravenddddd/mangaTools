@@ -188,6 +188,7 @@ const Bootstrap = {
   // A real button: Bootstrap draws one, and className/disabled then behave
   // as they do in a page (a custom element would keep them as raw attributes).
   Button: (props: Props) => React.createElement("button", props),
+  Nav: { Link: wrapper("x-nav-link") },
   // Faithful about the one thing that matters here: a collapsed section draws no
   // children, so a test that reads its rows has to open it first.
   Collapse: (props: Props) =>
@@ -538,6 +539,7 @@ api.libraries = {
   ReactRouterDOM: {
     useHistory: () => fakeHistory,
     useLocation: () => fakeHistory.location,
+    NavLink: (props: Props) => React.createElement("a", props),
   },
   Apollo: {
     // A document, not the text it was built from: a plugin that hands Apollo a

@@ -1203,6 +1203,10 @@ export interface IPluginApi {
         Control?: ComponentType<Record<string, unknown>>;
       };
       Button: ComponentType<Record<string, unknown>>;
+      /** The nav family, for the entry in Stash's own top bar. */
+      Nav?: ComponentType<Record<string, unknown>> & {
+        Link?: ComponentType<Record<string, unknown>>;
+      };
       Collapse: ComponentType<Record<string, unknown>>;
       /**
        * react-bootstrap's tooltip pair, for the texts too long for a `title`
@@ -1236,7 +1240,11 @@ export interface IPluginApi {
     FontAwesomeSolid?: { [iconName: string]: unknown };
     FontAwesomeRegular?: { [iconName: string]: unknown };
     /** react-router-dom, used to push the filter URL the way Stash itself does */
-    ReactRouterDOM: { useHistory(): MangaToolsHistory };
+    ReactRouterDOM: {
+      useHistory(): MangaToolsHistory;
+      /** The router's link, for the top-bar entry's navigation. */
+      NavLink?: ComponentType<Record<string, unknown>>;
+    };
     /** react-select as a namespace import: the component is its default export */
     ReactSelect: { default?: unknown; Select?: unknown };
   };
