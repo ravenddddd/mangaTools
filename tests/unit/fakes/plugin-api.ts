@@ -336,6 +336,15 @@ export const client = {
     });
     if (answers.failQueries) return Promise.reject(new Error("no answer"));
 
+    // The interface language: what Stash is set to, not the browser's.
+    if (text.includes("MangaToolsLocale")) {
+      return Promise.resolve({
+        data: {
+          configuration: { interface: { language: PluginState.currentLocale } },
+        },
+      });
+    }
+
     // The reader's own document asks for the gallery, its pages and the
     // interface language in one query — checked first, because it also contains
     // "configuration" and would otherwise take the settings branch.

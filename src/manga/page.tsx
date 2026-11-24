@@ -24,9 +24,11 @@ export function installMangaPage(): void {
 }
 
 function MangaPage(): ReactElement {
+  const api = requirePluginApi();
   // biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-  const React = requirePluginApi().React;
-  const locale = navigator.language;
+  const React = api.React;
+  const intl = api.libraries.Intl.useIntl();
+  const locale = intl.locale || navigator.language;
   return (
     <div className="main container-fluid mt-4">
       <h1 className="mb-4">{stringFor(locale, "mangaPage.title")}</h1>
