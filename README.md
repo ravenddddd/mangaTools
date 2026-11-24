@@ -694,8 +694,8 @@ know keeps the icon and shows no code — guessing a code is worse than showing 
 #### The shop list
 
 The four shops above are only the **presets**. The list lives in the plugin's
-settings as one JSON string (`shops`), and **Settings → Plugins → Manga Tools →
-Shop links → Recognised shops → Edit…** is where it changes: rename a shop, add or
+settings as one JSON string (`shops`); the plugin's **Settings** page →
+**Shop links → Recognised shops → Edit…** is where it changes: rename a shop, add or
 remove domains, add the patterns that read its code, pick an icon. A library that
 never opens the editor has exactly the four presets — the behaviour the plugin had
 before any of this was editable.
@@ -795,12 +795,14 @@ somebody else's artwork, and a Font Awesome name needs no file at all.
 
 ### Settings
 
-**Settings → Plugins → Manga Tools**, drawn by the plugin itself (see "A custom UI"
-below). Everything the plugin remembers is here — including the reading half's own
-settings, as the one JSON string the lightbox writes them as (see `lightbox/settings.ts`
-for why they live with the library rather than with the browser). On **Stash 0.32+**
-that page starts folded in the plugins list; the **Manga Tools** header is what opens
-it (Stash applies the same to every plugin's settings).
+The plugin's own page, **`/plugins/mangaTools/settings`** — opened from the Manga
+page's **Open settings** button, or from the **Settings** link Stash's plugin card
+carries in its header row (the manifest declares no settings of its own; Stash can
+only draw one plain input per setting, and this page has switches, a multiselect and
+two editors).
+Everything the plugin remembers is here — including the reading half's own settings,
+as the one JSON string the lightbox writes them as (see `lightbox/settings.ts` for
+why they live with the library rather than with the browser).
 
 The page is grouped by what each setting is about, and **a group's own rows appear only
 while the switch they belong to is on**:

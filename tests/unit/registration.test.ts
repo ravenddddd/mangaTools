@@ -22,7 +22,10 @@ describe("patch registration", () => {
     expect(targetsOf("instead")).toContain("CustomFieldsInput");
     expect(targetsOf("instead")).toContain("CustomFieldInput");
     expect(targetsOf("instead")).toContain("CustomFields");
-    expect(targetsOf("instead")).toContain("PluginSettings");
+    // The plugin's settings moved to its own page, so Stash's plugin settings
+    // component is left alone; the card's header row gets the link instead.
+    expect(targetsOf("instead")).not.toContain("PluginSettings");
+    expect(targetsOf("before")).toContain("SettingGroup");
   });
 
   it("adds to Stash's own output rather than replacing it, where it can", () => {

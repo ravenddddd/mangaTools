@@ -79,7 +79,6 @@ import {
 import type { ReactNode } from "react";
 import type { MangaToolsFilterModel } from "./core/plugin-api";
 import {
-  PLUGIN_ID,
   currentGalleryId,
   pickLanguage,
   start,
@@ -88,7 +87,7 @@ import {
   useGlobalVersion,
 } from "./core/store";
 import type { CustomFieldsMap } from "./core/store";
-import { MangaToolsSettings } from "./settings/settings-page";
+import { installSettingsCardLink } from "./settings/settings-card";
 import { MangaFieldBlock } from "./gallery/edit-page";
 import { MangaDetailsPanel, guardedBlock } from "./gallery/details";
 import { LanguageBadge, MangaPopoverMark } from "./gallery/cards";
@@ -478,23 +477,11 @@ registerPatch("instead", "CustomFields", (...args: unknown[]) => {
   );
 });
 
-// 5. Settings page: swap the stock per-setting input for the multiselect above,
-//    but only for this plugin — every other plugin's settings go straight back
-//    to the original component untouched.
-registerPatch("instead", "PluginSettings", (...args: unknown[]) => {
-  const props = args[0] as { pluginID?: string };
-  const Original = originalFrom(args);
-  noteFired("PluginSettings");
-
-  // The ID is not handed down: the plugin's own is a constant here, and it is what
-  // everything that writes settings uses — see settingsInput and saveSettings, which is
-  // where the whole map is built and which owns the ID rather than taking it.
-  if (props.pluginID === PLUGIN_ID) {
-    return <MangaToolsSettings />;
-  }
-
-  return <Original {...props} />;
-});
+// 5. The settings page lives on the plugin's own page now, so Stash's plugin card
+//    gets one thing: a link in its header row, spliced in after the manifest
+//    link and before Enable/Disable. The card's body stays Stash's own (empty,
+//    since the manifest declares no settings).
+installSettingsCardLink();
 
 // 6. Bulk edit: records which galleries are selected. `before` only observes —
 //    the props are handed straight back, so GalleryList renders exactly as it

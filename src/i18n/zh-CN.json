@@ -219,5 +219,8 @@
   "mangaTools.icons.noteAfter": "。描边体需加对应前缀，例如 regular:square。",
   "mangaPage.title": "漫画",
   "mangaPage.empty": "这里还没有内容。",
-  "mangaPage.hint": "这个页面之后会用来浏览漫画库。"
+  "mangaPage.hint": "这个页面之后会用来浏览漫画库。",
+  "mangaPage.settings.open": "打开设置",
+  "mangaPage.settings.title": "设置",
+  "mangaPage.settings.button": "设置"
 }

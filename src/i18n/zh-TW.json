@@ -219,5 +219,8 @@
   "mangaTools.icons.noteAfter": "。描邊體需加對應前綴，例如 regular:square。",
   "mangaPage.title": "漫畫",
   "mangaPage.empty": "這裡還沒有內容。",
-  "mangaPage.hint": "這個頁面之後會用來瀏覽漫畫庫。"
+  "mangaPage.hint": "這個頁面之後會用來瀏覽漫畫庫。",
+  "mangaPage.settings.open": "開啟設定",
+  "mangaPage.settings.title": "設定",
+  "mangaPage.settings.button": "設定"
 }
