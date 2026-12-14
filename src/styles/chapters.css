@@ -103,8 +103,8 @@
    can create is the row to look at, so it says so where the eye already is. The page
    column is a number and never needs the width a title does.
  *
- * The tick and the cross are Stash's own icons, drawn through Stash's own component
- * (see drawIcon), rather than the two text glyphs this started with: a glyph is a
+ * The tick and the cross are Stash's own icons, drawn through Stash's own component,
+ * rather than the two text glyphs this started with: a glyph is a
  * different font at a different size, and an icon is a shade wider than a glyph, which
  * is what the column's width is for. */
 
@@ -121,7 +121,7 @@
  *
  * The two buttons in the next cell need nothing: Stash exempts an icon that is the
  * only child of a `.btn` (`.btn .fa-icon { &:last-child:first-child { margin: 0 } }`),
- * which is what drawIcon leaves in each of them. */
+ * which is what each of them holds. */
 
 /* The header's "?" is three classes deep against this one, which is a different
    element on a different part of the page — the two share the `.fa-icon` they

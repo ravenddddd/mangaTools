@@ -5,7 +5,8 @@
  */
 import { t } from "@/i18n";
 import { cx, Icon, solidGlyph } from "@/native/stash";
-import { getReactDOMClient, React } from "@/ui/react";
+import { mountRoot, React } from "@/ui/react";
+import type { ReactRoot } from "@/ui/react";
 import { inFullscreen } from "@/features/lightbox/stash/stash-lightbox";
 import { chapterName } from "./chapter-name";
 import { hiddenWhen } from "./dom";
@@ -17,15 +18,10 @@ const MENU_MIN_HEIGHT = 180;
 
 type Menu = "chapters" | "settings";
 
-interface Root {
-  render(node: unknown): void;
-  unmount(): void;
-}
-
 interface Active {
   lightbox: Element;
   host: HTMLElement;
-  root: Root;
+  root: ReactRoot;
   state: ChromeState;
 }
 
@@ -75,14 +71,13 @@ export function ensureChrome(
   if (stash?.parentNode) stash.parentNode.insertBefore(host, stash);
   else lightbox.appendChild(host);
 
-  const client = getReactDOMClient();
-  if (!client) {
+  const root = mountRoot(host);
+  if (!root) {
     console.error(
       "[mangaReader] ReactDOMClient is unavailable, so the reader header cannot render"
     );
     return host;
   }
-  const root = client.createRoot(host);
   active = { lightbox, host, root, state };
   renderActive();
   return host;

@@ -32,6 +32,19 @@ export function getReactDOMClient() {
   return pluginApi()?.ReactDOMClient;
 }
 
+/** A mounted React root on a host element */
+export interface ReactRoot {
+  render(node: unknown): void;
+  unmount(): void;
+}
+
+/** Mounts a React root on `host`, or returns null when Stash offers no client */
+export function mountRoot(host: Element): ReactRoot | null {
+  const client = getReactDOMClient();
+  if (!client) return null;
+  return client.createRoot(host);
+}
+
 /**
  * Runs `update` and, when react-dom can, lets React commit it before returning.
  */

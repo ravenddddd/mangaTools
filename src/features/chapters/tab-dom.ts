@@ -1,10 +1,6 @@
-/** Panel lookup and the page preview both chapter editors share. */
-import { t } from "@/i18n";
-import { drawIcon } from "@/features/lightbox/chrome/dom";
-import { takeOver } from "@/features/lightbox/stash/bridge";
-import { pageUrl } from "@/features/lightbox/layout/spreads";
-import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
+/** Panel lookup and the page arithmetic both chapter editors share. */
 import { CHAPTER_FIELD_NAME, physicalPageMode, pickField } from "@/core/fields";
+import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 import {
   type MangaReaderChapter,
   chaptersFromStash,
@@ -16,8 +12,8 @@ import { BULK_ID, HIDDEN, SEL_PANEL, type ChaptersInHand } from "./tab-state";
 /**
  * The gallery's chapters, from this plugin's list or from Stash's own rows.
  *
- * The same rule the reader uses, and the same reason: a gallery with no list of its
- * own is read from Stash's numbers, translated against path order. Which here is
+ * The same rule the reader uses, and the same reason: a gallery with no list of
+ * its own is read from Stash's numbers, translated against path order. Which here is
  * the order that was fetched, so the translation costs nothing extra.
  */
 export function chaptersOf(answer: {
@@ -108,93 +104,14 @@ export function isStashButton(node: Element | null): node is HTMLElement {
  *
  * One-based, and a *position in the pages as this tab fetched them* — which is path
  * order, the order Stash's own chapter numbers count in and the order the number means
- * when the form is saved (see submitForm). Both editors ask this, so a preview and a
- * write can never disagree about which page a number names.
+ * when the form is saved. Both editors ask this, so a preview and a write can never
+ * disagree about which page a number names.
  */
-export function pageAt(
-  input: HTMLInputElement,
-  gallery: ChaptersInHand
-): number {
-  const n = Number(input.value);
+export function pageAt(value: string, gallery: ChaptersInHand): number {
+  const n = Number(value);
   // Whole numbers only: `2.5` is in range and finite, and would index
   // `pages[1.5]` — undefined — in every caller that trusts this answer.
   return Number.isInteger(n) && n >= 1 && n <= gallery.pages.length
     ? n - 1
     : -1;
-}
-
-/**
- * The button that shows the page a number points at, and the box it shows it in.
- *
- * Hovering draws the picture above the place the button is; clicking opens the
- * lightbox at that page — the same call a chapter row makes, and the same page the
- * number means when the form is saved. Both editors have one of these beside their
- * page field, and this is the only place either is built.
- *
- * The box and its picture are built on the way in and then kept, rather than drawn by
- * the render: one of the two callers is every row of a table that can hold sixty, and
- * none of those should load a picture to be looked at.
- *
- * `host` is what the box is put in, and **it has to be a positioning context** — the
- * box is absolutely positioned and hangs off the nearest one, so without it the picture
- * is measured from whatever ancestor Stash's own layout happens to have positioned.
- * See .manga-reader-page-peek-box in mangaReader.css.
- */
-export function pagePreview(
-  gallery: ChaptersInHand,
-  input: HTMLInputElement,
-  host: HTMLElement
-): HTMLButtonElement {
-  const peek = document.createElement("button");
-  peek.type = "button";
-  peek.className = "btn btn-secondary btn-sm manga-reader-page-peek";
-  peek.setAttribute("aria-label", t("mangaReader.pagePeek"));
-  peek.setAttribute("title", t("mangaReader.pagePeek"));
-  drawIcon(peek, "faImage");
-
-  let box: HTMLElement | null = null;
-  let picture: HTMLImageElement | null = null;
-  let shown = "";
-
-  peek.addEventListener("mouseenter", () => {
-    const at = pageAt(input, gallery);
-    // **The reader's own URL for the page**, not the one the API handed over whole:
-    // the same picture, the same version stamp, the same cache entry as the lightbox —
-    // see pageUrl. A number pointing nowhere shows nothing rather than an empty
-    // frame, and the page itself is checked rather than assumed to exist: `pageAt`
-    // is the only thing standing between a number and this lookup, and a preview
-    // must not be able to throw on the way in.
-    const page = at < 0 ? undefined : gallery.pages[at];
-    const src = page ? pageUrl(page) : "";
-    if (!src) return;
-
-    if (!box) {
-      box = document.createElement("div");
-      box.className = "manga-reader-page-peek-box";
-      picture = document.createElement("img");
-      box.appendChild(picture);
-      host.appendChild(box);
-    }
-    // The `src` is written only when it is a different page: it is a whole scanned
-    // page, and starting the same fetch twice is worth not doing.
-    if (picture && shown !== src) {
-      shown = src;
-      picture.src = src;
-    }
-    if (box.hidden) box.hidden = false;
-  });
-  peek.addEventListener("mouseleave", () => {
-    if (box) box.hidden = true;
-  });
-  peek.addEventListener("click", () => {
-    const at = pageAt(input, gallery);
-    if (at < 0) return;
-    takeOver({
-      images: gallery.images,
-      totalCount: gallery.images.length,
-      at,
-    });
-  });
-
-  return peek;
 }
