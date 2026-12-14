@@ -10,21 +10,21 @@ import "./fakes/intl";
 import { fakeHistory, historyReplaces } from "./fakes/plugin-api";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { DialogFilterCards } from "../../src/features/filters/dialog-filter";
 import { installDialogDom } from "./fakes/dialog";
 import { makeFilterModel } from "./fakes/filter-model";
+import { settings } from "../../src/core/settings";
 
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
-  NS.fields = true;
-  NS.fieldLanguage = true;
-  NS.showFlags = true;
-  NS.enabledLanguages = null;
-  NS.icons = { ...DEFAULT_ICONS };
+  settings.fields = true;
+  settings.fieldLanguage = true;
+  settings.showFlags = true;
+  settings.enabledLanguages = null;
+  settings.icons = { ...DEFAULT_ICONS };
   historyReplaces.length = 0;
   fakeHistory.location.search = "";
   fakeHistory.location.state = undefined;

@@ -3,12 +3,9 @@
  *
  * Pure data plus pure functions. No dependency on PluginApi, no DOM.
  *
- * This is a module now that the plugin is bundled (esbuild — see
- * build.mjs), so mangaTools.tsx imports it rather than reaching through
- * the window. It still publishes itself at window.MangaTools as well: that is
- * the handle the smoke tests use to call these functions directly, and keeping
- * one stable entry point is cheaper than teaching the tests to reach inside a
- * bundle.
+ * It is a plain module: the tools half imports these functions directly, and
+ * the tests import the module rather than reaching inside a bundle through a
+ * global object.
  *
  * The approach mirrors how Stash handles performer nationality:
  *   store a canonical code → look up a localised name when rendering →
@@ -27,18 +24,14 @@
  * NOTE: the strings inside `names` below are display data, not comments. They
  * are the whole point of the localisation — do not translate them.
  */
+import { stringFor } from "../i18n";
 import type {
   MangaToolsDescription,
   MangaToolsDisplayNames,
   MangaToolsDisplayNamesCtor,
-  MangaToolsNamespace,
+  MangaToolsLanguage,
   MangaToolsOption,
 } from "./plugin-api";
-
-// The namespace is filled in immediately below; the cast is only needed
-// because window.MangaTools is optional in the type declaration.
-window.MangaTools = window.MangaTools || ({} as MangaToolsNamespace);
-const NS = window.MangaTools;
 
 /**
  * Canonical code → { flag }
@@ -51,7 +44,7 @@ const NS = window.MangaTools;
  * purpose: which languages the dropdown offers, and nothing else. The names are
  * not here — they come from Intl.DisplayNames, so they follow Stash's UI
  * language and cover every locale the engine knows rather than the four this
- * table used to carry. See NS.name.
+ * table used to carry. See name.
  *
  * `flag` is an alpha-2 **country** code for flag-icons, not a language code.
  * The language-to-country relation is many-to-one; each entry picks the most
@@ -59,7 +52,7 @@ const NS = window.MangaTools;
  * for the easy mistakes: Vietnam is `vn`, not `vi` (that one is the US Virgin
  * Islands).
  */
-NS.LANGUAGES = {
+export const LANGUAGES: { [code: string]: MangaToolsLanguage } = {
   ja: { flag: "jp" },
   "zh-Hans": { flag: "cn" },
   "zh-Hant": { flag: "tw" },
@@ -80,7 +73,7 @@ NS.LANGUAGES = {
   // its own to be in a language — and it is a *value* of this field like any other:
   // a gallery carrying it is marked deliberately, which is the difference between it
   // and an empty field. What it says is that the language question does not apply,
-  // and the plugin acts on that: see NS.isNoLanguage.
+  // and the plugin acts on that: see isNoLanguage.
   //
   // No flag, because there is no country to draw one of; the mark drawn in a flag's
   // place is in fields-ui.tsx. The name is not here either — Intl.DisplayNames knows
@@ -95,7 +88,7 @@ NS.LANGUAGES = {
  * Asked about in five places — the two editors that set a language, and the three
  * that draw one — so it is written down here rather than spelled out in each.
  */
-NS.NO_LANGUAGE = "zxx";
+export const NO_LANGUAGE = "zxx";
 
 /**
  * Whether a stored value is that one, and nothing else.
@@ -106,8 +99,8 @@ NS.NO_LANGUAGE = "zxx";
  * no language", which is what makes it safe to act on — a language this plugin cannot
  * name says nothing about whether the work has one.
  */
-NS.isNoLanguage = (raw: unknown): boolean =>
-  NS.findCanonical(NS.normalize(raw)) === NS.NO_LANGUAGE;
+export const isNoLanguage = (raw: unknown): boolean =>
+  findCanonical(normalize(raw)) === NO_LANGUAGE;
 
 /**
  * UI language to fall back to when a name is not available in the requested one.
@@ -122,7 +115,7 @@ NS.isNoLanguage = (raw: unknown): boolean =>
  * The grey background used for unrecognised values lives in mangaTools.css
  * under .is-unknown, not here.
  */
-NS.FALLBACK_LOCALE = "en";
+export const FALLBACK_LOCALE = "en";
 
 /**
  * One constructed Intl.DisplayNames per locale.
@@ -153,7 +146,7 @@ export function collatorFor(locale: string): Intl.Collator {
     try {
       collatorCache[locale] = new Intl.Collator(locale);
     } catch {
-      collatorCache[locale] = new Intl.Collator(NS.FALLBACK_LOCALE);
+      collatorCache[locale] = new Intl.Collator(FALLBACK_LOCALE);
     }
   }
 
@@ -190,7 +183,7 @@ function buildDisplayNames(
  * approach taken for ApolloLink in plugin-api.ts.
  *
  * Absent before Chrome 81 / Firefox 86 / Safari 14.1. Old enough to ignore, but
- * not old enough to crash on: NS.name degrades to the raw code instead.
+ * not old enough to crash on: name degrades to the raw code instead.
  */
 function displayNamesFor(locale: string): MangaToolsDisplayNames | null {
   if (!(locale in displayNamesCache)) {
@@ -200,8 +193,8 @@ function displayNamesFor(locale: string): MangaToolsDisplayNames | null {
 
     displayNamesCache[locale] =
       typeof ctor === "function"
-        ? buildDisplayNames(ctor, [locale, NS.FALLBACK_LOCALE]) ||
-          buildDisplayNames(ctor, [NS.FALLBACK_LOCALE])
+        ? buildDisplayNames(ctor, [locale, FALLBACK_LOCALE]) ||
+          buildDisplayNames(ctor, [FALLBACK_LOCALE])
         : null;
   }
 
@@ -212,11 +205,11 @@ function displayNamesFor(locale: string): MangaToolsDisplayNames | null {
  * Case-insensitive lookup in LANGUAGES. Returns the canonical key, or "" if
  * nothing matches.
  */
-NS.findCanonical = (code?: string | null): string => {
+export const findCanonical = (code?: string | null): string => {
   if (!code) return "";
   const lower = String(code).trim().toLowerCase();
   if (lower === "") return "";
-  const keys = Object.keys(NS.LANGUAGES);
+  const keys = Object.keys(LANGUAGES);
   for (let i = 0; i < keys.length; i++) {
     if (keys[i].toLowerCase() === lower) return keys[i];
   }
@@ -231,7 +224,7 @@ NS.findCanonical = (code?: string | null): string => {
  * unknown — the plugin does not guess intent, and does not quietly rewrite
  * your library.
  */
-NS.normalize = (raw: unknown): string => {
+export const normalize = (raw: unknown): string => {
   if (raw === null || raw === undefined) return "";
   const s = String(raw).trim();
   if (s === "") return "";
@@ -241,7 +234,7 @@ NS.normalize = (raw: unknown): string => {
   // canonical. Anything that does not match becomes an unknown value and is
   // returned unchanged, so bad data shows up as a grey "unrecognised" chip
   // instead of being silently corrected.
-  return NS.findCanonical(s) || s;
+  return findCanonical(s) || s;
 };
 
 /**
@@ -267,17 +260,17 @@ NS.normalize = (raw: unknown): string => {
  *     English: an engine without DisplayNames yields the raw code, which is the
  *     same thing the plugin shows for a value no table recognises.
  */
-NS.name = (code: unknown, locale?: string | null): string => {
+export const name = (code: unknown, locale?: string | null): string => {
   // Go through normalize rather than findCanonical directly, so that
   // case-insensitive matches resolve to the canonical code; anything that
   // does not match comes back as the code itself.
-  const normalized = NS.normalize(code);
-  const canonical = NS.findCanonical(normalized);
+  const normalized = normalize(code);
+  const canonical = findCanonical(normalized);
   if (!canonical) {
     return normalized;
   }
 
-  const names = displayNamesFor(locale || NS.FALLBACK_LOCALE);
+  const names = displayNamesFor(locale || FALLBACK_LOCALE);
 
   // of() echoes a code it cannot resolve, so the fallback here covers
   // implementations that return undefined instead of echoing.
@@ -293,13 +286,11 @@ NS.name = (code: unknown, locale?: string | null): string => {
   // from the catalogs. Every other code keeps the rule above and its own code back —
   // an unrecognised value is still shown as the data it is, and English is still never
   // invented for anything (see the note on this function).
-  if (canonical !== NS.NO_LANGUAGE) return canonical;
+  if (canonical !== NO_LANGUAGE) return canonical;
 
   return (
-    NS.stringFor(
-      locale || NS.FALLBACK_LOCALE,
-      "mangaTools.language.noLanguage"
-    ) || "No language"
+    stringFor(locale || FALLBACK_LOCALE, "mangaTools.language.noLanguage") ||
+    "No language"
   );
 };
 
@@ -311,19 +302,19 @@ NS.name = (code: unknown, locale?: string | null): string => {
  * value the table does not recognise — the shape itself is MangaToolsDescription
  * in plugin-api.ts.
  */
-NS.describe = (
+export const describe = (
   raw: unknown,
   locale?: string | null
 ): MangaToolsDescription | null => {
-  const code = NS.normalize(raw);
+  const code = normalize(raw);
   if (code === "") return null;
 
-  const canonical = NS.findCanonical(code);
+  const canonical = findCanonical(code);
   if (canonical) {
     return {
       code: canonical,
-      flag: NS.LANGUAGES[canonical].flag,
-      name: NS.name(canonical, locale),
+      flag: LANGUAGES[canonical].flag,
+      name: name(canonical, locale),
       known: true,
     };
   }
@@ -350,14 +341,14 @@ NS.describe = (
  * from `option.flag` (flag-icons draws with CSS, so it cannot go inside a
  * plain-text label).
  */
-NS.languageOptions = (locale?: string | null): MangaToolsOption[] => {
-  const uiLocale = locale || NS.FALLBACK_LOCALE;
+export const languageOptions = (locale?: string | null): MangaToolsOption[] => {
+  const uiLocale = locale || FALLBACK_LOCALE;
   const collator = collatorFor(uiLocale);
 
   const optionFor = (code: string): MangaToolsOption => ({
     value: code,
-    label: NS.name(code, uiLocale),
-    flag: NS.LANGUAGES[code].flag,
+    label: name(code, uiLocale),
+    flag: LANGUAGES[code].flag,
   });
 
   // **"No language" is appended rather than sorted in.** By its name it is an
@@ -366,27 +357,15 @@ NS.languageOptions = (locale?: string | null): MangaToolsOption[] => {
   // It is the one value that is not a place, so it keeps the same place in the list
   // whatever the interface language is: a thing to find at the end rather than a
   // thing to scan past.
-  const languages = Object.keys(NS.LANGUAGES).filter(
-    (code) => code !== NS.NO_LANGUAGE
+  const languages = Object.keys(LANGUAGES).filter(
+    (code) => code !== NO_LANGUAGE
   );
 
   return languages
     .map(optionFor)
     .sort((a, b) => collator.compare(a.label, b.label))
-    .concat([optionFor(NS.NO_LANGUAGE)]);
+    .concat([optionFor(NO_LANGUAGE)]);
 };
-
-/**
- * The set of languages the edit-page dropdown is limited to, or null to show
- * every language.
- *
- * This is the only mutable field on the namespace. It is populated by
- * mangaTools.tsx from the plugin settings (Configuration.plugins.mangaTools.
- * enabledLanguages) and read back by the dropdown and the settings UI. null is
- * both the initial value and the "no restriction" value, so a null can never
- * hide a language before the settings have been fetched.
- */
-NS.enabledLanguages = null;
 
 /**
  * Parses the stored `enabledLanguages` setting — a comma-separated string of
@@ -397,14 +376,14 @@ NS.enabledLanguages = null;
  * findCanonical is dropped, so a hand-edited value can never corrupt the list,
  * and duplicates collapse to one entry.
  */
-NS.parseEnabledLanguages = (raw: unknown): Set<string> | null => {
+export const parseEnabledLanguages = (raw: unknown): Set<string> | null => {
   if (raw === null || raw === undefined) return null;
   const s = String(raw).trim();
   if (s === "") return null;
 
   const out = new Set<string>();
   s.split(",").forEach((piece) => {
-    const canonical = NS.findCanonical(piece.trim());
+    const canonical = findCanonical(piece.trim());
     if (canonical) out.add(canonical);
   });
 
@@ -421,46 +400,5 @@ NS.parseEnabledLanguages = (raw: unknown): Set<string> | null => {
  * follows the UI language now. Code order is stable and still readable
  * ("de,en,ja").
  */
-NS.serializeEnabledLanguages = (codes: Iterable<string>): string =>
+export const serializeEnabledLanguages = (codes: Iterable<string>): string =>
   Array.from(codes).sort().join(",");
-
-/**
- * Whether flags are drawn at all — the cover badge, the dropdowns and the
- * detail row.
- *
- * Like enabledLanguages this is populated by mangaTools.tsx from the plugin
- * settings. Unlike it, it is a plain flag with a default, so an install that
- * predates the setting behaves exactly as before until it is turned off.
- */
-NS.showFlags = true;
-
-/**
- * Whether the cover badge is drawn.
- *
- * Deliberately independent of showFlags: with flags off the badge falls back to
- * the language name in a chip, which is what an unrecognised value already
- * does. Someone who finds the flag mapping misleading (a language is not a
- * country) can therefore keep the badge without the flag.
- */
-NS.showCoverBadge = true;
-
-/**
- * Reads a boolean setting.
- *
- * Absent — which is what an install predating the setting has — reads as the
- * fallback, i.e. the plugin's default. A real boolean is taken as-is, and a
- * string is understood too, so a value hand-edited in the config cannot
- * silently read as true when false was meant.
- */
-NS.parseFlag = (raw: unknown, fallback: boolean): boolean => {
-  if (raw === null || raw === undefined || raw === "") return fallback;
-  if (typeof raw === "boolean") return raw;
-
-  const s = String(raw).trim().toLowerCase();
-  if (s === "false" || s === "0" || s === "no" || s === "off") return false;
-  if (s === "true" || s === "1" || s === "yes" || s === "on") return true;
-
-  return fallback;
-};
-
-export { NS };

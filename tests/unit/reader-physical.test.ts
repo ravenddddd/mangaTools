@@ -10,18 +10,18 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { NS } from "../../src/core/languages";
 import { resetClient } from "./fakes/store";
 import { drawn, startReader } from "../support/reader";
+import { settings } from "../../src/core/settings";
 
 beforeEach(() => {
   resetClient();
-  NS.readerTakeover = true;
-  NS.physicalPages = true;
+  settings.readerTakeover = true;
+  settings.physicalPages = true;
 });
 
 afterEach(() => {
-  NS.physicalPages = false;
+  settings.physicalPages = false;
 });
 
 describe("a gallery of files", () => {

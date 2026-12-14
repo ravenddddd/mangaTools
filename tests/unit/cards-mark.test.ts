@@ -14,8 +14,8 @@ import { restoreFake } from "./fakes/intl";
 import { resetClient, storeOf } from "./fakes/store";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import { MangaPopoverMark } from "../../src/features/gallery/cards";
+import { settings } from "../../src/core/settings";
 
 const MANGA = { "plugin.mangaTools.manga": "true" };
 
@@ -41,7 +41,7 @@ beforeEach(() => {
   cleanup();
   resetClient();
   restoreFake();
-  NS.coverIcon = true;
+  settings.coverIcon = true;
 });
 
 describe("the card's mark", () => {
@@ -87,7 +87,7 @@ describe("the card's mark", () => {
 
   it("draws nothing when the cover icon is turned off", async () => {
     await storeOf([{ id: "1", custom_fields: MANGA }]);
-    NS.coverIcon = false;
+    settings.coverIcon = false;
 
     const { container } = onCard("1");
     expect(container.querySelector(".manga-tools-mark")).toBeNull();

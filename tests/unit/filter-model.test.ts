@@ -10,8 +10,8 @@
 import { describe, expect, it } from "vitest";
 // The filter reads the field names off the namespace, where `core/fields`
 // publishes them — loaded here for that side effect, as the bundle loads it.
-import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
+import * as mtFields from "../../src/core/fields";
 import type {
   MangaToolsCustomFieldCondition,
   MangaToolsFilterCriterion,
@@ -578,7 +578,7 @@ describe("removing one condition", () => {
     expect(
       conditionsIn(
         written(
-          (model) => removeConditionQuery(model, NS.FIELD_NAME, 0),
+          (model) => removeConditionQuery(model, mtFields.FIELD_NAME, 0),
           [
             conditionsOf("EQUALS", ["ja"]),
             groupConditionsOf("EQUALS", ["4K"]),
@@ -619,7 +619,7 @@ describe("removing one condition", () => {
     expect(
       conditionsIn(
         written(
-          (model) => removeConditionQuery(model, NS.FIELD_NAME, 1),
+          (model) => removeConditionQuery(model, mtFields.FIELD_NAME, 1),
           [
             groupConditionsOf("EQUALS", ["4K"]),
             conditionsOf("EQUALS", ["ja"]),
@@ -637,7 +637,7 @@ describe("removing one condition", () => {
   it("drops the criterion when its last condition goes", () => {
     expect(
       written(
-        (model) => removeConditionQuery(model, NS.FIELD_NAME, 0),
+        (model) => removeConditionQuery(model, mtFields.FIELD_NAME, 0),
         [conditionsOf("EQUALS", ["ja"])]
       ).criteria
     ).toStrictEqual([]);
@@ -647,10 +647,12 @@ describe("removing one condition", () => {
     const model = makeFilterModel([
       customFieldsCriterion([conditionsOf("EQUALS", ["ja"])]),
     ]);
-    expect(removeConditionQuery(model, NS.FIELD_NAME, 1)).toBeNull();
-    expect(removeConditionQuery(model, NS.CENSORSHIP_FIELD_NAME, 0)).toBeNull();
+    expect(removeConditionQuery(model, mtFields.FIELD_NAME, 1)).toBeNull();
     expect(
-      removeConditionQuery(makeFilterModel(), NS.FIELD_NAME, 0)
+      removeConditionQuery(model, mtFields.CENSORSHIP_FIELD_NAME, 0)
+    ).toBeNull();
+    expect(
+      removeConditionQuery(makeFilterModel(), mtFields.FIELD_NAME, 0)
     ).toBeNull();
   });
 });

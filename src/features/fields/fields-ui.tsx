@@ -8,16 +8,17 @@
  * each draw at least three of the four — and that is exactly why they are here
  * rather than in the entry file, which none of those modules may import.
  *
- * Down, never sideways: these read `NS` and Stash's libraries and nothing else of
+ * Down, never sideways: these read the language and field modules and Stash's libraries and nothing else of
  * this plugin's. See store.ts for the rule the tools half's modules are arranged by.
  */
-import { NS } from "../../core/languages";
 import { requirePluginApi } from "../../core/plugin-api";
 import type {
   MangaToolsDescription,
   MangaToolsOption,
 } from "../../core/plugin-api";
 import type { ReactElement } from "react";
+import { settings } from "../../core/settings";
+import * as mtLanguages from "../../core/languages";
 
 const PluginApi = requirePluginApi();
 
@@ -72,7 +73,7 @@ export function noLanguageMark(
   code: string,
   className?: string
 ): ReactElement | null {
-  if (!NS.showFlags || !NS.isNoLanguage(code)) return null;
+  if (!settings.showFlags || !mtLanguages.isNoLanguage(code)) return null;
 
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};
   const Icon = PluginApi.components.Icon;
@@ -100,7 +101,7 @@ export function noLanguageMark(
  * element tree between LanguageBadge and the div it draws — the tests read that
  * tree to reach the flag, and a component boundary there would be a level they
  * have to know about. It has no hooks of its own to lose by being called
- * directly, and `NS.showFlags` is read at the moment it is drawn either way.
+ * directly, and `settings.showFlags` is read at the moment it is drawn either way.
  */
 export function languageChip(info: MangaToolsDescription, className?: string) {
   // Appended to whichever of the three chips below is drawn, so that the help
@@ -122,7 +123,7 @@ export function languageChip(info: MangaToolsDescription, className?: string) {
       <div className={"manga-tools-badge is-unknown" + extra}>{info.name}</div>
     );
   }
-  if (!NS.showFlags) {
+  if (!settings.showFlags) {
     return (
       <div className={"manga-tools-badge is-name" + extra}>{info.name}</div>
     );
@@ -175,7 +176,7 @@ export function resolveSelect(): any {
 export function formatLanguageOption(option: MangaToolsOption) {
   return (
     <span className="manga-tools-option">
-      {NS.showFlags && option.flag ? (
+      {settings.showFlags && option.flag ? (
         <Flag flag={option.flag} className="manga-tools-flag" />
       ) : (
         noLanguageMark(option.value, "manga-tools-flag")
@@ -238,7 +239,7 @@ export function formatGroupOption(
   if (meta?.context !== "menu") return option.label;
 
   const hint = option.hint ? (
-    NS.showFlags && option.hint.flag ? (
+    settings.showFlags && option.hint.flag ? (
       <Flag
         flag={option.hint.flag}
         className="manga-tools-flag manga-tools-hint"

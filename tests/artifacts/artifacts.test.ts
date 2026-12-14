@@ -41,9 +41,13 @@ describe("the bundle", () => {
       true
     );
     expect(
-      /window\.MangaTools\s*=/.test(bundle),
+      /mangaReader\.chapters/.test(bundle),
       "the modules are inlined rather than left as separate files"
     ).toBe(true);
+    expect(
+      /window\.MangaTools\s*=/.test(bundle),
+      "the plugin exports no global namespace"
+    ).toBe(false);
   });
 
   it("ships the shop favicons and no icon set of its own", () => {

@@ -6,14 +6,14 @@
  * *format* — what a chapter list is, what it means, and the arithmetic of changing
  * one — while this is what happens to a library when that list changes.
  *
- * The write itself is the tools half's (`NS.writeChapters`). The format is this
+ * The write itself is the tools half's (`mtMark.writeChapters`). The format is this
  * half's, so this half hands over a *string*, and the half that owns the mutation
  * never has to know what a chapter is.
  */
-import { NS } from "../../core/fields";
 import { type MangaReaderChapter, serializeChapters } from "./chapters";
-import { NR } from "../lightbox/namespace";
 import type { MangaReaderPage } from "../lightbox/layout/spreads";
+import * as mtMark from "../../core/mark";
+import * as mtFields from "../../core/fields";
 
 /** Who wants to hear that a gallery's chapters have changed, and what to */
 const listeners: ((
@@ -67,7 +67,7 @@ function write(
   chapters: MangaReaderChapter[],
   pages: MangaReaderPage[]
 ): Promise<void> {
-  const write = NS.writeChapters;
+  const write = mtMark.writeChapters;
   if (typeof write !== "function") {
     return Promise.reject(
       new Error(
@@ -81,7 +81,7 @@ function write(
   // write does not change the setting.
   return write(
     galleryId,
-    serializeChapters(chapters, NS.physicalPageMode(), pages)
+    serializeChapters(chapters, mtFields.physicalPageMode(), pages)
   );
 }
 
@@ -89,6 +89,3 @@ function write(
 function announce(galleryId: string, chapters: MangaReaderChapter[]): void {
   for (const fn of [...listeners]) fn(galleryId, chapters);
 }
-
-NR.writeChapters = writeChapters;
-NR.watchChapters = watchChapters;

@@ -11,14 +11,14 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import { ShopsSetting } from "../../src/features/shops/shop-editor";
 import { builtinShops } from "../../src/features/shops/shop-model";
+import { settings } from "../../src/core/settings";
 
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
-  NS.shops = builtinShops();
+  settings.shops = builtinShops();
 });
 
 describe("the shops row", () => {
@@ -30,7 +30,7 @@ describe("the shops row", () => {
     const heading = container.querySelector("h3");
     expect(heading, "the row has a heading").toBeTruthy();
     expect(heading?.textContent, "…with the list's own length in it").toContain(
-      String(NS.shops.length)
+      String(settings.shops.length)
     );
     expect(container.querySelector("button"), "and a way in").toBeTruthy();
   });

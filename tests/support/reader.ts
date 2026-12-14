@@ -9,11 +9,11 @@
  * slide would be modelling a page Stash never renders.
  */
 import { answers, type FakeReaderPage } from "../unit/fakes/plugin-api";
-import { NS } from "../../src/core/languages";
 import { defaultProfile } from "../../src/features/lightbox/settings";
 import { install } from "../../src/features/lightbox/takeover";
 import { storeOf } from "../unit/fakes/store";
 import { emit } from "../../src/core/store";
+import { settings } from "../../src/core/settings";
 
 export interface LightboxBox {
   lightbox: HTMLElement;
@@ -151,7 +151,7 @@ export function setReadingMode(
       ...(name === mode ? profile : {}),
     };
   }
-  NS.readerSettingsRaw = JSON.stringify({ readingMode: mode, profiles });
+  settings.readerSettingsRaw = JSON.stringify({ readingMode: mode, profiles });
 }
 
 export interface ReaderOptions {
@@ -234,7 +234,7 @@ export async function startReader(
     ]);
   }
   if (options.physical) {
-    NS.physicalPages = true;
+    settings.physicalPages = true;
     answers.physicalGallery = {
       id: galleryId,
       folderId: "0",

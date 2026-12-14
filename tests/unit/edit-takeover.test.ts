@@ -19,9 +19,10 @@ import "./fakes/intl";
 import { patches } from "./fakes/plugin-api";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
 import "../../src/manage";
+import { settings } from "../../src/core/settings";
+import * as mtFields from "../../src/core/fields";
 
 /** The registered patch for a target */
 function patchFor(target: string) {
@@ -66,12 +67,12 @@ beforeEach(() => {
   // A scene's page: there is no gallery id, so the panel and the toolbar stay
   // out of this test — the question is only which keys are handed to Stash.
   window.history.replaceState({}, "", "/scenes/5");
-  NS.fields = true;
-  NS.fieldLanguage = true;
-  NS.fieldCensorship = true;
-  NS.fieldTranslationGroup = true;
-  NS.fieldOriginal = true;
-  NS.showDisabledFields = false;
+  settings.fields = true;
+  settings.fieldLanguage = true;
+  settings.fieldCensorship = true;
+  settings.fieldTranslationGroup = true;
+  settings.fieldOriginal = true;
+  settings.showDisabledFields = false;
 });
 
 describe("the edit form's rows", () => {
@@ -106,14 +107,14 @@ describe("the edit form's rows", () => {
   });
 
   it("gives a disabled field's row back when the setting says so", () => {
-    NS.showDisabledFields = true;
-    NS.fieldLanguage = false;
+    settings.showDisabledFields = true;
+    settings.fieldLanguage = false;
     expect(
       rowOf({ field: "plugin.mangaTools.language", value: "zh-Hans" }),
       "this plugin draws nothing for an off field, so Stash's row is the only one there is"
     ).not.toBe(null);
 
-    NS.fieldLanguage = true;
+    settings.fieldLanguage = true;
     expect(
       rowOf({ field: "plugin.mangaTools.language", value: "zh-Hans" }),
       "an enabled field is taken over whatever the switch says"
@@ -121,11 +122,11 @@ describe("the edit form's rows", () => {
   });
 
   it("never gives the chapters row back, whatever is switched off", () => {
-    NS.showDisabledFields = true;
-    NS.fieldLanguage = false;
-    NS.fieldOriginal = false;
+    settings.showDisabledFields = true;
+    settings.fieldLanguage = false;
+    settings.fieldOriginal = false;
     expect(
-      rowOf({ field: NS.CHAPTER_FIELD_NAME, value: "{}" }),
+      rowOf({ field: mtFields.CHAPTER_FIELD_NAME, value: "{}" }),
       "its value is JSON, and a raw row for it is a blob in the form"
     ).toBe(null);
   });
@@ -144,8 +145,8 @@ describe("the details page's values", () => {
   });
 
   it("leaves a disabled field's key for Stash when the setting says so", () => {
-    NS.showDisabledFields = true;
-    NS.fieldLanguage = false;
+    settings.showDisabledFields = true;
+    settings.fieldLanguage = false;
     expect(
       givenBack({
         "plugin.mangaTools.language": "zh-Hant",
@@ -164,9 +165,9 @@ describe("the details page's values", () => {
       "the name is matched case-insensitively, as it is in the field registry"
     ).toStrictEqual({});
 
-    NS.showDisabledFields = true;
-    NS.fieldLanguage = false;
-    NS.fieldOriginal = false;
+    settings.showDisabledFields = true;
+    settings.fieldLanguage = false;
+    settings.fieldOriginal = false;
     expect(
       givenBack({ "plugin.mangaTools.chapters": '{"v":1}', author: "x" }),
       "the chapters key is this plugin's with every field off"

@@ -11,13 +11,17 @@
  * `isTagOf` are what both the sidebar and the dialog build on, so the two cannot
  * stop recognising each other's tags.
  */
-import { NS } from "../../core/languages";
 import { requirePluginApi } from "../../core/plugin-api";
 import { CensorshipIcon } from "../fields/censorship";
 import { noLanguageMark } from "../fields/fields-ui";
 import { keyboardClickHandler } from "../../native/utils/keyboard";
 import { message } from "./filter-model";
 import type { ReactElement } from "react";
+import { settings } from "../../core/settings";
+import * as mtLanguages from "../../core/languages";
+import * as mtStore from "../../core/store";
+import * as mtFields from "../../core/fields";
+import * as mtCensorship from "../fields/censorship";
 import type {
   MangaToolsIntl,
   MangaToolsLanguageSelection,
@@ -46,12 +50,14 @@ export function visibleOptions(
   intl: MangaToolsIntl,
   selection: MangaToolsLanguageSelection
 ): MangaToolsOption[] {
-  return NS.languageOptions(intl.locale).filter(
-    (o) =>
-      !NS.enabledLanguages ||
-      NS.enabledLanguages.has(o.value) ||
-      isChosen(selection, o.value)
-  );
+  return mtLanguages
+    .languageOptions(intl.locale)
+    .filter(
+      (o) =>
+        !settings.enabledLanguages ||
+        settings.enabledLanguages.has(o.value) ||
+        isChosen(selection, o.value)
+    );
 }
 
 /** Whether a selection already carries this value, included or excluded */
@@ -106,7 +112,7 @@ export function matchesQuery(option: MangaToolsOption, query: string): boolean {
 
 /** The flag to draw for an option, or null when flags are turned off */
 export function flagOf(option: MangaToolsOption): string | null {
-  return NS.showFlags ? option.flag : null;
+  return settings.showFlags ? option.flag : null;
 }
 
 /**
@@ -129,9 +135,9 @@ export function languageMark(option: MangaToolsOption): {
 export function censorshipFilterOptions(
   intl: MangaToolsIntl
 ): MangaToolsOption[] {
-  return NS.CENSORSHIP_VALUES.map((value) => ({
+  return mtCensorship.CENSORSHIP_VALUES.map((value) => ({
     value,
-    label: NS.censorshipLabel(intl, value),
+    label: mtCensorship.censorshipLabel(intl, value),
     // No flag: the row draws a chess piece instead, via censorshipLeading.
     flag: null,
   }));
@@ -161,15 +167,15 @@ export function translationGroupOptions(
   selection: MangaToolsLanguageSelection
 ): MangaToolsOption[] {
   // Name order, in the reader's collation — the same order the bulk row uses. The
-  // edit form can be ordered by use instead (`NS.groupOrder`); a filter is a list to
+  // edit form can be ordered by use instead (`settings.groupOrder`); a filter is a list to
   // scan and search, so it stays where the last look left it.
-  const options: MangaToolsOption[] = NS.translationGroups(intl.locale).map(
-    (name) => ({
+  const options: MangaToolsOption[] = mtStore
+    .translationGroups(intl.locale)
+    .map((name) => ({
       value: name,
       label: name,
       flag: null,
-    })
-  );
+    }));
 
   const known: { [value: string]: true } = {};
   options.forEach((o) => {
@@ -424,21 +430,25 @@ export function isFieldTag(
  * loop.
  */
 export const TAGGED_FIELDS: { name: string; key: string; mark: string }[] = [
-  { name: "language", key: NS.FIELD_NAME, mark: TAG_MARK },
+  { name: "language", key: mtFields.FIELD_NAME, mark: TAG_MARK },
   {
     name: "censorship",
-    key: NS.CENSORSHIP_FIELD_NAME,
+    key: mtFields.CENSORSHIP_FIELD_NAME,
     mark: "data-manga-tools-censorship",
   },
-  { name: "manga", key: NS.MANGA_FIELD_NAME, mark: "data-manga-tools-manga" },
+  {
+    name: "manga",
+    key: mtFields.MANGA_FIELD_NAME,
+    mark: "data-manga-tools-manga",
+  },
   {
     name: "translationGroup",
-    key: NS.TRANSLATION_GROUP_FIELD_NAME,
+    key: mtFields.TRANSLATION_GROUP_FIELD_NAME,
     mark: "data-manga-tools-group",
   },
   {
     name: "original",
-    key: NS.ORIGINAL_FIELD_NAME,
+    key: mtFields.ORIGINAL_FIELD_NAME,
     mark: "data-manga-tools-original",
   },
 ];

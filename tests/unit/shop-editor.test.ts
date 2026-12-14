@@ -7,23 +7,19 @@
  * patterns) are pinned in `shop-model.test.ts`; these are the editor's — the words
  * a row is marked with, and the block drawn when there is no icon to draw.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { NS } from "../../src/core/languages";
 import "../../src/features/shops/shop-editor";
 import { shopLetter } from "../../src/features/shops/shops";
 import type { Shop } from "../../src/features/shops/shop-model";
+import * as mtShopEditor from "../../src/features/shops/shop-editor";
 
 const shop = (name: string, icon = ""): Shop => ({
   name,
   icon,
   domains: ["example.test"],
   regexes: [],
-});
-
-beforeEach(() => {
-  void NS;
 });
 
 describe("a shop without an icon", () => {
@@ -54,7 +50,7 @@ describe("a shop without an icon", () => {
 
 describe("a row's issues", () => {
   const issues = (shops: Shop[], index: number) =>
-    NS.shopIssues(shops, index, "en");
+    mtShopEditor.issuesOf(shops, index, "en");
 
   it("names a missing name, no domains and a pattern that will not compile", () => {
     const broken = [

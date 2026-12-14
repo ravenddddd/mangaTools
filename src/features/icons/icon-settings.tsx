@@ -17,7 +17,6 @@
  * Every other slot may hold `""`, which means exactly that: nothing is drawn, and
  * it stays that way — an empty value is never replaced by the default.
  */
-import { NS } from "../../core/languages";
 import { emit } from "../../core/store";
 import { t } from "../../i18n";
 import { IconView, iconDefinition } from "./icons";
@@ -25,13 +24,11 @@ import {
   DEFAULT_ICONS,
   ICON_SLOTS,
   ICON_SUGGESTIONS,
-  iconsFromJson,
-  iconsToJson,
   isUpload,
-  parseChoice,
   type IconSlot,
 } from "./icon-model";
 import { requirePluginApi } from "../../core/plugin-api";
+import { settings } from "../../core/settings";
 
 const PluginApi = requirePluginApi();
 
@@ -274,7 +271,7 @@ export function IconsDialog(props: {
 
   const draftState = React.useState<{ [slot: string]: string }>(() => ({
     ...DEFAULT_ICONS,
-    ...NS.icons,
+    ...settings.icons,
   }));
   const draft = draftState[0];
   const setDraft = draftState[1];
@@ -405,7 +402,7 @@ export function IconsSetting(props: { persist: () => void }) {
         <IconsDialog
           onClose={() => setOpen(false)}
           onSave={(icons) => {
-            NS.icons = icons as never;
+            settings.icons = icons as never;
             emit();
             props.persist();
             setOpen(false);
@@ -417,10 +414,3 @@ export function IconsSetting(props: { persist: () => void }) {
 }
 
 // Published for the smoke test, which reaches the tools half through the window.
-NS.iconsSetting = IconsSetting;
-NS.iconsDialog = IconsDialog;
-NS.iconsFromJson = iconsFromJson;
-NS.iconsToJson = iconsToJson;
-NS.DEFAULT_ICONS = DEFAULT_ICONS;
-NS.parseChoice = parseChoice;
-NS.isUpload = isUpload;

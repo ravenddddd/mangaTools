@@ -15,10 +15,10 @@ import { answers, mutations, queries } from "./fakes/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { GalleryToolbar } from "../../src/features/gallery/toolbar";
 import { setEditForm } from "../../src/core/mark";
+import { settings } from "../../src/core/settings";
 
 const MANGA = { "plugin.mangaTools.manga": "true" };
 
@@ -45,8 +45,8 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/galleries/1");
   resetClient();
   mutations.length = 0;
-  NS.icons = { ...DEFAULT_ICONS };
-  NS.confirmUnmark = false;
+  settings.icons = { ...DEFAULT_ICONS };
+  settings.confirmUnmark = false;
   answers.failMutations = false;
 });
 
@@ -120,7 +120,7 @@ describe("unmarking from the toolbar", () => {
         },
       },
     ]);
-    NS.deleteOnUnmark = true;
+    settings.deleteOnUnmark = true;
     toolbar();
 
     fireEvent.click(toggle() as HTMLElement);
@@ -142,7 +142,7 @@ describe("unmarking from the toolbar", () => {
         },
       },
     ]);
-    NS.deleteOnUnmark = false;
+    settings.deleteOnUnmark = false;
     toolbar();
 
     fireEvent.click(toggle() as HTMLElement);
@@ -164,7 +164,7 @@ describe("unmarking from the toolbar", () => {
         },
       },
     ]);
-    NS.deleteOnUnmark = true;
+    settings.deleteOnUnmark = true;
     const written: Record<string, string>[] = [];
     setEditForm({
       galleryId: "1",
@@ -186,7 +186,7 @@ describe("unmarking from the toolbar", () => {
 
   it("asks the server again when the write fails", async () => {
     await storeOf([{ id: "1", custom_fields: { [MANGA]: "true" } }]);
-    NS.deleteOnUnmark = true;
+    settings.deleteOnUnmark = true;
     answers.failMutations = true;
     toolbar();
 

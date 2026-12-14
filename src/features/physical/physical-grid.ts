@@ -37,11 +37,11 @@ import {
   fetchGalleryFiles,
   fetchGalleryScope,
 } from "../../core/gallery-files";
-import { NS } from "../../core/languages";
 import { type MangaToolsIntl, requirePluginApi } from "../../core/plugin-api";
-import { currentGalleryId } from "../../core/store";
+import { currentGalleryId, setPhysicalGridForgetter } from "../../core/store";
 import { noteFired, registerPatch } from "../../core/patches";
 import { PhysicalPagesButton } from "./physical-button";
+import * as mtFields from "../../core/fields";
 
 const PluginApi = requirePluginApi();
 const React = PluginApi.React;
@@ -78,6 +78,8 @@ export function forgetPhysicalGrids(): void {
     fn();
   });
 }
+
+setPhysicalGridForgetter(forgetPhysicalGrids);
 
 /** Runs `fn` whenever the file lists are forgotten; returns the way to stop. */
 export function watchPhysicalGrids(fn: () => void): () => void {
@@ -537,7 +539,7 @@ function registerListPatch(): void {
     // The route's gallery whether or not the expansion is in force: a mode turned
     // off while the tab is open still has to hand the count line back.
     const routeGalleryId = currentGalleryId();
-    const galleryId = NS.physicalPageMode() ? routeGalleryId : "";
+    const galleryId = mtFields.physicalPageMode() ? routeGalleryId : "";
     const [, bump] = React.useState(0);
     // A value to re-run the load effect, not one the render reads: an
     // invalidation (an image deletion) has to fetch the file list again, and the
@@ -603,7 +605,7 @@ function registerListPatch(): void {
 
     const expanded = React.useMemo(
       () =>
-        NS.physicalPageMode() && grid
+        mtFields.physicalPageMode() && grid
           ? expandPhysicalPage({ ...props, onSelectChange: change }, grid)
           : null,
       [
@@ -706,19 +708,3 @@ export function registerPhysicalPagePatches(): void {
   registerListPatch();
   registerCardPatch();
 }
-
-// Published for the smoke test, the way the reader half publishes its pure
-// functions. The cast is only about the list's props, which Stash has no type for.
-NS.physicalPagePlan = physicalPagePlan;
-NS.physicalIndexRange = physicalIndexRange;
-NS.physicalIndexText = physicalIndexText;
-NS.rewritePhysicalIndex = rewritePhysicalIndex;
-NS.restorePhysicalIndex = restorePhysicalIndex;
-NS.primePhysicalGrid = primePhysicalGrid;
-NS.rememberPhysicalGrid = rememberPhysicalGrid;
-NS.forgetPhysicalGrids = forgetPhysicalGrids;
-NS.watchPhysicalGrids = watchPhysicalGrids;
-NS.expandPhysicalPage = expandPhysicalPage as unknown as (
-  props: unknown,
-  grid: unknown
-) => unknown;

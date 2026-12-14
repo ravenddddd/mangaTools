@@ -25,7 +25,6 @@
  * counts: a dialog on screen with a count of 0 means the RatingSystem patch never
  * fired, not that a guard said no.
  */
-import { NS } from "../../core/languages";
 import { t } from "../../i18n";
 import { formatCensorshipOption } from "../fields/censorship";
 import {
@@ -61,6 +60,10 @@ import {
 import { noteOnce } from "../../core/patches";
 import { requirePluginApi } from "../../core/plugin-api";
 import type { MangaToolsGroupOption } from "../fields/fields-ui";
+import { settings } from "../../core/settings";
+import * as mtFields from "../../core/fields";
+import * as mtLanguages from "../../core/languages";
+import * as mtCensorship from "../fields/censorship";
 import type {
   MangaToolsApolloOperation,
   MangaToolsOption,
@@ -213,10 +216,10 @@ function selectedCensorshipAggregate(): string | null {
 function selectedGroupAggregate(): string | null {
   if (!selectedGalleryIds.length) return null;
 
-  const first = NS.translationGroupOf(store?.get(selectedGalleryIds[0]));
+  const first = mtFields.translationGroupOf(store?.get(selectedGalleryIds[0]));
   for (let i = 1; i < selectedGalleryIds.length; i++) {
-    const name = NS.translationGroupOf(store?.get(selectedGalleryIds[i]));
-    if (!NS.sameTranslationGroup(name, first)) return null;
+    const name = mtFields.translationGroupOf(store?.get(selectedGalleryIds[i]));
+    if (!mtFields.sameTranslationGroup(name, first)) return null;
   }
 
   return first || null;
@@ -236,7 +239,7 @@ function selectedOriginalAggregate(): "all" | "none" | "mixed" {
   let anyRaw = false;
   let anyOther = false;
   for (let i = 0; i < selectedGalleryIds.length; i++) {
-    if (NS.isOriginal(store?.get(selectedGalleryIds[i]))) anyRaw = true;
+    if (mtFields.isOriginal(store?.get(selectedGalleryIds[i]))) anyRaw = true;
     else anyOther = true;
     if (anyRaw && anyOther) return "mixed";
   }
@@ -256,7 +259,7 @@ function selectedMangaAggregate(): "all" | "none" | "mixed" {
   let anyManga = false;
   let anyOther = false;
   for (let i = 0; i < selectedGalleryIds.length; i++) {
-    if (NS.isManga(store?.get(selectedGalleryIds[i]))) anyManga = true;
+    if (mtFields.isManga(store?.get(selectedGalleryIds[i]))) anyManga = true;
     else anyOther = true;
     if (anyManga && anyOther) return "mixed";
   }
@@ -298,7 +301,7 @@ function isGalleryBulkUpdate(query: unknown): boolean {
 /**
  * The keys an unmark removes, across everything the dialog has selected.
  *
- * **The same function the single-gallery unmark uses** — `NS.fieldsToClear` — so that
+ * **The same function the single-gallery unmark uses** — `mtFields.fieldsToClear` — so that
  * "unmark" means one thing wherever it is asked for. That is not a tidying: this path
  * used to carry its own hand-written list of canonical names, and the list was wrong in
  * two ways a list cannot help being wrong. It did not consult `deleteOnUnmark`, so the
@@ -320,7 +323,7 @@ function bulkUnmarkKeys(): string[] {
   const seen: { [key: string]: true } = {};
 
   for (const id of selectedGalleryIds) {
-    for (const key of NS.fieldsToClear(store?.get(id))) {
+    for (const key of mtFields.fieldsToClear(store?.get(id))) {
       if (seen[key]) continue;
       seen[key] = true;
       keys.push(key);
@@ -355,7 +358,7 @@ function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
   if (bulkManga === "unmark") {
     remove.push(...bulkUnmarkKeys());
   } else {
-    if (bulkManga === "mark") partial[MANGA_FIELD_NAME] = NS.MANGA_VALUE;
+    if (bulkManga === "mark") partial[MANGA_FIELD_NAME] = mtFields.MANGA_VALUE;
 
     if (bulkLanguage?.kind === "set") partial[FIELD_NAME] = bulkLanguage.value;
     else if (bulkLanguage?.kind === "remove") remove.push(FIELD_NAME);
@@ -371,7 +374,7 @@ function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
       remove.push(TRANSLATION_GROUP_FIELD_NAME);
 
     if (bulkOriginal === "raw")
-      partial[ORIGINAL_FIELD_NAME] = NS.ORIGINAL_VALUE;
+      partial[ORIGINAL_FIELD_NAME] = mtFields.ORIGINAL_VALUE;
     else if (bulkOriginal === "notRaw") remove.push(ORIGINAL_FIELD_NAME);
 
     // **"No language" has the last word**, and it is said after every other row has
@@ -380,8 +383,11 @@ function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
     // which of the two answers wins is the reader's call, and this is the one they
     // made by choosing the value. The key is taken out of `partial` as well as named
     // in `remove`, or the two would say opposite things about one key in one write.
-    if (bulkLanguage?.kind === "set" && NS.isNoLanguage(bulkLanguage.value)) {
-      partial[ORIGINAL_FIELD_NAME] = NS.ORIGINAL_VALUE;
+    if (
+      bulkLanguage?.kind === "set" &&
+      mtLanguages.isNoLanguage(bulkLanguage.value)
+    ) {
+      partial[ORIGINAL_FIELD_NAME] = mtFields.ORIGINAL_VALUE;
       delete partial[TRANSLATION_GROUP_FIELD_NAME];
 
       // **Both keys are taken out of `remove` before either is said again**, in case a
@@ -692,9 +698,12 @@ export function BulkFieldsRow() {
   const formatCensorshipWithRemove = (opt: { value: string; label: string }) =>
     opt.value === BULK_REMOVE_VALUE ? removeLabel : formatCensorshipOption(opt);
 
-  let options: MangaToolsOption[] = NS.languageOptions(intl.locale).filter(
-    (o) => !NS.enabledLanguages || NS.enabledLanguages.has(o.value)
-  );
+  let options: MangaToolsOption[] = mtLanguages
+    .languageOptions(intl.locale)
+    .filter(
+      (o) =>
+        !settings.enabledLanguages || settings.enabledLanguages.has(o.value)
+    );
 
   // Show exactly what is about to happen: what the user picked, otherwise the
   // selection's shared language. A mixed selection shows the placeholder — the
@@ -709,7 +718,7 @@ export function BulkFieldsRow() {
 
   const current =
     langShown && langShown !== BULK_REMOVE_VALUE
-      ? NS.describe(langShown, intl.locale)
+      ? mtLanguages.describe(langShown, intl.locale)
       : null;
 
   // A code that is not in the enabled list still has to be shown while it is
@@ -744,14 +753,18 @@ export function BulkFieldsRow() {
   // page offers it: only when it is a language this field's own menu can show, and
   // only when it is not already what the row says. Same three conditions as there,
   // for the same three reasons — see the edit page's `offered`.
-  const usualForGroup = NS.usualLanguagesOf(store)[NS.groupKey(groupNow)];
+  const usualForGroup =
+    mtFields.usualLanguagesOf(store)[mtFields.groupKey(groupNow)];
   const offered =
     usualForGroup &&
-    (!NS.enabledLanguages || NS.enabledLanguages.has(usualForGroup.code)) &&
+    (!settings.enabledLanguages ||
+      settings.enabledLanguages.has(usualForGroup.code)) &&
     (!current || current.code !== usualForGroup.code)
       ? usualForGroup
       : null;
-  const offeredInfo = offered ? NS.describe(offered.code, intl.locale) : null;
+  const offeredInfo = offered
+    ? mtLanguages.describe(offered.code, intl.locale)
+    : null;
 
   // The wand the edit page draws beside its group field, doing the same thing here:
   // this is a suggestion, and the glyph says so rather than naming a language the
@@ -845,7 +858,7 @@ export function BulkFieldsRow() {
       : censoredShown
         ? {
             value: censoredShown,
-            label: NS.censorshipLabel(intl, censoredShown),
+            label: mtCensorship.censorshipLabel(intl, censoredShown),
           }
         : null;
 
@@ -889,7 +902,7 @@ export function BulkFieldsRow() {
   // `showOriginal` is asked here as the edit page asks it, because it decides two
   // things in both places: whether the chip is drawn at all, and whether the row
   // is a chip row (a select sharing its column with a button) or a plain one.
-  const showOriginal = NS.fieldShowing("original");
+  const showOriginal = mtFields.fieldShowing("original");
 
   const groupShown =
     bulkGroup?.kind === "set"
@@ -917,7 +930,8 @@ export function BulkFieldsRow() {
   // language. Read from the pending value, which is what makes the two rows below
   // react to the dropdown above them before Save.
   const noLanguage =
-    bulkLanguage?.kind === "set" && NS.isNoLanguage(bulkLanguage.value);
+    bulkLanguage?.kind === "set" &&
+    mtLanguages.isNoLanguage(bulkLanguage.value);
 
   // Whether pressing again would put a group back — which the tooltip says, and it
   // is a question about *what would come back* rather than about whether raw took
@@ -980,7 +994,7 @@ export function BulkFieldsRow() {
 
   const groupValue = groupShown === BULK_REMOVE_VALUE ? "" : groupShown;
   // **Name order, always.** The edit form's list can be ordered by use
-  // (`NS.groupOrder`); this one is not, because a bulk row is about finding the name
+  // (`settings.groupOrder`); this one is not, because a bulk row is about finding the name
   // you mean across a selection, and an order that moves with the library would make
   // the list different every time it is opened. The language grouping below still
   // puts the selection's agreed language first.
@@ -989,7 +1003,7 @@ export function BulkFieldsRow() {
   // group this Stash already knows, so the menu never spells one name twice.
   const namesANewGroup =
     !!groupValue &&
-    !known.some((name) => NS.sameTranslationGroup(name, groupValue));
+    !known.some((name) => mtFields.sameTranslationGroup(name, groupValue));
 
   // The grouping the edit page uses, applied to the selection's agreed language:
   // the groups whose galleries usually carry that language come first, the rest
@@ -1001,8 +1015,8 @@ export function BulkFieldsRow() {
       : bulkLanguage?.kind === "remove"
         ? ""
         : selectedLanguageAggregate() || "";
-  const usualLanguages = NS.usualLanguagesOf(store);
-  const usualOf = (name: string) => usualLanguages[NS.groupKey(name)];
+  const usualLanguages = mtFields.usualLanguagesOf(store);
+  const usualOf = (name: string) => usualLanguages[mtFields.groupKey(name)];
   const matchesAgreed = (name: string) => {
     const usualHere = usualOf(name);
     return !!agreedLanguage && !!usualHere && usualHere.code === agreedLanguage;
@@ -1028,7 +1042,7 @@ export function BulkFieldsRow() {
     ...ordered.map((name): MangaToolsGroupOption => {
       const usualHere = usualOf(name);
       const described = usualHere
-        ? NS.describe(usualHere.code, intl.locale)
+        ? mtLanguages.describe(usualHere.code, intl.locale)
         : null;
       return {
         value: name,
@@ -1167,16 +1181,20 @@ export function BulkFieldsRow() {
               sentences rather than one that hedges. */}
           {t(
             intl,
-            NS.deleteOnUnmark
+            settings.deleteOnUnmark
               ? "mangaTools.bulk.unmarkWarning"
               : "mangaTools.bulk.unmarkWarningKeep"
           )}
         </div>
       ) : null}
       {mangaRow}
-      {tri === true && NS.fieldShowing("language") ? languageRow : null}
-      {tri === true && NS.fieldShowing("censorship") ? censorshipRow : null}
-      {tri === true && NS.fieldShowing("translationGroup") ? groupRow : null}
+      {tri === true && mtFields.fieldShowing("language") ? languageRow : null}
+      {tri === true && mtFields.fieldShowing("censorship")
+        ? censorshipRow
+        : null}
+      {tri === true && mtFields.fieldShowing("translationGroup")
+        ? groupRow
+        : null}
     </>,
     host
   );

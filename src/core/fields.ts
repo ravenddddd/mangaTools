@@ -27,7 +27,8 @@
  * mangaTools.tsx spells and what every existing gallery carries. It was renamed
  * once (from a bare `language`), by hand, with no compatibility branch.
  */
-import { NS } from "./languages";
+import { settings } from "./settings";
+import { findCanonical, isNoLanguage, normalize } from "./languages";
 import type {
   MangaToolsCustomFields,
   MangaToolsFieldName,
@@ -36,10 +37,10 @@ import type {
 } from "./plugin-api";
 
 /**
- * The language field. Its value is a code from NS.LANGUAGES — see languages.ts
+ * The language field. Its value is a code from LANGUAGES — see languages.ts
  * for the table and for what an unrecognised value means.
  */
-NS.FIELD_NAME = "plugin.mangaTools.language";
+export const FIELD_NAME = "plugin.mangaTools.language";
 
 /**
  * The censorship field: whether the comic is censored or not.
@@ -54,7 +55,7 @@ NS.FIELD_NAME = "plugin.mangaTools.language";
  * it would then all have to be told apart, and only the first is a state the
  * reader chose.
  */
-NS.CENSORSHIP_FIELD_NAME = "plugin.mangaTools.censorship";
+export const CENSORSHIP_FIELD_NAME = "plugin.mangaTools.censorship";
 
 /**
  * The field that makes a gallery manga: this plugin's entry point.
@@ -68,7 +69,7 @@ NS.CENSORSHIP_FIELD_NAME = "plugin.mangaTools.censorship";
  * shape the other two fields use for their unset state, so there is one rule
  * about absence rather than two.
  */
-NS.MANGA_FIELD_NAME = "plugin.mangaTools.manga";
+export const MANGA_FIELD_NAME = "plugin.mangaTools.manga";
 
 /**
  * The translation group: who translated this comic, as free text.
@@ -83,7 +84,8 @@ NS.MANGA_FIELD_NAME = "plugin.mangaTools.manga";
  * `plugin.mangaTools.translationGroup` and not `translator`: the group is what a
  * reader files a comic under, and the name leaves room for the person later.
  */
-NS.TRANSLATION_GROUP_FIELD_NAME = "plugin.mangaTools.translationGroup";
+export const TRANSLATION_GROUP_FIELD_NAME =
+  "plugin.mangaTools.translationGroup";
 
 /**
  * A gallery's translation group, or "" when it has none.
@@ -94,8 +96,8 @@ NS.TRANSLATION_GROUP_FIELD_NAME = "plugin.mangaTools.translationGroup";
  * Nobody reading it wants the space, though, so the trim happens here, once, for
  * everything that displays or compares it.
  */
-NS.translationGroupOf = (customFields: unknown): string =>
-  NS.pickField(customFields, NS.TRANSLATION_GROUP_FIELD_NAME).trim();
+export const translationGroupOf = (customFields: unknown): string =>
+  pickField(customFields, TRANSLATION_GROUP_FIELD_NAME).trim();
 
 /**
  * Whether two group names are the same one, which is a question about case only.
@@ -112,14 +114,14 @@ NS.translationGroupOf = (customFields: unknown): string =>
  * asks it of both sides — and the key the rules below count under, so a lookup
  * and a comparison can never disagree about which galleries are one group.
  */
-NS.groupKey = (name: unknown): string =>
+export const groupKey = (name: unknown): string =>
   String(name ?? "")
     .trim()
     .toLowerCase();
 
 /** Whether two group names are the same one, which is a question about case only */
-NS.sameTranslationGroup = (a: unknown, b: unknown): boolean =>
-  NS.groupKey(a) === NS.groupKey(b);
+export const sameTranslationGroup = (a: unknown, b: unknown): boolean =>
+  groupKey(a) === groupKey(b);
 
 /**
  * The language a translation group's galleries usually carry, or null.
@@ -154,12 +156,12 @@ NS.sameTranslationGroup = (a: unknown, b: unknown): boolean =>
  * groups to ask about — the edit block asks about every name it offers — wants the
  * map itself, which is one walk where this is one walk *each*.
  */
-NS.usualLanguageFor = (
+export const usualLanguageFor = (
   galleries: Map<string, unknown> | null,
   group: string
 ): MangaToolsUsualLanguage | null => {
-  const key = NS.groupKey(group);
-  return key ? NS.usualLanguagesOf(galleries)[key] || null : null;
+  const key = groupKey(group);
+  return key ? usualLanguagesOf(galleries)[key] || null : null;
 };
 
 /**
@@ -176,7 +178,7 @@ NS.usualLanguageFor = (
  * whole of the "nothing to say" state, so a caller that gets undefined has nothing
  * to draw rather than something to interpret.
  */
-NS.usualLanguagesOf = (
+export const usualLanguagesOf = (
   galleries: Map<string, unknown> | null
 ): MangaToolsUsualLanguageMap => {
   const out: MangaToolsUsualLanguageMap = {};
@@ -186,12 +188,10 @@ NS.usualLanguagesOf = (
   // spellings of one language come out as one answer rather than a tie.
   const counts: { [key: string]: { [code: string]: number } } = {};
   galleries.forEach((fields) => {
-    const key = NS.groupKey(NS.translationGroupOf(fields));
+    const key = groupKey(translationGroupOf(fields));
     if (!key) return;
 
-    const code = NS.findCanonical(
-      NS.normalize(NS.pickField(fields, NS.FIELD_NAME))
-    );
+    const code = findCanonical(normalize(pickField(fields, FIELD_NAME)));
     if (!code) return;
 
     if (!counts[key]) counts[key] = {};
@@ -235,7 +235,7 @@ function majorityOf(counts: {
 }
 
 /** The value written when a gallery is marked. Presence is what is read. */
-NS.MANGA_VALUE = "true";
+export const MANGA_VALUE = "true";
 
 /**
  * Whether a gallery's custom fields mark it as manga.
@@ -245,8 +245,8 @@ NS.MANGA_VALUE = "true";
  * unflagged while its custom fields plainly show otherwise, and the mark is
  * meant to be readable at a glance rather than parsed.
  */
-NS.isManga = (customFields: unknown): boolean =>
-  NS.pickField(customFields, NS.MANGA_FIELD_NAME) !== "";
+export const isManga = (customFields: unknown): boolean =>
+  pickField(customFields, MANGA_FIELD_NAME) !== "";
 
 /**
  * The field that declares a gallery the original text — nothing was translated.
@@ -267,7 +267,7 @@ NS.isManga = (customFields: unknown): boolean =>
  * independent, and this field says nothing about the language, or the language
  * about it.
  */
-NS.ORIGINAL_FIELD_NAME = "plugin.mangaTools.original";
+export const ORIGINAL_FIELD_NAME = "plugin.mangaTools.original";
 
 /**
  * The value written when the original is declared. Presence is what is read.
@@ -275,11 +275,11 @@ NS.ORIGINAL_FIELD_NAME = "plugin.mangaTools.original";
  * The mark's own string, because a presence field is written with one value and
  * there is no reason for two spellings of yes.
  */
-NS.ORIGINAL_VALUE = NS.MANGA_VALUE;
+export const ORIGINAL_VALUE = MANGA_VALUE;
 
 /** Whether a gallery's custom fields declare it the original text. */
-NS.isOriginal = (customFields: unknown): boolean =>
-  NS.pickField(customFields, NS.ORIGINAL_FIELD_NAME) !== "";
+export const isOriginal = (customFields: unknown): boolean =>
+  pickField(customFields, ORIGINAL_FIELD_NAME) !== "";
 
 /**
  * Whether a gallery is the original — the mark, **or a language that is not one**.
@@ -292,9 +292,8 @@ NS.isOriginal = (customFields: unknown): boolean =>
  * it buys there is a mark that agrees with the value instead of a disabled control
  * reading "not original" beside a language that says otherwise.
  */
-NS.isRaw = (customFields: unknown): boolean =>
-  NS.isOriginal(customFields) ||
-  NS.isNoLanguage(NS.pickField(customFields, NS.FIELD_NAME));
+export const isRaw = (customFields: unknown): boolean =>
+  isOriginal(customFields) || isNoLanguage(pickField(customFields, FIELD_NAME));
 
 /**
  * Whether the physical-page mode is **in effect**.
@@ -309,8 +308,8 @@ NS.isRaw = (customFields: unknown): boolean =>
  * A function rather than a second boolean: it has to follow both switches as they
  * move, and every caller already reads the namespace live.
  */
-NS.physicalPageMode = (): boolean =>
-  NS.readerTakeover === true && NS.physicalPages === true;
+export const physicalPageMode = (): boolean =>
+  settings.readerTakeover === true && settings.physicalPages === true;
 
 /**
  * Where this plugin keeps a gallery's chapters.
@@ -319,7 +318,7 @@ NS.physicalPageMode = (): boolean =>
  * and objects outright (`getSQLValueFromCustomFieldInput` in
  * `pkg/sqlite/custom_fields.go`). What is inside it is `chapters.ts` in the reader
  * half, which is the only thing that knows the shape. This half does write the
- * field, but only ever with a string it was handed (`NS.writeChapters`): it never
+ * field, but only ever with a string it was handed (`writeChapters`): it never
  * looks inside one, which is what keeps the format the reader's.
  *
  * Not one of the fields above: those are *attributes of a gallery* that Stash
@@ -328,7 +327,7 @@ NS.physicalPageMode = (): boolean =>
  * way it can, as a position in the order the images happen to be in. See the note
  * on the reader's chapters.ts for why this plugin keeps identity instead.
  */
-NS.CHAPTER_FIELD_NAME = "plugin.mangaTools.chapters";
+export const CHAPTER_FIELD_NAME = "plugin.mangaTools.chapters";
 
 /**
  * Which of this plugin's fields a custom-field key names, or "" for any other.
@@ -355,13 +354,13 @@ NS.CHAPTER_FIELD_NAME = "plugin.mangaTools.chapters";
  * group has no sidebar section and no bulk row, and this makes it recognised
  * without making it appear.
  */
-NS.fieldShowing = (field: MangaToolsFieldName): boolean => {
-  if (!NS.fields) return false;
-  if (field === "language") return NS.fieldLanguage;
-  if (field === "censorship") return NS.fieldCensorship;
-  if (field === "translationGroup") return NS.fieldTranslationGroup;
+export const fieldShowing = (field: MangaToolsFieldName): boolean => {
+  if (!settings.fields) return false;
+  if (field === "language") return settings.fieldLanguage;
+  if (field === "censorship") return settings.fieldCensorship;
+  if (field === "translationGroup") return settings.fieldTranslationGroup;
 
-  return NS.fieldOriginal;
+  return settings.fieldOriginal;
 };
 
 /**
@@ -371,7 +370,7 @@ NS.fieldShowing = (field: MangaToolsFieldName): boolean => {
  * what makes a gallery one, so its section is drawn whatever this setting says —
  * see the render in mangaTools.tsx.
  */
-NS.SIDEBAR_FILTERS = [
+export const SIDEBAR_FILTERS = [
   "language",
   "censorship",
   "translationGroup",
@@ -400,7 +399,7 @@ const SIDEBAR_FILTERS_NONE = "none";
  * collapse to one entry; a list that parses to nothing is read as `"none"` too,
  * since a value that names no filter can only mean that.
  */
-NS.parseSidebarFilters = (raw: unknown): Set<string> | null => {
+export const parseSidebarFilters = (raw: unknown): Set<string> | null => {
   if (raw === null || raw === undefined) return null;
   const s = String(raw).trim();
   if (s === "") return null;
@@ -409,7 +408,7 @@ NS.parseSidebarFilters = (raw: unknown): Set<string> | null => {
   const out = new Set<string>();
   s.split(",").forEach((piece) => {
     const name = piece.trim();
-    if ((NS.SIDEBAR_FILTERS as readonly string[]).includes(name)) out.add(name);
+    if ((SIDEBAR_FILTERS as readonly string[]).includes(name)) out.add(name);
   });
 
   return out;
@@ -420,7 +419,7 @@ NS.parseSidebarFilters = (raw: unknown): Set<string> | null => {
  * — and writing the sentinel rather than "" when there is nothing to write, or the
  * round trip would turn "none" into "all".
  */
-NS.serializeSidebarFilters = (names: Iterable<string>): string => {
+export const serializeSidebarFilters = (names: Iterable<string>): string => {
   const all = Array.from(names).sort();
   return all.length ? all.join(",") : SIDEBAR_FILTERS_NONE;
 };
@@ -442,36 +441,24 @@ NS.serializeSidebarFilters = (names: Iterable<string>): string => {
  * and a hidden checkbox that silently keeps a state is worse than one that starts
  * from the default.
  */
-NS.filterShowing = (field: MangaToolsFieldName): boolean =>
-  NS.fieldShowing(field) &&
-  (NS.sidebarFilters === null || NS.sidebarFilters.has(field));
-
-/**
- * Until the settings have been read — and for an install that has never set it —
- * every filter whose field is on is offered, which is what the plugin did before
- * this setting existed.
- *
- * A default rather than a null check in the predicate, because the two are not the
- * same thing to a reader: `null` is the value the setting *has*, and this is the
- * value it has before anything has said otherwise. Leaving it undefined made
- * `filterShowing` throw on the first render of every surface that asks.
- */
-NS.sidebarFilters = null;
+export const filterShowing = (field: MangaToolsFieldName): boolean =>
+  fieldShowing(field) &&
+  (settings.sidebarFilters === null || settings.sidebarFilters.has(field));
 
 /**
  * Whether any of the four is drawn.
  *
  * The question a block *made of* the fields asks before drawing itself: with all
  * four turned off there is nothing for it to hold, and an empty fold with a heading
- * over it is worse than no fold at all. It is not the same question as `NS.fields`,
+ * over it is worse than no fold at all. It is not the same question as `settings.fields`,
  * which is the master switch — one field left on is enough for the block to be
  * worth drawing.
  */
-NS.anyFieldShowing = (): boolean =>
-  NS.fieldShowing("language") ||
-  NS.fieldShowing("censorship") ||
-  NS.fieldShowing("translationGroup") ||
-  NS.fieldShowing("original");
+export const anyFieldShowing = (): boolean =>
+  fieldShowing("language") ||
+  fieldShowing("censorship") ||
+  fieldShowing("translationGroup") ||
+  fieldShowing("original");
 
 /**
  * The bare name of one of this plugin's fields, from the key it is stored under.
@@ -482,32 +469,32 @@ NS.anyFieldShowing = (): boolean =>
  * name — it is never drawn, so nothing ever asks for it by one — and "" is the answer for it
  * as much as for a key that is not ours at all.
  */
-NS.fieldNameOf = (key: unknown): MangaToolsFieldName | "" => {
-  const k = NS.ownField(key);
-  if (k === NS.FIELD_NAME) return "language";
-  if (k === NS.CENSORSHIP_FIELD_NAME) return "censorship";
-  if (k === NS.TRANSLATION_GROUP_FIELD_NAME) return "translationGroup";
-  if (k === NS.ORIGINAL_FIELD_NAME) return "original";
+export const fieldNameOf = (key: unknown): MangaToolsFieldName | "" => {
+  const k = ownField(key);
+  if (k === FIELD_NAME) return "language";
+  if (k === CENSORSHIP_FIELD_NAME) return "censorship";
+  if (k === TRANSLATION_GROUP_FIELD_NAME) return "translationGroup";
+  if (k === ORIGINAL_FIELD_NAME) return "original";
 
   return "";
 };
 
-NS.ownField = (key: unknown): string => {
+export const ownField = (key: unknown): string => {
   const k = String(key ?? "")
     .trim()
     .toLowerCase();
   if (k === "") return "";
 
   const names = [
-    NS.FIELD_NAME,
-    NS.CENSORSHIP_FIELD_NAME,
-    NS.MANGA_FIELD_NAME,
-    NS.TRANSLATION_GROUP_FIELD_NAME,
-    NS.ORIGINAL_FIELD_NAME,
+    FIELD_NAME,
+    CENSORSHIP_FIELD_NAME,
+    MANGA_FIELD_NAME,
+    TRANSLATION_GROUP_FIELD_NAME,
+    ORIGINAL_FIELD_NAME,
     // Recognised but never drawn: no row, no sidebar section, no bulk entry.
     // What it means is the reader half's business — a key of this plugin's must
     // not be left behind in Stash's own custom-field rows either way.
-    NS.CHAPTER_FIELD_NAME,
+    CHAPTER_FIELD_NAME,
   ];
   for (let i = 0; i < names.length; i++) {
     if (names[i].toLowerCase() === k) return names[i];
@@ -516,7 +503,7 @@ NS.ownField = (key: unknown): string => {
 };
 
 /** Whether a key names one of this plugin's fields, in any spelling */
-NS.isOwnField = (key: unknown): boolean => NS.ownField(key) !== "";
+export const isOwnField = (key: unknown): boolean => ownField(key) !== "";
 
 /**
  * The keys to remove when a gallery stops being manga.
@@ -532,20 +519,20 @@ NS.isOwnField = (key: unknown): boolean => NS.ownField(key) !== "";
  * canonical name is the fallback for a gallery that somehow has none of them,
  * which is the state an unmark can still be issued from.
  */
-NS.fieldsToClear = (customFields: unknown): string[] => {
+export const fieldsToClear = (customFields: unknown): string[] => {
   const map = (customFields || {}) as MangaToolsCustomFields;
-  if (!map || typeof map !== "object") return [NS.MANGA_FIELD_NAME];
+  if (!map || typeof map !== "object") return [MANGA_FIELD_NAME];
 
-  const keys = Object.keys(map).filter((key) => NS.isOwnField(key));
-  const mine = keys.length ? keys : [NS.MANGA_FIELD_NAME];
+  const keys = Object.keys(map).filter((key) => isOwnField(key));
+  const mine = keys.length ? keys : [MANGA_FIELD_NAME];
 
   // **The mark always goes**, because that is what unmarking means. The rest go with it
   // only when the reader has asked for that: a plugin that took their language off the
   // gallery while the setting said not to would be destroying values it had just
   // promised to keep.
-  return NS.deleteOnUnmark
+  return settings.deleteOnUnmark
     ? mine
-    : mine.filter((key) => NS.ownField(key) === NS.MANGA_FIELD_NAME);
+    : mine.filter((key) => ownField(key) === MANGA_FIELD_NAME);
 };
 
 /**
@@ -559,12 +546,12 @@ NS.fieldsToClear = (customFields: unknown): string[] => {
  * hand the second one is a loop that reassigns a working value, which reads like
  * it might be wrong until it is checked; this is that loop, said once.
  */
-NS.clearFields = (customFields: unknown): MangaToolsCustomFields => {
+export const clearFields = (customFields: unknown): MangaToolsCustomFields => {
   let next = (customFields || {}) as MangaToolsCustomFields;
   if (!next || typeof next !== "object") next = {};
 
-  NS.fieldsToClear(next).forEach((name) => {
-    next = NS.setField(next, name, "");
+  fieldsToClear(next).forEach((name) => {
+    next = setField(next, name, "");
   });
 
   return next;
@@ -575,7 +562,7 @@ NS.clearFields = (customFields: unknown): MangaToolsCustomFields => {
  * case-insensitively, and the stored spelling is what comes back out of the map.
  * @returns "" when there is no such field, or it holds nothing
  */
-NS.pickField = (customFields: unknown, name: string): string => {
+export const pickField = (customFields: unknown, name: string): string => {
   if (!customFields || typeof customFields !== "object") return "";
 
   const map = customFields as MangaToolsCustomFields;
@@ -599,7 +586,7 @@ NS.pickField = (customFields: unknown, name: string): string => {
  * The key is written in the canonical spelling whatever variant was there
  * before, so a key that has drifted in case is corrected by the next write.
  */
-NS.setField = (
+export const setField = (
   customFields: unknown,
   name: string,
   value: string
@@ -612,5 +599,3 @@ NS.setField = (
   if (value) next[name] = value;
   return next;
 };
-
-export { NS };

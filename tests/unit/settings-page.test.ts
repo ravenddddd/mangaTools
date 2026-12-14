@@ -19,9 +19,9 @@ import { mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { MangaToolsSettings } from "../../src/features/settings/settings-page";
+import { settings } from "../../src/core/settings";
 
 /** Every key the plugin stores, as the settings page writes them */
 const KEYS = [
@@ -56,19 +56,19 @@ beforeEach(() => {
   document.body.innerHTML = "";
   resetClient();
   mutations.length = 0;
-  NS.fields = true;
-  NS.fieldLanguage = true;
-  NS.fieldCensorship = true;
-  NS.fieldTranslationGroup = true;
-  NS.fieldOriginal = true;
-  NS.showFlags = true;
-  NS.icons = { ...DEFAULT_ICONS };
-  NS.enabledLanguages = null;
-  NS.sidebarFilters = null;
-  NS.openDetailsBlock = true;
-  NS.openEditBlock = true;
+  settings.fields = true;
+  settings.fieldLanguage = true;
+  settings.fieldCensorship = true;
+  settings.fieldTranslationGroup = true;
+  settings.fieldOriginal = true;
+  settings.showFlags = true;
+  settings.icons = { ...DEFAULT_ICONS };
+  settings.enabledLanguages = null;
+  settings.sidebarFilters = null;
+  settings.openDetailsBlock = true;
+  settings.openEditBlock = true;
   // What the page may assume once Stash has answered.
-  NS.settingsLoaded = true;
+  settings.settingsLoaded = true;
 });
 
 const page = () => render(React.createElement(MangaToolsSettings)).container;
@@ -114,7 +114,7 @@ describe("the settings page", () => {
   });
 
   it("writes the whole map, every key of it", () => {
-    NS.readerTakeover = true;
+    settings.readerTakeover = true;
     const input = page().querySelector(
       "#mangaTools-readerTakeover"
     ) as HTMLInputElement | null;
@@ -122,7 +122,9 @@ describe("the settings page", () => {
 
     fireEvent.click(input as HTMLInputElement);
 
-    expect(NS.readerTakeover, "the live value follows the switch").toBe(false);
+    expect(settings.readerTakeover, "the live value follows the switch").toBe(
+      false
+    );
 
     const recorded = write();
     expect(
@@ -150,7 +152,7 @@ describe("the settings page", () => {
   it("refuses to save before the settings have been read", () => {
     // Writing the defaults over the stored map is one toggle resetting every
     // setting — so the save is refused, and said once.
-    NS.settingsLoaded = false;
+    settings.settingsLoaded = false;
     const errors: string[] = [];
     vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
       errors.push(args.map(String).join(" "));
@@ -176,7 +178,7 @@ describe("the enabled-languages box", () => {
     ) as HTMLSelectElement;
 
   it("shows no pre-selection when every language is enabled", () => {
-    NS.enabledLanguages = null;
+    settings.enabledLanguages = null;
     const container = page();
     const select = picker(container);
 
@@ -192,7 +194,7 @@ describe("the enabled-languages box", () => {
   });
 
   it("shows the languages that are enabled", () => {
-    NS.enabledLanguages = new Set(["ja", "en"]);
+    settings.enabledLanguages = new Set(["ja", "en"]);
     const container = page();
     const select = picker(container);
 
@@ -202,7 +204,7 @@ describe("the enabled-languages box", () => {
   });
 
   it("writes the picked set, immediately and to the server", () => {
-    NS.enabledLanguages = null;
+    settings.enabledLanguages = null;
     const container = page();
     const select = picker(container);
 
@@ -212,7 +214,7 @@ describe("the enabled-languages box", () => {
     fireEvent.change(select);
 
     expect(
-      [...(NS.enabledLanguages || [])].sort(),
+      [...(settings.enabledLanguages || [])].sort(),
       "the page's own state follows the box"
     ).toStrictEqual(["en", "ja"]);
 
@@ -225,7 +227,7 @@ describe("the enabled-languages box", () => {
   });
 
   it("clearing the box means 'all languages', not 'none'", () => {
-    NS.enabledLanguages = new Set(["ja"]);
+    settings.enabledLanguages = new Set(["ja"]);
     const container = page();
     const select = picker(container);
 
@@ -233,7 +235,7 @@ describe("the enabled-languages box", () => {
     fireEvent.change(select);
 
     expect(
-      NS.enabledLanguages,
+      settings.enabledLanguages,
       "an empty set parses back as no restriction"
     ).toBeNull();
   });

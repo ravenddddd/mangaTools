@@ -13,8 +13,8 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import { MangaDetailsPanel } from "../../src/features/gallery/details";
+import { settings } from "../../src/core/settings";
 
 const MANGA = "plugin.mangaTools.manga";
 
@@ -35,13 +35,13 @@ beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   // Every field on, as a library that has never been configured has it.
-  NS.fields = true;
-  NS.fieldLanguage = true;
-  NS.fieldCensorship = true;
-  NS.fieldTranslationGroup = true;
-  NS.fieldOriginal = true;
-  NS.showFlags = true;
-  NS.openDetailsBlock = true;
+  settings.fields = true;
+  settings.fieldLanguage = true;
+  settings.fieldCensorship = true;
+  settings.fieldTranslationGroup = true;
+  settings.fieldOriginal = true;
+  settings.showFlags = true;
+  settings.openDetailsBlock = true;
 });
 
 describe("the details block", () => {
@@ -57,7 +57,7 @@ describe("the details block", () => {
   });
 
   it("leaves out a field that is switched off", () => {
-    NS.fieldLanguage = false;
+    settings.fieldLanguage = false;
     const panel = detailsOf({
       "plugin.mangaTools.language": "ja",
       "plugin.mangaTools.censorship": "censored",

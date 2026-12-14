@@ -11,7 +11,7 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import { startReader } from "../support/reader";
-import { NR } from "../../src/features/lightbox/namespace";
+import * as mtScroll from "../../src/features/lightbox/layout/scroll";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
@@ -26,21 +26,21 @@ describe("which page of a column is at the top", () => {
 
   it("is the row the top edge falls in", () => {
     expect(
-      NR.pageAtTop([box(0, 500), box(500, 1000), box(1000, 1500)], 0)
+      mtScroll.pageAtTop([box(0, 500), box(500, 1000), box(1000, 1500)], 0)
     ).toBe(0);
     expect(
-      NR.pageAtTop([box(-1000, -500), box(-500, 0), box(0, 500)], 0),
+      mtScroll.pageAtTop([box(-1000, -500), box(-500, 0), box(0, 500)], 0),
       "after two pages of scrolling it is the third"
     ).toBe(2);
     expect(
-      NR.pageAtTop([box(0, 500), box(500, 1000)], 499),
+      mtScroll.pageAtTop([box(0, 500), box(500, 1000)], 499),
       "a row still below the top edge is the page being looked into"
     ).toBe(0);
     expect(
-      NR.pageAtTop([box(-900, -400)], 0),
+      mtScroll.pageAtTop([box(-900, -400)], 0),
       "scrolled past the end, the last page rather than none"
     ).toBe(0);
-    expect(NR.pageAtTop([], 0), "an empty column has no answer").toBe(-1);
+    expect(mtScroll.pageAtTop([], 0), "an empty column has no answer").toBe(-1);
   });
 });
 

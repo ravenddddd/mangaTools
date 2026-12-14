@@ -9,9 +9,9 @@
  * old stub could show and a real element object shows the same way.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { NS } from "../../src/core/languages";
 import { IconView, SlotIcon } from "../../src/features/icons/icons";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
+import { settings } from "../../src/core/settings";
 
 /** A React element, as much of one as these assertions read */
 interface Element {
@@ -51,10 +51,10 @@ function find(
 const api = (window as unknown as { PluginApi: Record<string, unknown> })
   .PluginApi;
 
-let previousIcons: typeof NS.icons;
+let previousIcons: typeof settings.icons;
 
 beforeEach(() => {
-  previousIcons = NS.icons;
+  previousIcons = settings.icons;
   api.components = { Icon: "Icon" };
   api.libraries = {
     FontAwesomeSolid: { faFont: SOLID, faM: "mark-font" },
@@ -63,25 +63,25 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  NS.icons = previousIcons;
+  settings.icons = previousIcons;
 });
 
 describe("a value is drawn as a glyph, a mask, or nothing", () => {
   it("draws a solid name with the solid definition", () => {
-    NS.icons = { ...DEFAULT_ICONS, mark: "faFont" };
+    settings.icons = { ...DEFAULT_ICONS, mark: "faFont" };
     const glyph = find(SlotIcon({ slot: "mark" }), (n) => n.type === "Icon");
     expect(glyph?.props.icon).toBe(SOLID);
   });
 
   it("draws a regular: name with the outlined definition", () => {
-    NS.icons = { ...DEFAULT_ICONS, mark: "regular:faSquare" };
+    settings.icons = { ...DEFAULT_ICONS, mark: "regular:faSquare" };
     const glyph = find(SlotIcon({ slot: "mark" }), (n) => n.type === "Icon");
     expect(glyph?.props.icon, "the prefix chooses the library").toBe(REGULAR);
   });
 
   it("draws an upload as a mask over its data URI", () => {
     const upload = "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E";
-    NS.icons = { ...DEFAULT_ICONS, mark: upload };
+    settings.icons = { ...DEFAULT_ICONS, mark: upload };
     const mask = find(SlotIcon({ slot: "mark" }), (n) =>
       String(n.props?.className || "")
         .split(" ")
@@ -103,11 +103,11 @@ describe("a value is drawn as a glyph, a mask, or nothing", () => {
   it("puts the slot's default back when a stored name is missing", () => {
     // A name this Stash does not have falls back to the slot's default rather
     // than disappearing; `""` is the reader's own choice and stays empty.
-    NS.icons = { ...DEFAULT_ICONS, mark: "not-a-real-icon" };
+    settings.icons = { ...DEFAULT_ICONS, mark: "not-a-real-icon" };
     const glyph = find(SlotIcon({ slot: "mark" }), (n) => n.type === "Icon");
     expect(glyph, "the default the slot is supposed to look like").toBeTruthy();
 
-    NS.icons = { ...DEFAULT_ICONS, mark: "" };
+    settings.icons = { ...DEFAULT_ICONS, mark: "" };
     expect(find(SlotIcon({ slot: "mark" }), () => true)).toBeNull();
   });
 });

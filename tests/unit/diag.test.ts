@@ -12,11 +12,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient, storeOf } from "./fakes/store";
-import { NS } from "../../src/core/languages";
 import { fieldHosts, ensureFieldHost } from "../../src/features/gallery/hosts";
 import "../../src/features/gallery/diag";
+import * as mtDiag from "../../src/features/gallery/diag";
 
-const diag = () => NS.diag();
+const diag = () => mtDiag.diag();
 
 beforeEach(() => {
   document.body.innerHTML = "";

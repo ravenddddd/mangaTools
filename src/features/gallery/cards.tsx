@@ -19,7 +19,6 @@
  * that is below: render draws an anchor and finds the slot, and a layout effect
  * makes the slot once the anchor is committed.
  */
-import { NS } from "../../core/languages";
 import { t } from "../../i18n";
 import { requirePluginApi } from "../../core/plugin-api";
 import {
@@ -30,6 +29,8 @@ import {
 } from "../../core/store";
 import { languageChip } from "../fields/fields-ui";
 import { MangaIcon } from "../icons/icons";
+import { settings } from "../../core/settings";
+import * as mtLanguages from "../../core/languages";
 
 const PluginApi = requirePluginApi();
 
@@ -54,7 +55,7 @@ export function LanguageBadge(props: { galleryId: string }) {
   useGlobalVersion();
   const locale = useLocale();
 
-  const info = NS.describe(
+  const info = mtLanguages.describe(
     pickLanguage(store?.get(String(props.galleryId))),
     locale
   );
@@ -187,14 +188,14 @@ export function MangaPopoverMark(props: { galleryId: string }) {
   // No dependency list on purpose: Stash can rebuild its row on any render, and
   // the work is an idempotent lookup that writes only when it has to.
   React.useLayoutEffect(() => {
-    if (!manga || !NS.coverIcon) return;
+    if (!manga || !settings.coverIcon) return;
 
     const before = findPopoverSlot(props.galleryId);
     const after = ensurePopoverSlot(props.galleryId);
     if (after !== before) bump((n) => n + 1);
   });
 
-  if (!manga || !NS.coverIcon) return null;
+  if (!manga || !settings.coverIcon) return null;
 
   const slot = findPopoverSlot(props.galleryId);
 

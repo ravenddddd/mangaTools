@@ -11,9 +11,9 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { NS } from "../../src/core/languages";
 import { FADE_MS, readSettings } from "../../src/features/lightbox/settings";
 import { settle, startReader, turn } from "../support/reader";
+import { settings } from "../../src/core/settings";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
@@ -24,7 +24,7 @@ const calls = () =>
 beforeEach(() => {
   resetClient();
   mutations.length = 0;
-  NS.settingsLoaded = true;
+  settings.settingsLoaded = true;
   vi.spyOn(Element.prototype, "animate").mockImplementation(
     () => ({ cancel() {}, finished: Promise.resolve() }) as unknown as Animation
   );

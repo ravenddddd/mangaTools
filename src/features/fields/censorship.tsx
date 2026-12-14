@@ -16,7 +16,7 @@
  * icon here at all. Absence means "nobody has said", and a selector expresses it
  * with its own clear button — the same arrangement the language dropdown has.
  */
-import { NS } from "../../core/languages";
+
 import { t } from "../../i18n";
 import { SlotIcon } from "../icons/icons";
 import { requirePluginApi } from "../../core/plugin-api";
@@ -40,24 +40,24 @@ const React = PluginApi.React;
  * key holding junk would then have to be told apart, and only the first is a state
  * the reader chose.
  */
-NS.CENSORSHIP_VALUES = ["censored", "uncensored"];
+export const CENSORSHIP_VALUES = ["censored", "uncensored"];
 
 /**
  * Normalises a stored value to one of CENSORSHIP_VALUES, or "" when it is not one
  * of them.
  *
- * Unlike NS.normalize for languages, an unrecognised value is *not* echoed back:
+ * Unlike the language normalizer, an unrecognised value is *not* echoed back:
  * with exactly two values and no aliases there is nothing it could mean, and the
  * selector has no way to draw it. It reads as "not marked" instead, and stays in
  * the gallery until something writes over it — the plugin never rewrites data it
  * did not put there.
  */
-NS.normalizeCensorship = (raw: unknown): string => {
+export const normalizeCensorship = (raw: unknown): string => {
   if (raw === null || raw === undefined) return "";
   const s = String(raw).trim().toLowerCase();
   if (s === "") return "";
 
-  const values = NS.CENSORSHIP_VALUES;
+  const values = CENSORSHIP_VALUES;
   for (let i = 0; i < values.length; i++) {
     if (values[i] === s) return values[i];
   }
@@ -87,7 +87,10 @@ export function CensorshipIcon(props: { value: string }) {
 }
 
 /** The plugin's own word for a state, for a tooltip or a label */
-NS.censorshipLabel = (intl: MangaToolsIntl, value: string): string => {
+export const censorshipLabel = (
+  intl: MangaToolsIntl,
+  value: string
+): string => {
   if (value === "censored") return t(intl, "mangaTools.censorship.censored");
   if (value === "uncensored")
     return t(intl, "mangaTools.censorship.uncensored");
@@ -112,5 +115,3 @@ export function formatCensorshipOption(option: {
     </span>
   );
 }
-
-export { NS };

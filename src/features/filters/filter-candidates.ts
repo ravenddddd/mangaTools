@@ -17,10 +17,12 @@
  * galleries, not one per render. A failed or unavailable query leaves the
  * candidates unrestricted rather than emptying the list.
  */
-import { NS } from "../../core/languages";
 import { gqlDoc, requirePluginApi } from "../../core/plugin-api";
 import { censorshipOf, pickLanguage, stashClient } from "../../core/store";
 import { galleryFilterWithoutField } from "./filter-model";
+import { watchStore } from "../../core/store-bridge";
+import * as mtFields from "../../core/fields";
+import * as mtLanguages from "../../core/languages";
 import type {
   MangaToolsCustomFields,
   MangaToolsFilterModel,
@@ -81,9 +83,7 @@ export function forgetCandidateAnswers(): void {
   inFlightCandidates.clear();
 }
 
-if (typeof NS.watchStore === "function") {
-  NS.watchStore(forgetCandidateAnswers);
-}
+watchStore(forgetCandidateAnswers);
 
 function fetchCandidates(
   scope: Record<string, unknown>,
@@ -136,13 +136,13 @@ function fetchCandidates(
 
 /** The canonical key of a field the sidebar draws, or "" for any other */
 function candidateKey(fieldKey: string): string {
-  const key = NS.ownField(fieldKey);
+  const key = mtFields.ownField(fieldKey);
   if (
-    key === NS.FIELD_NAME ||
-    key === NS.CENSORSHIP_FIELD_NAME ||
-    key === NS.TRANSLATION_GROUP_FIELD_NAME ||
-    key === NS.MANGA_FIELD_NAME ||
-    key === NS.ORIGINAL_FIELD_NAME
+    key === mtFields.FIELD_NAME ||
+    key === mtFields.CENSORSHIP_FIELD_NAME ||
+    key === mtFields.TRANSLATION_GROUP_FIELD_NAME ||
+    key === mtFields.MANGA_FIELD_NAME ||
+    key === mtFields.ORIGINAL_FIELD_NAME
   ) {
     return key;
   }
@@ -160,20 +160,20 @@ export function candidateValues(
 
   for (const gallery of galleries) {
     const fields = gallery.custom_fields;
-    if (key === NS.FIELD_NAME) {
-      const code = NS.normalize(pickLanguage(fields));
+    if (key === mtFields.FIELD_NAME) {
+      const code = mtLanguages.normalize(pickLanguage(fields));
       if (code) values.add(code);
-    } else if (key === NS.CENSORSHIP_FIELD_NAME) {
+    } else if (key === mtFields.CENSORSHIP_FIELD_NAME) {
       const value = censorshipOf(fields);
       if (value) values.add(value);
-    } else if (key === NS.TRANSLATION_GROUP_FIELD_NAME) {
-      const group = NS.translationGroupOf(fields);
+    } else if (key === mtFields.TRANSLATION_GROUP_FIELD_NAME) {
+      const group = mtFields.translationGroupOf(fields);
       if (group) values.add(group);
     } else {
       const present =
-        key === NS.MANGA_FIELD_NAME
-          ? NS.isManga(fields)
-          : NS.isOriginal(fields);
+        key === mtFields.MANGA_FIELD_NAME
+          ? mtFields.isManga(fields)
+          : mtFields.isOriginal(fields);
       values.add(present ? "marked" : "unmarked");
       if (values.size === 2) break;
     }

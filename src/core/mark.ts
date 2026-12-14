@@ -19,7 +19,7 @@
  * be the edit block. What reads it back is editFormFor, and what reads it to decide
  * whether a question is safe to ask is editFormIsDirty.
  */
-import { NS } from "./languages";
+import { isManga, ownField, setField } from "./fields";
 import {
   CHAPTER_FIELD_NAME,
   emit,
@@ -68,7 +68,7 @@ export function editFormFor(galleryId: string): typeof editForm {
  * What this holds is merged into the form's own map once, when the form is
  * published — the one moment the form has no unsaved typing to lose. A quiet
  * write made while the form *is* open still goes to the form directly (see
- * mark, write and NS.writeChapters), so nothing is recorded for it.
+ * mark, write and writeChapters), so nothing is recorded for it.
  *
  * Values use the same convention as the form's map: a key with "" is one to
  * remove.
@@ -96,7 +96,7 @@ function eachQuietField(
     remove?: unknown;
   };
   const visit = (name: string, value: unknown) => {
-    const key = NS.ownField(name);
+    const key = ownField(name);
     if (key)
       fn(key, value === null || value === undefined ? "" : String(value));
   };
@@ -121,10 +121,10 @@ function eachQuietField(
 /** Records a quiet write the open form will not see, for the form it later gets. */
 function rememberQuietly(galleryId: string, fields: unknown): void {
   // The form is told directly by the caller in this case (mark, write,
-  // NS.writeChapters), so recording it again would apply it twice.
+  // writeChapters), so recording it again would apply it twice.
   if (editFormFor(galleryId)) return;
 
-  // Plain assignment, not NS.setField: "" is a removal to *remember*, and
+  // Plain assignment, not setField: "" is a removal to *remember*, and
   // setField would delete the key from this record instead of recording that the
   // form must delete it. The names are already canonical — eachQuietField asks
   // ownField — so a later write replaces the entry rather than adding a variant.
@@ -197,7 +197,7 @@ export function isMarkedNow(
   // No id means this is not one gallery's page — the list's bulk dialog is the
   // case that matters — so there is nothing to look up and the values are all
   // there is to go on. Before the first answer, likewise.
-  if (store === null || !galleryId) return NS.isManga(values);
+  if (store === null || !galleryId) return isManga(values);
   return storedIsManga(galleryId);
 }
 
@@ -325,18 +325,21 @@ export function writeQuietly(
  * Rejects when nothing could be sent, and passes that on: the batch importer counts
  * a gallery it could not write and carries on with the rest.
  */
-NS.writeChapters = (galleryId: string, json: string): Promise<void> => {
+export const writeChapters = (
+  galleryId: string,
+  json: string
+): Promise<void> => {
   // Only when there is an entry to update: a gallery the store has never heard of
   // is one this half is not managing, and inventing an entry for it would be the
   // store saying it is marked.
   const current = store?.get(galleryId);
   if (current) {
-    store?.set(galleryId, NS.setField(current, CHAPTER_FIELD_NAME, json));
+    store?.set(galleryId, setField(current, CHAPTER_FIELD_NAME, json));
   }
 
   const form = editFormFor(galleryId);
   if (form) {
-    form.onChange(NS.setField(form.values, CHAPTER_FIELD_NAME, json));
+    form.onChange(setField(form.values, CHAPTER_FIELD_NAME, json));
   }
 
   emit();

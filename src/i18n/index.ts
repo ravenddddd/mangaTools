@@ -32,7 +32,6 @@
  * The catalog is chosen per key, not per file: a locale that translates three of
  * these strings keeps English for the rest rather than showing ids.
  */
-import { NS } from "../core/languages";
 import enGB from "./en-GB.json";
 import zhCN from "./zh-CN.json";
 import zhTW from "./zh-TW.json";
@@ -113,10 +112,3 @@ export function numbered(
 ): string {
   return stringFor(locale, id).replace("{n}", String(n));
 }
-
-// Published on the namespace alongside the rest of the plugin's pure logic, so
-// tests can exercise the fallback chain without rendering anything.
-NS.t = t;
-NS.stringFor = stringFor;
-NS.catalogFor = catalogFor;
-NS.catalogs = catalogs;

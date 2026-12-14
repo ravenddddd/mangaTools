@@ -1,11 +1,9 @@
 /**
  * The browser a module assumes when it is imported.
  *
- * Every module publishes itself on `window.MangaTools` when it loads — the
- * handle the old smoke tests reach through. In a page Stash has made that
- * object; under vitest there is none, and the import would throw before a test
- * body ran. Pointing `window` at the global object is enough for a pure module,
- * whose DOM work is inside functions rather than at import time.
+ * Some modules hold Stash's libraries at module scope, and under vitest there is
+ * no page to have made `window`; pointing it at the global object is enough for
+ * the imports, whose DOM work is inside functions rather than at import time.
  *
  * The React half is here for the modules that hold Stash's components at module
  * scope: `const React = PluginApi.React` runs at import, and the classic JSX

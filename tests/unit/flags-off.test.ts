@@ -13,10 +13,10 @@ import "./fakes/intl";
 import { resetClient, storeOf } from "./fakes/store";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { LanguageBadge } from "../../src/features/gallery/cards";
 import { MangaDetailsPanel } from "../../src/features/gallery/details";
+import { settings } from "../../src/core/settings";
 
 const MANGA = "plugin.mangaTools.manga";
 
@@ -24,12 +24,12 @@ beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   resetClient();
-  NS.fields = true;
-  NS.fieldLanguage = true;
-  NS.showFlags = false;
-  NS.showCoverBadge = true;
-  NS.icons = { ...DEFAULT_ICONS };
-  NS.openDetailsBlock = true;
+  settings.fields = true;
+  settings.fieldLanguage = true;
+  settings.showFlags = false;
+  settings.showCoverBadge = true;
+  settings.icons = { ...DEFAULT_ICONS };
+  settings.openDetailsBlock = true;
 });
 
 describe("with flags off", () => {

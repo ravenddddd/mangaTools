@@ -17,15 +17,14 @@
  * written, and none for the rest.
  *
  * Nothing here writes anything by itself: every gallery goes through the tools
- * half's `NS.writeChapters`, which is the same call the tab's button makes — and the
+ * half's `mtMark.writeChapters`, which is the same call the tab's button makes — and the
  * there is one write path and one place that reports a failed one.
  */
 import { requirePluginApi, gqlDoc } from "../../core/plugin-api";
-import { NS } from "../../core/fields";
 import { chaptersFromStash, parseChapters, toFileChapters } from "./chapters";
 import { writeChapters } from "./chapters-edit";
-import { NR } from "../lightbox/namespace";
 import { fetchGallery } from "../lightbox/stash/stash-lightbox";
+import * as mtFields from "../../core/fields";
 
 /**
  * Every marked gallery, with its own chapters and this plugin's field.
@@ -130,8 +129,8 @@ export async function planChapterImports(): Promise<ChapterImportPlan> {
     .query({
       query,
       variables: {
-        field: NS.MANGA_FIELD_NAME,
-        mark: NS.MANGA_VALUE,
+        field: mtFields.MANGA_FIELD_NAME,
+        mark: mtFields.MANGA_VALUE,
         perPage: -1,
       },
       fetchPolicy: "no-cache",
@@ -150,7 +149,8 @@ export async function planChapterImports(): Promise<ChapterImportPlan> {
     if (!(gallery.chapters || []).length) continue;
 
     const own = parseChapters(
-      NS.pickField(gallery.custom_fields, NS.CHAPTER_FIELD_NAME) || null
+      mtFields.pickField(gallery.custom_fields, mtFields.CHAPTER_FIELD_NAME) ||
+        null
     );
     (own ? plan.owned : plan.toImport).push(id);
   }
@@ -197,7 +197,7 @@ export async function runChapterImports(
         answer.stashChapters,
         answer.pathIds || answer.pages.map((page) => page.imageId || page.id)
       );
-      const chapters = NS.physicalPageMode()
+      const chapters = mtFields.physicalPageMode()
         ? toFileChapters(translated, answer.pages)
         : translated;
 
@@ -217,7 +217,3 @@ export async function runChapterImports(
 
   return run;
 }
-
-NR.CHAPTERS_QUERY_TEXT = CHAPTERS_QUERY_TEXT;
-NR.planChapterImports = planChapterImports;
-NR.runChapterImports = runChapterImports;

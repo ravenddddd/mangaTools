@@ -7,11 +7,10 @@
  * box. This renders a multiselect of flag + localised name instead, writing
  * the same comma-separated value.
  *
- * It reads NS.enabledLanguages (kept fresh by refreshSettings) and writes it
+ * It reads settings.enabledLanguages (kept fresh by refreshSettings) and writes it
  * back through configurePlugin, which replaces the plugin's whole settings
  * map — with a single setting, that map is just { enabledLanguages }.
  */
-import { NS } from "../../core/languages";
 import { t } from "../../i18n";
 import { ClearFieldsSetting } from "./clear-fields";
 import { emit, saveSettings, useGlobalVersion } from "../../core/store";
@@ -26,6 +25,9 @@ import { ShopsSetting } from "../shops/shop-editor";
 import { IconsSetting } from "../icons/icon-settings";
 import { requirePluginApi } from "../../core/plugin-api";
 import type { ReactNode } from "react";
+import { settings } from "../../core/settings";
+import * as mtFields from "../../core/fields";
+import * as mtLanguages from "../../core/languages";
 import type {
   MangaToolsFieldName,
   MangaToolsGroupOrder,
@@ -96,10 +98,10 @@ function SidebarFiltersSetting(props: { persist: () => void }) {
   // filter to be about, and an empty list of nothing to choose from is worse than
   // no row. The setting itself is not forgotten — it is read again the moment a
   // field is back on.
-  if (!NS.anyFieldShowing()) return null;
+  if (!mtFields.anyFieldShowing()) return null;
 
-  const available = NS.SIDEBAR_FILTERS.filter((name) =>
-    NS.fieldShowing(name as MangaToolsFieldName)
+  const available = mtFields.SIDEBAR_FILTERS.filter((name) =>
+    mtFields.fieldShowing(name as MangaToolsFieldName)
   );
 
   const labelOf = (name: string): string => {
@@ -116,7 +118,8 @@ function SidebarFiltersSetting(props: { persist: () => void }) {
     flag: null,
   }));
   const value = options.filter(
-    (o) => NS.sidebarFilters === null || NS.sidebarFilters.has(o.value)
+    (o) =>
+      settings.sidebarFilters === null || settings.sidebarFilters.has(o.value)
   );
 
   return (
@@ -146,13 +149,13 @@ function SidebarFiltersSetting(props: { persist: () => void }) {
             onChange={(selected: MangaToolsOption[] | null) => {
               const ticked = (selected || []).map((o) => o.value);
               // The hidden ones are written back as on: see the note above.
-              const hidden = NS.SIDEBAR_FILTERS.filter(
+              const hidden = mtFields.SIDEBAR_FILTERS.filter(
                 (name) => available.indexOf(name as MangaToolsFieldName) === -1
               );
               const all = ticked.concat(hidden as string[]);
 
-              NS.sidebarFilters = NS.parseSidebarFilters(
-                NS.serializeSidebarFilters(all)
+              settings.sidebarFilters = mtFields.parseSidebarFilters(
+                mtFields.serializeSidebarFilters(all)
               );
               emit();
               persist();
@@ -191,7 +194,7 @@ type HelpExample = "badge" | "mark";
  *              code that draws them on a real card.
  *
  * The words — the caption, the title, the description — come from the message
- * catalogues, and the language on the badge is described by NS.describe in the
+ * catalogues, and the language on the badge is described by mtLanguages.describe in the
  * reader's locale. Nothing here is a Chinese string in an English UI.
  *
  * `aria-hidden` because it is a picture: the setting's own description says in
@@ -222,7 +225,7 @@ function sampleLanguageCode(uiLocale: string): string {
   const parts = String(uiLocale || "").split(/[-_]/);
 
   for (let n = parts.length; n > 0; n--) {
-    const canonical = NS.findCanonical(parts.slice(0, n).join("-"));
+    const canonical = mtLanguages.findCanonical(parts.slice(0, n).join("-"));
     if (canonical) return canonical;
   }
 
@@ -249,8 +252,8 @@ function HelpExampleCard(props: { highlight: HelpExample }) {
   const locale = intl.locale;
   const code = sampleLanguageCode(locale);
   const sample =
-    (code ? NS.describe(code, locale) : null) ||
-    NS.describe("en", locale) ||
+    (code ? mtLanguages.describe(code, locale) : null) ||
+    mtLanguages.describe("en", locale) ||
     undefined;
 
   // The badge and the mark are ringed, not spotlit: the card around them stays
@@ -641,8 +644,8 @@ export function MangaToolsSettings() {
     };
   }
 
-  const options: MangaToolsOption[] = NS.languageOptions(intl.locale);
-  const enabled = NS.enabledLanguages;
+  const options: MangaToolsOption[] = mtLanguages.languageOptions(intl.locale);
+  const enabled = settings.enabledLanguages;
   // null (no restriction) renders an empty box whose placeholder reads
   // "All languages", rather than filling the box with every tag. A non-empty
   // selection renders exactly those tags.
@@ -691,9 +694,9 @@ export function MangaToolsSettings() {
               </SettingsNote>
             </>
           }
-          checked={NS.readerTakeover}
+          checked={settings.readerTakeover}
           onChange={writeFlag((next) => {
-            NS.readerTakeover = next;
+            settings.readerTakeover = next;
           })}
         >
           <SettingSwitch
@@ -707,9 +710,9 @@ export function MangaToolsSettings() {
                 </SettingsNote>
               </>
             }
-            checked={NS.physicalPages}
+            checked={settings.physicalPages}
             onChange={writeFlag((next) => {
-              NS.physicalPages = next;
+              settings.physicalPages = next;
             })}
           />
         </SettingSwitch>
@@ -735,9 +738,9 @@ export function MangaToolsSettings() {
               </SettingsNote>
             </>
           }
-          checked={NS.manageChapters}
+          checked={settings.manageChapters}
           onChange={writeFlag((next) => {
-            NS.manageChapters = next;
+            settings.manageChapters = next;
           })}
         />
       </SettingsSection>
@@ -750,9 +753,9 @@ export function MangaToolsSettings() {
           id="mangaTools-shopLinks"
           heading={t(intl, "mangaTools.settings.shopLinks.heading")}
           subHeading={t(intl, "mangaTools.settings.shopLinks.description")}
-          checked={NS.shopLinks}
+          checked={settings.shopLinks}
           onChange={writeFlag((next) => {
-            NS.shopLinks = next;
+            settings.shopLinks = next;
           })}
         >
           <ShopsSetting persist={persist} />
@@ -764,17 +767,17 @@ export function MangaToolsSettings() {
           id="mangaTools-fields"
           heading={t(intl, "mangaTools.settings.fields.heading")}
           subHeading={t(intl, "mangaTools.settings.fields.description")}
-          checked={NS.fields}
+          checked={settings.fields}
           onChange={writeFlag((next) => {
-            NS.fields = next;
+            settings.fields = next;
           })}
         >
           <SettingSwitch
             id="mangaTools-fieldLanguage"
             heading={fieldLabel(intl)}
-            checked={NS.fieldLanguage}
+            checked={settings.fieldLanguage}
             onChange={writeFlag((next) => {
-              NS.fieldLanguage = next;
+              settings.fieldLanguage = next;
             })}
           >
             <div className="setting manga-tools-settings">
@@ -806,10 +809,11 @@ export function MangaToolsSettings() {
                       const codes = (selected || []).map((o) => o.value);
 
                       // Reflect the change immediately (the dropdown and this UI
-                      // both read NS.enabledLanguages), then persist it.
-                      NS.enabledLanguages = NS.parseEnabledLanguages(
-                        NS.serializeEnabledLanguages(codes)
-                      );
+                      // both read settings.enabledLanguages), then persist it.
+                      settings.enabledLanguages =
+                        mtLanguages.parseEnabledLanguages(
+                          mtLanguages.serializeEnabledLanguages(codes)
+                        );
                       emit();
                       persist();
                     }}
@@ -822,9 +826,9 @@ export function MangaToolsSettings() {
               id="mangaTools-showFlags"
               heading={t(intl, "mangaTools.settings.showFlags.heading")}
               subHeading={t(intl, "mangaTools.settings.showFlags.description")}
-              checked={NS.showFlags}
+              checked={settings.showFlags}
               onChange={writeFlag((next) => {
-                NS.showFlags = next;
+                settings.showFlags = next;
               })}
             />
 
@@ -839,9 +843,9 @@ export function MangaToolsSettings() {
                 text: t(intl, "mangaTools.settings.showCoverBadge.help"),
                 example: "badge",
               }}
-              checked={NS.showCoverBadge}
+              checked={settings.showCoverBadge}
               onChange={writeFlag((next) => {
-                NS.showCoverBadge = next;
+                settings.showCoverBadge = next;
               })}
             />
           </SettingSwitch>
@@ -849,9 +853,9 @@ export function MangaToolsSettings() {
           {field(
             "mangaTools-fieldCensorship",
             t(intl, "mangaTools.censorship.heading"),
-            () => NS.fieldCensorship,
+            () => settings.fieldCensorship,
             (next) => {
-              NS.fieldCensorship = next;
+              settings.fieldCensorship = next;
             }
           )}
 
@@ -862,16 +866,16 @@ export function MangaToolsSettings() {
           <SettingSwitch
             id="mangaTools-fieldTranslationGroup"
             heading={t(intl, "mangaTools.translationGroup.heading")}
-            checked={NS.fieldTranslationGroup}
+            checked={settings.fieldTranslationGroup}
             onChange={writeFlag((next) => {
-              NS.fieldTranslationGroup = next;
+              settings.fieldTranslationGroup = next;
             })}
           >
             <SelectSetting
               id="mangaTools-groupOrder"
               heading={t(intl, "mangaTools.settings.groupOrder.heading")}
               subHeading={t(intl, "mangaTools.settings.groupOrder.description")}
-              value={NS.groupOrder}
+              value={settings.groupOrder}
               options={[
                 {
                   value: "name",
@@ -883,7 +887,7 @@ export function MangaToolsSettings() {
                 },
               ]}
               onChange={writeOrder((next) => {
-                NS.groupOrder = next;
+                settings.groupOrder = next;
               })}
             />
           </SettingSwitch>
@@ -895,9 +899,9 @@ export function MangaToolsSettings() {
             // field itself is what the filter's heading and the clear-fields row
             // call it.
             t(intl, "mangaTools.original.heading"),
-            () => NS.fieldOriginal,
+            () => settings.fieldOriginal,
             (next) => {
-              NS.fieldOriginal = next;
+              settings.fieldOriginal = next;
             }
           )}
 
@@ -919,17 +923,17 @@ export function MangaToolsSettings() {
             <BooleanSetting
               id="mangaTools-openDetailsBlock"
               heading={t(intl, "mangaTools.settings.openDetailsBlock.heading")}
-              checked={NS.openDetailsBlock}
+              checked={settings.openDetailsBlock}
               onChange={writeFlag((next) => {
-                NS.openDetailsBlock = next;
+                settings.openDetailsBlock = next;
               })}
             />
             <BooleanSetting
               id="mangaTools-openEditBlock"
               heading={t(intl, "mangaTools.settings.openEditBlock.heading")}
-              checked={NS.openEditBlock}
+              checked={settings.openEditBlock}
               onChange={writeFlag((next) => {
-                NS.openEditBlock = next;
+                settings.openEditBlock = next;
               })}
             />
             <BooleanSetting
@@ -939,9 +943,9 @@ export function MangaToolsSettings() {
                 intl,
                 "mangaTools.settings.hidePerformers.description"
               )}
-              checked={NS.hidePerformers}
+              checked={settings.hidePerformers}
               onChange={writeFlag((next) => {
-                NS.hidePerformers = next;
+                settings.hidePerformers = next;
               })}
             />
             {/* The one row here whose subject is a field that is *off* — see
@@ -965,9 +969,9 @@ export function MangaToolsSettings() {
                   </SettingsNote>
                 </>
               }
-              checked={NS.showDisabledFields}
+              checked={settings.showDisabledFields}
               onChange={writeFlag((next) => {
-                NS.showDisabledFields = next;
+                settings.showDisabledFields = next;
               })}
             />
 
@@ -993,9 +997,9 @@ export function MangaToolsSettings() {
           <BooleanSetting
             id="mangaTools-confirmUnmark"
             heading={t(intl, "mangaTools.settings.confirmUnmark.heading")}
-            checked={NS.confirmUnmark}
+            checked={settings.confirmUnmark}
             onChange={writeFlag((next) => {
-              NS.confirmUnmark = next;
+              settings.confirmUnmark = next;
             })}
           />
           <BooleanSetting
@@ -1005,9 +1009,9 @@ export function MangaToolsSettings() {
               intl,
               "mangaTools.settings.deleteOnUnmark.description"
             )}
-            checked={NS.deleteOnUnmark}
+            checked={settings.deleteOnUnmark}
             onChange={writeFlag((next) => {
-              NS.deleteOnUnmark = next;
+              settings.deleteOnUnmark = next;
             })}
           />
           <BooleanSetting
@@ -1017,9 +1021,9 @@ export function MangaToolsSettings() {
               text: t(intl, "mangaTools.settings.coverIcon.help"),
               example: "mark",
             }}
-            checked={NS.coverIcon}
+            checked={settings.coverIcon}
             onChange={writeFlag((next) => {
-              NS.coverIcon = next;
+              settings.coverIcon = next;
             })}
           />
         </SettingsGroup>

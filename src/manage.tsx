@@ -63,7 +63,6 @@
  */
 import "./core/fields";
 import "./features/gallery/diag";
-import { NS } from "./core/languages";
 import { requirePluginApi } from "./core/plugin-api";
 import { DialogFilterCards } from "./features/filters/dialog-filter";
 import { registerDialogCriterionOptions } from "./features/filters/filter-model";
@@ -99,6 +98,8 @@ import { BulkFieldsRow, captureSelection } from "./features/gallery/bulk";
 import { isMarkedNow, setEditForm, takePendingFields } from "./core/mark";
 import { registerPhysicalPagePatches } from "./features/physical/physical-grid";
 import { ShopUrlHeads } from "./features/shops/shop-urls";
+import { settings } from "./core/settings";
+import * as mtFields from "./core/fields";
 
 // Throws if Stash has not injected its API, the one thing that can go wrong at
 // load time. Binding the result once gives every reference below a
@@ -203,7 +204,7 @@ registerPatch("after", "GalleryCard.Overlays", (...args: unknown[]) => {
   // the language field itself is. Asked here rather than inside the badge for the
   // reason every guard on this half is asked as early as it can be: a component
   // that is not rendered cannot draw anything by accident.
-  if (!value || !NS.showCoverBadge || !NS.fieldShowing("language"))
+  if (!value || !settings.showCoverBadge || !mtFields.fieldShowing("language"))
     return result;
 
   return (
@@ -303,7 +304,7 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
       if (pending) {
         let next = props.values ?? {};
         Object.keys(pending).forEach((name) => {
-          next = NS.setField(next, name, pending[name]);
+          next = mtFields.setField(next, name, pending[name]);
         });
         props.onChange(next);
       }
@@ -363,14 +364,14 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
  * behind in Stash's own rows.
  */
 function takesOverFieldRow(key: unknown): boolean {
-  if (!NS.ownField(key)) return false;
+  if (!mtFields.ownField(key)) return false;
 
   // The chapters key is the one of ours with no name — see fieldNameOf — and it is never given
   // back: its value is JSON, and the row Stash would draw for it is a blob in the edit form.
-  const name = NS.fieldNameOf(key);
+  const name = mtFields.fieldNameOf(key);
   if (!name) return true;
 
-  return !NS.showDisabledFields || NS.fieldShowing(name);
+  return !settings.showDisabledFields || mtFields.fieldShowing(name);
 }
 
 registerPatch("instead", "CustomFieldInput", (...args: unknown[]) => {
@@ -528,16 +529,16 @@ registerPatch("after", "FilteredGalleryList.SidebarSections", (...args) => {
           (which language, whose translation), then the two that qualify the
           edition (censorship, and whether it is the original). */}
       <SidebarMangaFilter filter={filter} />
-      {NS.filterShowing("language") ? (
+      {mtFields.filterShowing("language") ? (
         <SidebarLanguageFilter filter={filter} />
       ) : null}
-      {NS.filterShowing("censorship") ? (
+      {mtFields.filterShowing("censorship") ? (
         <SidebarCensorshipFilter filter={filter} />
       ) : null}
-      {NS.filterShowing("translationGroup") ? (
+      {mtFields.filterShowing("translationGroup") ? (
         <SidebarTranslationGroupFilter filter={filter} />
       ) : null}
-      {NS.filterShowing("original") ? (
+      {mtFields.filterShowing("original") ? (
         <SidebarOriginalFilter filter={filter} />
       ) : null}
       {result}

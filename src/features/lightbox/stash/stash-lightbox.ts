@@ -17,10 +17,11 @@ import {
   fetchGalleryFiles,
   type GalleryFileScope,
 } from "../../../core/gallery-files";
-import { NS } from "../../../core/languages";
 import { gqlDoc, requirePluginApi } from "../../../core/plugin-api";
-import { NR, type MangaReaderOrder } from "../namespace";
+import type { MangaReaderOrder } from "../namespace";
 import type { MangaReaderPage } from "../layout/spreads";
+import { markedInStore } from "../../../core/store-bridge";
+import * as mtFields from "../../../core/fields";
 
 /**
  * The selectors, spelled once so a page of Stash's markup is read the same way
@@ -165,7 +166,7 @@ export async function galleryIdOfImage(
   const galleries = data?.findImage?.galleries || [];
   for (let i = 0; i < galleries.length; i++) {
     const id = galleries[i]?.id ? String(galleries[i].id) : "";
-    if (id && NS.markedInStore(id) === true) return id;
+    if (id && markedInStore(id) === true) return id;
   }
 
   return null;
@@ -769,7 +770,7 @@ export async function fetchGallery(
   // numbers count in. Any other sort keeps the deduped list, which is the list the
   // lightbox's carousel is showing.
   if (
-    NS.physicalPageMode() &&
+    mtFields.physicalPageMode() &&
     order.sort === "path" &&
     order.direction === "ASC"
   ) {
@@ -871,12 +872,6 @@ export async function fetchGallery(
   };
 }
 
-NR.parseIndicator = parseIndicator;
-NR.galleryIdFromPath = galleryIdFromPath;
-NR.IMAGE_GALLERIES_QUERY_TEXT = IMAGE_GALLERIES_QUERY_TEXT;
-NR.PHYSICAL_GALLERY_QUERY_TEXT = PHYSICAL_GALLERY_QUERY_TEXT;
-NR.galleryIdOfImage = galleryIdOfImage;
-NR.lightboxOrder = lightboxOrder;
 /**
  * Whether the lightbox is busy: fetching the page it is on, or swapping to another.
  *
@@ -888,7 +883,3 @@ NR.lightboxOrder = lightboxOrder;
 export function lightboxIsLoading(lightbox: Element): boolean {
   return lightbox.querySelector("." + CLASS_LOADING) !== null;
 }
-
-NR.carouselImage = carouselImage;
-NR.carouselSlides = carouselSlides;
-NR.lightboxIsLoading = lightboxIsLoading;

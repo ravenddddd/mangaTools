@@ -7,7 +7,7 @@
  * model that imported `assetBase` from `store.ts` would be a cycle: core would ask
  * this module for a default while this module was still waiting for core. Here
  * there is no import at all, so the settings reader can use it directly and the
- * React side (icons, badges, matching against `NS.shops`) stays in shops.tsx.
+ * React side (icons, badges, matching against `settings.shops`) stays in shops.tsx.
  *
  * **A shop has no id.** Its name is what it is called and how it is told apart:
  * two entries may not share a name, nor a domain, and that pair of rules is all

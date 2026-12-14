@@ -23,7 +23,6 @@
  * The view arithmetic a pinch needs is in zoom.ts (zoomedAbout); this file only says
  * what the fingers asked for.
  */
-import { NR } from "../namespace";
 import { VIEW_MAX_ZOOM, VIEW_MIN_ZOOM, VIEW_SNAP } from "../layout/zoom";
 
 /** How far a finger may travel and still be the tap it started as, in pixels */
@@ -164,9 +163,4 @@ export function pinchPoints(
 }
 
 // Published for the smoke test, which reaches the reader's own logic through the
-// window — see the note on MangaReaderNamespace in plugin-api.ts.
-NR.touchGesture = touchGesture;
-NR.tapZone = tapZone;
-NR.isDoubleTap = isDoubleTap;
-NR.pinched = pinched;
-NR.TOUCH_ZOOM = TOUCH_ZOOM;
+// window — see the note on module imports above.

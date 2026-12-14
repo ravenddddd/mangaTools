@@ -20,9 +20,9 @@
  * The head is **always the favicon** (a 38px square slot); the icon-style setting
  * is about the badges in the manga info block, where a wordmark fits.
  */
-import { NS } from "../../core/languages";
 import { requirePluginApi } from "../../core/plugin-api";
 import { shopLetter, shopOf, shopIconUrl, type ShopLetter } from "./shops";
+import { settings } from "../../core/settings";
 
 const PluginApi = requirePluginApi();
 
@@ -71,7 +71,7 @@ function headFor(input: HTMLInputElement): {
  * Exported for the smoke test, which can drive it against the DOM stub.
  */
 export function decorateShopUrls(form: Element): void {
-  if (!NS.shopLinks) return;
+  if (!settings.shopLinks) return;
 
   const groups = form.querySelectorAll(".input-group");
   for (let i = 0; i < groups.length; i++) {
@@ -216,7 +216,7 @@ export function ShopUrlHeads() {
   const ref = React.useRef<HTMLSpanElement | null>(null);
 
   React.useEffect(() => {
-    if (!NS.shopLinks || !ref.current) return;
+    if (!settings.shopLinks || !ref.current) return;
     const form = ref.current.closest("form");
     if (!form) return;
 
@@ -240,6 +240,3 @@ export function ShopUrlHeads() {
 // Published for the smoke test, which drives them against the DOM stub — and the
 // component itself, because where it is mounted is a render decision, visible
 // only as an element in the tree.
-NS.decorateShopUrls = decorateShopUrls;
-NS.watchShopUrls = watchShopUrls;
-NS.shopUrlHeads = ShopUrlHeads;

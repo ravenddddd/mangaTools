@@ -33,7 +33,6 @@
  * lightbox a chapter opens is the one the reader will be drawing in.
  */
 import { numbered, stringFor } from "../../i18n";
-import { NS } from "../../core/fields";
 import { bridged, takeOver } from "../lightbox/stash/bridge";
 import { drawIcon, setIcon } from "../lightbox/chrome/chrome";
 import {
@@ -51,8 +50,11 @@ import {
   toFileChapters,
 } from "./chapters";
 import { watchChapters, writeChapters } from "./chapters-edit";
-import { NR } from "../lightbox/namespace";
 import { type MangaReaderPage, pageUrl } from "../lightbox/layout/spreads";
+import { settings } from "../../core/settings";
+import { markedInStore } from "../../core/store-bridge";
+import * as mtFields from "../../core/fields";
+import * as mtTakeover from "../lightbox/takeover";
 import {
   type LightboxImage,
   fetchGallery,
@@ -204,14 +206,14 @@ export function syncChaptersTab(): void {
   const id = galleryIdFromPath(window.location.pathname);
   // Management turned off puts Stash's own tab back: whatever this half drew there is
   // forgotten, which is the same errand as leaving a page with no gallery on it.
-  if (!id || !NS.manageChapters) {
+  if (!id || !settings.manageChapters) {
     forgetChaptersTab();
     return;
   }
 
   // Manga only, and told by the store rather than by a query: a tab on any other
   // gallery is Stash's, untouched and unasked about.
-  if (NS.markedInStore(id) !== true) return;
+  if (markedInStore(id) !== true) return;
 
   const panel = findPanel();
   if (!panel) return;
@@ -263,7 +265,7 @@ export function syncChaptersTab(): void {
           // is showing for a gallery that has no list of this plugin's own.
           // Computed from the rows rather than from what is on screen: it is what
           // would be *written*, so it cannot depend on how the screen is ordered.
-          importable: NS.physicalPageMode()
+          importable: mtFields.physicalPageMode()
             ? toFileChapters(inherited, answer.pages)
             : inherited,
           own: own.own,
@@ -297,9 +299,10 @@ function chaptersOf(answer: {
   // readChapters is the one place that converts a v1 field to file ids when
   // physical pages are on; a v2 field already holds the right identity.
   const own = readChapters(
-    NS.pickField(answer.customFields, NS.CHAPTER_FIELD_NAME) || null,
+    mtFields.pickField(answer.customFields, mtFields.CHAPTER_FIELD_NAME) ||
+      null,
     answer.pages,
-    NS.physicalPageMode()
+    mtFields.physicalPageMode()
   );
 
   // A list this plugin wrote may be empty on purpose — an empty array is a gallery
@@ -317,7 +320,7 @@ function chaptersOf(answer: {
   );
 
   return {
-    chapters: NS.physicalPageMode()
+    chapters: mtFields.physicalPageMode()
       ? toFileChapters(translated, answer.pages)
       : translated,
     own: false,
@@ -1217,7 +1220,7 @@ function askToImport(): void {
 /**
  * Writes Stash's chapters into this plugin's own field.
  *
- * **Through `writeChapters`, not `NS.writeChapters`.** The former is the one that
+ * **Through `writeChapters`, not `mtMark.writeChapters`.** The former is the one that
  * writes *and announces* (see chapters-edit.ts), and the announcement is what
  * tells every surface drawing this gallery — the reader's own cached list
  * included, which otherwise keeps the chapters it read when the lightbox was
@@ -1727,7 +1730,7 @@ function openForm(chapter: MangaReaderPlacedChapter | null): void {
 function indexOfReadingPage(gallery: ChaptersInHand): number {
   // Asked of the reading half rather than read from the page: the lightbox's own
   // counter is Stash's, and counts in whatever order the lightbox was opened with.
-  const id = NR.readingPageIdNow?.(gallery.id);
+  const id = mtTakeover.readingPageIdNow?.(gallery.id);
   if (!id) return 1;
 
   const at = gallery.pages.findIndex((page) => page.id === id);

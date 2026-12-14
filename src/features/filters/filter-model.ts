@@ -39,8 +39,10 @@
  * Conditions are combined with AND, so include and exclude compose: "equals X
  * AND not-equals Y" is exactly "included X, excluded Y".
  */
-import { NS } from "../../core/languages";
 import { stringFor, t } from "../../i18n";
+import * as mtFields from "../../core/fields";
+import * as mtLanguages from "../../core/languages";
+import * as mtCensorship from "../fields/censorship";
 import type {
   MangaToolsCriterionOption,
   MangaToolsCustomFieldCondition,
@@ -113,7 +115,7 @@ export const EMPTY_SELECTION: MangaToolsLanguageSelection = {
 
 /** A field whose filter is a list of values with (Any)/(None) over it */
 type ValuedField = {
-  /** The key its values are stored under — see NS.ownField, which canonicalises it */
+  /** The key its values are stored under — see mtFields.ownField, which canonicalises it */
   key: string;
   /** What a tag calls the field itself */
   heading: (intl: MangaToolsIntl) => string;
@@ -138,20 +140,20 @@ type PresenceField = {
 
 const VALUED_FIELDS: { [name: string]: ValuedField } = {
   language: {
-    key: NS.FIELD_NAME,
+    key: mtFields.FIELD_NAME,
     // Stash's own word for it, out of its locale files — see fieldLabel
     heading: fieldLabel,
-    valueName: (intl, code) => NS.name(code, intl.locale),
+    valueName: (intl, code) => mtLanguages.name(code, intl.locale),
   },
   censorship: {
-    key: NS.CENSORSHIP_FIELD_NAME,
+    key: mtFields.CENSORSHIP_FIELD_NAME,
     heading: censorshipHeading,
-    // Called through NS on every use rather than captured: the module that
+    // Called through the namespace import on every use rather than captured: the module that
     // publishes it is loaded after this one in some import orders.
-    valueName: (intl, value) => NS.censorshipLabel(intl, value),
+    valueName: (intl, value) => mtCensorship.censorshipLabel(intl, value),
   },
   translationGroup: {
-    key: NS.TRANSLATION_GROUP_FIELD_NAME,
+    key: mtFields.TRANSLATION_GROUP_FIELD_NAME,
     heading: translationGroupHeading,
     valueName: (_intl, value) => value,
   },
@@ -159,7 +161,7 @@ const VALUED_FIELDS: { [name: string]: ValuedField } = {
 
 const PRESENCE_FIELDS: { [name: string]: PresenceField } = {
   manga: {
-    key: NS.MANGA_FIELD_NAME,
+    key: mtFields.MANGA_FIELD_NAME,
     // The mark's own name rather than the verb: "Manga is Marked" is the
     // sentence a reader filtering a shelf is looking for.
     heading: (intl) => t(intl, "mangaTools.manga.marked"),
@@ -167,7 +169,7 @@ const PRESENCE_FIELDS: { [name: string]: PresenceField } = {
     off: (intl) => t(intl, "mangaTools.filter.manga.unmarked"),
   },
   original: {
-    key: NS.ORIGINAL_FIELD_NAME,
+    key: mtFields.ORIGINAL_FIELD_NAME,
     // Not the field's own name — see originalHeading, which says why
     heading: originalHeading,
     on: (intl) => t(intl, "mangaTools.filter.original.raw"),
@@ -298,7 +300,8 @@ export function registerDialogCriterionOptions(
   const options = filter?.options?.criterionOptions;
   if (!options) return;
 
-  if (NS.fieldShowing("language")) registerLanguageCriterionOption(filter);
+  if (mtFields.fieldShowing("language"))
+    registerLanguageCriterionOption(filter);
 
   const cards: (
     | {
@@ -322,7 +325,7 @@ export function registerDialogCriterionOptions(
   ];
 
   for (const card of cards) {
-    if (!card.always && !NS.fieldShowing(card.field)) continue;
+    if (!card.always && !mtFields.fieldShowing(card.field)) continue;
     const type = FIELD_CARD_TYPES[card.field];
     const title = stringFor(locale, card.titleKey);
     const existing = options.find((candidate) => candidate.type === type);
@@ -395,13 +398,13 @@ function customFieldsCriterion(
  * Is this condition about the field stored under `key`?
  *
  * Field names match case-insensitively, which is why the answer comes from
- * NS.ownField rather than from the string the condition carries.
+ * mtFields.ownField rather than from the string the condition carries.
  */
 function isConditionOf(
   key: string,
   condition: MangaToolsCustomFieldCondition
 ): boolean {
-  return !!condition && NS.ownField(condition.field) === key;
+  return !!condition && mtFields.ownField(condition.field) === key;
 }
 
 /** The values of a condition, as codes */
@@ -429,7 +432,7 @@ function isLanguageCriterion(
   if (!conditions.length) return false;
 
   for (let i = 0; i < conditions.length; i++) {
-    if (!isConditionOf(NS.FIELD_NAME, conditions[i])) return false;
+    if (!isConditionOf(mtFields.FIELD_NAME, conditions[i])) return false;
   }
 
   return true;
@@ -532,8 +535,8 @@ function readValued(
  * Reads one presence field's state, ignoring whatever else the filter holds.
  *
  * A presence carries one value and means one thing by being there, so "the key
- * is there" is the whole of the question — the same one NS.isOriginal asks of
- * the raw mark and NS.isManga of the mark. `NS.setField` deletes a key written
+ * is there" is the whole of the question — the same one mtFields.isOriginal asks of
+ * the raw mark and mtFields.isManga of the mark. `mtFields.setField` deletes a key written
  * empty, so a gallery that stopped being the original has no key at all rather
  * than an empty one, which is what keeps the two the same question.
  */
@@ -559,35 +562,35 @@ function readPresence(
 export function readLanguageFilter(
   filter: MangaToolsFilterModel
 ): MangaToolsLanguageSelection {
-  return readValued(filter, NS.FIELD_NAME);
+  return readValued(filter, mtFields.FIELD_NAME);
 }
 
 /** Reads the censorship part of the filter. See readValued */
 export function readCensorshipFilter(
   filter: MangaToolsFilterModel
 ): MangaToolsLanguageSelection {
-  return readValued(filter, NS.CENSORSHIP_FIELD_NAME);
+  return readValued(filter, mtFields.CENSORSHIP_FIELD_NAME);
 }
 
 /** Reads the translation group selection from the filter. See readValued */
 export function readGroupFilter(
   filter: MangaToolsFilterModel
 ): MangaToolsLanguageSelection {
-  return readValued(filter, NS.TRANSLATION_GROUP_FIELD_NAME);
+  return readValued(filter, mtFields.TRANSLATION_GROUP_FIELD_NAME);
 }
 
 /** Reads the manga mark's state from the filter. See readPresence */
 export function readMangaFilter(
   filter: MangaToolsFilterModel
 ): MangaToolsMangaState {
-  return readPresence(filter, NS.MANGA_FIELD_NAME);
+  return readPresence(filter, mtFields.MANGA_FIELD_NAME);
 }
 
 /** Reads the raw state from the filter. See readPresence */
 export function readOriginalFilter(
   filter: MangaToolsFilterModel
 ): MangaToolsMangaState {
-  return readPresence(filter, NS.ORIGINAL_FIELD_NAME);
+  return readPresence(filter, mtFields.ORIGINAL_FIELD_NAME);
 }
 
 /**
@@ -824,7 +827,7 @@ export function conditionLabel(
   intl: MangaToolsIntl,
   condition: MangaToolsCustomFieldCondition
 ): string | null {
-  const key = NS.ownField(condition.field);
+  const key = mtFields.ownField(condition.field);
 
   const valued = valuedFieldOf(key);
   if (valued) return valuedConditionLabel(intl, condition, valued);
@@ -880,7 +883,7 @@ export function fieldTagLabels(
   const labels: string[] = [];
 
   for (let i = 0; i < conditions.length; i++) {
-    if (NS.ownField(conditions[i].field) !== fieldName) continue;
+    if (mtFields.ownField(conditions[i].field) !== fieldName) continue;
 
     const label = conditionLabel(intl, conditions[i]);
     if (label === null) return null;
@@ -941,7 +944,7 @@ export function presenceConditions(
 export function selectionConditions(
   selection: MangaToolsLanguageSelection
 ): MangaToolsCustomFieldCondition[] {
-  return valuedConditions(NS.FIELD_NAME, selection);
+  return valuedConditions(mtFields.FIELD_NAME, selection);
 }
 
 /**
@@ -1208,8 +1211,8 @@ export function languageFilterQuery(
 ): string | null {
   return queryFor(
     filter,
-    NS.FIELD_NAME,
-    valuedConditions(NS.FIELD_NAME, selection),
+    mtFields.FIELD_NAME,
+    valuedConditions(mtFields.FIELD_NAME, selection),
     true
   );
 }
@@ -1230,8 +1233,8 @@ export function censorshipFilterQuery(
 ): string | null {
   return queryFor(
     filter,
-    NS.CENSORSHIP_FIELD_NAME,
-    valuedConditions(NS.CENSORSHIP_FIELD_NAME, selection),
+    mtFields.CENSORSHIP_FIELD_NAME,
+    valuedConditions(mtFields.CENSORSHIP_FIELD_NAME, selection),
     false
   );
 }
@@ -1252,8 +1255,8 @@ export function groupFilterQuery(
 ): string | null {
   return queryFor(
     filter,
-    NS.TRANSLATION_GROUP_FIELD_NAME,
-    valuedConditions(NS.TRANSLATION_GROUP_FIELD_NAME, selection),
+    mtFields.TRANSLATION_GROUP_FIELD_NAME,
+    valuedConditions(mtFields.TRANSLATION_GROUP_FIELD_NAME, selection),
     false
   );
 }
@@ -1274,8 +1277,8 @@ export function mangaFilterQuery(
 ): string | null {
   return queryFor(
     filter,
-    NS.MANGA_FIELD_NAME,
-    presenceConditions(NS.MANGA_FIELD_NAME, state),
+    mtFields.MANGA_FIELD_NAME,
+    presenceConditions(mtFields.MANGA_FIELD_NAME, state),
     false
   );
 }
@@ -1296,8 +1299,8 @@ export function originalFilterQuery(
 ): string | null {
   return queryFor(
     filter,
-    NS.ORIGINAL_FIELD_NAME,
-    presenceConditions(NS.ORIGINAL_FIELD_NAME, state),
+    mtFields.ORIGINAL_FIELD_NAME,
+    presenceConditions(mtFields.ORIGINAL_FIELD_NAME, state),
     false
   );
 }
@@ -1366,24 +1369,3 @@ export function message(
 // Published on the namespace alongside the rest of the plugin's pure logic, so
 // the smoke tests can exercise the read/merge rules against a stub filter model
 // without rendering anything.
-NS.toggleIncluded = toggleIncluded;
-NS.toggleExcluded = toggleExcluded;
-NS.withModifier = withModifier;
-NS.withoutModifier = withoutModifier;
-NS.isEmptySelection = isEmptySelection;
-NS.sameSelection = sameSelection;
-NS.conditionLabel = conditionLabel;
-NS.tagLabels = tagLabels;
-NS.fieldTagLabels = fieldTagLabels;
-NS.readLanguageFilter = readLanguageFilter;
-NS.languageFilterQuery = languageFilterQuery;
-NS.readCensorshipFilter = readCensorshipFilter;
-NS.censorshipFilterQuery = censorshipFilterQuery;
-NS.readMangaFilter = readMangaFilter;
-NS.mangaFilterQuery = mangaFilterQuery;
-NS.readGroupFilter = readGroupFilter;
-NS.groupFilterQuery = groupFilterQuery;
-NS.readOriginalFilter = readOriginalFilter;
-NS.originalFilterQuery = originalFilterQuery;
-NS.registerLanguageCriterionOption = registerLanguageCriterionOption;
-NS.adoptLanguageCriterion = adoptLanguageCriterion;

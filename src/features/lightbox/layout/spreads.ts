@@ -13,7 +13,6 @@
  * get wrong — and a western comic would be the same rules with the reversing done
  * the other way round.
  */
-import { NR } from "../namespace";
 
 /** One page, as far as pairing cares. Dimensions come from Stash's image rows. */
 export interface MangaReaderPage {
@@ -221,8 +220,4 @@ export function stepsToAdjacent(
 }
 
 // Published for the smoke test, which reaches them through the window — see the
-// note on MangaReaderNamespace in plugin-api.ts.
-NR.isWideSpreadPage = isWideSpreadPage;
-NR.layout = layout;
-NR.screenAt = screenAt;
-NR.stepsToAdjacent = stepsToAdjacent;
+// note on module imports above.

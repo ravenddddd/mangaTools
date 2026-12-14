@@ -11,13 +11,13 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers, mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { NS } from "../../src/core/languages";
 import "../../src/core/mark";
 import {
   watchChapters,
   writeChapters as writeReaderChapters,
 } from "../../src/features/chapters/chapters-edit";
 import { setEditForm, takePendingFields } from "../../src/core/mark";
+import * as mtMark from "../../src/core/mark";
 
 const LIST = JSON.stringify({
   v: 1,
@@ -39,7 +39,7 @@ describe("a refused chapter write", () => {
       errors.push(args.map(String).join(" "));
     });
 
-    await expect(NS.writeChapters("1", LIST)).rejects.toThrow(
+    await expect(mtMark.writeChapters("1", LIST)).rejects.toThrow(
       "the write was refused"
     );
     expect(
@@ -73,7 +73,7 @@ describe("a refused chapter write", () => {
 describe("what a chapter write leaves for a form", () => {
   it("is remembered for a form opened after the write", async () => {
     answers.failMutations = false;
-    await NS.writeChapters("1", LIST);
+    await mtMark.writeChapters("1", LIST);
 
     // A form opened later is built from the cache this write leaves alone, so the
     // value it missed is handed to it — once.
@@ -95,7 +95,7 @@ describe("what a chapter write leaves for a form", () => {
       onChange: (values) => written.push(values as Record<string, unknown>),
     });
 
-    await NS.writeChapters("1", LIST);
+    await mtMark.writeChapters("1", LIST);
 
     expect(written.length, "the open form is told").toBe(1);
     expect(written[0]["plugin.mangaTools.chapters"]).toBe(LIST);
@@ -109,7 +109,7 @@ describe("what a chapter write leaves for a form", () => {
     answers.failMutations = true;
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    await expect(NS.writeChapters("1", LIST)).rejects.toThrow();
+    await expect(mtMark.writeChapters("1", LIST)).rejects.toThrow();
 
     // The server never heard it, so a form opened later must not carry it.
     expect(takePendingFields("1")).toBeNull();

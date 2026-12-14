@@ -11,7 +11,6 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import {
   SidebarCensorshipFilter,
@@ -20,6 +19,7 @@ import {
 } from "../../src/features/filters/sidebar-filter";
 import { makeFilterModel } from "./fakes/filter-model";
 import { openSidebarSection } from "./fakes/sidebar";
+import { settings } from "../../src/core/settings";
 
 const section = (element: React.ReactElement) =>
   render(element).container.querySelector(
@@ -34,12 +34,12 @@ const open = (container: HTMLElement) => {
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
-  NS.fields = true;
-  NS.fieldCensorship = true;
-  NS.fieldOriginal = true;
-  NS.showFlags = true;
-  NS.icons = { ...DEFAULT_ICONS };
-  NS.enabledLanguages = null;
+  settings.fields = true;
+  settings.fieldCensorship = true;
+  settings.fieldOriginal = true;
+  settings.showFlags = true;
+  settings.icons = { ...DEFAULT_ICONS };
+  settings.enabledLanguages = null;
 });
 
 describe("the censorship section", () => {

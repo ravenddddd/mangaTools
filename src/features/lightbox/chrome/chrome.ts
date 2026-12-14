@@ -22,7 +22,6 @@
  */
 import { requirePluginApi } from "../../../core/plugin-api";
 import { numbered, stringFor } from "../../../i18n";
-import { NR } from "../namespace";
 import { PROGRESS_IDLE_MAX_MS, PROGRESS_NEVER } from "./progress";
 import { WHEEL_ACTIONS, isWheelAction, withWheelAction } from "../input/wheel";
 import type {
@@ -1352,8 +1351,6 @@ export function forgetOpenMenu(): void {
 }
 
 // Published for the tests, which reach the reader's own logic through the window —
-// see the note on MangaReaderNamespace in plugin-api.ts.
-NR.fitShift = fitShift;
+// see the note on module imports above.
 // The icon painter, so the test can show that Stash 0.32's React 18 root is used
 // where the API offers one and the old renderer where it does not.
-NR.drawIcon = drawIcon;

@@ -9,11 +9,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { NS } from "../../src/core/languages";
 import { mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { readSettings } from "../../src/features/lightbox/settings";
 import { settle, startReader } from "../support/reader";
+import { settings } from "../../src/core/settings";
 
 const IDS = ["401", "402", "403", "404", "405", "406", "407", "408"];
 const CHAPTERS = JSON.stringify({
@@ -29,7 +29,7 @@ beforeEach(() => {
   mutations.length = 0;
   // The reader's settings are saved through the plugin's whole map, and a save
   // before Stash has answered is refused — so the page may assume it has.
-  NS.settingsLoaded = true;
+  settings.settingsLoaded = true;
 });
 
 /** The reader settings the last settings write carried */

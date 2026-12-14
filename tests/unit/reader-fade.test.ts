@@ -12,7 +12,7 @@ import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import { startReader } from "../support/reader";
 import { FADE_MS } from "../../src/features/lightbox/settings";
-import { NS } from "../../src/core/languages";
+import { settings } from "../../src/core/settings";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
@@ -26,7 +26,7 @@ beforeEach(() => {
   resetClient();
   // The settings object lives on the namespace: a case that turns the fade off
   // leaves it off for the next one unless it is put back here.
-  NS.readerSettingsRaw = null;
+  settings.readerSettingsRaw = null;
   vi.spyOn(Element.prototype, "animate").mockImplementation(
     () => ({ cancel() {}, finished: Promise.resolve() }) as unknown as Animation
   );

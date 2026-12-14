@@ -8,11 +8,11 @@
  * `background-color` supplies the colour, which is also what makes an SVG safe to
  * accept: a mask is an image, and an image cannot run script.
  *
- * The current values live in `NS.icons`, refreshed with the rest of the settings,
+ * The current values live in `settings.icons`, refreshed with the rest of the settings,
  * so a change made in the dialog reaches every surface on the next redraw.
  */
-import { NS } from "../../core/languages";
 import { requirePluginApi } from "../../core/plugin-api";
+import { settings } from "../../core/settings";
 import {
   DEFAULT_ICONS,
   isUpload,
@@ -107,7 +107,7 @@ export function IconView(props: { value: string; className?: string }) {
  * layout.
  */
 export function SlotIcon(props: { slot: IconSlot; className?: string }) {
-  const value = NS.icons[props.slot];
+  const value = settings.icons[props.slot];
 
   // A name this Stash does not have falls back to the slot's default rather than
   // disappearing: the editor refuses such a name, so a stored one came from a
@@ -134,8 +134,6 @@ export function MangaIcon() {
 }
 
 // Published for the smoke test, which reaches the tools half through the window.
-NS.slotIcon = SlotIcon;
-NS.iconView = IconView;
 
 /** The two states of the original text: as written, and translated. */
 export function SteakIcon(props: { raw: boolean }) {

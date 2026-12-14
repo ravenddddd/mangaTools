@@ -8,13 +8,13 @@
  * old suite.
  */
 import { describe, expect, it } from "vitest";
-import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
 import {
   adoptLanguageCriterion,
   registerLanguageCriterionOption,
 } from "../../src/features/filters/filter-model";
 import { customFieldsCriterion, makeFilterModel } from "./fakes/filter-model";
+import * as mtFields from "../../src/core/fields";
 
 const withLanguageOption = () => {
   const model = makeFilterModel();
@@ -111,7 +111,7 @@ function adoptable(
   return model;
 }
 
-const language = (field = NS.FIELD_NAME) => [
+const language = (field = mtFields.FIELD_NAME) => [
   { field, modifier: "EQUALS", value: ["ja"] },
 ];
 
@@ -186,7 +186,7 @@ describe("handing our criterion to Stash's Language card", () => {
     for (const conditions of [
       [{ field: "artist", modifier: "EQUALS", value: ["x"] }],
       [
-        { field: NS.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
+        { field: mtFields.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
         { field: "artist", modifier: "EQUALS", value: ["x"] },
       ],
       [],

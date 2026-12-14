@@ -21,7 +21,6 @@
  * yet are drawn beside them. That is the same arrangement the Language card
  * always used, extended to the other four fields.
  */
-import { NS } from "../../core/languages";
 import { requirePluginApi } from "../../core/plugin-api";
 import {
   EMPTY_SELECTION,
@@ -63,6 +62,7 @@ import {
   writeTagLabels,
 } from "./filter-ui";
 import type { ReactElement, ReactNode } from "react";
+import * as mtFields from "../../core/fields";
 import type {
   MangaToolsCustomFieldCondition,
   MangaToolsFilterModel,
@@ -120,13 +120,13 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "presence",
     name: "manga",
-    key: NS.MANGA_FIELD_NAME,
+    key: mtFields.MANGA_FIELD_NAME,
     read: readMangaFilter,
   },
   {
     kind: "valued",
     name: "language",
-    key: NS.FIELD_NAME,
+    key: mtFields.FIELD_NAME,
     read: readLanguageFilter,
     options: visibleOptions,
     rowMark: languageMark,
@@ -135,7 +135,7 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "valued",
     name: "censorship",
-    key: NS.CENSORSHIP_FIELD_NAME,
+    key: mtFields.CENSORSHIP_FIELD_NAME,
     read: readCensorshipFilter,
     options: (intl) => censorshipFilterOptions(intl),
     rowMark: (option) => ({ leading: censorshipLeading(option.value) }),
@@ -144,7 +144,7 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "valued",
     name: "translationGroup",
-    key: NS.TRANSLATION_GROUP_FIELD_NAME,
+    key: mtFields.TRANSLATION_GROUP_FIELD_NAME,
     read: readGroupFilter,
     options: translationGroupOptions,
     rowMark: () => ({}),
@@ -153,7 +153,7 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "presence",
     name: "original",
-    key: NS.ORIGINAL_FIELD_NAME,
+    key: mtFields.ORIGINAL_FIELD_NAME,
     read: readOriginalFilter,
   },
 ];
@@ -461,7 +461,7 @@ function manageDialogFieldTags(
 }
 
 /** Language-only alias of manageDialogFieldTags, kept for the smoke tests */
-function manageDialogTags(labels: string[]): void {
+export function manageDialogTags(labels: string[]): void {
   manageDialogFieldTags("language", labels);
 }
 
@@ -473,7 +473,7 @@ function manageDialogTags(labels: string[]): void {
  * manageDialogFieldTags. What is left over is a condition the dialog's copy does
  * not have — the first value picked into a dialog that had none at all.
  */
-function ownTagLabels(labels: string[]): string[] {
+export function ownTagLabels(labels: string[]): string[] {
   return labels.slice(dialogLanguageTags().length);
 }
 
@@ -504,7 +504,7 @@ function tagRemoveTarget(
 }
 
 /** Was the ✗ of one of our tags in the dialog's row what was clicked? */
-function clickedTagRemove(target: Element | null): boolean {
+export function clickedTagRemove(target: Element | null): boolean {
   return tagRemoveTarget(target) !== null;
 }
 
@@ -861,7 +861,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
       const search = fieldConditionsQuery(
         model,
         updates,
-        updates.some((update) => update.field === NS.FIELD_NAME)
+        updates.some((update) => update.field === mtFields.FIELD_NAME)
       );
       if (search === null) {
         console.error(
@@ -1193,6 +1193,3 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
 
 // Published on the namespace so the smoke tests can exercise the dialog's tag
 // machinery without mounting the cards themselves.
-NS.manageDialogTags = manageDialogTags;
-NS.ownTagLabels = ownTagLabels;
-NS.clickedTagRemove = clickedTagRemove;

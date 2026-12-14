@@ -27,10 +27,10 @@
  * tab it is not in the document yet, and the layout effect below asks once more
  * after the commit.
  */
-import { NS } from "../../core/languages";
 import { numbered, t } from "../../i18n";
 import { requirePluginApi } from "../../core/plugin-api";
 import { currentGalleryId } from "../../core/store";
+import * as mtFields from "../../core/fields";
 
 const PluginApi = requirePluginApi();
 
@@ -172,7 +172,7 @@ export function PhysicalPagesButton(props: {
   const bumped = React.useState(0);
   const bump = bumped[1];
 
-  const shown = NS.physicalPageMode() && currentGalleryId() !== "";
+  const shown = mtFields.physicalPageMode() && currentGalleryId() !== "";
 
   // Created here rather than only in the effect: the toolbar of a tab that is
   // already on screen is in the document, and making the host during the same
@@ -217,8 +217,5 @@ export function PhysicalPagesButton(props: {
   );
 }
 
-// Published for the smoke test, which reaches this module through the window —
-// see the note on MangaToolsNamespace in plugin-api.ts.
-NS.isPhysicalView = isPhysicalView;
-NS.physicalQuery = physicalQuery;
-NS.repeatingPages = repeatingPages;
+// Exported for the tests, which import this module directly —
+// see the notes on the exported helpers above.

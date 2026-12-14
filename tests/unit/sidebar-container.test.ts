@@ -16,7 +16,6 @@ import "./fakes/intl";
 import { patches } from "./fakes/plugin-api";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import {
@@ -25,6 +24,7 @@ import {
 } from "../../src/features/filters/sidebar-filter";
 import { makeFilterModel } from "./fakes/filter-model";
 import "../../src/manage";
+import { settings } from "../../src/core/settings";
 
 /** The registered `after` patch for a target */
 function patchFor(target: string) {
@@ -53,15 +53,15 @@ function headings(tree: React.ReactNode): string[] {
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
-  NS.fields = true;
-  NS.fieldLanguage = true;
-  NS.fieldCensorship = true;
-  NS.fieldTranslationGroup = true;
-  NS.fieldOriginal = true;
-  NS.showFlags = true;
-  NS.sidebarFilters = null;
-  NS.icons = { ...DEFAULT_ICONS };
-  NS.enabledLanguages = null;
+  settings.fields = true;
+  settings.fieldLanguage = true;
+  settings.fieldCensorship = true;
+  settings.fieldTranslationGroup = true;
+  settings.fieldOriginal = true;
+  settings.showFlags = true;
+  settings.sidebarFilters = null;
+  settings.icons = { ...DEFAULT_ICONS };
+  settings.enabledLanguages = null;
   publishSidebarFilter(makeFilterModel());
 });
 
@@ -101,15 +101,15 @@ describe("the sidebar container", () => {
   });
 
   it("honours the sidebarFilters setting, and the fields' own switches", () => {
-    NS.sidebarFilters = new Set(["language"]);
+    settings.sidebarFilters = new Set(["language"]);
     expect(
       headings(containerOutput()),
       "the mark is always offered; the four fields follow the setting"
     ).toStrictEqual(["Is manga", "Language"]);
 
     cleanup();
-    NS.sidebarFilters = null;
-    NS.fieldCensorship = false;
+    settings.sidebarFilters = null;
+    settings.fieldCensorship = false;
     expect(
       headings(containerOutput()),
       "a field that is switched off has no filter to draw"

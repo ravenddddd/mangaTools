@@ -27,7 +27,6 @@
  * bulk dialog's render count — and bulk.tsx imports patches.ts for noteOnce, so a
  * diagnostic kept there would make this half's one-way dependency a cycle.
  */
-import { NS } from "../../core/languages";
 import { requirePluginApi } from "../../core/plugin-api";
 import {
   currentGalleryId,
@@ -64,7 +63,7 @@ const PluginApi = requirePluginApi();
  *                       dropped out of the document while the plugin still portals
  *                       into it)
  */
-NS.diag = () => ({
+export const diag = () => ({
   url: window.location.pathname || "",
   path: pathNow(),
   rememberedPath: currentPath,

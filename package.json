@@ -18,12 +18,10 @@
     "dev:serve": "node tools/dev-install.mjs --serve-only",
     "dev:uninstall": "node tools/dev-install.mjs --uninstall",
     "test:unit": "vitest run",
-    "test:e2e": "playwright test",
     "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.0",
-    "@playwright/test": "^1.65.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",

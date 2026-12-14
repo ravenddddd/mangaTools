@@ -20,20 +20,32 @@
  * this file and every surface name them, and one declaration is what keeps two
  * spellings from drifting apart.
  */
-import "./fields";
-import { NS, collatorFor } from "./languages";
+import {
+  FALLBACK_LOCALE,
+  collatorFor,
+  parseEnabledLanguages,
+  serializeEnabledLanguages,
+} from "./languages";
+import {
+  CENSORSHIP_FIELD_NAME,
+  CHAPTER_FIELD_NAME,
+  FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  SIDEBAR_FILTERS,
+  TRANSLATION_GROUP_FIELD_NAME,
+  parseSidebarFilters,
+  pickField,
+  serializeSidebarFilters,
+  translationGroupOf,
+} from "./fields";
+import { normalizeCensorship } from "../features/fields/censorship";
+import { parseFlag, settings } from "./settings";
+import { setReaderSettingsWriter } from "./reader-settings-bridge";
+import { notifyStoreWatchers, setMarkedLookup } from "./store-bridge";
 import { gqlDoc, requirePluginApi } from "./plugin-api";
-import {
-  builtinShops,
-  shopsFromJson,
-  shopsToJson,
-} from "../features/shops/shop-model";
-import {
-  DEFAULT_ICONS,
-  ICON_SLOTS,
-  iconsFromJson,
-  iconsToJson,
-} from "../features/icons/icon-model";
+import { shopsFromJson, shopsToJson } from "../features/shops/shop-model";
+import { iconsFromJson, iconsToJson } from "../features/icons/icon-model";
 import type {
   MangaToolsApolloClient,
   MangaToolsCustomFields,
@@ -42,19 +54,18 @@ import type {
 // Throws if Stash has not injected its API, the one thing that can go wrong at
 // load time. Binding the result once gives every reference below a
 // non-optional type without a single non-null assertion later on.
-const PluginApi = requirePluginApi();
+function pluginApi() {
+  return requirePluginApi();
+}
 
-// The classic JSX transform compiles every element to React.createElement, which
-// resolves to this binding — and useGlobalVersion is a hook, so this file needs
-// the same binding the .tsx files do.
-const React = PluginApi.React;
-
-export const FIELD_NAME = NS.FIELD_NAME;
-export const CENSORSHIP_FIELD_NAME = NS.CENSORSHIP_FIELD_NAME;
-export const MANGA_FIELD_NAME = NS.MANGA_FIELD_NAME;
-export const TRANSLATION_GROUP_FIELD_NAME = NS.TRANSLATION_GROUP_FIELD_NAME;
-export const ORIGINAL_FIELD_NAME = NS.ORIGINAL_FIELD_NAME;
-export const CHAPTER_FIELD_NAME = NS.CHAPTER_FIELD_NAME;
+export {
+  CENSORSHIP_FIELD_NAME,
+  CHAPTER_FIELD_NAME,
+  FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+};
 
 export const PLUGIN_ID = "mangaTools";
 
@@ -117,7 +128,7 @@ export let locationListener = false;
  * the plugin acts on the wrong page, the first thing to know is whether the URL and
  * the last announcement agree. MangaTools.diag() reports both.
  */
-export let currentPath = window.location.pathname || "";
+export let currentPath = window.location?.pathname || "";
 
 /**
  * The path to act on: the browser's, which is always the current one.
@@ -142,13 +153,14 @@ export let currentPath = window.location.pathname || "";
  * disagreement between the URL and the last path Stash announced.
  */
 export function pathNow(): string {
-  return window.location.pathname || "";
+  return window.location?.pathname || "";
 }
 
 export function emit(): void {
   listeners.forEach((fn) => {
     fn();
   });
+  notifyStoreWatchers();
 }
 
 export function subscribe(fn: () => void): () => void {
@@ -160,6 +172,7 @@ export function subscribe(fn: () => void): () => void {
 
 /** Subscribes to global state (data or route) and re-renders on change. */
 export function useGlobalVersion(): number {
+  const React = pluginApi().React;
   const state = React.useState(0);
   const version = state[0];
   const setVersion = state[1];
@@ -218,7 +231,7 @@ export function currentGalleryId(): string {
  * say which field they mean rather than repeating its name.
  */
 export function pickLanguage(customFields: unknown): string {
-  return NS.pickField(customFields, FIELD_NAME);
+  return pickField(customFields, FIELD_NAME);
 }
 
 /**
@@ -229,9 +242,7 @@ export function pickLanguage(customFields: unknown): string {
  * rather than being shown or guessed at.
  */
 export function censorshipOf(customFields: unknown): string {
-  return NS.normalizeCensorship(
-    NS.pickField(customFields, CENSORSHIP_FIELD_NAME)
-  );
+  return normalizeCensorship(pickField(customFields, CENSORSHIP_FIELD_NAME));
 }
 
 /**
@@ -244,7 +255,7 @@ export function censorshipOf(customFields: unknown): string {
  */
 export function stashClient(): MangaToolsApolloClient | null {
   try {
-    return PluginApi.utils.StashService.getClient();
+    return pluginApi().utils.StashService.getClient();
   } catch (e) {
     console.error("[mangaTools] failed to get the Apollo client:", e);
     return null;
@@ -305,6 +316,13 @@ export function forgetsGridAfter(name: string | null): boolean {
   return name === "ImageDestroy" || name === "ImagesDestroy";
 }
 
+let forgetPhysicalGridsForImages: (() => void) | null = null;
+
+/** Registered by the physical grid when it loads; called after an image delete */
+export function setPhysicalGridForgetter(next: () => void): void {
+  forgetPhysicalGridsForImages = next;
+}
+
 function installStoreRefresh(): void {
   const client = stashClient();
   if (!client || client === watchedClient) return;
@@ -327,7 +345,7 @@ function installStoreRefresh(): void {
     // expanding the old file list until a full page reload.
     if (forgetsGridAfter(name)) {
       result.then(
-        () => NS.forgetPhysicalGrids(),
+        () => forgetPhysicalGridsForImages?.(),
         () => {}
       );
     }
@@ -356,7 +374,7 @@ function installStoreRefresh(): void {
  * The query spells its field name exactly. Asking for the case variants in one
  * query is impossible for the same reason, so one spelling per field is a hard
  * constraint, guaranteed by the dropdown that writes it. Reads and writes remain
- * case-insensitive (NS.pickField, NS.setField), so a key that has drifted in
+ * case-insensitive (pickField, setField), so a key that has drifted in
  * case is still found and corrected on the next write — but a gallery whose key
  * drifted is not matched by this query, and so is missing from the map until
  * something writes it once.
@@ -526,43 +544,6 @@ const PHYSICAL_PAGES_BY_DEFAULT = false;
  */
 const SHOP_LINKS_BY_DEFAULT = false;
 
-/**
- * Every setting the managing half reads, live, before Stash has answered.
- *
- * The defaults, which are what the plugin did before any of this was configurable, so
- * a page drawn in the moment before the configuration arrives is drawn the way the
- * plugin has always drawn it rather than empty. `refreshSettings` overwrites them.
- */
-NS.readerTakeover = FEATURE_ON_BY_DEFAULT;
-NS.physicalPages = PHYSICAL_PAGES_BY_DEFAULT;
-NS.shopLinks = SHOP_LINKS_BY_DEFAULT;
-// The four presets until Stash answers — what a library that has never edited the
-// list has always been matched against. `refreshSettings` replaces them with the
-// stored list (which may be empty: removing every shop is a choice, not an
-// absence, and `shopsFromJson` is what tells those two apart).
-NS.shops = builtinShops();
-// The five icons, at their defaults until Stash answers — the same reading the
-// shops get: absent means "what the plugin always drew".
-NS.icons = { ...DEFAULT_ICONS };
-NS.ICON_SLOTS = ICON_SLOTS.slice();
-NS.manageChapters = FEATURE_ON_BY_DEFAULT;
-NS.fields = FEATURE_ON_BY_DEFAULT;
-NS.fieldLanguage = FEATURE_ON_BY_DEFAULT;
-NS.fieldCensorship = FEATURE_ON_BY_DEFAULT;
-NS.fieldTranslationGroup = FEATURE_ON_BY_DEFAULT;
-NS.fieldOriginal = FEATURE_ON_BY_DEFAULT;
-NS.coverIcon = FEATURE_ON_BY_DEFAULT;
-NS.confirmUnmark = FEATURE_ON_BY_DEFAULT;
-NS.deleteOnUnmark = FEATURE_ON_BY_DEFAULT;
-// The order every list has always used. See `groupOrder` in the namespace: the
-// edit form is the only list that ever departs from it.
-NS.groupOrder = "name";
-
-/**
- * Whether a successful configuration read has happened yet. See the namespace
- * declaration for why a save is gated on it.
- */
-NS.settingsLoaded = false;
 /** Whether the refusal has already been said — it is one line, not one per click. */
 let settingsSaveRefused = false;
 
@@ -594,7 +575,7 @@ type SettingsPayload = {
 };
 
 /**
- * Refetches the plugin settings and updates NS.enabledLanguages.
+ * Refetches the plugin settings and updates settings.enabledLanguages.
  *
  * Runs on startup and on every navigation, so a change made on the settings
  * page is picked up as soon as the user leaves it. (The settings UI also
@@ -619,62 +600,62 @@ function refreshSettings(): void {
       const data = res?.data as SettingsPayload | undefined;
       const plugins = data?.configuration?.plugins;
       const pluginCfg = plugins?.[PLUGIN_ID];
-      NS.enabledLanguages = NS.parseEnabledLanguages(
+      settings.enabledLanguages = parseEnabledLanguages(
         pluginCfg ? pluginCfg.enabledLanguages : null
       );
       // Absent means "every filter whose field is on", which is what the plugin did
       // before this setting existed.
-      NS.sidebarFilters = NS.parseSidebarFilters(
+      settings.sidebarFilters = parseSidebarFilters(
         pluginCfg ? pluginCfg.sidebarFilters : null
       );
       // Absent reads as the default (on), so an install predating these
       // settings keeps its behaviour until the user turns something off.
       // The four features, and the four fields under their master.
-      NS.readerTakeover = NS.parseFlag(
+      settings.readerTakeover = parseFlag(
         pluginCfg ? pluginCfg.readerTakeover : null,
         FEATURE_ON_BY_DEFAULT
       );
-      NS.physicalPages = NS.parseFlag(
+      settings.physicalPages = parseFlag(
         pluginCfg ? pluginCfg.physicalPages : null,
         PHYSICAL_PAGES_BY_DEFAULT
       );
-      NS.shopLinks = NS.parseFlag(
+      settings.shopLinks = parseFlag(
         pluginCfg ? pluginCfg.shopLinks : null,
         SHOP_LINKS_BY_DEFAULT
       );
-      NS.manageChapters = NS.parseFlag(
+      settings.manageChapters = parseFlag(
         pluginCfg ? pluginCfg.manageChapters : null,
         FEATURE_ON_BY_DEFAULT
       );
-      NS.fields = NS.parseFlag(
+      settings.fields = parseFlag(
         pluginCfg ? pluginCfg.fields : null,
         FEATURE_ON_BY_DEFAULT
       );
-      NS.fieldLanguage = NS.parseFlag(
+      settings.fieldLanguage = parseFlag(
         pluginCfg ? pluginCfg.fieldLanguage : null,
         FEATURE_ON_BY_DEFAULT
       );
-      NS.fieldCensorship = NS.parseFlag(
+      settings.fieldCensorship = parseFlag(
         pluginCfg ? pluginCfg.fieldCensorship : null,
         FEATURE_ON_BY_DEFAULT
       );
-      NS.fieldTranslationGroup = NS.parseFlag(
+      settings.fieldTranslationGroup = parseFlag(
         pluginCfg ? pluginCfg.fieldTranslationGroup : null,
         FEATURE_ON_BY_DEFAULT
       );
-      NS.fieldOriginal = NS.parseFlag(
+      settings.fieldOriginal = parseFlag(
         pluginCfg ? pluginCfg.fieldOriginal : null,
         FEATURE_ON_BY_DEFAULT
       );
-      NS.coverIcon = NS.parseFlag(
+      settings.coverIcon = parseFlag(
         pluginCfg ? pluginCfg.coverIcon : null,
         FEATURE_ON_BY_DEFAULT
       );
-      NS.confirmUnmark = NS.parseFlag(
+      settings.confirmUnmark = parseFlag(
         pluginCfg ? pluginCfg.confirmUnmark : null,
         FEATURE_ON_BY_DEFAULT
       );
-      NS.deleteOnUnmark = NS.parseFlag(
+      settings.deleteOnUnmark = parseFlag(
         pluginCfg ? pluginCfg.deleteOnUnmark : null,
         FEATURE_ON_BY_DEFAULT
       );
@@ -682,33 +663,36 @@ function refreshSettings(): void {
       // setting's unknown value does: "name" is what every list used before this
       // setting existed, so an install that predates it, or a map hand-edited to
       // something surprising, is drawn exactly as it was.
-      NS.groupOrder =
+      settings.groupOrder =
         pluginCfg && pluginCfg.groupOrder === "use" ? "use" : "name";
 
       // The shop list is one JSON string. Absent (a library that never opened the
       // editor) reads as the four presets; an empty list is a real answer and stays
       // empty — see shopsFromJson.
-      NS.shops = shopsFromJson(pluginCfg ? pluginCfg.shops : null);
-      NS.icons = iconsFromJson(pluginCfg ? pluginCfg.icons : null);
+      settings.shops = shopsFromJson(pluginCfg ? pluginCfg.shops : null);
+      settings.icons = iconsFromJson(pluginCfg ? pluginCfg.icons : null);
 
-      NS.showFlags = NS.parseFlag(pluginCfg ? pluginCfg.showFlags : null, true);
-      NS.showCoverBadge = NS.parseFlag(
+      settings.showFlags = parseFlag(
+        pluginCfg ? pluginCfg.showFlags : null,
+        true
+      );
+      settings.showCoverBadge = parseFlag(
         pluginCfg ? pluginCfg.showCoverBadge : null,
         true
       );
-      NS.openDetailsBlock = NS.parseFlag(
+      settings.openDetailsBlock = parseFlag(
         pluginCfg ? pluginCfg.openDetailsBlock : null,
         DETAILS_OPEN_BY_DEFAULT
       );
-      NS.openEditBlock = NS.parseFlag(
+      settings.openEditBlock = parseFlag(
         pluginCfg ? pluginCfg.openEditBlock : null,
         EDIT_OPEN_BY_DEFAULT
       );
-      NS.hidePerformers = NS.parseFlag(
+      settings.hidePerformers = parseFlag(
         pluginCfg ? pluginCfg.hidePerformers : null,
         HIDE_PERFORMERS_BY_DEFAULT
       );
-      NS.showDisabledFields = NS.parseFlag(
+      settings.showDisabledFields = parseFlag(
         pluginCfg ? pluginCfg.showDisabledFields : null,
         SHOW_DISABLED_FIELDS_BY_DEFAULT
       );
@@ -716,7 +700,7 @@ function refreshSettings(): void {
       // rather than "" for a library that has none: absent is a state the reader reads
       // as "fall back to what this browser remembers", and an empty string is a value
       // it would have to special-case.
-      NS.readerSettingsRaw =
+      settings.readerSettingsRaw =
         pluginCfg &&
         typeof pluginCfg.readerSettings === "string" &&
         pluginCfg.readerSettings
@@ -725,7 +709,7 @@ function refreshSettings(): void {
       // The whole map is now known, so it is safe to write back. Set after the
       // values above, never before: a save during this handler would otherwise
       // read a map that is half old and half new.
-      NS.settingsLoaded = true;
+      settings.settingsLoaded = true;
       settingsSaveRefused = false;
       emit();
     })
@@ -812,9 +796,9 @@ export function start(): void {
   // a navigation is noticed by — every path-gated thing in this half redraws off
   // it — and it used to be the last statement here, behind two network calls. The
   // one failure that costs the most was therefore the one most easily reached.
-  if (PluginApi.Event?.addEventListener) {
+  if (pluginApi().Event?.addEventListener) {
     locationListener = true;
-    PluginApi.Event.addEventListener("stash:location", (e) => {
+    pluginApi().Event.addEventListener("stash:location", (e) => {
       const ev = e as LocationEvent;
       const loc = ev?.detail?.data?.location;
       currentPath = loc?.pathname || window.location.pathname || "";
@@ -902,14 +886,23 @@ export function refreshForSuggestions(): void {
  * second answer to "which groups does this library hold", which is the class of bug
  * this file has paid for more than once (see fields.ts on why one list is asked by
  * everything). So the function is published, not the map. The other thing that
- * filter needs, `NS.usualLanguagesOf`, is published the same way from fields.ts.
+ * filter needs, `usualLanguagesOf`, is published the same way from fields.ts.
  */
-NS.translationGroups = (locale?: string): string[] =>
-  knownTranslationGroups(locale);
-NS.translationGroupsByUse = (locale?: string): string[] =>
+let translationGroupsProvider: ((locale?: string) => string[]) | null = null;
+
+/** Test seam for the group list, which otherwise comes from the gallery store */
+export function setTranslationGroupsProvider(
+  provider: ((locale?: string) => string[]) | null
+): void {
+  translationGroupsProvider = provider;
+}
+
+export function translationGroups(locale?: string): string[] {
+  return (translationGroupsProvider || knownTranslationGroups)(locale);
+}
+
+export const translationGroupsByUse = (locale?: string): string[] =>
   knownTranslationGroupsByUse(locale);
-NS.orderGroupNames = orderGroupNames;
-NS.orderGroupNamesByUse = orderGroupNamesByUse;
 
 /**
  * The translation groups already in use, in the order the edit field offers them.
@@ -966,7 +959,7 @@ export function knownTranslationGroupsByUse(locale?: string): string[] {
  * units.
  */
 export function orderGroupNames(names: string[], locale?: string): string[] {
-  const collator = collatorFor(locale || NS.FALLBACK_LOCALE);
+  const collator = collatorFor(locale || FALLBACK_LOCALE);
   return names.slice().sort((a, b) => collator.compare(a, b));
 }
 
@@ -981,7 +974,7 @@ export function orderGroupNamesByUse(
   tally: { [name: string]: number },
   locale?: string
 ): string[] {
-  const collator = collatorFor(locale || NS.FALLBACK_LOCALE);
+  const collator = collatorFor(locale || FALLBACK_LOCALE);
   return names
     .slice()
     .sort(
@@ -1001,7 +994,7 @@ function translationGroupTally(): { [name: string]: number } | null {
 
   const tally: { [name: string]: number } = {};
   store.forEach((fields) => {
-    const name = NS.translationGroupOf(fields);
+    const name = translationGroupOf(fields);
     if (name) tally[name] = (tally[name] || 0) + 1;
   });
 
@@ -1046,21 +1039,20 @@ export function storedUrls(galleryId: string | null | undefined): string[] {
  * "not yet" rather than "no", which is what keeps a marked gallery from being drawn
  * on in the second before the answer arrives.
  */
-NS.markedInStore = (galleryId: string | null | undefined): boolean | null =>
+export const markedInStore = (
+  galleryId: string | null | undefined
+): boolean | null =>
   store === null || !galleryId ? null : storedIsManga(galleryId);
 
-/** Runs `fn` whenever the store is refreshed, and returns the way to stop. */
-NS.watchStore = (fn: () => void): (() => void) => subscribe(fn);
+setMarkedLookup(markedInStore);
 
 /**
  * Whether a mutation's operation name makes the store refresh. Published for the
  * smoke test, which cannot tell the wrapper's branches apart by query counts.
  */
-NS.refreshesStoreAfter = refreshesStoreAfter;
-NS.forgetsGridAfter = forgetsGridAfter;
 
 // The read side is refreshSettings, above. This is the write side: one map built
-// from the live `NS.*` values, one configurePlugin call that replaces the whole
+// from the live `*` values, one configurePlugin call that replaces the whole
 // map, and the two bridges the reading half saves through — which are here rather
 // than in the reader because saving plugin settings means writing the whole map,
 // and half of that map is this half's.
@@ -1074,43 +1066,43 @@ NS.forgetsGridAfter = forgetsGridAfter;
  */
 function settingsInput(): { [key: string]: unknown } {
   return {
-    enabledLanguages: NS.enabledLanguages
-      ? NS.serializeEnabledLanguages(NS.enabledLanguages)
+    enabledLanguages: settings.enabledLanguages
+      ? serializeEnabledLanguages(settings.enabledLanguages)
       : "",
     // An empty list serialises to "", which parses back as null ("every filter whose
     // field is on") — the same round trip enabledLanguages makes, with the opposite
     // default at the end of it: absence there means "no restriction", here it means
     // "all of them", and both are what an install that predates the setting did.
-    sidebarFilters: NS.serializeSidebarFilters(
-      NS.sidebarFilters || NS.SIDEBAR_FILTERS
+    sidebarFilters: serializeSidebarFilters(
+      settings.sidebarFilters || SIDEBAR_FILTERS
     ),
-    readerTakeover: NS.readerTakeover,
-    physicalPages: NS.physicalPages,
-    shopLinks: NS.shopLinks,
+    readerTakeover: settings.readerTakeover,
+    physicalPages: settings.physicalPages,
+    shopLinks: settings.shopLinks,
     // The whole list, one JSON string — the shape `readerSettings` already uses.
-    shops: shopsToJson(NS.shops),
+    shops: shopsToJson(settings.shops),
     // The five icons, one JSON string — `""` in a slot is a choice, so every slot
     // is written rather than the map being left sparse.
-    icons: iconsToJson(NS.icons as never),
-    manageChapters: NS.manageChapters,
-    fields: NS.fields,
-    fieldLanguage: NS.fieldLanguage,
-    fieldCensorship: NS.fieldCensorship,
-    fieldTranslationGroup: NS.fieldTranslationGroup,
-    fieldOriginal: NS.fieldOriginal,
-    coverIcon: NS.coverIcon,
-    confirmUnmark: NS.confirmUnmark,
-    deleteOnUnmark: NS.deleteOnUnmark,
-    groupOrder: NS.groupOrder,
-    showFlags: NS.showFlags,
-    showCoverBadge: NS.showCoverBadge,
-    openDetailsBlock: NS.openDetailsBlock,
-    openEditBlock: NS.openEditBlock,
-    hidePerformers: NS.hidePerformers,
-    showDisabledFields: NS.showDisabledFields,
+    icons: iconsToJson(settings.icons as never),
+    manageChapters: settings.manageChapters,
+    fields: settings.fields,
+    fieldLanguage: settings.fieldLanguage,
+    fieldCensorship: settings.fieldCensorship,
+    fieldTranslationGroup: settings.fieldTranslationGroup,
+    fieldOriginal: settings.fieldOriginal,
+    coverIcon: settings.coverIcon,
+    confirmUnmark: settings.confirmUnmark,
+    deleteOnUnmark: settings.deleteOnUnmark,
+    groupOrder: settings.groupOrder,
+    showFlags: settings.showFlags,
+    showCoverBadge: settings.showCoverBadge,
+    openDetailsBlock: settings.openDetailsBlock,
+    openEditBlock: settings.openEditBlock,
+    hidePerformers: settings.hidePerformers,
+    showDisabledFields: settings.showDisabledFields,
     // Absent reads as a library that has never been written to, which is what puts the
     // browser's own remembered value back in force — see readSettings in the reader.
-    readerSettings: NS.readerSettingsRaw ?? "",
+    readerSettings: settings.readerSettingsRaw ?? "",
   };
 }
 
@@ -1121,7 +1113,7 @@ export function saveSettings(): void {
   // resetting enabled languages, every switch and both reading profiles. Refuse,
   // and say it once: a click that silently does nothing is worse than a click that
   // says why, but the settings page calls this on every move of a slider.
-  if (!NS.settingsLoaded) {
+  if (!settings.settingsLoaded) {
     if (!settingsSaveRefused) {
       settingsSaveRefused = true;
       console.error(
@@ -1164,15 +1156,14 @@ export function saveSettings(): void {
  * applied to the answer first — so the reader's own next read sees it, with no round
  * trip in the way — and then saved.
  */
-NS.writeReaderSettings = (raw: string): void => {
-  if (NS.readerSettingsRaw === raw) return;
+function writeReaderSettings(raw: string): void {
+  if (settings.readerSettingsRaw === raw) return;
 
-  NS.readerSettingsRaw = raw;
+  settings.readerSettingsRaw = raw;
   saveSettings();
-};
+}
 
-/** Runs `fn` when the settings are re-read, and returns the way to stop. */
-NS.watchReaderSettings = (fn: () => void): (() => void) => subscribe(fn);
+setReaderSettingsWriter(writeReaderSettings);
 
 /**
  * The reading half's settings, as the JSON string they are stored as.
@@ -1183,11 +1174,8 @@ NS.watchReaderSettings = (fn: () => void): (() => void) => subscribe(fn);
  * written in. Parsing them here would be a second opinion about a format this half has
  * no business having.
  */
-NS.readerSettingsRaw = null;
-
-// FEATURE_ON_BY_DEFAULT and its block of assignments are above, beside the
-// settings query that overwrites them. These four belong with them: they are what
-// refreshSettings falls back to when the plugin config does not say.
+// These are what `refreshSettings` falls back to when the plugin config does not
+// say; the live values live in core/settings.ts.
 
 /**
  * The state each block opens in, and the defaults for the two settings that
@@ -1201,7 +1189,7 @@ NS.readerSettingsRaw = null;
  *
  * Only the *initial* state, either way: a setting is about how a block opens, not
  * about whether it can be opened, so changing it does not reach into a block that
- * is already on screen. `NS.openDetailsBlock` / `NS.openEditBlock` hold the live
+ * is already on screen. `settings.openDetailsBlock` / `settings.openEditBlock` hold the live
  * values, which `refreshSettings` overwrites from the plugin config.
  */
 const DETAILS_OPEN_BY_DEFAULT = false;
@@ -1209,8 +1197,6 @@ const EDIT_OPEN_BY_DEFAULT = true;
 /** A mark is what makes a gallery manga, so a manga gallery's edit page hides
  *  the performers field unless the reader asks for it back. See the CSS rule. */
 const HIDE_PERFORMERS_BY_DEFAULT = true;
-
-NS.openDetailsBlock = DETAILS_OPEN_BY_DEFAULT;
 
 /**
  * Whether a field that is switched off is drawn by Stash instead of being hidden.
@@ -1220,5 +1206,3 @@ NS.openDetailsBlock = DETAILS_OPEN_BY_DEFAULT;
  * itself, and `showDisabledFields` in plugin-api.ts for what it decides.
  */
 const SHOW_DISABLED_FIELDS_BY_DEFAULT = false;
-NS.openEditBlock = EDIT_OPEN_BY_DEFAULT;
-NS.hidePerformers = HIDE_PERFORMERS_BY_DEFAULT;

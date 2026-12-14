@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The icons' settings row and the dialog behind it — the two surfaces that
- * write `NS.icons`.
+ * write `settings.icons`.
  *
  * Ported from the last block of `tests/sections/12-icons.js`, but rendered
  * rather than inspected: the old stub called the components directly and walked
@@ -13,8 +13,8 @@ import { describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import { render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
+import { settings } from "../../src/core/settings";
 import {
   IconsDialog,
   IconsSetting,
@@ -40,8 +40,8 @@ describe("the dialog", () => {
     ).container;
 
   it("draws one name field per slot, showing the value in force", () => {
-    const previous = NS.icons;
-    NS.icons = { ...DEFAULT_ICONS };
+    const previous = settings.icons;
+    settings.icons = { ...DEFAULT_ICONS };
 
     try {
       const controls = [...dialog().querySelectorAll("x-control")];
@@ -49,14 +49,14 @@ describe("the dialog", () => {
       expect(
         controls.map((control) => control.getAttribute("value"))
       ).toStrictEqual([
-        NS.icons.mark,
-        NS.icons.raw,
-        NS.icons.cooked,
-        NS.icons.censored,
-        NS.icons.uncensored,
+        settings.icons.mark,
+        settings.icons.raw,
+        settings.icons.cooked,
+        settings.icons.censored,
+        settings.icons.uncensored,
       ]);
     } finally {
-      NS.icons = previous;
+      settings.icons = previous;
     }
   });
 

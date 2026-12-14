@@ -25,8 +25,8 @@ import {
   rememberPhysicalGrid,
   watchPhysicalGrids,
 } from "../../src/features/physical/physical-grid";
-import { NS } from "../../src/core/languages";
 import { forgetsGridAfter } from "../../src/core/store";
+import { settings } from "../../src/core/settings";
 import {
   GALLERY_FILES_QUERY_TEXT,
   GALLERY_FILES_WITH_IMAGES_QUERY_TEXT,
@@ -124,8 +124,8 @@ beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   window.history.replaceState({}, "", "/galleries/801");
-  NS.physicalPages = true;
-  NS.readerTakeover = true;
+  settings.physicalPages = true;
+  settings.readerTakeover = true;
 });
 
 describe("one physical page", () => {

@@ -18,7 +18,6 @@
  * picture has arrived. Which is what keeps a reader halfway down a long gallery from
  * having the page move under their eyes as the images land.
  */
-import { NR } from "../namespace";
 import type { MangaReaderPage } from "./spreads";
 import { VIEW_MAX_ZOOM, VIEW_MIN_ZOOM, VIEW_SNAP } from "./zoom";
 
@@ -641,11 +640,4 @@ export function forgetColumn(): void {
 }
 
 // Published for the smoke test, which reaches the reader's own logic through the
-// window — see the note on MangaReaderNamespace in plugin-api.ts.
-NR.pageAtTop = pageAtTop;
-NR.zoomedBy = zoomedBy;
-NR.columnFitted = columnFitted;
-NR.columnZoom = columnZoom;
-NR.pageAtOffset = pageAtOffset;
-NR.columnPlan = columnPlan;
-NR.columnWindow = columnWindow;
+// window — see the note on module imports above.

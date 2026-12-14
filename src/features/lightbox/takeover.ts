@@ -43,14 +43,13 @@
 import { requirePluginApi } from "../../core/plugin-api";
 // Imported for what it publishes on the reader's namespace, not for anything it
 // exports: the chapter import has no caller in this half — the settings panel asks
-// the reader half for it through `window.MangaReader` — and a module nothing
+// the reader half for it by importing the chapter module — and a module nothing
 // imports is a module whose body never runs.
 import "../chapters/chapters-import";
 // The same, for the other half of the chapter work: the editor's write is called from
 // chapters-tab.ts and this half's own cached copy is updated by what it announces.
 import "../chapters/chapters-edit";
 import { watchChapters } from "../chapters/chapters-edit";
-import { NS } from "../../core/fields";
 import { bridged, installBridge, takeOver } from "./stash/bridge";
 import { ensureChrome, forgetOpenMenu, removeChrome } from "./chrome/chrome";
 import { syncChaptersTab } from "../chapters/chapters-tab";
@@ -81,7 +80,7 @@ import {
   type GalleryFileScope,
   fetchGalleryFileCount,
 } from "../../core/gallery-files";
-import { NR, type MangaReaderOrder } from "./namespace";
+import type { MangaReaderOrder } from "./namespace";
 import type {
   MangaReaderGallery,
   MangaReaderSettings,
@@ -103,6 +102,13 @@ import {
 } from "./layout/scroll";
 import type { MangaReaderPage, MangaReaderScreen } from "./layout/spreads";
 import { layout, pageUrl, screenAt, stepsToAdjacent } from "./layout/spreads";
+import { settings as pluginSettings } from "../../core/settings";
+import {
+  markedInStore,
+  watchStore,
+  watchReaderSettings,
+} from "../../core/store-bridge";
+import * as mtFields from "../../core/fields";
 import {
   CLASS_NAVBUTTON,
   SELECTOR_DISPLAY,
@@ -468,7 +474,7 @@ function step(): void {
   // see markedInStore. An unmarked gallery gets no switch in its lightbox, no
   // chapters in its tab, and nothing drawn over it; a gallery the store has not
   // answered for yet gets nothing either, and is looked at again when it does.
-  const marked = NS.markedInStore(wantedId);
+  const marked = markedInStore(wantedId);
   if (marked !== true) {
     if (marked === false) leaveUnmarked(lightbox);
     return;
@@ -481,7 +487,7 @@ function step(): void {
   // `wanted` below: claiming happens the moment the lightbox is known to be one of
   // this gallery's, and a lightbox claimed and then abandoned is one whose own chrome
   // is hidden with nothing of ours in its place.
-  if (!NS.readerTakeover) {
+  if (!pluginSettings.readerTakeover) {
     leaveUnmarked(lightbox);
     return;
   }
@@ -550,10 +556,10 @@ function wanted(): boolean {
   // something: reading a gallery is the whole of what it does, and off means Stash's own
   // lightbox, drawn by Stash, with nothing of this half's added to it — while the mark,
   // the fields, the panels and the badges all stay exactly as they were.
-  if (!NS.readerTakeover) return false;
+  if (!pluginSettings.readerTakeover) return false;
 
   const id = root ? galleryOf(root) : null;
-  return root !== null && id !== null && NS.markedInStore(id) === true;
+  return root !== null && id !== null && markedInStore(id) === true;
 }
 
 /**
@@ -995,7 +1001,8 @@ function chaptersOf(answer: GalleryAnswer): MangaReaderChapter[] {
   // readChapters converts a v1 field to file ids when the pages are file
   // occurrences; a v2 field read against deduplicated pages uses `images`.
   const own = readChapters(
-    NS.pickField(answer.customFields, NS.CHAPTER_FIELD_NAME) || null,
+    mtFields.pickField(answer.customFields, mtFields.CHAPTER_FIELD_NAME) ||
+      null,
     answer.pages,
     physicalPages
   );
@@ -1499,8 +1506,6 @@ function onColumnScroll(): void {
  */
 const REVEAL_BUDGET_MS = 300;
 
-NR.REVEAL_BUDGET_MS = REVEAL_BUDGET_MS;
-
 /**
  * The page the reader is on in a gallery, by id, or null when they are not in it.
  *
@@ -1508,8 +1513,7 @@ NR.REVEAL_BUDGET_MS = REVEAL_BUDGET_MS;
  * no business asking Stash's counter: the tab's form opens on the page somebody was
  * reading, and an *id* is what survives the two halves counting in different orders.
  */
-NR.bridged = bridged;
-NR.readingPageIdNow = (galleryId: string): string | null => {
+export const readingPageIdNow = (galleryId: string): string | null => {
   const gallery = loaded.get(galleryId);
   if (!gallery || place < 0) return null;
 
@@ -1537,28 +1541,11 @@ watchChapters((galleryId, chapters) => {
 // The zoom's arithmetic, published the way the layout's and the chapters' are: it is
 // pure, it is where a bug would hide from a DOM test, and a test that can call it
 // directly is the cheaper way to pin it.
-NR.fitView = fitView;
-NR.centred = centred;
-NR.zoomed = zoomed;
-NR.panned = panned;
-NR.isZoomed = isZoomed;
-NR.VIEW_MIN_ZOOM = VIEW_MIN_ZOOM;
-NR.VIEW_MAX_ZOOM = VIEW_MAX_ZOOM;
-NR.VIEW_STEP = VIEW_STEP;
-NR.VIEW_CLICK_MS = VIEW_CLICK_MS;
 
 // The progress bar's arithmetic, published for the same reason the zoom's is: the
 // fractions and the snapping are where a mistake would be invisible in a DOM test.
-NR.fractionOfPage = fractionOfPage;
-NR.pageAtFraction = pageAtFraction;
-NR.progressNodes = progressNodes;
-NR.PROGRESS_SCRUB_MS = PROGRESS_SCRUB_MS;
-NR.PROGRESS_IDLE_MS = PROGRESS_IDLE_MS;
 // The three the reader's own slider is on: the default above, the longest it can ask for,
 // and the two ends of it that are not lengths of time.
-NR.PROGRESS_IDLE_MAX_MS = PROGRESS_IDLE_MAX_MS;
-NR.PROGRESS_HOLD_MS = PROGRESS_HOLD_MS;
-NR.PROGRESS_NEVER = PROGRESS_NEVER;
 
 /**
  * Fades a screen in as it arrives.
@@ -2385,14 +2372,9 @@ export const WHEEL_REST_MS = 250;
 
 // Published where they are declared: an assignment up with the other publications
 // would read them in their own dead zone.
-NR.WHEEL_TURN = WHEEL_TURN;
-NR.WHEEL_REST_MS = WHEEL_REST_MS;
 // The wheel's own arithmetic, published for the readers of it that are not this file: the
 // tests, which have no wheel to roll, and the panel, which shows what each chord is bound to
 // rather than what is stored in the settings.
-NR.wheelGesture = wheelGesture;
-NR.wheelDelta = wheelDelta;
-NR.wheelEffect = wheelEffect;
 
 /** What the wheel has travelled since the last screen it turned */
 let wheelRun = 0;
@@ -3116,7 +3098,7 @@ export function install(): void {
   // The store answers a moment after the page loads, and until it does nothing here
   // knows whether a gallery is manga. So the pass that the answer makes possible runs
   // when it arrives, rather than waiting for something else to change the page.
-  NS.watchStore(() => step());
+  watchStore(() => step());
 
   // The settings live with the library now, so they arrive with it — asynchronously,
   // and possibly after a lightbox is already open and reading. What a change to them
@@ -3124,13 +3106,13 @@ export function install(): void {
   // lightbox's own menu, and it happens in the same place: the pass, comparing what this
   // gallery was laid out by against what is set now (see pairingKey). So this only has to
   // put the new values in `settings` and ask for a pass.
-  NS.watchReaderSettings?.(() => {
+  watchReaderSettings?.(() => {
     // Nothing on the server is not the same as nothing set. A library that has never been
     // written to answers with null, and re-reading the settings then would be the
     // server's *silence* undoing whatever this session or this browser had chosen — which
     // it did, on every navigation, until this line was here: the notification is the same
     // one the store uses, so it fires for reasons that have nothing to do with settings.
-    if (NS.readerSettingsRaw === null) return;
+    if (pluginSettings.readerSettingsRaw === null) return;
 
     settings = readSettings();
 
@@ -3138,7 +3120,7 @@ export function install(): void {
     // half's state rather than out of the reader's JSON: turning reading off has to hand
     // the lightbox back where it stands, and stopping drawing over it is not enough —
     // the chrome and the container are this half's and have to be taken away by it.
-    if (!NS.readerTakeover) {
+    if (!pluginSettings.readerTakeover) {
       if (root) deactivate();
       return;
     }
@@ -3150,3 +3132,28 @@ export function install(): void {
   // on, but the observer has to be running for the switch to be there at all.
   step();
 }
+
+export {
+  REVEAL_BUDGET_MS,
+  bridged,
+  fitView,
+  centred,
+  zoomed,
+  panned,
+  isZoomed,
+  VIEW_MIN_ZOOM,
+  VIEW_MAX_ZOOM,
+  VIEW_STEP,
+  VIEW_CLICK_MS,
+  fractionOfPage,
+  pageAtFraction,
+  progressNodes,
+  PROGRESS_SCRUB_MS,
+  PROGRESS_IDLE_MS,
+  PROGRESS_IDLE_MAX_MS,
+  PROGRESS_HOLD_MS,
+  PROGRESS_NEVER,
+  wheelGesture,
+  wheelDelta,
+  wheelEffect,
+};

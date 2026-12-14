@@ -14,8 +14,9 @@ import { client, mutations } from "./fakes/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
+import { settings } from "../../src/core/settings";
+import * as mtLanguages from "../../src/core/languages";
 import {
   BulkFieldsRow,
   captureSelection,
@@ -56,15 +57,15 @@ beforeEach(() => {
   resetClient();
   mutations.length = 0;
   captureSelection(new Set<string>());
-  NS.fields = true;
-  NS.fieldLanguage = true;
-  NS.fieldCensorship = true;
-  NS.fieldTranslationGroup = true;
-  NS.fieldOriginal = true;
-  NS.showFlags = true;
-  NS.icons = { ...DEFAULT_ICONS };
-  NS.confirmUnmark = false;
-  NS.deleteOnUnmark = false;
+  settings.fields = true;
+  settings.fieldLanguage = true;
+  settings.fieldCensorship = true;
+  settings.fieldTranslationGroup = true;
+  settings.fieldOriginal = true;
+  settings.showFlags = true;
+  settings.icons = { ...DEFAULT_ICONS };
+  settings.confirmUnmark = false;
+  settings.deleteOnUnmark = false;
 });
 
 const MANGA = { "plugin.mangaTools.manga": "true" };
@@ -225,13 +226,13 @@ describe("removing a value across a selection", () => {
 
   it("takes the translation group with a 'no language' answer", async () => {
     await openFor(["1"], [{ id: "1", custom_fields: MANGA }]);
-    pick("manga_tools_language", NS.NO_LANGUAGE);
+    pick("manga_tools_language", mtLanguages.NO_LANGUAGE);
 
     // A work with no language of its own was not translated, so it is the
     // original and any group goes — said as one write.
     expect(applyCustomFields()).toStrictEqual({
       partial: {
-        "plugin.mangaTools.language": NS.NO_LANGUAGE,
+        "plugin.mangaTools.language": mtLanguages.NO_LANGUAGE,
         "plugin.mangaTools.original": "true",
       },
       remove: ["plugin.mangaTools.translationGroup"],
@@ -261,7 +262,7 @@ describe("unmarking a selection", () => {
     );
 
   it("removes every field the selection carries, when the setting says so", async () => {
-    NS.deleteOnUnmark = true;
+    settings.deleteOnUnmark = true;
     await selection();
     fireEvent.click(
       document.querySelector("#manga_tools_manga") as HTMLElement
@@ -276,7 +277,7 @@ describe("unmarking a selection", () => {
   });
 
   it("removes only the mark when the setting promised to keep the values", async () => {
-    NS.deleteOnUnmark = false;
+    settings.deleteOnUnmark = false;
     await selection();
     fireEvent.click(
       document.querySelector("#manga_tools_manga") as HTMLElement

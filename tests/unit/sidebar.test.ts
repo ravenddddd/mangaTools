@@ -13,7 +13,6 @@ import "./fakes/intl";
 import { fakeHistory, historyReplaces } from "./fakes/plugin-api";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import {
@@ -28,21 +27,23 @@ import {
   mangaConditionsOf,
 } from "./fakes/filter-model";
 import { openSidebarSection } from "./fakes/sidebar";
+import { settings } from "../../src/core/settings";
+import * as mtFields from "../../src/core/fields";
 
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
-  NS.fields = true;
-  NS.fieldLanguage = true;
-  NS.fieldCensorship = true;
-  NS.fieldTranslationGroup = true;
-  NS.fieldOriginal = true;
-  NS.showFlags = true;
-  NS.icons = { ...DEFAULT_ICONS };
+  settings.fields = true;
+  settings.fieldLanguage = true;
+  settings.fieldCensorship = true;
+  settings.fieldTranslationGroup = true;
+  settings.fieldOriginal = true;
+  settings.showFlags = true;
+  settings.icons = { ...DEFAULT_ICONS };
   // `null`, not an empty set: no restriction is the absence of the setting, and an
   // empty set would mean "no language is enabled".
-  NS.enabledLanguages = null;
-  NS.sidebarFilters = null;
+  settings.enabledLanguages = null;
+  settings.sidebarFilters = null;
   encodedCriteria.length = 0;
   historyReplaces.length = 0;
   fakeHistory.location.state = undefined;
@@ -121,7 +122,7 @@ describe("a click in the language section", () => {
       writtenConditions(),
       "one EQUALS condition, holding the value Stash's field expects"
     ).toStrictEqual([
-      { field: NS.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
+      { field: mtFields.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
     ]);
   });
 
@@ -135,7 +136,7 @@ describe("a click in the language section", () => {
       { key: "Enter" }
     );
     expect(writtenConditions()).toStrictEqual([
-      { field: NS.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
+      { field: mtFields.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
     ]);
     cleanup();
 
@@ -147,7 +148,7 @@ describe("a click in the language section", () => {
       { key: " " }
     );
     expect(writtenConditions()).toStrictEqual([
-      { field: NS.FIELD_NAME, modifier: "EQUALS", value: ["ko"] },
+      { field: mtFields.FIELD_NAME, modifier: "EQUALS", value: ["ko"] },
     ]);
   });
 
@@ -180,7 +181,7 @@ describe("a click in the language section", () => {
       1
     );
     expect(writtenConditions()).toStrictEqual([
-      { field: NS.FIELD_NAME, modifier: "NOT_EQUALS", value: ["ko"] },
+      { field: mtFields.FIELD_NAME, modifier: "NOT_EQUALS", value: ["ko"] },
     ]);
   });
 
@@ -191,7 +192,7 @@ describe("a click in the language section", () => {
       rowWith(any.container, "(Any)").querySelector("a") as Element
     );
     expect(writtenConditions()).toStrictEqual([
-      { field: NS.FIELD_NAME, modifier: "NOT_NULL" },
+      { field: mtFields.FIELD_NAME, modifier: "NOT_NULL" },
     ]);
     cleanup();
 
@@ -205,7 +206,7 @@ describe("a click in the language section", () => {
       rowWith(none.container, "(None)").querySelector("a") as Element
     );
     expect(writtenConditions()).toStrictEqual([
-      { field: NS.FIELD_NAME, modifier: "IS_NULL" },
+      { field: mtFields.FIELD_NAME, modifier: "IS_NULL" },
     ]);
   });
 
@@ -250,7 +251,7 @@ describe("a click in the language section", () => {
     fireEvent.keyDown(search, { key: "Enter" });
 
     expect(writtenConditions()).toStrictEqual([
-      { field: NS.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
+      { field: mtFields.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
     ]);
     expect(
       search.value,
@@ -311,7 +312,9 @@ describe("the manga section", () => {
     expect(
       writtenConditions(),
       "choosing No asks for galleries the mark has not touched"
-    ).toStrictEqual([{ field: NS.MANGA_FIELD_NAME, modifier: "IS_NULL" }]);
+    ).toStrictEqual([
+      { field: mtFields.MANGA_FIELD_NAME, modifier: "IS_NULL" },
+    ]);
   });
 
   it("clears the filter when the chosen value is clicked again", () => {

@@ -36,7 +36,6 @@
  * for all of them (chapters-import.ts). So opening a gallery still changes nothing,
  * which is what makes this safe to have on a library that has chapters already.
  */
-import { NR } from "../lightbox/namespace";
 import type { MangaReaderPage } from "../lightbox/layout/spreads";
 
 /** A chapter as this plugin stores it: a name, and the images that are in it. */
@@ -806,21 +805,4 @@ export function chapterAt(
 }
 
 // Published for the smoke test, which reaches them through the window — see the
-// note on MangaReaderNamespace in plugin-api.ts.
-NR.CHAPTERS_VERSION = CHAPTERS_VERSION;
-NR.CHAPTERS_VERSION_FILES = CHAPTERS_VERSION_FILES;
-NR.chapterAt = chapterAt;
-NR.parseChapters = parseChapters;
-NR.parseChapterFieldVersion = parseChapterFieldVersion;
-NR.readChapters = readChapters;
-NR.toFileChapters = toFileChapters;
-NR.serializeChapters = serializeChapters;
-NR.chaptersFromStash = chaptersFromStash;
-NR.placeChapters = placeChapters;
-NR.addChapterAt = addChapterAt;
-NR.addChaptersAt = addChaptersAt;
-NR.parseChapterList = parseChapterList;
-NR.renameChapterAt = renameChapterAt;
-NR.moveChapterStart = moveChapterStart;
-NR.removeChapterAt = removeChapterAt;
-NR.removeChapterStartingAt = removeChapterStartingAt;
+// note on module imports above.

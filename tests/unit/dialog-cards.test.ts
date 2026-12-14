@@ -15,7 +15,6 @@ import "./fakes/intl";
 import { historyReplaces } from "./fakes/plugin-api";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { DialogFilterCards } from "../../src/features/filters/dialog-filter";
@@ -24,6 +23,8 @@ import {
   registerDialogCriterionOptions,
 } from "../../src/features/filters/filter-model";
 import { installDialogDom } from "./fakes/dialog";
+import { settings } from "../../src/core/settings";
+import * as mtStore from "../../src/core/store";
 import {
   censorshipConditionsOf,
   conditionsOf,
@@ -39,15 +40,15 @@ import {
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
-  NS.fields = true;
-  NS.fieldLanguage = true;
-  NS.fieldCensorship = true;
-  NS.fieldTranslationGroup = true;
-  NS.fieldOriginal = true;
-  NS.showFlags = true;
-  NS.enabledLanguages = null;
-  NS.icons = { ...DEFAULT_ICONS };
-  NS.translationGroups = () => ["Aozora", "4K"];
+  settings.fields = true;
+  settings.fieldLanguage = true;
+  settings.fieldCensorship = true;
+  settings.fieldTranslationGroup = true;
+  settings.fieldOriginal = true;
+  settings.showFlags = true;
+  settings.enabledLanguages = null;
+  settings.icons = { ...DEFAULT_ICONS };
+  mtStore.setTranslationGroupsProvider(() => ["Aozora", "4K"]);
   historyReplaces.length = 0;
   encodedCriteria.length = 0;
 });
@@ -143,7 +144,7 @@ describe("the four card options", () => {
   });
 
   it("offers a field's card only while its switch is on", () => {
-    NS.fieldCensorship = false;
+    settings.fieldCensorship = false;
     const model = makeFilterModel();
     registerDialogCriterionOptions(model, "en-GB");
     const types = (model.options?.criterionOptions || []).map((o) => o.type);

@@ -10,7 +10,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { NS } from "../../src/core/languages";
+import { settings } from "../../src/core/settings";
 import {
   decorateShopUrls,
   watchShopUrls,
@@ -41,7 +41,7 @@ const prefix = (form: Element) =>
 
 beforeEach(() => {
   document.body.innerHTML = "";
-  NS.shopLinks = true;
+  settings.shopLinks = true;
 });
 
 describe("the head on a link row", () => {
@@ -104,7 +104,7 @@ describe("the head on a link row", () => {
   });
 
   it("draws nothing at all when shop links are switched off", () => {
-    NS.shopLinks = false;
+    settings.shopLinks = false;
     const form = editForm();
     decorateShopUrls(form);
     expect(prefix(form)).toBeNull();

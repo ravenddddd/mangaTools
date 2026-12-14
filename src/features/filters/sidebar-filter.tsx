@@ -32,7 +32,6 @@
  *
  * One difference is not an oversight and stays; see plainCandidates.
  */
-import { NS } from "../../core/languages";
 import { SlotIcon } from "../icons/icons";
 import { t } from "../../i18n";
 import { requirePluginApi } from "../../core/plugin-api";
@@ -88,6 +87,7 @@ import {
 import type { Option as SidebarOption } from "../../native/components/List/Filters/SidebarListFilter";
 import { useFocus } from "../../native/stash";
 import type { ReactElement, ReactNode } from "react";
+import * as mtFields from "../../core/fields";
 import type {
   MangaToolsFilterModel,
   MangaToolsHistory,
@@ -191,12 +191,12 @@ function listTagsOf(name: string): Element[] {
  * Labels are taken in order, one per tag, because that is how Stash draws them: a
  * tag for each of the criterion's conditions, in their order.
  */
-function relabelTags(labels: string[]): void {
+export function relabelTags(labels: string[]): void {
   writeTagLabels(listTagsOf("language"), labels, taggedField("language").mark);
 }
 
 /** Re-words the censorship tags in the list's row. See relabelTags. */
-function relabelCensorshipTags(labels: string[]): void {
+export function relabelCensorshipTags(labels: string[]): void {
   writeTagLabels(
     listTagsOf("censorship"),
     labels,
@@ -205,12 +205,12 @@ function relabelCensorshipTags(labels: string[]): void {
 }
 
 /** Re-words the manga tags in the list's row. See relabelTags. */
-function relabelMangaTags(labels: string[]): void {
+export function relabelMangaTags(labels: string[]): void {
   writeTagLabels(listTagsOf("manga"), labels, taggedField("manga").mark);
 }
 
 /** Re-words the translation group tags in the list's row. See relabelTags. */
-function relabelGroupTags(labels: string[]): void {
+export function relabelGroupTags(labels: string[]): void {
   writeTagLabels(
     listTagsOf("translationGroup"),
     labels,
@@ -219,7 +219,7 @@ function relabelGroupTags(labels: string[]): void {
 }
 
 /** Re-words the raw tags in the list's row. See relabelTags. */
-function relabelOriginalTags(labels: string[]): void {
+export function relabelOriginalTags(labels: string[]): void {
   writeTagLabels(listTagsOf("original"), labels, taggedField("original").mark);
 }
 
@@ -741,7 +741,7 @@ function useValuedSection(props: ValuedSectionProps) {
 const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
   {
     language: {
-      fieldKey: NS.FIELD_NAME,
+      fieldKey: mtFields.FIELD_NAME,
       stateKey: SECTION_STATE_KEY,
       heading: fieldLabel,
       what: "language",
@@ -756,7 +756,7 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       leading: (o) => languageMark(o).leading ?? null,
     },
     censorship: {
-      fieldKey: NS.CENSORSHIP_FIELD_NAME,
+      fieldKey: mtFields.CENSORSHIP_FIELD_NAME,
       stateKey: CENSORSHIP_SECTION_STATE_KEY,
       heading: censorshipHeading,
       what: "censorship",
@@ -767,7 +767,7 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       leading: (o) => censorshipLeading(o.value),
     },
     translationGroup: {
-      fieldKey: NS.TRANSLATION_GROUP_FIELD_NAME,
+      fieldKey: mtFields.TRANSLATION_GROUP_FIELD_NAME,
       stateKey: GROUP_SECTION_STATE_KEY,
       heading: translationGroupHeading,
       what: "translation group",
@@ -930,7 +930,7 @@ const PRESENCE_SECTIONS: {
   [name: string]: Omit<PresenceSectionProps, "filter">;
 } = {
   manga: {
-    fieldKey: NS.MANGA_FIELD_NAME,
+    fieldKey: mtFields.MANGA_FIELD_NAME,
     stateKey: MANGA_SECTION_STATE_KEY,
     heading: (intl) => t(intl, "mangaTools.manga.isManga"),
     what: "manga",
@@ -939,7 +939,7 @@ const PRESENCE_SECTIONS: {
     relabel: relabelMangaTags,
   },
   original: {
-    fieldKey: NS.ORIGINAL_FIELD_NAME,
+    fieldKey: mtFields.ORIGINAL_FIELD_NAME,
     stateKey: ORIGINAL_SECTION_STATE_KEY,
     heading: (intl) => t(intl, "mangaTools.filter.original.isOriginal"),
     what: "raw",
@@ -999,8 +999,3 @@ export function SidebarTranslationGroupFilter(props: {
 
 // Published on the namespace so the smoke tests can exercise the tag re-wording
 // without rendering a section.
-NS.relabelTags = relabelTags;
-NS.relabelCensorshipTags = relabelCensorshipTags;
-NS.relabelMangaTags = relabelMangaTags;
-NS.relabelGroupTags = relabelGroupTags;
-NS.relabelOriginalTags = relabelOriginalTags;

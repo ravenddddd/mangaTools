@@ -4,7 +4,7 @@
  * **The list is data.** The plugin ships four presets (see BUILTIN_SHOPS), and
  * this dialog is where a library changes them: rename a shop, add or remove the
  * domains a link may live on, add the patterns that read its product code, pick
- * an icon. What it edits is a **draft** — the list in force (`NS.shops`) is
+ * an icon. What it edits is a **draft** — the list in force (`settings.shops`) is
  * replaced only when Save is pressed, so Cancel really cancels and a half-typed
  * shop never changes what the edit form recognises.
  *
@@ -26,11 +26,11 @@
  * under it, shown once the field has been touched or Save has been pressed; Save
  * is disabled while any error stands.
  */
-import { NS } from "../../core/languages";
 import { emit } from "../../core/store";
 import { shopIconUrl, shopLetter } from "./shops";
 import { numbered, stringFor, t } from "../../i18n";
 import { requirePluginApi } from "../../core/plugin-api";
+import { settings } from "../../core/settings";
 import {
   BUILTIN_SHOPS,
   compilePattern,
@@ -71,7 +71,11 @@ interface RowIssues {
 }
 
 /** The messages one row would show, all of them — what is *displayed* is gated. */
-function issuesOf(shops: Shop[], index: number, locale: string): RowIssues {
+export function issuesOf(
+  shops: Shop[],
+  index: number,
+  locale: string
+): RowIssues {
   const shop = shops[index];
   const taken = shop ? nameTaken(shops, shop.name, index) : false;
 
@@ -330,7 +334,7 @@ export function ShopDialog(props: {
   const Bootstrap = PluginApi.libraries.Bootstrap;
 
   const rowsState = React.useState<DraftRow[]>(() =>
-    draftOf(NS.shops).map(rowOf)
+    draftOf(settings.shops).map(rowOf)
   );
   const rows = rowsState[0];
   const setRows = rowsState[1];
@@ -984,7 +988,7 @@ export function ShopsSetting(props: { persist: () => void }) {
             {numbered(
               intl.locale,
               "mangaTools.settings.shops.titleWithCount",
-              NS.shops.length
+              settings.shops.length
             )}
           </h3>
         </div>
@@ -1001,7 +1005,7 @@ export function ShopsSetting(props: { persist: () => void }) {
         <ShopDialog
           onClose={() => setOpen(false)}
           onSave={(shops) => {
-            NS.shops = shops;
+            settings.shops = shops;
             emit();
             props.persist();
             setOpen(false);
@@ -1013,6 +1017,3 @@ export function ShopsSetting(props: { persist: () => void }) {
 }
 
 // Published for the smoke test, which reaches the tools half through the window.
-NS.shopsSetting = ShopsSetting;
-NS.shopDialog = ShopDialog;
-NS.shopIssues = issuesOf;

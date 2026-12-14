@@ -24,7 +24,6 @@
  * write nobody asked for, to spare a few clicks in an install that had chosen something.
  */
 import {
-  NR,
   type MangaReaderProfile,
   type MangaReaderProfiles,
   type MangaReaderReadingMode,
@@ -43,7 +42,8 @@ import {
   defaultWheel,
   isWheelAction,
 } from "./input/wheel";
-import { NS } from "../../core/languages";
+import { settings } from "../../core/settings";
+import { requestReaderSettingsWrite } from "../../core/reader-settings-bridge";
 
 /**
  * How long a screen takes to arrive, in milliseconds.
@@ -228,13 +228,13 @@ export function parseSettings(raw: string | null): MangaReaderSettings {
 /**
  * What this plugin is set to. Read fresh each time: it is cheap and always current.
  *
- * Out of the library's copy, and out of nothing else. `NS.readerSettingsRaw` is null
+ * Out of the library's copy, and out of nothing else. `settings.readerSettingsRaw` is null
  * until Stash has answered — and for a library nobody has written to — which reads as
  * the defaults, the same way any other value of the wrong shape does.
  */
 export function readSettings(): MangaReaderSettings {
   try {
-    return parseSettings(NS.readerSettingsRaw);
+    return parseSettings(settings.readerSettingsRaw);
   } catch (e) {
     // Storage can be unavailable (a browser with it switched off, a sandboxed
     // frame). That is not a reason to stop reading — the defaults are a working
@@ -271,7 +271,7 @@ export function writeSettings(
   const merged = { ...readSettings(), ...next };
 
   try {
-    const profiles = storedProfiles(NS.readerSettingsRaw);
+    const profiles = storedProfiles(settings.readerSettingsRaw);
     const mode = merged.readingMode;
     const profile: MangaReaderProfile = { ...profiles[mode] };
 
@@ -284,7 +284,7 @@ export function writeSettings(
     }
 
     profiles[mode] = profile;
-    NS.writeReaderSettings?.(JSON.stringify({ readingMode: mode, profiles }));
+    requestReaderSettingsWrite(JSON.stringify({ readingMode: mode, profiles }));
 
     // What the caller gets back is the set for the mode the settings are *now* in, which is
     // not the one that was read at the top of this function when the write was a change of
@@ -298,10 +298,6 @@ export function writeSettings(
   return merged;
 }
 
-NR.parseSettings = parseSettings;
-NR.readSettings = readSettings;
 // The defaults for a way of reading, published for the tests: a section that writes a stored
 // settings object out of its own hand should not have to know what this build's defaults are
 // — that is the thing under test, not the thing a fixture should spell out.
-NR.defaultProfile = defaultProfile;
-NR.FADE_MS = FADE_MS;

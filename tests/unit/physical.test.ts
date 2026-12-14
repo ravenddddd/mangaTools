@@ -14,7 +14,7 @@ import "./fakes/intl";
 import { historyReplaces } from "./fakes/plugin-api";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
+import { settings } from "../../src/core/settings";
 import {
   PhysicalPagesButton,
   isPhysicalView,
@@ -34,8 +34,8 @@ beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   historyReplaces.length = 0;
-  NS.physicalPages = true;
-  NS.readerTakeover = true;
+  settings.physicalPages = true;
+  settings.readerTakeover = true;
 });
 
 describe("when the list is in physical-page view", () => {
@@ -121,7 +121,7 @@ describe("the button", () => {
   });
 
   it("is not drawn when the mode is off", () => {
-    NS.physicalPages = false;
+    settings.physicalPages = false;
     toolbar();
     render(
       React.createElement(PhysicalPagesButton, { filter: null, files: null })

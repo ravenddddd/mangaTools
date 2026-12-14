@@ -13,7 +13,6 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import {
@@ -21,6 +20,7 @@ import {
   captureSelection,
 } from "../../src/features/gallery/bulk";
 import { resetClient, storeOf } from "./fakes/store";
+import { settings } from "../../src/core/settings";
 
 const MANGA = { "plugin.mangaTools.manga": "true" };
 
@@ -48,14 +48,14 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/galleries");
   resetClient();
   captureSelection(new Set<string>());
-  NS.fields = true;
-  NS.fieldLanguage = true;
-  NS.fieldCensorship = true;
-  NS.fieldTranslationGroup = true;
-  NS.fieldOriginal = true;
-  NS.showFlags = true;
-  NS.icons = { ...DEFAULT_ICONS };
-  NS.deleteOnUnmark = false;
+  settings.fields = true;
+  settings.fieldLanguage = true;
+  settings.fieldCensorship = true;
+  settings.fieldTranslationGroup = true;
+  settings.fieldOriginal = true;
+  settings.showFlags = true;
+  settings.icons = { ...DEFAULT_ICONS };
+  settings.deleteOnUnmark = false;
 });
 
 describe("the bulk dialog's manga rows", () => {
@@ -194,7 +194,7 @@ describe("the mark's tri-state cycle", () => {
 
   it("states the unticked warning differently when values are kept", async () => {
     await storeOf([{ id: "1", custom_fields: MANGA }]);
-    NS.deleteOnUnmark = false;
+    settings.deleteOnUnmark = false;
     captureSelection(new Set(["1"]));
     bulkForm();
     render(React.createElement(BulkFieldsRow));

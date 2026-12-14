@@ -10,7 +10,7 @@
  * The list itself is data — its shape and rules are in shop-model.ts, and the
  * settings page edits it. This module is the half that knows the running plugin:
  * where a built-in icon is served from, and the list currently in force
- * (`NS.shops`, which `refreshSettings` keeps fresh).
+ * (`settings.shops`, which `refreshSettings` keeps fresh).
  *
  * **Recognition is by registered domain**, not by matching the whole URL: a
  * `book.dmm.co.jp` link is FANZA, and a shop may move its pages around without
@@ -20,8 +20,8 @@
  * would be worse than showing none.
  */
 import { assetBase } from "../../core/store";
-import { NS } from "../../core/languages";
 import { requirePluginApi } from "../../core/plugin-api";
+import { settings } from "../../core/settings";
 import {
   BUILTIN_ICONS,
   BUILTIN_SHOPS,
@@ -102,7 +102,7 @@ export function shopOf(raw: string): ShopLink | null {
   // fails both the equality and the `.dlsite.com` test below.
   const host = url.hostname.toLowerCase().replace(/\.$/, "");
 
-  for (const shop of NS.shops) {
+  for (const shop of settings.shops) {
     const matched = shop.domains.some(
       (domain) => host === domain || host.endsWith("." + domain)
     );
@@ -231,16 +231,3 @@ export function ShopBadges(props: { links: ShopLink[] }) {
 
 // Published for the smoke test, which reaches them through the window — see the
 // note on the namespace in plugin-api.ts.
-NS.SHOPS = BUILTIN_SHOPS;
-NS.shopOf = shopOf;
-NS.shopsIn = shopsIn;
-NS.shopsFromJson = shopsFromJson;
-NS.shopsToJson = shopsToJson;
-NS.builtinShops = builtinShops;
-NS.normalizeDomain = normalizeDomain;
-NS.isValidDomain = isValidDomain;
-NS.moveItem = moveItem;
-NS.compilePattern = compilePattern;
-NS.nameTaken = nameTaken;
-NS.domainOwner = domainOwner;
-NS.shopLetter = shopLetter;

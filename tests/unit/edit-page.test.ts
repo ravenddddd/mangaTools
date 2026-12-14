@@ -12,10 +12,10 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { NS } from "../../src/core/languages";
 import { MangaFieldBlock } from "../../src/features/gallery/edit-page";
 import type { MangaToolsCustomFields } from "../../src/core/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
+import { settings } from "../../src/core/settings";
 
 const MANGA = "plugin.mangaTools.manga";
 
@@ -57,14 +57,14 @@ beforeEach(() => {
   document.body.innerHTML = "";
   window.history.replaceState({}, "", "/galleries/1");
   resetClient();
-  NS.fields = true;
-  NS.fieldLanguage = true;
-  NS.fieldCensorship = true;
-  NS.fieldTranslationGroup = true;
-  NS.fieldOriginal = true;
-  NS.openEditBlock = true;
-  NS.hidePerformers = false;
-  NS.showFlags = true;
+  settings.fields = true;
+  settings.fieldLanguage = true;
+  settings.fieldCensorship = true;
+  settings.fieldTranslationGroup = true;
+  settings.fieldOriginal = true;
+  settings.openEditBlock = true;
+  settings.hidePerformers = false;
+  settings.showFlags = true;
 });
 
 describe("the edit form's manga block", () => {
@@ -107,11 +107,11 @@ describe("the edit form's manga block", () => {
 
   it("draws nothing when every field is switched off", () => {
     editForm();
-    NS.fieldLanguage = false;
-    NS.fieldCensorship = false;
-    NS.fieldTranslationGroup = false;
-    NS.fieldOriginal = false;
-    NS.hidePerformers = true;
+    settings.fieldLanguage = false;
+    settings.fieldCensorship = false;
+    settings.fieldTranslationGroup = false;
+    settings.fieldOriginal = false;
+    settings.hidePerformers = true;
 
     const host = block({ "plugin.mangaTools.language": "ja" });
     expect(
@@ -122,7 +122,7 @@ describe("the edit form's manga block", () => {
 
   it("steps the performers row aside when the setting asks", () => {
     editForm();
-    NS.hidePerformers = true;
+    settings.hidePerformers = true;
     const host = block({ "plugin.mangaTools.language": "ja" });
     expect(host?.classList.contains("hide-performers")).toBe(true);
   });

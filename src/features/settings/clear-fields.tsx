@@ -19,7 +19,6 @@
  * for a page that removes data: the dry run is a rehearsal, and a field left off is
  * a field somebody has to come back for.
  */
-import { NS } from "../../core/languages";
 import { numbered, t } from "../../i18n";
 import { gqlDoc, requirePluginApi } from "../../core/plugin-api";
 
@@ -397,10 +396,5 @@ export function ClearFieldsSetting() {
   );
 }
 
-// Published for the smoke test, which reaches the tools half through the window —
-// see the note on MangaToolsNamespace in plugin-api.ts.
-NS.clearTaskArgs = clearTaskArgs;
-NS.CLEAR_FIELDS_TASK = CLEAR_FIELDS_TASK;
-NS.CLEARABLE_FIELDS = CLEARABLE_FIELDS;
-NS.clearFieldsScanQuery = scanQuery;
-NS.clearFieldsScanFrom = scanFrom;
+// Exported for the tests, which import this module directly —
+// see the notes on the exported helpers above.

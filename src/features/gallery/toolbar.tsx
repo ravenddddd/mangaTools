@@ -31,7 +31,6 @@
  * than this module deciding for itself, so a Stash without a client does not even
  * build the switch.
  */
-import { NS } from "../../core/languages";
 import { t } from "../../i18n";
 import { requirePluginApi } from "../../core/plugin-api";
 import {
@@ -50,6 +49,8 @@ import {
 } from "../../core/mark";
 import { MangaIcon } from "../icons/icons";
 import { ensureToolbarHost, useAfterMount } from "./hosts";
+import { settings } from "../../core/settings";
+import * as mtFields from "../../core/fields";
 
 const PluginApi = requirePluginApi();
 
@@ -222,8 +223,8 @@ export function GalleryToolbar(props: {
       // cache cannot be relied on to correct it, because this write does not
       // touch the cache at all.
       // The same fields, by the same spellings, as the `remove:` list the server
-      // is given — NS.clearFields is the pair to fieldsToClear for that reason.
-      form.onChange(NS.clearFields(form.values));
+      // is given — mtFields.clearFields is the pair to fieldsToClear for that reason.
+      form.onChange(mtFields.clearFields(form.values));
     }
 
     emit();
@@ -263,7 +264,7 @@ export function GalleryToolbar(props: {
 
     // Asked about, or done: the switch says which, and taking a mark off is the one
     // thing this plugin does that a reader might have meant to think about first.
-    if (!NS.confirmUnmark) {
+    if (!settings.confirmUnmark) {
       onConfirmUnmark();
       return;
     }
@@ -297,7 +298,9 @@ export function GalleryToolbar(props: {
       // The form gets the mark because the map its Save sends back is the *whole*
       // of it (`custom_fields: { full: … }`): a form that did not know about the
       // mark would drop it on the next save.
-      form.onChange(NS.setField(form.values, MANGA_FIELD_NAME, NS.MANGA_VALUE));
+      form.onChange(
+        mtFields.setField(form.values, MANGA_FIELD_NAME, mtFields.MANGA_VALUE)
+      );
     }
 
     // Marked here and now, so the switch, the details panel and the edit block —
@@ -306,10 +309,10 @@ export function GalleryToolbar(props: {
     // on failure, is put right by the refresh that follows it.
     store?.set(
       props.galleryId,
-      NS.setField(
+      mtFields.setField(
         store?.get(props.galleryId) ?? props.values,
         MANGA_FIELD_NAME,
-        NS.MANGA_VALUE
+        mtFields.MANGA_VALUE
       )
     );
 
@@ -317,7 +320,7 @@ export function GalleryToolbar(props: {
 
     setBusy(true);
     writeQuietly(props.galleryId, {
-      partial: { [MANGA_FIELD_NAME]: NS.MANGA_VALUE },
+      partial: { [MANGA_FIELD_NAME]: mtFields.MANGA_VALUE },
     }).then(
       () => {
         setBusy(false);
@@ -344,7 +347,9 @@ export function GalleryToolbar(props: {
     // longer manages, and re-marking would bring it back. The fallback is the
     // window before the store has answered; `mark` reads it the same way.
     write({
-      remove: NS.fieldsToClear(store?.get(props.galleryId) ?? props.values),
+      remove: mtFields.fieldsToClear(
+        store?.get(props.galleryId) ?? props.values
+      ),
     });
   };
 

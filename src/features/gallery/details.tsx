@@ -19,7 +19,6 @@
  * caller, the block below. What makes it lazy is about this half's load, which is
  * the block's business as well.
  */
-import { NS } from "../../core/languages";
 import { t } from "../../i18n";
 import { CensorshipIcon } from "../fields/censorship";
 import { Flag, noLanguageMark } from "../fields/fields-ui";
@@ -35,6 +34,10 @@ import type { CustomFieldsMap } from "../../core/store";
 import { ShopBadges, shopsIn } from "../shops/shops";
 import { requirePluginApi } from "../../core/plugin-api";
 import type { ReactNode } from "react";
+import { settings } from "../../core/settings";
+import * as mtFields from "../../core/fields";
+import * as mtLanguages from "../../core/languages";
+import * as mtCensorship from "../fields/censorship";
 
 const PluginApi = requirePluginApi();
 
@@ -117,7 +120,7 @@ export function MangaDetailsPanel(props: {
   useGlobalVersion();
 
   const intl = PluginApi.libraries.Intl.useIntl();
-  const state = React.useState(NS.openDetailsBlock);
+  const state = React.useState(settings.openDetailsBlock);
   const open = state[0];
   const setOpen = state[1];
 
@@ -126,18 +129,21 @@ export function MangaDetailsPanel(props: {
   // the gallery is exactly what "turned off" has to hide. What it does not do is
   // touch the gallery: the values stay where they are, and turning the field back
   // on brings them back.
-  const language = NS.fieldShowing("language")
-    ? NS.describe(pickLanguage(props.values), intl.locale)
+  const language = mtFields.fieldShowing("language")
+    ? mtLanguages.describe(pickLanguage(props.values), intl.locale)
     : null;
-  const mark = NS.fieldShowing("censorship") ? censorshipOf(props.values) : "";
-  const group = NS.fieldShowing("translationGroup")
-    ? NS.translationGroupOf(props.values)
+  const mark = mtFields.fieldShowing("censorship")
+    ? censorshipOf(props.values)
     : "";
-  const original = NS.fieldShowing("original") && NS.isRaw(props.values);
+  const group = mtFields.fieldShowing("translationGroup")
+    ? mtFields.translationGroupOf(props.values)
+    : "";
+  const original =
+    mtFields.fieldShowing("original") && mtFields.isRaw(props.values);
   // Read from Stash's own links through the store — nothing of the plugin's is
   // stored for this, so a link added or removed on the edit form shows up at the
   // store's next refresh (the same poll the mark and the fields ride on).
-  const shops = NS.shopLinks ? shopsIn(storedUrls(props.galleryId)) : [];
+  const shops = settings.shopLinks ? shopsIn(storedUrls(props.galleryId)) : [];
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};
   const Icon = PluginApi.components.Icon;
   const Button = PluginApi.libraries.Bootstrap?.Button;
@@ -162,9 +168,9 @@ export function MangaDetailsPanel(props: {
   // *mark* rather than whether there is a language — a known value can be markless
   // too, and one of them is: see noLanguageMark.
   const showFlag =
-    NS.showFlags &&
+    settings.showFlags &&
     !!language &&
-    (!!language.flag || NS.isNoLanguage(language.code));
+    (!!language.flag || mtLanguages.isNoLanguage(language.code));
 
   // Two <h6>s, exactly as the rows above and below are drawn — the pieces are
   // separate children rather than a label and a value in a wrapper, so the text
@@ -182,7 +188,7 @@ export function MangaDetailsPanel(props: {
           {t(intl, "mangaTools.censorship.heading") + ": "}
           <CensorshipIcon value={mark} />
           {mark ? " " : null}
-          {NS.censorshipLabel(intl, mark)}
+          {mtCensorship.censorshipLabel(intl, mark)}
         </h6>
       ) : null}
       {language ? (
@@ -210,7 +216,7 @@ export function MangaDetailsPanel(props: {
             one value by definition (see isRaw), so the bracket only ever repeated
             what the name had just said.
           */}
-          {original && !NS.isNoLanguage(language.code)
+          {original && !mtLanguages.isNoLanguage(language.code)
             ? t(intl, "mangaTools.translationGroup.originalInline")
             : null}
         </h6>
