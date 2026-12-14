@@ -29,7 +29,7 @@ import {
   type MangaReaderReadingMode,
   type MangaReaderSettings,
   type MangaReaderWheelBindings,
-} from "./namespace";
+} from "./types";
 import {
   PROGRESS_HOLD_MS,
   PROGRESS_IDLE_MAX_MS,

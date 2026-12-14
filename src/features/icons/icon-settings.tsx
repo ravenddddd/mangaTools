@@ -411,4 +411,4 @@ export function IconsSetting(props: { persist: () => void }) {
   );
 }
 
-// Published for the smoke test, which reaches the tools half through the window.
+// Exported for the unit tests, which reach the tools half directly.

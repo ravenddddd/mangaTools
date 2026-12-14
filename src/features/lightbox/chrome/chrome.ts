@@ -28,7 +28,7 @@ import type {
   MangaReaderChapter,
   MangaReaderPlacedChapter,
 } from "../../chapters/chapters";
-import type { MangaReaderSettings } from "../namespace";
+import type { MangaReaderSettings } from "../types";
 import type { LightboxImage } from "../stash/stash-lightbox";
 
 /** This plugin's own header, and the menus inside it */
@@ -1350,7 +1350,6 @@ export function forgetOpenMenu(): void {
   openMenu = null;
 }
 
-// Published for the tests, which reach the reader's own logic through the window —
-// see the note on module imports above.
+// Exported for the tests, which reach the reader's own logic directly.
 // The icon painter, so the test can show that Stash 0.32's React 18 root is used
 // where the API offers one and the old renderer where it does not.

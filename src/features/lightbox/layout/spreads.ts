@@ -1,7 +1,7 @@
 /**
  * Manga Reader — how a gallery's pages go together into screens.
  *
- * Pure data plus pure functions: no PluginApi, no DOM. The smoke tests call these
+ * Pure data plus pure functions: no PluginApi, no DOM. The unit tests call these
  * directly, and that is the reason they live in a file of their own — the reader
  * that consumes them is DOM surgery inside Stash's own lightbox, and a test that
  * had to drive *that* would be testing Stash's markup rather than the pairing.
@@ -219,5 +219,4 @@ export function stepsToAdjacent(
   return target.start - pageIndex;
 }
 
-// Published for the smoke test, which reaches them through the window — see the
-// note on module imports above.
+// Exported for the unit tests, which call the layout directly.

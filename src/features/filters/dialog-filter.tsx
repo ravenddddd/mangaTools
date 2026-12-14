@@ -460,7 +460,7 @@ function manageDialogFieldTags(
   }
 }
 
-/** Language-only alias of manageDialogFieldTags, kept for the smoke tests */
+/** Language-only alias of manageDialogFieldTags, used by the unit tests. */
 export function manageDialogTags(labels: string[]): void {
   manageDialogFieldTags("language", labels);
 }
@@ -1191,5 +1191,5 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   );
 }
 
-// Published on the namespace so the smoke tests can exercise the dialog's tag
-// machinery without mounting the cards themselves.
+// Exported so the unit tests can exercise the dialog's tag machinery without
+// mounting the cards themselves.

@@ -1,9 +1,9 @@
 /**
  * Manga Tools — the custom fields this plugin owns
  *
- * Pure data plus pure functions, like languages.ts: no PluginApi, no DOM. The
- * smoke tests call these directly rather than through a rendered component,
- * which is the only way to check the read and write rules on their own.
+ * Pure data plus pure functions, like languages.ts: no PluginApi, no DOM. Unit
+ * tests call these directly rather than through a rendered component, which is
+ * the only way to check the read and write rules on their own.
  *
  * WHY THE FIELD NAMES LIVE HERE AND NOT WITH THEIR VALUES. languages.ts holds
  * the language table, which is a table of codes and flags; the *name* of the
@@ -306,7 +306,7 @@ export const isRaw = (customFields: unknown): boolean =>
  * choice is kept, so turning it back on restores it.
  *
  * A function rather than a second boolean: it has to follow both switches as they
- * move, and every caller already reads the namespace live.
+ * move, and every caller already reads the live settings.
  */
 export const physicalPageMode = (): boolean =>
   settings.readerTakeover === true && settings.physicalPages === true;

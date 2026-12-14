@@ -97,8 +97,9 @@ export function columnZoom(): number {
  *
  * It is a measurement and not a share of the box, which is why it is a number of pixels
  * rather than a percentage: `min(width, height)` has no percentage form. Zero means the
- * box has not been measured — a container not in the document yet, or the smoke tests'
- * DOM, which has no layout — and the caller fills the box instead, as it always did.
+ * box has not been measured — a container not in the document yet, or the unit
+ * tests' DOM, which has no layout — and the caller fills the box instead, as it
+ * always did.
  */
 export function columnFitted(
   width: number,
@@ -639,5 +640,4 @@ export function forgetColumn(): void {
   columnUrlOf = null;
 }
 
-// Published for the smoke test, which reaches the reader's own logic through the
-// window — see the note on module imports above.
+// Exported for the unit tests, which call the column layout directly.

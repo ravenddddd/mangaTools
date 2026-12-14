@@ -104,7 +104,7 @@ const GRID_CACHE_LIMIT = 8;
 /**
  * Records a grid, evicting the oldest insertions past the cap.
  *
- * Exported and published for the smoke test: the cap is otherwise invisible from
+ * Exported for the unit tests: the cap is otherwise invisible from
  * outside the module, and a cache with no cap is a leak no assertion would catch.
  */
 export function rememberPhysicalGrid<T>(
@@ -124,7 +124,7 @@ export function rememberPhysicalGrid<T>(
 /**
  * Puts a gallery's files in the cache without reading them.
  *
- * **The smoke test's way in, and its only caller.** The list's file read is
+ * **The unit tests' way in, and their only caller.** The list's file read is
  * asynchronous, and a test that had to wait for it would be scheduling timers
  * against every other section's; a seeded grid lets the list render expanded on
  * its first pass, which is what the count line's assertions need. `load` is what
@@ -199,7 +199,7 @@ function load(galleryId: string): Promise<GalleryGrid> {
  * files therefore set a floor under the count; a gallery with more files than
  * images still gets Stash's count, and its last page the long remainder.
  *
- * Published for the smoke test: the arithmetic is where a page that cannot be
+ * Exported for the unit tests: the arithmetic is where a page that cannot be
  * reached would come from, and it is the cheapest part of this module to pin.
  */
 export function physicalPagePlan(
@@ -287,7 +287,7 @@ function indexTextOf(span: Element): string {
  *
  * The span is `{text}<br/>{byline}`, so the whole span must not be rewritten:
  * setting `textContent` would take the `<br>` and the byline with it, and React
- * would go on believing both were there. The fallback is for the smoke test's
+ * would go on believing both were there. The fallback is for the unit tests'
  * DOM stub, which has no text nodes.
  */
 function writeIndexText(span: Element, text: string): void {
@@ -442,7 +442,7 @@ export interface PhysicalPage {
  * The physical list for this render, or null to leave Stash's list alone.
  *
  * Pure on purpose — the gallery comes in as a grid rather than out of the cache —
- * so the smoke test can drive it with a fixture, and so the only thing the patch
+ * so the unit tests can drive it with a fixture, and so the only thing the patch
  * adds is "is the setting on, and which gallery is this".
  *
  * Returns the page's own data rather than a merged props object. The patch memoizes

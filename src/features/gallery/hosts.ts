@@ -248,7 +248,7 @@ export function bulkAnchor(): Element | null {
 /**
  * Whether a bulk dialog is on the page at all — the rating row is the mark of it.
  *
- * The one question the mount point's diagnostic cannot answer by itself: an anchor
+ * The one question the mount point cannot answer by itself: an anchor
  * that cannot be found means "there is no dialog here" (an ordinary page) as well
  * as "there is a dialog and I cannot place the rows in it" (a bug). Only the second
  * is worth a line, and this is what tells them apart.

@@ -6,7 +6,7 @@
  * every surface reads: the feature switches, the field switches, the enabled
  * language list, the cover settings, the shops and the icon choices. Keeping it
  * in one module means the defaults are stated once and a reader can see the
- * whole shape of the configuration without following a window object.
+ * whole shape of the configuration without a window global.
  *
  * The object is mutable on purpose: it is the live settings snapshot, and every
  * `emit()` after a change redraws the surfaces that read it. Defaults are what

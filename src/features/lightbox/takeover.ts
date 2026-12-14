@@ -41,14 +41,6 @@
 // The field plumbing both halves share: this one reads the same custom fields the
 // tools half writes, under the same names, through the same helpers.
 import { requirePluginApi } from "../../core/plugin-api";
-// Imported for what it publishes on the reader's namespace, not for anything it
-// exports: the chapter import has no caller in this half — the settings panel asks
-// the reader half for it by importing the chapter module — and a module nothing
-// imports is a module whose body never runs.
-import "../chapters/chapters-import";
-// The same, for the other half of the chapter work: the editor's write is called from
-// chapters-tab.ts and this half's own cached copy is updated by what it announces.
-import "../chapters/chapters-edit";
 import { watchChapters } from "../chapters/chapters-edit";
 import { bridged, installBridge, takeOver } from "./stash/bridge";
 import { ensureChrome, forgetOpenMenu, removeChrome } from "./chrome/chrome";
@@ -80,13 +72,13 @@ import {
   type GalleryFileScope,
   fetchGalleryFileCount,
 } from "../../core/gallery-files";
-import type { MangaReaderOrder } from "./namespace";
+import type { MangaReaderOrder } from "./types";
 import type {
   MangaReaderGallery,
   MangaReaderSettings,
   MangaReaderWheelAction,
   MangaReaderWheelGesture,
-} from "./namespace";
+} from "./types";
 import { FADE_MS, readSettings, writeSettings } from "./settings";
 import {
   CLASS_SCROLL,

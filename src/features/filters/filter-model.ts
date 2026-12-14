@@ -1366,6 +1366,5 @@ export function message(
   return intl.formatMessage({ id: id, defaultMessage: fallback });
 }
 
-// Published on the namespace alongside the rest of the plugin's pure logic, so
-// the smoke tests can exercise the read/merge rules against a stub filter model
-// without rendering anything.
+// Exported for the unit tests, which exercise the read/merge rules against a
+// stub filter model without rendering anything.

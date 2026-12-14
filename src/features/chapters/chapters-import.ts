@@ -5,9 +5,8 @@
  * everything the translation needs. This is the same move for every marked gallery
  * at once, because a library that has been on Stash's own rows all along needs it
  * *everywhere*: it is the same job each time, and the tab would make it one visit
- * per gallery. What is here is the job; where it is asked for is the plugin's own
- * settings panel, and the panel reaches it through the namespace — the reader half
- * publishes it, and nothing in the tools half has to know what a chapter is.
+ * per gallery. What is here is the job; the reader half owns it, and nothing in
+ * the tools half has to know what a chapter is.
  *
  * **Two steps, and the split is deliberate.** Planning is one read-only query over
  * the marked galleries: which of them have chapters, and which already have a list

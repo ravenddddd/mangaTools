@@ -68,7 +68,7 @@ function headFor(input: HTMLInputElement): {
  * Decorates every recognised URL row in a form. Idempotent: with the right head
  * already in place it writes nothing.
  *
- * Exported for the smoke test, which can drive it against the DOM stub.
+ * Exported for the unit tests, which drive it against the DOM stub.
  */
 export function decorateShopUrls(form: Element): void {
   if (!settings.shopLinks) return;
@@ -237,6 +237,6 @@ export function ShopUrlHeads() {
   return <span ref={ref} hidden />;
 }
 
-// Published for the smoke test, which drives them against the DOM stub — and the
+// Exported for the unit tests, which drive them against the DOM stub — and the
 // component itself, because where it is mounted is a render decision, visible
 // only as an element in the tree.

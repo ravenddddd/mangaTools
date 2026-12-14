@@ -804,5 +804,4 @@ export function chapterAt(
   return null;
 }
 
-// Published for the smoke test, which reaches them through the window — see the
-// note on module imports above.
+// Exported for the unit tests, which exercise the translation directly.

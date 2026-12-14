@@ -134,7 +134,7 @@
  * measured from, which is what makes `left: 100%` mean "beside the icon".
  *
  * Opening is the stylesheet's job, and it is hover — nothing is stateful, and the
- * panel is in the page whether it is shown or not. That is also what the smoke
+ * panel is in the page whether it is shown or not. That is also what the unit
  * tests can see of it, since their React stub's state setters do nothing.
  *
  * The glyph is left as it was drawn before any of this existed: muted, at the size

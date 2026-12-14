@@ -18,7 +18,7 @@ import {
   type GalleryFileScope,
 } from "../../../core/gallery-files";
 import { gqlDoc, requirePluginApi } from "../../../core/plugin-api";
-import type { MangaReaderOrder } from "../namespace";
+import type { MangaReaderOrder } from "../types";
 import type { MangaReaderPage } from "../layout/spreads";
 import { markedInStore } from "../../../core/store-bridge";
 import * as mtFields from "../../../core/fields";

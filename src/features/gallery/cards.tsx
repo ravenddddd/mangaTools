@@ -75,7 +75,7 @@ const POPOVER_ROW_CLASS = "manga-tools-popovers";
 /**
  * Whether an element carries a class.
  *
- * Read off `className` rather than through `classList`: the smoke tests' DOM
+ * Read off `className` rather than through `classList`: the unit tests' DOM
  * stub has the former and not the latter, and a class name is all this needs.
  */
 function hasClass(el: Element | null, name: string): boolean {

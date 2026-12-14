@@ -1,6 +1,5 @@
 /**
- * The settings the reader half keeps, the shape of what it is reading, and the
- * namespace it publishes its own logic on.
+ * The settings the reader half keeps, and the shape of what it is reading.
  *
  * Stash's API is declared once for the whole plugin, in `../plugin-api`: the two
  * halves are one bundle now, and a second `IPluginApi` in the same program does
@@ -201,12 +200,3 @@ export interface MangaReaderGallery {
   fileScope?: GalleryFileScope;
   fileTotal?: number;
 }
-
-/**
- * The reader half's own types, shared by its modules.
- *
- * The functions live where they are implemented and are imported directly; this
- * module only holds the shapes those modules agree on.
- */
-
-/** The one namespace object, created here because this module is the types' home */

@@ -997,5 +997,5 @@ export function SidebarTranslationGroupFilter(props: {
   });
 }
 
-// Published on the namespace so the smoke tests can exercise the tag re-wording
-// without rendering a section.
+// Exported so the unit tests can exercise the tag re-wording without rendering
+// a section.

@@ -229,5 +229,4 @@ export function ShopBadges(props: { links: ShopLink[] }) {
   );
 }
 
-// Published for the smoke test, which reaches them through the window — see the
-// note on the namespace in plugin-api.ts.
+// Exported for the unit tests, which reach them directly.

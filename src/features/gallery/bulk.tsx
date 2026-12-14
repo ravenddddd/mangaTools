@@ -20,10 +20,6 @@
  * selectors: choosing the mark takes the group away (see bulkGroupBeforeRaw), and
  * a group can be typed rather than picked. Both behave the way the edit page's
  * field does, which is the point.
- *
- * `bulkRenders` is here rather than with the diagnostics because this is what
- * counts: a dialog on screen with a count of 0 means the RatingSystem patch never
- * fired, not that a guard said no.
  */
 import { t } from "../../i18n";
 import { formatCensorshipOption } from "../fields/censorship";
@@ -561,8 +557,7 @@ export function BulkFieldsRow() {
         "bulk-no-host",
         "the bulk edit dialog's mount point could not be placed — " +
           BULK_ANCHOR +
-          " was not found inside the dialog's own form. MangaTools.diag() " +
-          "reports what it sees."
+          " was not found inside the dialog's own form."
       );
     }
   });
@@ -583,12 +578,6 @@ export function BulkFieldsRow() {
     },
     []
   );
-
-  // Counted, not logged: whether this component ever ran is what tells a bug in
-  // the dialog apart from a bug in whatever mounts it, and a count is the only
-  // form of that answer which does not depend on watching the console at the
-  // right moment. MangaTools.diag() reports it.
-  bulkRenders += 1;
 
   // Drawing nothing is silent, and **nothing is said from here**. Both of the ways
   // this render can come up empty have a better place to be reported from:
@@ -1193,6 +1182,3 @@ export function BulkFieldsRow() {
     host
   );
 }
-
-/** How many times the bulk rows have rendered — see diag */
-export let bulkRenders = 0;

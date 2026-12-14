@@ -40,8 +40,8 @@ export function writeChapters(
 
 /**
  * Hears about a gallery's chapters changing, and stops hearing when the returned
- * function is called. The same shape the tools half publishes for its store, and
- * for the same reason: the surfaces that draw chapters each keep their own copy,
+ * function is called. The same shape the tools half uses for its store, and for
+ * the same reason: the surfaces that draw chapters each keep their own copy,
  * and a copy nobody tells about a change is a surface that keeps showing the old
  * list.
  *

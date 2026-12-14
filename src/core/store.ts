@@ -117,40 +117,18 @@ let inFlight: Promise<unknown> | null = null;
 export let started = false;
 let lastLoggedSize = -1;
 
-/** Whether the `stash:location` listener got registered — see start(), and diag */
-export let locationListener = false;
-
-/**
- * The path the plugin was last *told* it is on, by `stash:location`.
- *
- * Nothing decides anything by this any more — see pathNow, which reads the URL. It
- * is kept because it is the other half of a question worth being able to ask: when
- * the plugin acts on the wrong page, the first thing to know is whether the URL and
- * the last announcement agree. MangaTools.diag() reports both.
- */
-export let currentPath = window.location?.pathname || "";
-
 /**
  * The path to act on: the browser's, which is always the current one.
  *
- * **This is read live rather than taken from the remembered `currentPath`**, and
- * that is the difference between the plugin knowing where it is and merely having
- * been told once. Everything path-gated in this half — the bulk dialog's rows, the
- * edit page's block, every write's gallery id — hangs off this answer. Trusting
- * the remembered value makes all of it depend on one listener having been
- * registered and every event having arrived; reading the URL makes the worst case
- * "the answer is right but nothing redrew", which a route change fixes on its own
- * because a navigation redraws the page anyway.
+ * Everything path-gated in this half — the bulk dialog's rows, the edit page's
+ * block, every write's gallery id — hangs off this answer. Reading the URL live
+ * means it does not depend on one listener having been registered and every event
+ * having arrived; the worst case is "the answer is right but nothing redrew",
+ * which a route change fixes on its own because a navigation redraws the page
+ * anyway.
  *
- * **There is deliberately no fallback to `currentPath`.** One stood here for a day,
- * for an empty pathname that no browser produces — and it was the one way a stale
- * remembered path could still be acted on, which is the thing reading live is meant
- * to end. An answer of "" is not a gallery, which is the safe direction: the plugin
- * does nothing rather than something to the wrong gallery.
- *
- * A Stash whose routes lived after a `#` would answer "/" for the same reason, and
- * would be inert rather than wrong. MangaTools.diag() reports that as a plain
- * disagreement between the URL and the last path Stash announced.
+ * A Stash whose routes lived after a `#` would answer "/" and would be inert
+ * rather than wrong.
  */
 export function pathNow(): string {
   return window.location?.pathname || "";
@@ -309,7 +287,7 @@ export function refreshesStoreAfter(name: string | null): boolean {
  * A deletion is the one Stash mutation that can make the Images tab's file list
  * wrong: the list refetches from Apollo without the deleted images, but the
  * physical grid was expanded from files this plugin cached, and nothing in that
- * refetch touches the cache. Published for the smoke test, like the predicate
+ * refetch touches the cache. Exported for the unit tests, like the predicate
  * above — the wrapper's branches cannot be told apart by counting queries.
  */
 export function forgetsGridAfter(name: string | null): boolean {
@@ -719,11 +697,6 @@ function refreshSettings(): void {
     });
 }
 
-/** Shape of the payload of Stash's "stash:location" event */
-type LocationEvent = {
-  detail?: { data?: { location?: { pathname?: string } } };
-};
-
 /**
  * The URL this plugin's own files are served under, or "" when it cannot be found.
  *
@@ -797,11 +770,7 @@ export function start(): void {
   // it — and it used to be the last statement here, behind two network calls. The
   // one failure that costs the most was therefore the one most easily reached.
   if (pluginApi().Event?.addEventListener) {
-    locationListener = true;
-    pluginApi().Event.addEventListener("stash:location", (e) => {
-      const ev = e as LocationEvent;
-      const loc = ev?.detail?.data?.location;
-      currentPath = loc?.pathname || window.location.pathname || "";
+    pluginApi().Event.addEventListener("stash:location", () => {
       refresh();
       refreshSettings();
       // Tell subscribers to recompute isGalleryContext()
@@ -815,7 +784,7 @@ export function start(): void {
     console.error(
       "[mangaTools] Stash has no stash:location event, so the plugin will not " +
         "hear about navigation on its own; rows it gates on the route may only " +
-        "appear once something else redraws. MangaTools.diag() reports this."
+        "appear once something else redraws."
     );
   }
 
@@ -953,7 +922,7 @@ export function knownTranslationGroupsByUse(locale?: string): string[] {
 /**
  * A set of group names in the reader's collation.
  *
- * Pure and published for the smoke test: this is the rule that replaced the default
+ * Pure and exported for the unit tests: this is the rule that replaced the default
  * `Array.sort()`, and a test that only saw the fixture's two names could not tell
  * the two orders apart. See knownTranslationGroups for why collation and not code
  * units.
@@ -1047,8 +1016,8 @@ export const markedInStore = (
 setMarkedLookup(markedInStore);
 
 /**
- * Whether a mutation's operation name makes the store refresh. Published for the
- * smoke test, which cannot tell the wrapper's branches apart by query counts.
+ * Whether a mutation's operation name makes the store refresh. Exported for the
+ * unit tests, which cannot tell the wrapper's branches apart by query counts.
  */
 
 // The read side is refreshSettings, above. This is the write side: one map built

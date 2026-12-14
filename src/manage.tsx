@@ -62,7 +62,6 @@
  * and there is no load order left to get wrong.
  */
 import "./core/fields";
-import "./features/gallery/diag";
 import { requirePluginApi } from "./core/plugin-api";
 import { DialogFilterCards } from "./features/filters/dialog-filter";
 import { registerDialogCriterionOptions } from "./features/filters/filter-model";

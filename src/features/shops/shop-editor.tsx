@@ -133,7 +133,7 @@ let tipSeq = 0;
  *
  * Nothing to fall back to: `OverlayTrigger` and `Tooltip` come from the same
  * react-bootstrap module as the Button and Modal this dialog cannot draw without,
- * so a Stash that has those has these. (The smoke test's stand-in has neither, so
+ * so a Stash that has those has these. (The unit tests' stand-in has neither, so
  * the guard below draws the bare trigger there.)
  */
 function WithTip(props: { text: string; children: React.ReactNode }) {
@@ -1017,4 +1017,4 @@ export function ShopsSetting(props: { persist: () => void }) {
   );
 }
 
-// Published for the smoke test, which reaches the tools half through the window.
+// Exported for the unit tests, which reach the tools half directly.

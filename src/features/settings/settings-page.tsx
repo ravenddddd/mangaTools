@@ -335,7 +335,7 @@ function HelpExampleCard(props: { highlight: HelpExample }) {
  * The panel is opened by CSS — hover, or focus for a keyboard and a finger — so
  * nothing here is stateful: the question mark is a real <button> so that it can
  * be tabbed to and tapped, and everything else is in the stylesheet. That is
- * also what makes it testable, since the smoke tests' React stub has state
+ * also what makes it testable, since the unit tests' React stub has state
  * setters that do nothing.
  *
  * The wording is not gone, it is off the screen: it is the button's own name,
