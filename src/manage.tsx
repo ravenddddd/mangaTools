@@ -41,7 +41,7 @@
  * subscription a surface redraws off. Filtering is spread across four modules —
  * `filter-model.ts` the criterion read/write logic, `filter-ui.tsx` the rows
  * both surfaces share, `sidebar-filter.tsx` the five sidebar sections, and
- * `dialog-filter.tsx` the dialog's language card. `fields-ui.tsx` and `icons.tsx`
+ * `dialog-filter.tsx` the dialog's filter cards. `fields-ui.tsx` and `icons.tsx`
  * hold the small pieces more than one surface draws, `mark.ts` the mark and the
  * one write path, and `hosts.ts` the mount points every portal goes through.
  *
@@ -65,8 +65,9 @@ import "./core/fields";
 import "./features/gallery/diag";
 import { NS } from "./core/languages";
 import { requirePluginApi } from "./core/plugin-api";
-import { DialogLanguageFilter } from "./features/filters/dialog-filter";
-import { registerLanguageCriterionOption } from "./features/filters/filter-model";
+import { DialogFilterCards } from "./features/filters/dialog-filter";
+import { registerDialogCriterionOptions } from "./features/filters/filter-model";
+import { localeNow } from "./core/interface-locale";
 import {
   ListTagRemoval,
   SidebarCensorshipFilter,
@@ -588,18 +589,17 @@ registerPatch("instead", "GalleryList", (...args: unknown[]) => {
 
   // The filter dialog builds its cards from a shared options array that the
   // model reaches. Registering here is the first moment that array is in hand;
-  // the call is idempotent and the array is only ever pushed to once. Skipped
-  // entirely while the language field is off: a card for a field this plugin does
-  // not manage is a way into a filter nothing would then draw.
-  if (props.filter && NS.fieldShowing("language")) {
-    registerLanguageCriterionOption(props.filter);
+  // the call is idempotent and the titles are refreshed on each render, so a
+  // language change reaches the cards. Each of the four fields is offered only
+  // while its own switch is on; the mark's card is always offered, as its
+  // sidebar section is.
+  if (props.filter) {
+    registerDialogCriterionOptions(props.filter, localeNow());
   }
 
   return (
     <>
-      {NS.fieldShowing("language") ? (
-        <DialogLanguageFilter filter={props.filter as MangaToolsFilterModel} />
-      ) : null}
+      {props.filter ? <DialogFilterCards filter={props.filter} /> : null}
       {props.filter ? <ListTagRemoval filter={props.filter} /> : null}
       <Original {...props} />
     </>

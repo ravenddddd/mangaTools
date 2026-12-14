@@ -66,6 +66,14 @@ export const MESSAGES: { [locale: string]: { [id: string]: string } } = {
     "actions.clear": "Clear",
     "criterion_modifier_values.any": "Any",
     "criterion_modifier_values.none": "None",
+    "criterion_modifier.format_string":
+      "{criterion} {modifierString} {valueString}",
+    "criterion_modifier.equals": "is",
+    "criterion_modifier.not_equals": "is not",
+    "criterion_modifier.is_null": "is null",
+    "criterion_modifier.not_null": "is not null",
+    true: "Yes",
+    false: "No",
   },
   "ja-JP": {
     "config.ui.language.heading": "言語",

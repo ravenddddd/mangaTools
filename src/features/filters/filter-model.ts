@@ -40,7 +40,7 @@
  * AND not-equals Y" is exactly "included X, excluded Y".
  */
 import { NS } from "../../core/languages";
-import { t } from "../../i18n";
+import { stringFor, t } from "../../i18n";
 import type {
   MangaToolsCriterionOption,
   MangaToolsCustomFieldCondition,
@@ -63,6 +63,22 @@ const CUSTOM_FIELDS_TYPE = "custom_fields";
  * gets written to the URL — see registerLanguageCriterionOption.
  */
 export const LANGUAGE_TYPE = "language";
+
+/**
+ * The type each field's card in the "edit filters" dialog is keyed on.
+ *
+ * Language keeps the type it has always had. The other four get a plugin-prefixed
+ * type of their own so they cannot collide with anything Stash or another plugin
+ * registers; none of these types ever reaches the URL — the conditions are still
+ * stored in the one custom-fields criterion (see registerDialogCriterionOptions).
+ */
+export const FIELD_CARD_TYPES: { [name: string]: string } = {
+  manga: "mangaTools_manga",
+  language: LANGUAGE_TYPE,
+  censorship: "mangaTools_censorship",
+  translationGroup: "mangaTools_translationGroup",
+  original: "mangaTools_original",
+};
 
 export const EMPTY_SELECTION: MangaToolsLanguageSelection = {
   modifier: "",
@@ -130,7 +146,9 @@ const VALUED_FIELDS: { [name: string]: ValuedField } = {
   censorship: {
     key: NS.CENSORSHIP_FIELD_NAME,
     heading: censorshipHeading,
-    valueName: NS.censorshipLabel,
+    // Called through NS on every use rather than captured: the module that
+    // publishes it is loaded after this one in some import orders.
+    valueName: (intl, value) => NS.censorshipLabel(intl, value),
   },
   translationGroup: {
     key: NS.TRANSLATION_GROUP_FIELD_NAME,
@@ -249,6 +267,98 @@ export function registerLanguageCriterionOption(
   };
 
   options.push(option);
+}
+
+/**
+ * The cards for the four other fields, each a placeholder criterion option.
+ *
+ * Stash's dialog draws one card per entry in this shared option list, and the
+ * editor inside a card is dispatched by `instanceof` against Stash's own classes
+ * — none of which a plugin can reach. The placeholder criterion is therefore a
+ * plain object, not one of those classes: Stash's dialog draws the card and an
+ * empty editor area, and this plugin's own card is portalled into that area. The
+ * criterion never enters a filter, so its `isValid` is false and it writes
+ * nothing; the filter lives in the card's own state until Apply merges it into
+ * the URL (see dialog-filter.tsx).
+ *
+ * The card's title is the localized heading itself used as the message id: Stash's
+ * `intl.formatMessage` returns an unknown id as it stands, which is what makes
+ * the card localized and lets the dialog's search box match the word on screen
+ * (the pattern stashDiscoverLite's filter card uses). It is refreshed on every
+ * registration so a language change reaches the title.
+ *
+ * The mark and the four fields' own switches decide which cards are offered. The
+ * mark's card is always offered, as its sidebar section is: the mark is what makes
+ * a gallery this plugin's at all.
+ */
+export function registerDialogCriterionOptions(
+  filter: MangaToolsFilterModel,
+  locale: string
+): void {
+  const options = filter?.options?.criterionOptions;
+  if (!options) return;
+
+  if (NS.fieldShowing("language")) registerLanguageCriterionOption(filter);
+
+  const titles: { [field: string]: string } = {
+    manga: stringFor(locale, "mangaTools.manga.isManga"),
+    censorship: stringFor(locale, "mangaTools.censorship.heading"),
+    translationGroup: stringFor(locale, "mangaTools.translationGroup.heading"),
+    original: stringFor(locale, "mangaTools.filter.original.isOriginal"),
+  };
+
+  const fields = [
+    "manga",
+    "censorship",
+    "translationGroup",
+    "original",
+  ] as const;
+  for (const field of fields) {
+    if (
+      field !== "manga" &&
+      !NS.fieldShowing(field as "censorship" | "translationGroup" | "original")
+    ) {
+      continue;
+    }
+    const type = FIELD_CARD_TYPES[field];
+    const title = titles[field];
+    const existing = options.find((candidate) => candidate.type === type);
+    if (existing) {
+      if (existing.messageID !== title) existing.messageID = title;
+      continue;
+    }
+    options.push({
+      type,
+      messageID: title,
+      makeCriterion: () => makePlaceholderCriterion(type, title),
+    });
+  }
+}
+
+/** The empty criterion a card option above hands Stash's dialog */
+function makePlaceholderCriterion(
+  type: string,
+  title: string
+): MangaToolsFilterCriterion {
+  const criterion = {
+    criterionOption: { type, messageID: title },
+    modifier: "",
+    value: [] as string[],
+    modifierCriterionOption: () => ({ options: [], modifierOptions: [] }),
+    getId: () => type,
+    // Never a filter: the card keeps its own value and merges it on Apply.
+    isValid: () => false,
+    clone() {
+      return makePlaceholderCriterion(type, title);
+    },
+    getLabel: () => "",
+    toQueryParams: () => ({ type: CUSTOM_FIELDS_TYPE, value: [] }),
+    applyToCriterionInput: () => undefined,
+    applyToSavedCriterion: () => undefined,
+    setFromSavedCriterion: () => undefined,
+    fromDecodedParams: () => undefined,
+  };
+  return criterion as unknown as MangaToolsFilterCriterion;
 }
 
 /**
@@ -831,6 +941,22 @@ export function selectionConditions(
   return valuedConditions(NS.FIELD_NAME, selection);
 }
 
+/** The conditions a selection for any valued field turns into */
+export function valuedFieldConditions(
+  fieldKey: string,
+  selection: MangaToolsLanguageSelection
+): MangaToolsCustomFieldCondition[] {
+  return valuedConditions(fieldKey, selection);
+}
+
+/** The condition a presence state turns into, or none for "not asked for" */
+export function presenceFieldConditions(
+  fieldKey: string,
+  state: MangaToolsMangaState
+): MangaToolsCustomFieldCondition[] {
+  return presenceConditions(fieldKey, state);
+}
+
 /**
  * The query parameters for the filter with this selection applied, or null when
  * the filter offers no custom-fields criterion to attach it to.
@@ -872,6 +998,30 @@ function queryFor(
   conditions: MangaToolsCustomFieldCondition[],
   adopt: boolean
 ): string | null {
+  return fieldConditionsQuery(filter, [{ field: key, conditions }], adopt);
+}
+
+/**
+ * The query parameters with any number of fields' conditions replaced at once.
+ *
+ * The dialog's field cards are edited independently and committed together on
+ * Apply, so their changes have to go into one clone and one URL write: two
+ * separate writes from the same model would each keep the other's old value and
+ * the last one would win. Every field named in `updates` has its conditions
+ * replaced; conditions for any other field, and every other criterion, are kept.
+ *
+ * `adopt` asks for the Language option in preference to Stash's plain
+ * custom-fields one when a criterion has to be created, which is what lets a
+ * language filter show as this plugin's Language card (see queryFor).
+ */
+export function fieldConditionsQuery(
+  filter: MangaToolsFilterModel,
+  updates: {
+    field: string;
+    conditions: MangaToolsCustomFieldCondition[];
+  }[],
+  adopt: boolean
+): string | null {
   if (!filter || typeof filter.clone !== "function") return null;
 
   const options = filter.options?.criterionOptions || [];
@@ -889,12 +1039,18 @@ function queryFor(
   const kept: MangaToolsCustomFieldCondition[] = [];
   if (criterion?.value) {
     for (let j = 0; j < criterion.value.length; j++) {
-      if (!isConditionOf(key, criterion.value[j]))
-        kept.push(criterion.value[j]);
+      let replaced = false;
+      for (let k = 0; k < updates.length; k++) {
+        if (isConditionOf(updates[k].field, criterion.value[j])) {
+          replaced = true;
+          break;
+        }
+      }
+      if (!replaced) kept.push(criterion.value[j]);
     }
   }
 
-  const all = kept.concat(conditions);
+  const all = kept.concat(...updates.map((update) => update.conditions));
 
   if (!all.length) {
     // Nothing left to say: drop the criterion rather than leave an empty one,

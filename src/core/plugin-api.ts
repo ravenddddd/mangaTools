@@ -1151,7 +1151,11 @@ export interface IPluginApi {
   };
 
   ReactDOM: {
-    createPortal(children: ReactNode, container: Element): ReactPortal;
+    createPortal(
+      children: ReactNode,
+      container: Element,
+      key?: string | number | null
+    ): ReactPortal;
     /**
      * The whole of `react-dom`, which Stash hands over as the module namespace — so a
      * plugin that draws DOM of its own can put a React component from

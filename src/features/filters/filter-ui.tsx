@@ -1,10 +1,10 @@
 /**
  * Manga Tools — the UI both filter surfaces share.
  *
- * The sidebar sections and the dialog's Language card draw the same rows and
- * offer the same choices, so the pieces they have in common live here: the
- * LanguageRow (with its Flag), the option lists and query matching, and the DOM
- * primitives that recognise Stash's tags for our criteria.
+ * The sidebar sections and the dialog's filter cards draw the same rows and offer
+ * the same choices, so the pieces they have in common live here: the LanguageRow
+ * (with its Flag), the option lists and query matching, and the DOM primitives
+ * that recognise Stash's tags for our criteria.
  *
  * The tag recognisers are deliberately in one place. The `TAG_MARK` attribute is
  * written by both the sidebar (writeTagLabels) and the dialog (manageDialogTags),
@@ -13,6 +13,7 @@
  */
 import { NS } from "../../core/languages";
 import { requirePluginApi } from "../../core/plugin-api";
+import { CensorshipIcon } from "../fields/censorship";
 import { noLanguageMark } from "../fields/fields-ui";
 import { keyboardClickHandler } from "../../native/utils/keyboard";
 import { message } from "./filter-model";
@@ -96,6 +97,67 @@ export function languageMark(option: MangaToolsOption): {
 } {
   const mark = noLanguageMark(option.value);
   return mark ? { leading: mark } : { flag: flagOf(option) };
+}
+
+/** The censorship field's two values as options, in the order censorship.tsx lists them */
+export function censorshipFilterOptions(
+  intl: MangaToolsIntl
+): MangaToolsOption[] {
+  return NS.CENSORSHIP_VALUES.map((value) => ({
+    value,
+    label: NS.censorshipLabel(intl, value),
+    // No flag: the row draws a chess piece instead, via censorshipLeading.
+    flag: null,
+  }));
+}
+
+/** The censorship icon for a value, drawn where a language row draws its flag */
+export function censorshipLeading(value: string): ReactElement | null {
+  return <CensorshipIcon value={value} />;
+}
+
+/**
+ * The translation group's options: the names the library holds, and nothing else.
+ *
+ * **No flags**, unlike the language list beside it: the flag a group could carry is
+ * its galleries' usual language, which is a *suggestion* about a different field —
+ * it belongs where it is a suggestion, which is the edit page's menu and the bulk
+ * dialog's row, and in a list whose job is "which group" it is one more thing to
+ * read past. The names are the whole of the answer here.
+ *
+ * A name the filter already asks for is kept even when no gallery carries it any
+ * more, for the reason the language list keeps a disabled code (see
+ * visibleOptions): a filter showing a value that is not in its own list is a filter
+ * nobody can read.
+ */
+export function translationGroupOptions(
+  intl: MangaToolsIntl,
+  selection: MangaToolsLanguageSelection
+): MangaToolsOption[] {
+  // Name order, in the reader's collation — the same order the bulk row uses. The
+  // edit form can be ordered by use instead (`NS.groupOrder`); a filter is a list to
+  // scan and search, so it stays where the last look left it.
+  const options: MangaToolsOption[] = NS.translationGroups(intl.locale).map(
+    (name) => ({
+      value: name,
+      label: name,
+      flag: null,
+    })
+  );
+
+  const known: { [value: string]: true } = {};
+  options.forEach((o) => {
+    known[o.value] = true;
+  });
+
+  const asked = selection.included.concat(selection.excluded);
+  asked.forEach((name) => {
+    if (known[name]) return;
+    known[name] = true;
+    options.push({ value: name, label: name, flag: null });
+  });
+
+  return options;
 }
 
 /** A regional flag, drawn by flag-icons' CSS — the same markup the dropdowns use */
@@ -311,6 +373,57 @@ export function isFieldTag(
 
   const prefix = fieldName.toLowerCase() + " ";
   return value.toLowerCase().indexOf(prefix) === 0;
+}
+
+/**
+ * The fields whose tags this plugin re-words, and the mark it leaves on each.
+ *
+ * One mark per field, because a tag Stash drew for our criterion carries the
+ * custom field's raw key and nothing that says which of our fields it is. The
+ * mark is both how a tag is recognised on a later pass and how one section's
+ * tags are told from another's.
+ *
+ * A table rather than four constants and four predicates: the entries differ in
+ * these three strings and nothing else, and every reader of them is the same
+ * loop.
+ */
+export const TAGGED_FIELDS: { name: string; key: string; mark: string }[] = [
+  { name: "language", key: NS.FIELD_NAME, mark: TAG_MARK },
+  {
+    name: "censorship",
+    key: NS.CENSORSHIP_FIELD_NAME,
+    mark: "data-manga-tools-censorship",
+  },
+  { name: "manga", key: NS.MANGA_FIELD_NAME, mark: "data-manga-tools-manga" },
+  {
+    name: "translationGroup",
+    key: NS.TRANSLATION_GROUP_FIELD_NAME,
+    mark: "data-manga-tools-group",
+  },
+  {
+    name: "original",
+    key: NS.ORIGINAL_FIELD_NAME,
+    mark: "data-manga-tools-original",
+  },
+];
+
+/** One entry above, by the name the surfaces know the field by */
+export function taggedField(name: string): {
+  name: string;
+  key: string;
+  mark: string;
+} {
+  for (let i = 0; i < TAGGED_FIELDS.length; i++) {
+    if (TAGGED_FIELDS[i].name === name) return TAGGED_FIELDS[i];
+  }
+  // Not reachable: every caller names a field the table holds.
+  return TAGGED_FIELDS[0];
+}
+
+/** Is this tag Stash's tag for that field? */
+export function isTagOf(name: string, tag: Element): boolean {
+  const field = taggedField(name);
+  return isFieldTag(tag, field.key, field.mark);
 }
 
 /** Is this tag Stash's tag for the language criterion? */

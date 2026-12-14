@@ -180,15 +180,19 @@ There are three decisions behind that worth knowing, because each rules out an
 approach that looks more obvious.
 
 **There are two surfaces, and they commit at different times.** The sidebar
-section applies on every click. The "edit filters" dialog also offers a
-**Language** card, registered into the filter model's own
+section applies on every click. The "edit filters" dialog also offers a card for
+each of the five filters, registered into the filter model's own
 `options.criterionOptions` — the module-level array Stash builds its cards from,
 which is reachable through the model even though `EditFilterDialog`,
 `CriterionEditor` and `CustomFieldsFilter` are all plain `React.FC` and cannot be
-patched. That card keeps its own selection and merges it into the URL when
-**Apply** is pressed, exactly as the sidebar does; `src/filter-model.ts`
-holds the operations the two share, so a click cannot come to mean different
-things in the two places.
+patched. The Language card is registered under its own type; the other four use
+placeholder criteria (a plain object Stash's editor dispatch ignores) so the card
+exists with an empty editor box, into which this plugin portals its own card
+(`dialog-filter.tsx`) — the same pattern stashDiscoverLite's filter card uses.
+Each card keeps its own selection and merges it into the URL when **Apply** is
+pressed, exactly as the sidebar does, with every card's edit written in one URL
+change; `src/filter-model.ts` holds the operations the two surfaces share, so a
+click cannot come to mean different things in the two places.
 
 **The criterion is a custom field, and Stash is told it is a language.** It has to
 be stored as one: Stash decodes the query string before a plugin's filter option
@@ -216,15 +220,15 @@ removed (see `ListTagRemoval`).
 **The two tag rows say different things, so they are worded differently.** The row
 above the list reports the filter the list is *applied* to. The row inside the
 dialog reports the dialog's *working copy* — which is why Stash's own criteria
-update it the moment they are edited, several clicks before Apply. A language
-filter's working copy lives in this plugin's card rather than in Stash's copy, so
-the dialog's row is worded from the card instead: one label per tag Stash drew,
-a tag hidden only when the card has nothing to say in its place, and a tag of this
-plugin's own drawn for a condition Stash has no tag for at all — the first
-language picked into a dialog that had none when it opened (see
-`manageDialogTags`). Clearing the card's selection and taking the tags away are
-wired together, so the ✗ on Stash's tag means the same thing as the ✗ on this
-plugin's.
+update it the moment they are edited, several clicks before Apply. Our fields'
+working copies live in this plugin's cards rather than in Stash's copy, so the
+dialog's row is worded from the cards instead: for each field one label per tag
+Stash drew, a tag hidden only when the card has nothing to say in its place, and
+a tag of this plugin's own drawn for a condition Stash has no tag for at all —
+the first value picked into a dialog that had none when it opened (see
+`manageDialogFieldTags`). Clearing a card's selection and taking its tags away
+are wired together, so the ✗ on Stash's tag means the same thing as the ✗ on this
+plugin's, removing just that condition from the card.
 
 **Applying waits for Apply to reach the list's filter.** Stash commits the dialog's
 *copy*, and the model the plugin is handed is the list's, which only becomes that
@@ -234,8 +238,8 @@ keeps the rest of the dialog: by then the filter holds everything the dialog did
 a criterion removed there stays removed.
 
 The wait has a deadline, because pressing Apply does not necessarily commit anything
-at all — choosing a language and nothing else leaves Stash's own filter untouched,
-so nothing arrives to wait for. See [Known limitations](#known-limitations).
+at all — editing only one of our cards leaves Stash's own filter untouched, so
+nothing arrives to wait for. See [Known limitations](#known-limitations).
 
 **It works by rewriting the URL.** Stash keeps its filter in the `c` query
 parameter, and its list hook re-reads that on every navigation. So a filter change
@@ -1799,7 +1803,7 @@ mangaTools/
 │       │   ├── filter-model.ts   Criterion read/write for every field (pure, no DOM)
 │       │   ├── filter-ui.tsx     The dialog's rows and the tag DOM both surfaces share
 │       │   ├── sidebar-filter.tsx  The five sidebar filter sections
-│       │   └── dialog-filter.tsx   The dialog's language card
+│       │   └── dialog-filter.tsx   The dialog's filter cards and their tags
 │       ├── icons/                The five icons this plugin draws
 │       │   ├── icons.tsx         The mark's icon and the two steaks
 │       │   ├── icon-model.ts     The presets, the validity rules, and what is stored
@@ -2244,13 +2248,14 @@ canonical spelling.
   field into that dialog, since the dialog is not patchable and keeps its pending
   values in private state. If a future Stash makes `EditGalleriesDialog` a
   `PatchComponent`, this should be replaced with a normal patch.
-- **The dialog's language card is a replacement built around Stash, not inside it.**
-  `CustomFieldCriterionEditor` is not a patchable component, so the card cannot be
-  handed to Stash as an editor: the plugin draws its own list into the card and
-  hides Stash's, by CSS, on the one card whose `data-type` is ours. The criterion
-  it edits is still an ordinary custom field, so the two stay consistent — and if
-  Stash ever renames that attribute, its editor simply shows up again beside the
-  list rather than anything breaking.
+- **The dialog's filter cards are replacements built around Stash, not inside it.**
+  `CustomFieldCriterionEditor` is not a patchable component, so a card cannot be
+  handed to Stash as an editor: the plugin draws its own card into Stash's empty
+  editor box. The Language card's criterion is still an ordinary custom field and
+  Stash's editor for it is hidden by CSS; the other four cards register
+  placeholder criteria, so Stash's editor dispatch leaves an empty box to portal
+  into. If Stash ever renames the card attribute, the Language editor simply shows
+  up again beside the list rather than anything breaking.
 - **The language dropdown only appears on gallery pages.** `CustomFieldsInput` is
   shared by every entity's edit panel, so the plugin scopes itself by URL path
   (`/galleries`). The bulk gallery edit dialog opens over the gallery list page,
@@ -2353,11 +2358,11 @@ canonical spelling.
   applied on **Apply**, and Cancel discards both. That is deliberate: Stash's copy
   cannot be written to from a plugin, so the card is the one that has to be the
   truth.
-- **A language chosen in the dialog is applied on an Apply that changed something
-  of Stash's, and not otherwise.** The merge that carries the card's selection runs
+- **A field edited in the dialog is applied on an Apply that changed something
+  of Stash's, and not otherwise.** The merge that carries the cards' selections runs
   once the list's filter has become what Apply committed — and Apply commits the
-  dialog's *copy*, which the card's selection is not part of. Change a criterion
-  alongside it and the language comes with it; change nothing else and Apply
+  dialog's *copy*, which the cards' selections are not part of. Change a criterion
+  alongside them and the fields come with it; change nothing else and Apply
   commits nothing, the filter never moves, and there is nothing to merge on to.
   The console says which happened (`Apply changed nothing in Stash's filter…`).
   **Picking the language in the sidebar always works**, and that is the way round

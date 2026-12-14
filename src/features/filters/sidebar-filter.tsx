@@ -33,7 +33,6 @@
  * One difference is not an oversight and stays; see plainCandidates.
  */
 import { NS } from "../../core/languages";
-import { CensorshipIcon } from "../fields/censorship";
 import { SlotIcon } from "../icons/icons";
 import { t } from "../../i18n";
 import { requirePluginApi } from "../../core/plugin-api";
@@ -62,15 +61,20 @@ import {
   withoutModifier,
 } from "./filter-model";
 import {
+  TAGGED_FIELDS,
   TAG_MARK,
   TAG_SELECTOR,
+  censorshipFilterOptions,
+  censorshipLeading,
   flagElement,
   flagOf,
+  isTagOf,
   languageMark,
-  isFieldTag,
   matchesQuery,
   selectableOptions,
   tagText,
+  taggedField,
+  translationGroupOptions,
   visibleOptions,
 } from "./filter-ui";
 import {
@@ -123,53 +127,6 @@ const ORIGINAL_SECTION_STATE_KEY = "mangaToolsOriginalOpen";
  */
 function isTouchDevice(): boolean {
   return window.matchMedia("(pointer: coarse)").matches;
-}
-
-/**
- * The fields whose tags this plugin re-words, and the mark it leaves on each.
- *
- * One mark per field, because a tag Stash drew for our criterion carries the
- * custom field's raw key and nothing that says which of our fields it is. The
- * mark is both how a tag is recognised on a later pass and how one section's
- * tags are told from another's.
- *
- * A table rather than four constants and four predicates: the entries differ in
- * these three strings and nothing else, and every reader of them is the same
- * loop.
- */
-const TAGGED_FIELDS: { name: string; key: string; mark: string }[] = [
-  { name: "language", key: NS.FIELD_NAME, mark: TAG_MARK },
-  {
-    name: "censorship",
-    key: NS.CENSORSHIP_FIELD_NAME,
-    mark: "data-manga-tools-censorship",
-  },
-  { name: "manga", key: NS.MANGA_FIELD_NAME, mark: "data-manga-tools-manga" },
-  {
-    name: "translationGroup",
-    key: NS.TRANSLATION_GROUP_FIELD_NAME,
-    mark: "data-manga-tools-group",
-  },
-  {
-    name: "original",
-    key: NS.ORIGINAL_FIELD_NAME,
-    mark: "data-manga-tools-original",
-  },
-];
-
-/** One entry above, by the name the surfaces know the field by */
-function taggedField(name: string) {
-  for (let i = 0; i < TAGGED_FIELDS.length; i++) {
-    if (TAGGED_FIELDS[i].name === name) return TAGGED_FIELDS[i];
-  }
-  // Not reachable: every caller names a field the table holds.
-  return TAGGED_FIELDS[0];
-}
-
-/** Is this tag Stash's tag for that field? */
-function isTagOf(name: string, tag: Element): boolean {
-  const field = taggedField(name);
-  return isFieldTag(tag, field.key, field.mark);
 }
 
 /**
@@ -482,24 +439,6 @@ function SidebarSection(props: {
       </Bootstrap.Collapse>
     </div>
   );
-}
-
-/**
- * The censorship icon for a value, drawn where a language row draws its flag —
- * the same slot the settings dialog sets.
- */
-function censorshipLeading(value: string): ReactElement | null {
-  return <CensorshipIcon value={value} />;
-}
-
-/** The censorship field's two values as options, in the order censorship.tsx lists them */
-function censorshipOptions(intl: MangaToolsIntl): MangaToolsOption[] {
-  return NS.CENSORSHIP_VALUES.map((value) => ({
-    value,
-    label: NS.censorshipLabel(intl, value),
-    // No flag: the row draws a chess piece instead, via censorshipLeading.
-    flag: null,
-  }));
 }
 
 /** The option ids the modifier entries carry in the copied lists. */
@@ -840,7 +779,7 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       read: readCensorshipFilter,
       apply: applyCensorship,
       relabel: relabelCensorshipTags,
-      options: (intl) => censorshipOptions(intl),
+      options: (intl) => censorshipFilterOptions(intl),
       leading: (o) => censorshipLeading(o.value),
     },
     translationGroup: {
@@ -1053,50 +992,6 @@ export function SidebarOriginalFilter(props: {
     ...PRESENCE_SECTIONS.original,
     filter: props.filter,
   });
-}
-
-/**
- * The translation group's options: the names the library holds, and nothing else.
- *
- * **No flags**, unlike the language list beside it: the flag a group could carry is
- * its galleries' usual language, which is a *suggestion* about a different field —
- * it belongs where it is a suggestion, which is the edit page's menu and the bulk
- * dialog's row, and in a list whose job is "which group" it is one more thing to
- * read past. The names are the whole of the answer here.
- *
- * A name the filter already asks for is kept even when no gallery carries it any
- * more, for the reason the language list keeps a disabled code (see
- * visibleOptions): a filter showing a value that is not in its own list is a filter
- * nobody can read.
- */
-function translationGroupOptions(
-  intl: MangaToolsIntl,
-  selection: MangaToolsLanguageSelection
-): MangaToolsOption[] {
-  // Name order, in the reader's collation — the same order the bulk row uses. The
-  // edit form can be ordered by use instead (`NS.groupOrder`); a filter is a list to
-  // scan and search, so it stays where the last look left it.
-  const options: MangaToolsOption[] = NS.translationGroups(intl.locale).map(
-    (name) => ({
-      value: name,
-      label: name,
-      flag: null,
-    })
-  );
-
-  const known: { [value: string]: true } = {};
-  options.forEach((o) => {
-    known[o.value] = true;
-  });
-
-  const asked = selection.included.concat(selection.excluded);
-  asked.forEach((name) => {
-    if (known[name]) return;
-    known[name] = true;
-    options.push({ value: name, label: name, flag: null });
-  });
-
-  return options;
 }
 
 /**
