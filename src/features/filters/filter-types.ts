@@ -1,0 +1,94 @@
+/**
+ * The filter model's shared constants and criterion lookups.
+ *
+ * Kept apart from the two halves that use them — labels and query writing — so
+ * neither has to import the other.
+ */
+import * as mtFields from "@/core/fields";
+import type {
+  MangaToolsCustomFieldCondition,
+  MangaToolsFilterCriterion,
+  MangaToolsFilterModel,
+  MangaToolsLanguageSelection,
+} from "@/core/plugin-api";
+
+export const CUSTOM_FIELDS_TYPE = "custom_fields";
+
+/**
+ * The type this plugin registers its own criterion under, so the "edit filters"
+ * dialog can offer a Language card of its own.
+ *
+ * Deliberately a different type from `custom_fields`, and deliberately not what
+ * gets written to the URL — see registerLanguageCriterionOption.
+ */
+export const LANGUAGE_TYPE = "language";
+
+/**
+ * The type each field's card in the "edit filters" dialog is keyed on.
+ *
+ * Language keeps the type it has always had. The other four get a plugin-prefixed
+ * type of their own so they cannot collide with anything Stash or another plugin
+ * registers; none of these types ever reaches the URL — the conditions are still
+ * stored in the one custom-fields criterion (see registerDialogCriterionOptions).
+ */
+export const FIELD_CARD_TYPES: { [name: string]: string } = {
+  manga: "mangaTools_manga",
+  language: LANGUAGE_TYPE,
+  censorship: "mangaTools_censorship",
+  translationGroup: "mangaTools_translationGroup",
+  original: "mangaTools_original",
+};
+
+export const EMPTY_SELECTION: MangaToolsLanguageSelection = {
+  modifier: "",
+  included: [],
+  excluded: [],
+};
+
+/**
+ * Finds the filter's criterion for language, whether it was made here or typed
+ * by hand into the custom-fields card.
+ *
+ * Both types are accepted because they are the same criterion underneath: one
+ * made by the dialog's Language card carries our label, one made by hand carries
+ * the generic one. Missing either would let the two surfaces disagree about the
+ * filter that is set.
+ *
+ * Matched on the criterion option's type rather than by importing Stash's
+ * CustomFieldsCriterion class, which lives inside its bundle and is not
+ * reachable from a plugin.
+ */
+export function customFieldsCriterion(
+  filter: MangaToolsFilterModel
+): MangaToolsFilterCriterion | null {
+  const criteria = filter?.criteria || [];
+  for (let i = 0; i < criteria.length; i++) {
+    const option = criteria[i]?.criterionOption;
+    if (!option) continue;
+    if (option.type === CUSTOM_FIELDS_TYPE || option.type === LANGUAGE_TYPE) {
+      return criteria[i];
+    }
+  }
+  return null;
+}
+
+/**
+ * Is this condition about the field stored under `key`?
+ *
+ * Field names match case-insensitively, which is why the answer comes from
+ * mtFields.ownField rather than from the string the condition carries.
+ */
+export function isConditionOf(
+  key: string,
+  condition: MangaToolsCustomFieldCondition
+): boolean {
+  return !!condition && mtFields.ownField(condition.field) === key;
+}
+
+/** The values of a condition, as codes */
+export function conditionValues(
+  condition: MangaToolsCustomFieldCondition
+): string[] {
+  const values = condition.value || [];
+  return values.map((v) => String(v));
+}
