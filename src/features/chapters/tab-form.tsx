@@ -13,8 +13,8 @@ import {
 import { writeChapters } from "./chapters-edit";
 import { pageAt } from "./tab-dom";
 import { PagePreview } from "./tab-preview";
-import { redraw } from "./chapters-tab";
-import { tab, type ChaptersInHand, type ChapterFormState } from "./tab-state";
+import { useChaptersTab } from "./tab-store";
+import type { ChaptersInHand, ChapterFormState } from "./tab-state";
 import { readingPageIdNow } from "@/features/lightbox/takeover";
 
 /**
@@ -140,10 +140,10 @@ function submitForm(
   title: string,
   index: number
 ): void {
+  const store = useChaptersTab.getState();
   const at = pageAt(String(index), gallery);
   if (at < 0) {
-    tab.formError = "mangaReader.chapterIndexRange";
-    redraw();
+    store.setFormError("mangaReader.chapterIndexRange");
     return;
   }
 
@@ -153,8 +153,7 @@ function submitForm(
   if (current.startPageId === null) {
     const next = addChapterAt(gallery.stored, order, pageId, title);
     if (!next) {
-      tab.formError = "mangaReader.chapterStartTaken";
-      redraw();
+      store.setFormError("mangaReader.chapterStartTaken");
       return;
     }
 
@@ -171,8 +170,7 @@ function submitForm(
   }
 
   if (!next) {
-    tab.formError = "mangaReader.chapterNoSuch";
-    redraw();
+    store.setFormError("mangaReader.chapterNoSuch");
     return;
   }
 
@@ -205,8 +203,7 @@ function deleteChapter(
   );
 
   if (!next) {
-    tab.formError = "mangaReader.chapterNoSuch";
-    redraw();
+    useChaptersTab.getState().setFormError("mangaReader.chapterNoSuch");
     return;
   }
 
@@ -225,34 +222,28 @@ export function applyEdit(
   gallery: ChaptersInHand,
   next: MangaReaderChapter[]
 ): void {
-  tab.busy = true;
-  tab.formFailure = "";
-  redraw();
+  useChaptersTab.getState().beginWrite();
 
   writeChapters(gallery.id, next, gallery.pages).then(
     () => {
-      tab.busy = false;
-      closeForm();
+      useChaptersTab.getState().finishWrite(gallery.id);
     },
     (e: unknown) => {
-      tab.busy = false;
       // The form stays open, with what was typed, and says the write did not happen.
-      tab.formFailure = "mangaReader.chapterWriteFailed";
+      useChaptersTab
+        .getState()
+        .failEdit(gallery.id, "mangaReader.chapterWriteFailed");
       console.error(
         "[mangaReader] could not write this gallery's chapters:",
         e
       );
-      redraw();
     }
   );
 }
 
 /** Closes the form without writing anything */
 function closeForm(): void {
-  tab.form = null;
-  tab.formError = "";
-  tab.formFailure = "";
-  redraw();
+  useChaptersTab.getState().hideForm();
 }
 
 /**
@@ -264,10 +255,11 @@ function closeForm(): void {
  * one default that somebody reading a book can actually mean.
  */
 export function openForm(chapter: MangaReaderPlacedChapter | null): void {
-  const gallery = tab.inHand;
+  const store = useChaptersTab.getState();
+  const gallery = store.inHand;
   if (!gallery) return;
 
-  tab.form = {
+  store.showForm({
     startPageId: chapter ? (gallery.pages[chapter.at]?.id ?? null) : null,
     initialTitle: chapter?.title ?? "",
     // Both are one-based already: a chapter's index is where it begins counted from
@@ -275,10 +267,7 @@ export function openForm(chapter: MangaReaderPlacedChapter | null): void {
     initialIndex: chapter
       ? String(chapter.at + 1)
       : String(indexOfReadingPage(gallery)),
-  };
-  tab.formError = "";
-  tab.formFailure = "";
-  redraw();
+  });
 }
 
 /** Where the reader is in this gallery, one-based, or 1 when they are not in it */

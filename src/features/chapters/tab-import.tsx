@@ -1,28 +1,28 @@
 /** The Chapters tab's import control. */
 import { t } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
 import { writeChapters } from "./chapters-edit";
-import { redraw } from "./chapters-tab";
-import { IMPORT_ID, tab, type ChaptersInHand } from "./tab-state";
+import { editorsOpen, useChaptersTab } from "./tab-store";
+import { IMPORT_ID, type ChaptersInHand } from "./tab-state";
 
 let active: {
   panel: HTMLElement;
   host: HTMLElement;
   root: ReactRoot;
 } | null = null;
-let forGallery: string | null = null;
 
-function ImportControl(props: {
-  own: boolean;
-  state: "offer" | "confirm" | "busy";
-  onAsk: () => void;
-  onReplace: () => void;
-  onCancel: () => void;
-}) {
-  if (props.state === "confirm") {
+function ImportControl() {
+  useLocale();
+  const own = useChaptersTab((state) => state.inHand?.own ?? false);
+  const busy = useChaptersTab((state) => state.busy);
+  const confirming = useChaptersTab((state) => state.confirming);
+
+  const state = busy ? "busy" : confirming ? "confirm" : "offer";
+  if (state === "confirm") {
     return (
       <>
         <div className="manga-reader-chapters-import-warning">
@@ -31,14 +31,17 @@ function ImportControl(props: {
         <button
           type="button"
           className="btn btn-danger btn-sm"
-          onClick={props.onReplace}
+          onClick={() => {
+            const gallery = useChaptersTab.getState().inHand;
+            if (gallery) importChapters(gallery);
+          }}
         >
           {t("mangaReader.reimportReplace")}
         </button>
         <button
           type="button"
           className="btn btn-secondary btn-sm"
-          onClick={props.onCancel}
+          onClick={() => useChaptersTab.getState().setConfirming(false)}
         >
           {t("mangaReader.reimportCancel")}
         </button>
@@ -47,9 +50,9 @@ function ImportControl(props: {
   }
 
   const wording =
-    props.state === "busy"
+    state === "busy"
       ? "mangaReader.importingChapters"
-      : props.own
+      : own
         ? "mangaReader.reimportChapters"
         : "mangaReader.importChapters";
 
@@ -57,8 +60,11 @@ function ImportControl(props: {
     <button
       type="button"
       className="btn btn-secondary btn-sm"
-      disabled={props.state === "busy"}
-      onClick={props.onAsk}
+      disabled={state === "busy"}
+      onClick={() => {
+        const gallery = useChaptersTab.getState().inHand;
+        if (gallery) askToImport(gallery);
+      }}
     >
       {t(wording)}
     </button>
@@ -72,6 +78,16 @@ function cleanup(): void {
   active = null;
 }
 
+function shouldShow(state: {
+  inHand: ChaptersInHand | null;
+  form: unknown;
+  bulk: boolean;
+}): boolean {
+  return (
+    !!state.inHand && !editorsOpen(state) && state.inHand.importable.length > 0
+  );
+}
+
 /**
  * The import control: a box of this plugin's own under the list, and the button in
  * it.
@@ -80,27 +96,9 @@ function cleanup(): void {
  * panel by the button immediately before it, and leaving the control outside keeps
  * the panel's own children to this plugin's panel root.
  */
-export function renderImport(
-  panel: HTMLElement,
-  gallery: ChaptersInHand
-): void {
-  // Nothing to bring over: a gallery Stash has no chapters for, or one whose rows
-  // all point past the end of its images. Either way an import would write nothing,
-  // and a write to no purpose is worse than no button.
-  if (gallery.importable.length === 0) {
-    cleanup();
-    tab.confirming = false;
-    forGallery = null;
-    return;
-  }
-
-  // Another gallery: whatever was being confirmed was about a different list, and
-  // confirming it here would be a write nobody asked for.
-  if (forGallery !== gallery.id) tab.confirming = false;
-  forGallery = gallery.id;
-
-  const place = panel.parentNode;
-  if (!place) {
+export function syncImport(panel: HTMLElement | null): void {
+  const parent = panel?.parentNode;
+  if (!panel || !parent || !shouldShow(useChaptersTab.getState())) {
     cleanup();
     return;
   }
@@ -109,13 +107,13 @@ export function renderImport(
     !active ||
     active.panel !== panel ||
     !active.host.isConnected ||
-    active.host.parentNode !== place
+    active.host.parentNode !== parent
   ) {
     cleanup();
     const host = document.createElement("div");
     host.id = IMPORT_ID;
     host.className = "manga-reader-chapters-import";
-    place.insertBefore(host, panel.nextElementSibling);
+    parent.insertBefore(host, panel.nextElementSibling);
     const root = mountRoot(host);
     if (!root) {
       host.remove();
@@ -125,26 +123,8 @@ export function renderImport(
       return;
     }
     active = { panel, host, root };
+    flushSyncWork(() => root.render(<ImportControl />));
   }
-
-  const state = tab.busy ? "busy" : tab.confirming ? "confirm" : "offer";
-  flushSyncWork(() => {
-    active?.root.render(
-      <ImportControl
-        own={gallery.own}
-        state={state}
-        onAsk={() => askToImport(gallery)}
-        onReplace={() => {
-          tab.confirming = false;
-          importChapters(gallery);
-        }}
-        onCancel={() => {
-          tab.confirming = false;
-          redraw();
-        }}
-      />
-    );
-  });
 }
 
 /**
@@ -156,11 +136,11 @@ export function renderImport(
  * visible anywhere but here. So it is asked for twice.
  */
 function askToImport(target: ChaptersInHand): void {
-  if (tab.busy) return;
+  const store = useChaptersTab.getState();
+  if (store.busy) return;
 
   if (target.own) {
-    tab.confirming = true;
-    redraw();
+    store.setConfirming(true);
     return;
   }
 
@@ -176,27 +156,22 @@ function askToImport(target: ChaptersInHand): void {
  * lightbox was opened. A write that bypasses it is a write only the tab knows about.
  */
 function importChapters(target: ChaptersInHand): void {
-  if (tab.busy) return;
+  const store = useChaptersTab.getState();
+  if (store.busy) return;
 
-  tab.busy = true;
-  redraw();
-
+  store.beginImport();
   writeChapters(target.id, target.importable, target.pages).then(
     () => {
-      tab.busy = false;
       // The announce listener updates the copy in hand (stored/chapters/own);
       // this is only the control's own state.
-      tab.confirming = false;
-      redraw();
+      useChaptersTab.getState().finishImport(target.id);
     },
     (e: unknown) => {
-      tab.busy = false;
-      tab.confirming = false;
+      useChaptersTab.getState().finishImport(target.id);
       console.error(
         "[mangaReader] could not import this gallery's chapters:",
         e
       );
-      redraw();
     }
   );
 }

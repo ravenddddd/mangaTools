@@ -6,13 +6,8 @@ import { addChaptersAt, parseChapterList } from "./chapters";
 import { pageAt } from "./tab-dom";
 import { applyEdit } from "./tab-form";
 import { PagePreview } from "./tab-preview";
-import { closeBulk } from "./chapters-tab";
-import {
-  BULK_CREATE_ID,
-  BULK_LIMIT,
-  tab,
-  type ChaptersInHand,
-} from "./tab-state";
+import { useChaptersTab } from "./tab-store";
+import { BULK_CREATE_ID, BULK_LIMIT, type ChaptersInHand } from "./tab-state";
 
 interface BulkRow {
   line: number;
@@ -233,7 +228,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
           <button
             type="button"
             className="ml-2 btn btn-secondary"
-            onClick={closeBulk}
+            onClick={() => useChaptersTab.getState().setBulk(false)}
           >
             {t("mangaReader.cancel")}
           </button>
@@ -293,6 +288,6 @@ function createFromList(
     return;
   }
 
-  tab.bulk = false;
   applyEdit(gallery, next);
+  useChaptersTab.getState().setBulk(false);
 }

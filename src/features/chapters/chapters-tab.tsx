@@ -7,6 +7,7 @@
  * second root beside the panel.
  */
 import { t } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { flushSyncWork, mountRoot } from "@/ui/react";
@@ -15,7 +16,6 @@ import {
   BULK_ID,
   CLASS_EDITING,
   TAKEN,
-  tab,
   type ChaptersInHand,
 } from "./tab-state";
 import {
@@ -27,8 +27,9 @@ import {
   stashButtonBefore,
 } from "./tab-dom";
 import { openForm } from "./tab-form";
-import { hideImport, renderImport } from "./tab-import";
+import { hideImport, syncImport } from "./tab-import";
 import { ChaptersPanel } from "./tab-panel";
+import { editorsOpen, useChaptersTab } from "./tab-store";
 import { bridged } from "@/features/lightbox/stash/bridge";
 import { chaptersFromStash, placeChapters, toFileChapters } from "./chapters";
 import { watchChapters } from "./chapters-edit";
@@ -49,24 +50,24 @@ interface Mounted {
 let mounted: Mounted | null = null;
 let bulkHost: HTMLElement | null = null;
 let bulkRoot: ReactRoot | null = null;
+let panelInHand: HTMLElement | null = null;
+let renderedGalleryId: string | null = null;
 
-function BulkButton(props: {
-  className: string;
-  hidden: boolean;
-  label: string;
-}) {
+function BulkButton(props: { className: string }) {
+  useLocale();
+  const hidden = useChaptersTab(editorsOpen);
   return (
     <button
       type="button"
       id={BULK_ID}
       className={props.className}
-      hidden={props.hidden}
+      hidden={hidden}
       onClick={(event) => {
         event.preventDefault();
         openBulk();
       }}
     >
-      {props.label}
+      {t("mangaReader.chaptersFromList")}
     </button>
   );
 }
@@ -83,8 +84,8 @@ function cleanupBulk(): void {
  * this plugin's chapters are?
  *
  * Called from the same observer as the reader, which sees every change in the page.
- * Everything expensive is behind a query for the panel and an object identity check,
- * and the fetch happens once per gallery.
+ * Everything expensive is behind a query for the panel and a gallery-id check, and
+ * the fetch happens once per gallery.
  */
 export function syncChaptersTab(): void {
   const id = galleryIdFromPath(window.location.pathname);
@@ -104,7 +105,7 @@ export function syncChaptersTab(): void {
     cleanupRoot();
     cleanupBulk();
     hideImport();
-    tab.panelInHand = null;
+    panelInHand = null;
     return;
   }
 
@@ -113,21 +114,14 @@ export function syncChaptersTab(): void {
   // least go somewhere.
   if (!bridged()) return;
 
-  if (tab.inHand?.id === id) {
-    render(panel, tab.inHand);
+  const inHand = useChaptersTab.getState().inHand;
+  if (inHand?.id === id) {
+    render(panel, inHand);
     return;
   }
 
-  tab.inHand = null;
-  tab.renderedGallery = null;
-  // **An editor belongs to the gallery it was opened on.** The form names a
-  // chapter by a start page, and carried across a switch that page belongs to a
-  // different list (see deleteChapter); the bulk table would likewise bring the
-  // previous gallery's page numbers with it.
-  tab.form = null;
-  tab.formError = "";
-  tab.formFailure = "";
-  tab.bulk = false;
+  useChaptersTab.getState().reset();
+  renderedGalleryId = null;
   fetchGallery(id, { sort: "path", direction: "ASC" })
     .then((answer) => {
       // Another gallery, or another page, while that was in flight.
@@ -142,7 +136,7 @@ export function syncChaptersTab(): void {
         answer.pathIds || answer.pages.map((page) => page.imageId || page.id)
       );
 
-      tab.inHand = {
+      useChaptersTab.getState().setGallery({
         id,
         images: answer.images,
         pages: answer.pages,
@@ -156,7 +150,7 @@ export function syncChaptersTab(): void {
           ? toFileChapters(inherited, answer.pages)
           : inherited,
         own: own.own,
-      };
+      });
       syncChaptersTab();
     })
     .catch((e) => {
@@ -208,44 +202,26 @@ function ensureRoot(panel: HTMLElement): ReactRoot | null {
 }
 
 /**
- * Draws the panel from the gallery in hand.
+ * Mounts the panel from the gallery in hand.
  *
- * Observer passes call this with `force` false: an unchanged gallery on the same
- * mounted root does nothing, which keeps a pass over the document from making a
- * change that causes another pass. The controller's own redraws pass `force` true
- * after a state change.
+ * Observer passes call this only when the panel or gallery changed: the React
+ * root subscribes to the store, so ordinary UI changes redraw themselves.
  */
-function render(
-  panel: HTMLElement,
-  gallery: ChaptersInHand,
-  force = false
-): void {
-  if (!force && tab.renderedGallery === gallery && hostIn(panel)) return;
-  tab.panelInHand = panel;
+function render(panel: HTMLElement, gallery: ChaptersInHand): void {
+  if (renderedGalleryId === gallery.id && hostIn(panel)) return;
+  panelInHand = panel;
 
   takeOverCreate(panel);
   ensureBulkButton(panel);
-  toggleCreate(panel, !tab.form && !tab.bulk);
+  toggleCreate(panel, !editorsOpen(useChaptersTab.getState()));
 
   const root = ensureRoot(panel);
-  tab.renderedGallery = gallery;
+  renderedGalleryId = gallery.id;
   if (root) {
-    flushSyncWork(() => {
-      root.render(
-        <ChaptersPanel
-          gallery={gallery}
-          form={tab.form}
-          formError={tab.formError}
-          formFailure={tab.formFailure}
-          bulk={tab.bulk}
-        />
-      );
-    });
+    flushSyncWork(() => root.render(<ChaptersPanel />));
   }
 
-  // The import is about the list, and both editors are on top of it.
-  if (tab.form || tab.bulk) hideImport();
-  else renderImport(panel, gallery);
+  syncImport(panel);
 }
 
 /**
@@ -324,27 +300,15 @@ function ensureBulkButton(panel: HTMLElement): void {
       .join(" ") + " ml-2";
 
   flushSyncWork(() => {
-    bulkRoot?.render(
-      <BulkButton
-        className={wanted}
-        hidden={tab.bulk || tab.form !== null}
-        label={t("mangaReader.chaptersFromList")}
-      />
-    );
+    bulkRoot?.render(<BulkButton className={wanted} />);
   });
 }
 
 /** Opens the bulk editor on an empty paste box */
 function openBulk(): void {
-  if (!tab.inHand) return;
-  tab.bulk = true;
-  redraw();
-}
-
-/** Closes it without writing anything */
-export function closeBulk(): void {
-  tab.bulk = false;
-  redraw();
+  const store = useChaptersTab.getState();
+  if (!store.inHand) return;
+  store.setBulk(true);
 }
 
 /**
@@ -365,18 +329,12 @@ function toggleCreate(panel: HTMLElement, shown: boolean): void {
   button.classList.toggle(CLASS_EDITING, !shown);
 }
 
-/**
- * Draws the tab again from the gallery in hand.
- *
- * Into the panel this module already drew into, rather than one it looks up: the
- * pass that finds panels belongs to the observer, and a click handler runs between
- * two of its passes. The panel is rememberable — Stash's button stays visible now,
- * so `findPanel` would find it again — but a redraw is not a reason to go looking.
- */
-export function redraw(): void {
-  if (!tab.inHand || !tab.panelInHand) return;
-  render(tab.panelInHand, tab.inHand, true);
-}
+useChaptersTab.subscribe((state) => {
+  const panel = panelInHand;
+  if (!panel) return;
+  toggleCreate(panel, !editorsOpen(state));
+  syncImport(panel);
+});
 
 /**
  * A change to a gallery's chapters was written — by this tab, or by the reading half.
@@ -386,14 +344,9 @@ export function redraw(): void {
  * written may not be what this half would have written.
  */
 watchChapters((galleryId, chapters) => {
-  if (tab.inHand?.id !== galleryId) return;
-
   // Drawn from what was written rather than fetched back: the news carries the list,
   // and a copy that is *known* is a copy nothing can go stale waiting for.
-  tab.inHand.stored = chapters;
-  tab.inHand.chapters = placeChapters(chapters, tab.inHand.pages);
-  tab.inHand.own = true;
-  redraw();
+  useChaptersTab.getState().chaptersWritten(galleryId, chapters);
 });
 
 /** Forgets the gallery in hand, for when the page it belonged to is gone */
@@ -401,12 +354,7 @@ export function forgetChaptersTab(): void {
   cleanupRoot();
   cleanupBulk();
   hideImport();
-  tab.inHand = null;
-  tab.renderedGallery = null;
-  tab.panelInHand = null;
-  tab.confirming = false;
-  tab.form = null;
-  tab.formError = "";
-  tab.formFailure = "";
-  tab.bulk = false;
+  panelInHand = null;
+  renderedGalleryId = null;
+  useChaptersTab.getState().reset();
 }

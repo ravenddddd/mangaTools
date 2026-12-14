@@ -1,10 +1,4 @@
-/**
- * Shared state of the Chapters tab controller and its React components.
- *
- * A single mutable object, like the rest of the plugin's reader state: the
- * controller writes it and redraws the mounted roots, while the components read
- * their props from it.
- */
+/** Constants and shapes of the Chapters tab takeover; UI state lives in tab-store. */
 import type {
   MangaReaderChapter,
   MangaReaderPlacedChapter,
@@ -36,27 +30,3 @@ export interface ChapterFormState {
   initialTitle: string;
   initialIndex: string;
 }
-
-export interface TabState {
-  renderedGallery: ChaptersInHand | null;
-  panelInHand: HTMLElement | null;
-  inHand: ChaptersInHand | null;
-  form: ChapterFormState | null;
-  formError: string;
-  formFailure: string;
-  busy: boolean;
-  confirming: boolean;
-  bulk: boolean;
-}
-
-export const tab: TabState = {
-  renderedGallery: null,
-  panelInHand: null,
-  inHand: null,
-  form: null,
-  formError: "",
-  formFailure: "",
-  busy: false,
-  confirming: false,
-  bulk: false,
-};

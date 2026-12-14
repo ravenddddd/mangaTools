@@ -1,40 +1,40 @@
 /** The Chapters tab's panel content: rows, the single-chapter form or the bulk editor. */
 import { t } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { takeOver } from "@/features/lightbox/stash/bridge";
 import type { MangaReaderPlacedChapter } from "./chapters";
 import { ChapterForm, openForm } from "./tab-form";
 import { BulkEditor } from "./tab-bulk";
-import type { ChaptersInHand, ChapterFormState } from "./tab-state";
+import { useChaptersTab } from "./tab-store";
+import type { ChaptersInHand } from "./tab-state";
 
-export function ChaptersPanel(props: {
-  gallery: ChaptersInHand;
-  form: ChapterFormState | null;
-  formError: string;
-  formFailure: string;
-  bulk: boolean;
-}) {
-  if (props.bulk) return <BulkEditor gallery={props.gallery} />;
-  if (props.form) {
+export function ChaptersPanel() {
+  useLocale();
+  const gallery = useChaptersTab((state) => state.inHand);
+  const form = useChaptersTab((state) => state.form);
+  const formError = useChaptersTab((state) => state.formError);
+  const formFailure = useChaptersTab((state) => state.formFailure);
+  const bulk = useChaptersTab((state) => state.bulk);
+
+  if (!gallery) return null;
+  if (bulk) return <BulkEditor gallery={gallery} />;
+  if (form) {
     return (
       <ChapterForm
-        key={props.gallery.id + ":" + (props.form.startPageId ?? "new")}
-        gallery={props.gallery}
-        form={props.form}
-        error={props.formError}
-        failure={props.formFailure}
+        key={gallery.id + ":" + (form.startPageId ?? "new")}
+        gallery={gallery}
+        form={form}
+        error={formError}
+        failure={formFailure}
       />
     );
   }
   return (
     <>
-      {props.gallery.chapters.map((chapter) => (
-        <ChapterRow
-          key={chapter.at}
-          gallery={props.gallery}
-          chapter={chapter}
-        />
+      {gallery.chapters.map((chapter) => (
+        <ChapterRow key={chapter.at} gallery={gallery} chapter={chapter} />
       ))}
     </>
   );
