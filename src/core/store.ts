@@ -1,10 +1,11 @@
 /**
  * The tools half's own state — the spine the surfaces hang off.
  *
- * What lives here is everything the rest of the half *reads* rather than draws:
- * the gallery store and the poll behind it, the field values lifted out of a
- * custom_fields map, the settings read out of Stash's plugin config, the route
- * the plugin believes it is on, and the subscription every surface redraws off.
+ * What lives here is the gallery store and the poll behind it, the field
+ * values lifted out of a custom_fields map, and the translation-group readers.
+ * The change signal lives in events.ts, the Apollo client in client.ts, the
+ * settings round trip in settings-sync.ts, and the URL questions in location.ts;
+ * their public names are re-exported below so callers still import one module.
  * Nothing here renders a single element.
  *
  * **The rule this module exists to keep**: a surface imports from here, never from
@@ -20,36 +21,41 @@
  * this file and every surface name them, and one declaration is what keeps two
  * spellings from drifting apart.
  */
-import {
-  FALLBACK_LOCALE,
-  collatorFor,
-  parseEnabledLanguages,
-  serializeEnabledLanguages,
-} from "./languages";
+import { FALLBACK_LOCALE, collatorFor } from "./languages";
 import {
   CENSORSHIP_FIELD_NAME,
   CHAPTER_FIELD_NAME,
   FIELD_NAME,
   MANGA_FIELD_NAME,
   ORIGINAL_FIELD_NAME,
-  SIDEBAR_FILTERS,
   TRANSLATION_GROUP_FIELD_NAME,
-  parseSidebarFilters,
   pickField,
-  serializeSidebarFilters,
   translationGroupOf,
 } from "./fields";
 import { normalizeCensorship } from "@/features/fields/censorship";
-import { parseFlag, settings } from "./settings";
-import { setReaderSettingsWriter } from "./reader-settings-bridge";
-import { notifyStoreWatchers, setMarkedLookup } from "./store-bridge";
+import { setMarkedLookup } from "./store-bridge";
 import { gqlDoc, requirePluginApi } from "./plugin-api";
-import { shopsFromJson, shopsToJson } from "@/features/shops/shop-model";
-import { iconsFromJson, iconsToJson } from "@/features/icons/icon-model";
+import { emit } from "./events";
+import {
+  forgetsGridAfter,
+  operationName,
+  refreshesStoreAfter,
+  stashClient,
+} from "./client";
+import { refreshSettings } from "./settings-sync";
 import type {
   MangaToolsApolloClient,
   MangaToolsCustomFields,
 } from "./plugin-api";
+
+export { emit, subscribe, useGlobalVersion } from "./events";
+export {
+  forgetsGridAfter,
+  refreshesStoreAfter,
+  stashClient,
+} from "./client";
+export { currentGalleryId, isGalleryContext, pathNow } from "./location";
+export { saveSettings } from "./settings-sync";
 
 // Throws if Stash has not injected its API, the one thing that can go wrong at
 // load time. Binding the result once gives every reference below a
@@ -67,7 +73,7 @@ export {
   TRANSLATION_GROUP_FIELD_NAME,
 };
 
-export const PLUGIN_ID = "mangaTools";
+export { PLUGIN_ID } from "./plugin-id";
 
 const REFRESH_MS = 60000;
 
@@ -110,97 +116,9 @@ export let store: Map<string, CustomFieldsMap> | null = null;
  */
 export let galleryUrls: Map<string, string[]> | null = null;
 
-/** Subscribers: re-render when the store or the route changes */
-const listeners: Set<() => void> = new Set();
-
 let inFlight: Promise<unknown> | null = null;
 export let started = false;
 let lastLoggedSize = -1;
-
-/**
- * The path to act on: the browser's, which is always the current one.
- *
- * Everything path-gated in this half — the bulk dialog's rows, the edit page's
- * block, every write's gallery id — hangs off this answer. Reading the URL live
- * means it does not depend on one listener having been registered and every event
- * having arrived; the worst case is "the answer is right but nothing redrew",
- * which a route change fixes on its own because a navigation redraws the page
- * anyway.
- *
- * A Stash whose routes lived after a `#` would answer "/" and would be inert
- * rather than wrong.
- */
-export function pathNow(): string {
-  return window.location?.pathname || "";
-}
-
-export function emit(): void {
-  listeners.forEach((fn) => {
-    fn();
-  });
-  notifyStoreWatchers();
-}
-
-export function subscribe(fn: () => void): () => void {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-  };
-}
-
-/** Subscribes to global state (data or route) and re-renders on change. */
-export function useGlobalVersion(): number {
-  const React = pluginApi().React;
-  const state = React.useState(0);
-  const version = state[0];
-  const setVersion = state[1];
-
-  React.useEffect(
-    () =>
-      subscribe(() => {
-        setVersion((v) => v + 1);
-      }),
-    []
-  );
-
-  return version;
-}
-
-/**
- * Whether the page in front of the reader is about galleries.
- *
- * CustomFieldsInput is shared by the scene, performer, studio, tag and image edit
- * panels, so without a check the plugin's field would show up on every one of
- * them. The same question gates the bulk dialog's rows, which belong in the
- * *galleries* dialog — galleries, images, scenes and groups all draw the rating row
- * those rows are mounted from.
- *
- * Asked as a path **segment** rather than a prefix, because Stash scopes a gallery
- * list to whatever the reader came from: `/studios/422/galleries`,
- * `/performers/565/galleries` and `/tags/2140/galleries` are all gallery lists, and
- * a prefix test on "/galleries" answered no to every one of them — so those pages
- * got no rows and said nothing about it. `/scenes/5` and `/performers/3` have no
- * such segment, which is the case this exists to refuse.
- *
- * A gallery detail page is `/galleries/{id}` and the plain list is `/galleries`;
- * both still answer yes.
- */
-export function isGalleryContext(): boolean {
-  return pathNow().split("/").indexOf("galleries") !== -1;
-}
-
-/**
- * The gallery id in the current URL, or "" when this is not one gallery's page.
- *
- * The detail page's toolbar belongs to a component that cannot be patched and is
- * handed no id, so the URL is the only place to read it from. isGalleryContext
- * is the same test, one segment coarser: this one needs the id, that one only
- * needs to know the plugin is on a gallery page at all.
- */
-export function currentGalleryId(): string {
-  const m = /^\/galleries\/(\d+)(?:\/|$)/.exec(pathNow());
-  return m ? m[1] : "";
-}
 
 /**
  * Reads the language value out of custom_fields.
@@ -223,36 +141,8 @@ export function censorshipOf(customFields: unknown): string {
   return normalizeCensorship(pickField(customFields, CENSORSHIP_FIELD_NAME));
 }
 
-/**
- * The Apollo client this plugin reads and writes through, or null.
- *
- * Stash injects StashService itself, and `getClient` throws until the client
- * exists, so the failure is a real one and every caller wants the same thing
- * from it: a log they can grep, and no request. Consolidating it here keeps that
- * log one line rather than four copies that have to stay identical.
- */
-export function stashClient(): MangaToolsApolloClient | null {
-  try {
-    return pluginApi().utils.StashService.getClient();
-  } catch (e) {
-    console.error("[mangaTools] failed to get the Apollo client:", e);
-    return null;
-  }
-}
-
 /** The client whose `mutate` has been wrapped for the save below. */
 let watchedClient: MangaToolsApolloClient | null = null;
-
-/** A GraphQL document's operation name, or "" when it cannot be read. */
-function operationName(document: unknown): string {
-  const definitions = (
-    document as
-      | { definitions?: Array<{ name?: { value?: string } }> }
-      | null
-      | undefined
-  )?.definitions;
-  return definitions?.[0]?.name?.value || "";
-}
 
 /**
  * Refetches the store after **Stash saves a gallery**.
@@ -269,31 +159,6 @@ function operationName(document: unknown): string {
  * same wrapper and refresh through `refreshAfterWrite` as before; a refresh they
  * already asked for coalesces onto the same request.
  */
-/**
- * Whether a mutation's operation name is one whose success changes the store.
- *
- * Extracted so the decision can be pinned without a client: the wrapper's other
- * two branches — a rejection, and every other document including the plugin's
- * own settings write — are the ones that must *not* refresh, and a test that can
- * only count live queries is too noisy to tell them apart.
- */
-export function refreshesStoreAfter(name: string | null): boolean {
-  return name === "GalleryUpdate" || name === "GalleriesUpdate";
-}
-
-/**
- * Whether a mutation's operation name changes what images a gallery holds.
- *
- * A deletion is the one Stash mutation that can make the Images tab's file list
- * wrong: the list refetches from Apollo without the deleted images, but the
- * physical grid was expanded from files this plugin cached, and nothing in that
- * refetch touches the cache. Exported for the unit tests, like the predicate
- * above — the wrapper's branches cannot be told apart by counting queries.
- */
-export function forgetsGridAfter(name: string | null): boolean {
-  return name === "ImageDestroy" || name === "ImagesDestroy";
-}
-
 let forgetPhysicalGridsForImages: (() => void) | null = null;
 
 /** Registered by the physical grid when it loads; called after an image delete */
@@ -494,209 +359,6 @@ function refresh(): Promise<unknown> {
  * Only the `plugins` field is fetched — not the rest of Configuration, which
  * is a large object. This is the same minimal-query approach as getQuery().
  */
-/**
- * Every switch that says whether the plugin does something at all: on.
- *
- * Which is what it always did — there was no way to turn any of it off — so an install
- * that has never been touched behaves just as it did, and these settings only ever take
- * something away. Declared here rather than down with the other defaults because the
- * values below read it: a constant used above its declaration is in its dead zone, and
- * the same trap is written down for the reader's own published constants.
- */
-const FEATURE_ON_BY_DEFAULT = true;
-
-/**
- * Whether a gallery is read by physical files rather than by images.
- *
- * **Off by default**, unlike the rest: it changes what a page is, and a library
- * that never asks for it must keep the page list it always had — including not
- * fetching the file list that the mode is built on.
- */
-const PHYSICAL_PAGES_BY_DEFAULT = false;
-
-/**
- * Whether links to the four shops are recognised and shown.
- *
- * **Off by default**: it adds marks to the link inputs and a row to the manga
- * info block, and a reader who never asked for it should see neither.
- */
-const SHOP_LINKS_BY_DEFAULT = false;
-
-/** Whether the refusal has already been said — it is one line, not one per click. */
-let settingsSaveRefused = false;
-
-let SETTINGS_QUERY: unknown = null;
-
-function getSettingsQuery(): unknown {
-  if (SETTINGS_QUERY) return SETTINGS_QUERY;
-
-  // plugins is the PluginConfigMap scalar, so it needs no sub-selection.
-  SETTINGS_QUERY = gqlDoc(
-    [
-      "query MangaToolsSettings {",
-      "  configuration {",
-      "    plugins",
-      "  }",
-      "}",
-    ].join("\n"),
-    "read settings"
-  );
-
-  return SETTINGS_QUERY;
-}
-
-/** What the settings query returns, as far as this plugin cares */
-type SettingsPayload = {
-  configuration?: {
-    plugins?: { [pluginID: string]: { [key: string]: unknown } };
-  };
-};
-
-/**
- * Refetches the plugin settings and updates settings.enabledLanguages.
- *
- * Runs on startup and on every navigation, so a change made on the settings
- * page is picked up as soon as the user leaves it. (The settings UI also
- * updates the value directly when it saves, but navigation re-reads it from
- * the source of truth.)
- */
-function refreshSettings(): void {
-  const query = getSettingsQuery();
-  if (!query) return;
-
-  const client = stashClient();
-  if (!client) return;
-
-  client
-    // no-cache rather than network-only: `configuration` is a singleton with no
-    // id, and writing a result like that into Apollo's normalised cache is what
-    // makes it complain that ConfigResult "either needs an ID or a custom merge
-    // function" — on every page load, from a read this plugin does not want
-    // cached in the first place. It is re-read on every navigation anyway.
-    .query({ query: query, fetchPolicy: "no-cache" })
-    .then((res) => {
-      const data = res?.data as SettingsPayload | undefined;
-      const plugins = data?.configuration?.plugins;
-      const pluginCfg = plugins?.[PLUGIN_ID];
-      settings.enabledLanguages = parseEnabledLanguages(
-        pluginCfg ? pluginCfg.enabledLanguages : null
-      );
-      // Absent means "every filter whose field is on", which is what the plugin did
-      // before this setting existed.
-      settings.sidebarFilters = parseSidebarFilters(
-        pluginCfg ? pluginCfg.sidebarFilters : null
-      );
-      // Absent reads as the default (on), so an install predating these
-      // settings keeps its behaviour until the user turns something off.
-      // The four features, and the four fields under their master.
-      settings.readerTakeover = parseFlag(
-        pluginCfg ? pluginCfg.readerTakeover : null,
-        FEATURE_ON_BY_DEFAULT
-      );
-      settings.physicalPages = parseFlag(
-        pluginCfg ? pluginCfg.physicalPages : null,
-        PHYSICAL_PAGES_BY_DEFAULT
-      );
-      settings.shopLinks = parseFlag(
-        pluginCfg ? pluginCfg.shopLinks : null,
-        SHOP_LINKS_BY_DEFAULT
-      );
-      settings.manageChapters = parseFlag(
-        pluginCfg ? pluginCfg.manageChapters : null,
-        FEATURE_ON_BY_DEFAULT
-      );
-      settings.fields = parseFlag(
-        pluginCfg ? pluginCfg.fields : null,
-        FEATURE_ON_BY_DEFAULT
-      );
-      settings.fieldLanguage = parseFlag(
-        pluginCfg ? pluginCfg.fieldLanguage : null,
-        FEATURE_ON_BY_DEFAULT
-      );
-      settings.fieldCensorship = parseFlag(
-        pluginCfg ? pluginCfg.fieldCensorship : null,
-        FEATURE_ON_BY_DEFAULT
-      );
-      settings.fieldTranslationGroup = parseFlag(
-        pluginCfg ? pluginCfg.fieldTranslationGroup : null,
-        FEATURE_ON_BY_DEFAULT
-      );
-      settings.fieldOriginal = parseFlag(
-        pluginCfg ? pluginCfg.fieldOriginal : null,
-        FEATURE_ON_BY_DEFAULT
-      );
-      settings.coverIcon = parseFlag(
-        pluginCfg ? pluginCfg.coverIcon : null,
-        FEATURE_ON_BY_DEFAULT
-      );
-      settings.confirmUnmark = parseFlag(
-        pluginCfg ? pluginCfg.confirmUnmark : null,
-        FEATURE_ON_BY_DEFAULT
-      );
-      settings.deleteOnUnmark = parseFlag(
-        pluginCfg ? pluginCfg.deleteOnUnmark : null,
-        FEATURE_ON_BY_DEFAULT
-      );
-      // A value this build does not know reads as the default, the way every other
-      // setting's unknown value does: "name" is what every list used before this
-      // setting existed, so an install that predates it, or a map hand-edited to
-      // something surprising, is drawn exactly as it was.
-      settings.groupOrder =
-        pluginCfg && pluginCfg.groupOrder === "use" ? "use" : "name";
-
-      // The shop list is one JSON string. Absent (a library that never opened the
-      // editor) reads as the four presets; an empty list is a real answer and stays
-      // empty — see shopsFromJson.
-      settings.shops = shopsFromJson(pluginCfg ? pluginCfg.shops : null);
-      settings.icons = iconsFromJson(pluginCfg ? pluginCfg.icons : null);
-
-      settings.showFlags = parseFlag(
-        pluginCfg ? pluginCfg.showFlags : null,
-        true
-      );
-      settings.showCoverBadge = parseFlag(
-        pluginCfg ? pluginCfg.showCoverBadge : null,
-        true
-      );
-      settings.openDetailsBlock = parseFlag(
-        pluginCfg ? pluginCfg.openDetailsBlock : null,
-        DETAILS_OPEN_BY_DEFAULT
-      );
-      settings.openEditBlock = parseFlag(
-        pluginCfg ? pluginCfg.openEditBlock : null,
-        EDIT_OPEN_BY_DEFAULT
-      );
-      settings.hidePerformers = parseFlag(
-        pluginCfg ? pluginCfg.hidePerformers : null,
-        HIDE_PERFORMERS_BY_DEFAULT
-      );
-      settings.showDisabledFields = parseFlag(
-        pluginCfg ? pluginCfg.showDisabledFields : null,
-        SHOW_DISABLED_FIELDS_BY_DEFAULT
-      );
-      // The reading half's own settings, kept as the string they arrived as. Null
-      // rather than "" for a library that has none: absent is a state the reader reads
-      // as "fall back to what this browser remembers", and an empty string is a value
-      // it would have to special-case.
-      settings.readerSettingsRaw =
-        pluginCfg &&
-        typeof pluginCfg.readerSettings === "string" &&
-        pluginCfg.readerSettings
-          ? pluginCfg.readerSettings
-          : null;
-      // The whole map is now known, so it is safe to write back. Set after the
-      // values above, never before: a save during this handler would otherwise
-      // read a map that is half old and half new.
-      settings.settingsLoaded = true;
-      settingsSaveRefused = false;
-      emit();
-    })
-    .catch((e) => {
-      // Keep whatever was last read; a stale enabled set beats none.
-      console.error("[mangaTools] failed to fetch plugin settings:", e);
-    });
-}
-
 /**
  * The URL this plugin's own files are served under, or "" when it cannot be found.
  *
@@ -1014,164 +676,3 @@ export const markedInStore = (
   store === null || !galleryId ? null : storedIsManga(galleryId);
 
 setMarkedLookup(markedInStore);
-
-/**
- * Whether a mutation's operation name makes the store refresh. Exported for the
- * unit tests, which cannot tell the wrapper's branches apart by query counts.
- */
-
-// The read side is refreshSettings, above. This is the write side: one map built
-// from the live `*` values, one configurePlugin call that replaces the whole
-// map, and the two bridges the reading half saves through — which are here rather
-// than in the reader because saving plugin settings means writing the whole map,
-// and half of that map is this half's.
-/**
- * Saves every setting at once, which is what Stash's own mutation takes.
- *
- * `configurePlugin`'s input is the plugin's **whole** settings map, so a write that
- * carried only what changed would take the rest of it with them. Everything that saves
- * anything goes through here, and here is where the whole map is built — the one place
- * that knows it.
- */
-function settingsInput(): { [key: string]: unknown } {
-  return {
-    enabledLanguages: settings.enabledLanguages
-      ? serializeEnabledLanguages(settings.enabledLanguages)
-      : "",
-    // An empty list serialises to "", which parses back as null ("every filter whose
-    // field is on") — the same round trip enabledLanguages makes, with the opposite
-    // default at the end of it: absence there means "no restriction", here it means
-    // "all of them", and both are what an install that predates the setting did.
-    sidebarFilters: serializeSidebarFilters(
-      settings.sidebarFilters || SIDEBAR_FILTERS
-    ),
-    readerTakeover: settings.readerTakeover,
-    physicalPages: settings.physicalPages,
-    shopLinks: settings.shopLinks,
-    // The whole list, one JSON string — the shape `readerSettings` already uses.
-    shops: shopsToJson(settings.shops),
-    // The five icons, one JSON string — `""` in a slot is a choice, so every slot
-    // is written rather than the map being left sparse.
-    icons: iconsToJson(settings.icons as never),
-    manageChapters: settings.manageChapters,
-    fields: settings.fields,
-    fieldLanguage: settings.fieldLanguage,
-    fieldCensorship: settings.fieldCensorship,
-    fieldTranslationGroup: settings.fieldTranslationGroup,
-    fieldOriginal: settings.fieldOriginal,
-    coverIcon: settings.coverIcon,
-    confirmUnmark: settings.confirmUnmark,
-    deleteOnUnmark: settings.deleteOnUnmark,
-    groupOrder: settings.groupOrder,
-    showFlags: settings.showFlags,
-    showCoverBadge: settings.showCoverBadge,
-    openDetailsBlock: settings.openDetailsBlock,
-    openEditBlock: settings.openEditBlock,
-    hidePerformers: settings.hidePerformers,
-    showDisabledFields: settings.showDisabledFields,
-    // Absent reads as a library that has never been written to, which is what puts the
-    // browser's own remembered value back in force — see readSettings in the reader.
-    readerSettings: settings.readerSettingsRaw ?? "",
-  };
-}
-
-export function saveSettings(): void {
-  // Before the first successful read the values in force are the module defaults
-  // (see the defaults above). `configurePlugin` replaces the plugin's whole input,
-  // so saving then would write those defaults over the stored map — one toggle
-  // resetting enabled languages, every switch and both reading profiles. Refuse,
-  // and say it once: a click that silently does nothing is worse than a click that
-  // says why, but the settings page calls this on every move of a slider.
-  if (!settings.settingsLoaded) {
-    if (!settingsSaveRefused) {
-      settingsSaveRefused = true;
-      console.error(
-        "[mangaTools] the settings have not been read from Stash yet, so they " +
-          "were not saved: writing the defaults over the stored map would reset " +
-          "every setting."
-      );
-    }
-    return;
-  }
-
-  const client = stashClient();
-  if (!client) {
-    console.error("[mangaTools] no Apollo client, the settings were not saved");
-    return;
-  }
-
-  client
-    .mutate({
-      mutation: gqlDoc(
-        [
-          "mutation MangaToolsSettings($plugin_id: ID!, $input: Map!) {",
-          "  configurePlugin(plugin_id: $plugin_id, input: $input)",
-          "}",
-        ].join("\n"),
-        "write settings"
-      ),
-      variables: { plugin_id: PLUGIN_ID, input: settingsInput() },
-    })
-    .catch((e) => {
-      console.error("[mangaTools] failed to save plugin settings:", e);
-    });
-}
-
-/**
- * Writes the reading half's settings: kept here, and saved with everything else.
- *
- * The reader calls this rather than a client of its own, because saving plugin
- * settings means writing the whole map and half of that map is this half's. It is
- * applied to the answer first — so the reader's own next read sees it, with no round
- * trip in the way — and then saved.
- */
-function writeReaderSettings(raw: string): void {
-  if (settings.readerSettingsRaw === raw) return;
-
-  settings.readerSettingsRaw = raw;
-  saveSettings();
-}
-
-setReaderSettingsWriter(writeReaderSettings);
-
-/**
- * The reading half's settings, as the JSON string they are stored as.
- *
- * A string rather than an object, and deliberately: what this half does with them is
- * carry them to and from the plugin's configuration, and the reading half is the one
- * that knows what is in them — including how to read the shapes they used to be
- * written in. Parsing them here would be a second opinion about a format this half has
- * no business having.
- */
-// These are what `refreshSettings` falls back to when the plugin config does not
-// say; the live values live in core/settings.ts.
-
-/**
- * The state each block opens in, and the defaults for the two settings that
- * decide it.
- *
- * The details one starts collapsed: that tab already has a lot on it, and the
- * heading is what says the section exists. The edit one starts open, because
- * there it is not a section of a page full of sections — it is a field, and the
- * dropdown inside it is the only way to set a language at all, so a fold that
- * starts closed would be a fold over the feature.
- *
- * Only the *initial* state, either way: a setting is about how a block opens, not
- * about whether it can be opened, so changing it does not reach into a block that
- * is already on screen. `settings.openDetailsBlock` / `settings.openEditBlock` hold the live
- * values, which `refreshSettings` overwrites from the plugin config.
- */
-const DETAILS_OPEN_BY_DEFAULT = false;
-const EDIT_OPEN_BY_DEFAULT = true;
-/** A mark is what makes a gallery manga, so a manga gallery's edit page hides
- *  the performers field unless the reader asks for it back. See the CSS rule. */
-const HIDE_PERFORMERS_BY_DEFAULT = true;
-
-/**
- * Whether a field that is switched off is drawn by Stash instead of being hidden.
- *
- * **Off by default**, which is what this plugin has always done: a switch that arrives with a
- * new version is not the place to change what a reader already has. See the note on the row
- * itself, and `showDisabledFields` in plugin-api.ts for what it decides.
- */
-const SHOW_DISABLED_FIELDS_BY_DEFAULT = false;
