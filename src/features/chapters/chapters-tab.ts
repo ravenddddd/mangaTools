@@ -1,36 +1,9 @@
 /**
  * The gallery page's Chapters tab, rendered from this plugin's chapters.
  *
- * Stash's own tab lists its own rows — a title and an `image_index`, a position in
- * path order — and its Create and Edit buttons write them. This plugin lists *its*
- * chapters there instead, and its Create and Edit buttons **write this plugin's own
- * field**: the one that can say which images a chapter holds, and the one the reader
- * hands to the lightbox. The form is Stash's, down to the two fields and the three
- * buttons, because that is the shape somebody using this tab already knows — what
- * changed is only where the answer is kept.
- *
- * **Stash's rows are never written**, here or anywhere else: they are read for as
- * long as they are the only thing that knows where a chapter is, and after that they
- * are left exactly as they are. There is also an **import** button under the list,
- * which is the other direction: it copies Stash's rows into this plugin's field, for
- * a gallery whose chapters have never been edited here.
- *
- * A DOM takeover, because there is nothing else to patch: Stash's panel and its
- * chapter entries are plain exports with no `PatchComponent` wrapper, so the way in
- * is the markup — the tab's own container, found by the button that sits before it,
- * emptied and filled with this plugin's rows.
- *
- * The rows are Stash's shape too: the same `btn btn-link` in a `.row` after an
- * `<hr>`, and — the half that used to be missing — the same Edit link beside it,
- * which is what opens the form on that chapter. The number in a row is a *position
- * in path order* because that is what the form's second field asks for, and the two
- * have to agree: they are the same number the reader is looking at.
- *
- * Clicking a row opens the lightbox at that chapter, which is what Stash's own rows
- * do: the same errand, by a different road. Stash's way is a function this plugin
- * cannot call, so the lightbox is opened through the bridge — with this plugin's
- * images and chapters, at the index the chapter begins at. Which also means the
- * lightbox a chapter opens is the one the reader will be drawing in.
+ * The panel is taken over through the DOM: rows, the single-chapter form, the
+ * bulk editor and the import control live in the sibling tab-* modules, and this
+ * file watches the document, finds Stash's panel and redraws what belongs in it.
  */
 import { t } from "@/i18n";
 import {

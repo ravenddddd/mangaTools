@@ -86,9 +86,16 @@ export const MESSAGES: { [locale: string]: { [id: string]: string } } = {
 };
 
 /** What a test may write to: the UI locale, and anything it wants to read back */
-export const PluginState: {
-  currentLocale: string;
-} = { currentLocale: "en-US" };
+const pluginState = { currentLocale: "en-US" };
+export const PluginState: { currentLocale: string } = {
+  get currentLocale() {
+    return pluginState.currentLocale;
+  },
+  set currentLocale(next: string) {
+    pluginState.currentLocale = next;
+    setLocale(next);
+  },
+};
 
 /** Enough of react-intl for the strings the plugin asks Stash for */
 function formatMessage(
@@ -296,7 +303,6 @@ export interface FakeReaderPage {
 /** The gallery the reader's query answers with */
 export interface FakeReaderGallery {
   id: string;
-  language?: string | null;
   chapters?: { title: string; image_index: number }[];
   custom_fields?: { [key: string]: string };
   pages?: FakeReaderPage[];
@@ -377,18 +383,6 @@ export const client = {
     });
     if (answers.failQueries) return Promise.reject(new Error("no answer"));
 
-    // The interface language: what Stash is set to, not the browser's.
-    if (text.includes("MangaToolsLocale")) {
-      return Promise.resolve({
-        data: {
-          configuration: { interface: { language: PluginState.currentLocale } },
-        },
-      });
-    }
-
-    // The reader's own document asks for the gallery, its pages and the
-    // interface language in one query — checked first, because it also contains
-    // "configuration" and would otherwise take the settings branch.
     // The reader's revalidation asks for one number, not the gallery.
     if (text.includes("image_count")) {
       return Promise.resolve({
@@ -408,7 +402,6 @@ export const client = {
       const gallery = answers.physicalGallery;
       return Promise.resolve({
         data: {
-          configuration: { interface: { language: null } },
           findGallery: {
             id: gallery?.id || "",
             title: "",
@@ -488,9 +481,6 @@ export const client = {
       }));
       return Promise.resolve({
         data: {
-          configuration: {
-            interface: { language: gallery?.language ?? null },
-          },
           findGallery: {
             id: gallery?.id || "",
             custom_fields: gallery?.custom_fields || {},

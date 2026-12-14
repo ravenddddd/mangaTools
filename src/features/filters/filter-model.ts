@@ -1,43 +1,10 @@
 /**
- * Manga Tools — the filter model's pure logic, for all five fields.
+ * Filter criteria for the five manga fields.
  *
- * This module holds everything about reading one of this plugin's fields out of
- * Stash's filter model and writing it back as query parameters. Nothing here
- * touches the DOM or renders JSX; the two surfaces that use it — the sidebar
- * sections (sidebar-filter.tsx) and the dialog's Language card
- * (dialog-filter.tsx) — import it and keep their own rendering.
- *
- * **A table and two shapes.** Each field's filter is either a list of values
- * with (Any)/(None) over it, or a presence: the two are written once, and what
- * differs between the fields is data — see VALUED_FIELDS and PRESENCE_FIELDS.
- * Every field keeps its own named entry points below anyway, because the
- * surfaces and the tests know them by name, and a section asking for "the
- * censorship filter" reads better than a loop over a map.
- *
- * WHY THERE IS NO URL ENCODING HERE. Stash keeps its filter in the URL, in a `c`
- * query parameter it encodes with a private helper (translateJSON, in
- * models/list-filter/filter.ts) that swaps braces for parentheses. Rebuilding
- * that would mean reimplementing a format whose failure mode is silent — a
- * filter that just does not apply. Instead this clones the live model and asks
- * it for its own query parameters, so the encoding stays Stash's business. All
- * of that is public API on the model: `clone`, `options.criterionOptions`,
- * `makeCriterion` and `makeQueryParameters`.
- *
- * WHAT THE CONDITIONS MEAN, measured against a real library rather than assumed:
- *
- *   EQUALS     [a, b]       matches a OR b          (1 + 3 = 4 of 9 tagged)
- *   NOT_EQUALS [a, b]       excludes both, and ALSO matches galleries with no
- *                           language field at all   (1194 − 1 = 1193 for [a])
- *   NOT_NULL                galleries with a language
- *   IS_NULL                 galleries without one
- *
- * That last row is why the "exclude" here is a verbatim mirror of Stash's own
- * rather than something cleverer: excluding one language on a mostly-untagged
- * library still returns almost everything, and pretending otherwise would be
- * less honest than matching the studio filter and documenting it.
- *
- * Conditions are combined with AND, so include and exclude compose: "equals X
- * AND not-equals Y" is exactly "included X, excluded Y".
+ * This module registers the plugin's cards in Stash's edit-filters dialog. The
+ * field tables and tag wording live in filter-labels.ts, condition read/write
+ * and query building in filter-query.ts, and shared criterion lookups in
+ * filter-types.ts; callers keep importing this file.
  */
 import { t } from "@/i18n";
 import * as mtFields from "@/core/fields";

@@ -142,15 +142,6 @@ import {
   touchGesture,
 } from "./input/touch";
 
-/**
- * The three switches' words, in the interface's language.
- *
- * The ids are this half's own, so the union is what keeps a typo from rendering
- * an id: the catalog lookup itself takes any string and falls back to the id
- * when it finds nothing, which is the right behaviour for a message that is
- * missing and the wrong one for a name that was never spelled right.
- */
-
 /** A screen of one page, which the stylesheet lays out differently */
 const CLASS_SINGLE = "is-single";
 /** On the pages while they are zoomed: the one thing about a zoom the CSS can see */
@@ -1890,30 +1881,6 @@ function handOverChapters(
     totalCount: gallery.images.length,
   });
 }
-
-/**
- * Adds this plugin's switches to the lightbox's options popover, once per opening.
- *
- * The same markup Stash's own options use (a `form-group` holding `form-check`s),
- * so they read as part of the menu rather than as something bolted on. Injected
- * into whatever popover is on screen at the time, because the popover is rebuilt
- * from scratch each time it is opened — which is also why these cannot be React
- * components of ours: there is no patch point in there.
- *
- * The mode switch is always there. The offset one appears only while a gallery is
- * in hand, because the offset is a page pairing and there is no pairing without
- * one — and it is the escape hatch for a page that was taken for a spread and was
- * not one, so it belongs where the reader looks when the pairs look wrong.
- *
- */
-/**
- * The switches are not injected into Stash's options popover any more.
- *
- * They were, and that popover is inside the header this plugin hides — two homes for
- * one setting, and the one a reader could reach was the one that turned the reader off
- * behind its own back. There is one home now, and it is the reader's own: see
- * chrome.ts.
- */
 
 function keysBelongTo(target: HTMLElement | null): boolean {
   if (!target) return false;
