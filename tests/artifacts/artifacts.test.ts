@@ -17,7 +17,7 @@ import { allCss } from "../support/stylesheets";
 import {
   CLEARABLE_FIELDS,
   CLEAR_FIELDS_TASK,
-} from "../../src/settings/clear-fields";
+} from "../../src/features/settings/clear-fields";
 
 const DIST = path.resolve("dist");
 const read = (name: string) => fs.readFileSync(path.join(DIST, name), "utf8");

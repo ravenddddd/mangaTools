@@ -12,7 +12,7 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient, storeOf } from "./fakes/store";
 import { buildLightbox, drawn, galleryOf, settle } from "../support/reader";
-import { install } from "../../src/lightbox/takeover";
+import { install } from "../../src/features/lightbox/takeover";
 
 const IDS = ["701", "702", "703", "704", "705"];
 

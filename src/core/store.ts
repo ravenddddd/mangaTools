@@ -23,13 +23,17 @@
 import "./fields";
 import { NS, collatorFor } from "./languages";
 import { gqlDoc, requirePluginApi } from "./plugin-api";
-import { builtinShops, shopsFromJson, shopsToJson } from "../shops/shop-model";
+import {
+  builtinShops,
+  shopsFromJson,
+  shopsToJson,
+} from "../features/shops/shop-model";
 import {
   DEFAULT_ICONS,
   ICON_SLOTS,
   iconsFromJson,
   iconsToJson,
-} from "../icons/icon-model";
+} from "../features/icons/icon-model";
 import type {
   MangaToolsApolloClient,
   MangaToolsCustomFields,

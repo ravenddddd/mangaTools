@@ -15,7 +15,7 @@ import { resetClient, storeOf } from "./fakes/store";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
-import { MangaPopoverMark } from "../../src/gallery/cards";
+import { MangaPopoverMark } from "../../src/features/gallery/cards";
 
 const MANGA = { "plugin.mangaTools.manga": "true" };
 

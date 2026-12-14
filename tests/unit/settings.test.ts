@@ -12,13 +12,13 @@ import {
   DEFAULT_SETTINGS,
   defaultProfile,
   parseSettings,
-} from "../../src/lightbox/settings";
+} from "../../src/features/lightbox/settings";
 import {
   PROGRESS_HOLD_MS,
   PROGRESS_IDLE_MAX_MS,
   PROGRESS_IDLE_MS,
   PROGRESS_NEVER,
-} from "../../src/lightbox/chrome/progress";
+} from "../../src/features/lightbox/chrome/progress";
 
 const MODES = ["single", "double", "scroll"] as const;
 

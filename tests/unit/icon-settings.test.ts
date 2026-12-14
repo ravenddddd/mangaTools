@@ -14,8 +14,11 @@ import "./fakes/plugin-api";
 import { render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
-import { DEFAULT_ICONS } from "../../src/icons/icon-model";
-import { IconsDialog, IconsSetting } from "../../src/icons/icon-settings";
+import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
+import {
+  IconsDialog,
+  IconsSetting,
+} from "../../src/features/icons/icon-settings";
 
 describe("the settings row", () => {
   it("has a heading and a button that opens the dialog", () => {

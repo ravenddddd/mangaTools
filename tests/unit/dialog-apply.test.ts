@@ -12,8 +12,8 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
-import { DEFAULT_ICONS } from "../../src/icons/icon-model";
-import { DialogLanguageFilter } from "../../src/filters/dialog-filter";
+import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
+import { DialogLanguageFilter } from "../../src/features/filters/dialog-filter";
 import { makeFilterModel } from "./fakes/filter-model";
 
 /** The dialog DOM the card is portaled into — the shape Stash draws. */

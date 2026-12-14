@@ -12,7 +12,7 @@ import "./fakes/intl";
 import { NS } from "../../src/core/languages";
 import { mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { readSettings } from "../../src/lightbox/settings";
+import { readSettings } from "../../src/features/lightbox/settings";
 import { settle, startReader } from "../support/reader";
 
 const IDS = ["401", "402", "403", "404", "405", "406", "407", "408"];

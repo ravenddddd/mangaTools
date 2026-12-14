@@ -12,8 +12,8 @@ import "./fakes/intl";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
-import { ShopsSetting } from "../../src/shops/shop-editor";
-import { builtinShops } from "../../src/shops/shop-model";
+import { ShopsSetting } from "../../src/features/shops/shop-editor";
+import { builtinShops } from "../../src/features/shops/shop-model";
 
 beforeEach(() => {
   cleanup();

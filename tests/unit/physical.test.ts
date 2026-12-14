@@ -20,12 +20,12 @@ import {
   isPhysicalView,
   physicalQuery,
   repeatingPages,
-} from "../../src/physical/physical-button";
+} from "../../src/features/physical/physical-button";
 import {
   physicalIndexRange,
   physicalIndexText,
   physicalPagePlan,
-} from "../../src/physical/physical-grid";
+} from "../../src/features/physical/physical-grid";
 
 const filter = (over: Record<string, unknown> = {}) =>
   ({ sortBy: "path", sortDirection: "ASC", ...over }) as never;

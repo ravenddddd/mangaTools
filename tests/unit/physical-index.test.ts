@@ -12,7 +12,7 @@ import {
   physicalIndexText,
   restorePhysicalIndex,
   rewritePhysicalIndex,
-} from "../../src/physical/physical-grid";
+} from "../../src/features/physical/physical-grid";
 
 /** Stash's line: the text, a break, and a byline after it */
 function line(text = "1-4 of 4"): HTMLElement {

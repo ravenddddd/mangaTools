@@ -17,7 +17,7 @@ import {
   CHAPTERS_QUERY_TEXT,
   planChapterImports,
   runChapterImports,
-} from "../../src/chapters/chapters-import";
+} from "../../src/features/chapters/chapters-import";
 
 const CHAPTERS_FIELD = "plugin.mangaTools.chapters";
 

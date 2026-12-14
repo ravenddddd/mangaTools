@@ -12,12 +12,12 @@ import "./fakes/intl";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
-import { DEFAULT_ICONS } from "../../src/icons/icon-model";
+import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import {
   SidebarCensorshipFilter,
   SidebarMangaFilter,
   SidebarOriginalFilter,
-} from "../../src/filters/sidebar-filter";
+} from "../../src/features/filters/sidebar-filter";
 import { makeFilterModel } from "./fakes/filter-model";
 
 const section = (element: React.ReactElement) =>

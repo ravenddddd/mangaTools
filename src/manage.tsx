@@ -62,11 +62,11 @@
  * and there is no load order left to get wrong.
  */
 import "./core/fields";
-import "./gallery/diag";
+import "./features/gallery/diag";
 import { NS } from "./core/languages";
 import { requirePluginApi } from "./core/plugin-api";
-import { DialogLanguageFilter } from "./filters/dialog-filter";
-import { registerLanguageCriterionOption } from "./filters/filter-model";
+import { DialogLanguageFilter } from "./features/filters/dialog-filter";
+import { registerLanguageCriterionOption } from "./features/filters/filter-model";
 import {
   SidebarCensorshipFilter,
   SidebarLanguageFilter,
@@ -75,7 +75,7 @@ import {
   SidebarTranslationGroupFilter,
   currentSidebarFilter,
   publishSidebarFilter,
-} from "./filters/sidebar-filter";
+} from "./features/filters/sidebar-filter";
 import type { ReactNode } from "react";
 import type { MangaToolsFilterModel } from "./core/plugin-api";
 import {
@@ -87,16 +87,16 @@ import {
   useGlobalVersion,
 } from "./core/store";
 import type { CustomFieldsMap } from "./core/store";
-import { installSettingsCardLink } from "./settings/settings-card";
-import { MangaFieldBlock } from "./gallery/edit-page";
-import { MangaDetailsPanel, guardedBlock } from "./gallery/details";
-import { LanguageBadge, MangaPopoverMark } from "./gallery/cards";
-import { CAN_WRITE, GalleryToolbar } from "./gallery/toolbar";
+import { installSettingsCardLink } from "./features/settings/settings-card";
+import { MangaFieldBlock } from "./features/gallery/edit-page";
+import { MangaDetailsPanel, guardedBlock } from "./features/gallery/details";
+import { LanguageBadge, MangaPopoverMark } from "./features/gallery/cards";
+import { CAN_WRITE, GalleryToolbar } from "./features/gallery/toolbar";
 import { noteFired, registerPatch } from "./core/patches";
-import { BulkFieldsRow, captureSelection } from "./gallery/bulk";
+import { BulkFieldsRow, captureSelection } from "./features/gallery/bulk";
 import { isMarkedNow, setEditForm, takePendingFields } from "./core/mark";
-import { registerPhysicalPagePatches } from "./physical/physical-grid";
-import { ShopUrlHeads } from "./shops/shop-urls";
+import { registerPhysicalPagePatches } from "./features/physical/physical-grid";
+import { ShopUrlHeads } from "./features/shops/shop-urls";
 
 // Throws if Stash has not injected its API, the one thing that can go wrong at
 // load time. Binding the result once gives every reference below a

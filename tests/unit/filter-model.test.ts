@@ -5,7 +5,7 @@
  *
  * Ported from `tests/sections/05-filter-model.js`. It imports the module
  * rather than reading the bundle's namespace, so failures point at a line in
- * `filters/filter-model.ts` instead of at a bundle offset.
+ * `features/filters/filter-model.ts` instead of at a bundle offset.
  */
 import { describe, expect, it } from "vitest";
 // The filter reads the field names off the namespace, where `core/fields`
@@ -26,7 +26,7 @@ import {
   readLanguageFilter,
   readMangaFilter,
   readOriginalFilter,
-} from "../../src/filters/filter-model";
+} from "../../src/features/filters/filter-model";
 import {
   censorshipConditionsOf,
   conditionsOf,

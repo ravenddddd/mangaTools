@@ -15,7 +15,7 @@ import "./fakes/intl";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
 import { resetClient, storeOf } from "./fakes/store";
-import { LanguageBadge } from "../../src/gallery/cards";
+import { LanguageBadge } from "../../src/features/gallery/cards";
 
 const badge = (galleryId: string) =>
   render(React.createElement(LanguageBadge, { galleryId })).container;

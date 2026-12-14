@@ -20,8 +20,8 @@ import { resetClient } from "./fakes/store";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
-import { DEFAULT_ICONS } from "../../src/icons/icon-model";
-import { MangaToolsSettings } from "../../src/settings/settings-page";
+import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
+import { MangaToolsSettings } from "../../src/features/settings/settings-page";
 
 /** Every key the plugin stores, as the settings page writes them */
 const KEYS = [

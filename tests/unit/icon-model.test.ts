@@ -13,7 +13,7 @@ import {
   iconsToJson,
   isUpload,
   parseChoice,
-} from "../../src/icons/icon-model";
+} from "../../src/features/icons/icon-model";
 
 describe("the five icon slots", () => {
   it("are the mark, the two states of the original text and the two of censorship", () => {

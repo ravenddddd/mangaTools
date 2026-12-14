@@ -20,8 +20,8 @@ import {
   removeChapterStartingAt,
   renameChapterAt,
   serializeChapters,
-} from "../../src/chapters/chapters";
-import type { MangaReaderPage } from "../../src/lightbox/layout/spreads";
+} from "../../src/features/chapters/chapters";
+import type { MangaReaderPage } from "../../src/features/lightbox/layout/spreads";
 
 const page = (id: string): MangaReaderPage => ({
   id,

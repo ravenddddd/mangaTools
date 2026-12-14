@@ -11,7 +11,7 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import { startReader } from "../support/reader";
-import { NR } from "../../src/lightbox/namespace";
+import { NR } from "../../src/features/lightbox/namespace";
 
 const IDS = ["401", "402", "403", "404", "405"];
 

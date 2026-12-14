@@ -7,13 +7,13 @@
  * are one, and how far a pinch has taken the zoom.
  */
 import { describe, expect, it } from "vitest";
-import { VIEW_MAX_ZOOM } from "../../src/lightbox/layout/zoom";
+import { VIEW_MAX_ZOOM } from "../../src/features/lightbox/layout/zoom";
 import {
   isDoubleTap,
   pinched,
   tapZone,
   touchGesture,
-} from "../../src/lightbox/input/touch";
+} from "../../src/features/lightbox/input/touch";
 
 describe("a finger's movement", () => {
   it("is a tap until it has travelled, or waited", () => {

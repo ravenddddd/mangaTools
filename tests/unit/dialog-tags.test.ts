@@ -14,8 +14,8 @@ import "./fakes/intl";
 import { NS } from "../../src/core/languages";
 // The field names are published by this module; the tag test reads them.
 import "../../src/core/fields";
-import "../../src/filters/dialog-filter";
-import "../../src/filters/sidebar-filter";
+import "../../src/features/filters/dialog-filter";
+import "../../src/features/filters/sidebar-filter";
 
 /** Stash's tag, as its dialog draws one */
 function tag(text: string): HTMLElement {

@@ -11,7 +11,7 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import { startReader } from "../support/reader";
-import { FADE_MS } from "../../src/lightbox/settings";
+import { FADE_MS } from "../../src/features/lightbox/settings";
 import { NS } from "../../src/core/languages";
 
 const IDS = ["401", "402", "403", "404", "405"];

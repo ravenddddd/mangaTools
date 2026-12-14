@@ -11,7 +11,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { NS } from "../../src/core/languages";
-import { decorateShopUrls, watchShopUrls } from "../../src/shops/shop-urls";
+import {
+  decorateShopUrls,
+  watchShopUrls,
+} from "../../src/features/shops/shop-urls";
 
 const DL_URL = "https://www.dlsite.com/books/work/=/product_id/BJ03044888.html";
 const FANZA_URL = "https://www.dmm.co.jp/dc/doujin/-/detail/=/cid=d_790745/";

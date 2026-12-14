@@ -18,8 +18,8 @@ import {
   bridged,
   installBridge,
   takeOver,
-} from "../../src/lightbox/stash/bridge";
-import type { LightboxImage } from "../../src/lightbox/stash/stash-lightbox";
+} from "../../src/features/lightbox/stash/bridge";
+import type { LightboxImage } from "../../src/features/lightbox/stash/stash-lightbox";
 
 const images = [
   { id: "801", paths: { image: "/image/801/image" } },

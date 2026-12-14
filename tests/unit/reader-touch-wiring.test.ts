@@ -19,8 +19,8 @@ import {
   settle,
   startReader,
 } from "../support/reader";
-import { TOUCH_ZOOM } from "../../src/lightbox/input/touch";
-import { columnZoom } from "../../src/lightbox/layout/scroll";
+import { TOUCH_ZOOM } from "../../src/features/lightbox/input/touch";
+import { columnZoom } from "../../src/features/lightbox/layout/scroll";
 
 const IDS = ["401", "402", "403", "404", "405"];
 

@@ -16,8 +16,8 @@ import { resetClient, storeOf } from "./fakes/store";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
-import { DEFAULT_ICONS } from "../../src/icons/icon-model";
-import { GalleryToolbar } from "../../src/gallery/toolbar";
+import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
+import { GalleryToolbar } from "../../src/features/gallery/toolbar";
 import { setEditForm } from "../../src/core/mark";
 
 const MANGA = { "plugin.mangaTools.manga": "true" };

@@ -10,8 +10,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NS } from "../../src/core/languages";
-import { IconView, SlotIcon } from "../../src/icons/icons";
-import { DEFAULT_ICONS } from "../../src/icons/icon-model";
+import { IconView, SlotIcon } from "../../src/features/icons/icons";
+import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 
 /** A React element, as much of one as these assertions read */
 interface Element {

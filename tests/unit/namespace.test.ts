@@ -16,25 +16,25 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { NR } from "../../src/lightbox/namespace";
+import { NR } from "../../src/features/lightbox/namespace";
 // The namespace is filled by the modules that publish to it, not by the one that
 // declares it — which is exactly the drift this file exists to catch. Import them
 // all, as the bundle does, before comparing.
-import "../../src/lightbox/settings";
-import "../../src/lightbox/layout/spreads";
-import "../../src/lightbox/layout/scroll";
-import "../../src/lightbox/input/touch";
-import "../../src/lightbox/chrome/chrome";
-import "../../src/lightbox/stash/stash-lightbox";
-import "../../src/lightbox/takeover";
-import "../../src/chapters/chapters";
-import "../../src/chapters/chapters-edit";
-import "../../src/chapters/chapters-import";
+import "../../src/features/lightbox/settings";
+import "../../src/features/lightbox/layout/spreads";
+import "../../src/features/lightbox/layout/scroll";
+import "../../src/features/lightbox/input/touch";
+import "../../src/features/lightbox/chrome/chrome";
+import "../../src/features/lightbox/stash/stash-lightbox";
+import "../../src/features/lightbox/takeover";
+import "../../src/features/chapters/chapters";
+import "../../src/features/chapters/chapters-edit";
+import "../../src/features/chapters/chapters-import";
 
 describe("the namespace", () => {
   it("declares exactly what it publishes", () => {
     const source = fs.readFileSync(
-      path.join("src", "lightbox", "namespace.ts"),
+      path.join("src", "features", "lightbox", "namespace.ts"),
       "utf8"
     );
     const body = source

@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import {
   galleryIdFromPath,
   parseIndicator,
-} from "../../src/lightbox/stash/stash-lightbox";
+} from "../../src/features/lightbox/stash/stash-lightbox";
 
 describe("the lightbox header is read as a position", () => {
   it("reads `n / total`", () => {

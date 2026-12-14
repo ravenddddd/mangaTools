@@ -13,8 +13,8 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient, storeOf } from "./fakes/store";
 import { NS } from "../../src/core/languages";
-import { fieldHosts, ensureFieldHost } from "../../src/gallery/hosts";
-import "../../src/gallery/diag";
+import { fieldHosts, ensureFieldHost } from "../../src/features/gallery/hosts";
+import "../../src/features/gallery/diag";
 
 const diag = () => NS.diag();
 

@@ -16,7 +16,7 @@ import "../../src/core/mark";
 import {
   watchChapters,
   writeChapters as writeReaderChapters,
-} from "../../src/chapters/chapters-edit";
+} from "../../src/features/chapters/chapters-edit";
 import { setEditForm, takePendingFields } from "../../src/core/mark";
 
 const LIST = JSON.stringify({

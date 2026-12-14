@@ -16,7 +16,7 @@ import "./fakes/intl";
 import { patches } from "./fakes/plugin-api";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import type { GalleryGrid } from "../../src/physical/physical-grid";
+import type { GalleryGrid } from "../../src/features/physical/physical-grid";
 import {
   expandPhysicalPage,
   forgetPhysicalGrids,
@@ -24,7 +24,7 @@ import {
   registerPhysicalPagePatches,
   rememberPhysicalGrid,
   watchPhysicalGrids,
-} from "../../src/physical/physical-grid";
+} from "../../src/features/physical/physical-grid";
 import { NS } from "../../src/core/languages";
 import { forgetsGridAfter } from "../../src/core/store";
 import {

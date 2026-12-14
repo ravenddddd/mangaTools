@@ -14,7 +14,7 @@ import {
   stepsToAdjacent,
   type MangaReaderPage,
   type MangaReaderScreen,
-} from "../../src/lightbox/layout/spreads";
+} from "../../src/features/lightbox/layout/spreads";
 
 const page = (id: string, width = 1000, height = 1500): MangaReaderPage => ({
   id,

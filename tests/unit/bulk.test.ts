@@ -15,8 +15,11 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
-import { DEFAULT_ICONS } from "../../src/icons/icon-model";
-import { BulkFieldsRow, captureSelection } from "../../src/gallery/bulk";
+import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
+import {
+  BulkFieldsRow,
+  captureSelection,
+} from "../../src/features/gallery/bulk";
 import { resetClient, storeOf } from "./fakes/store";
 
 const MANGA = { "plugin.mangaTools.manga": "true" };

@@ -16,7 +16,7 @@ import {
   normalizeDomain,
   shopsFromJson,
   shopsToJson,
-} from "../../src/shops/shop-model";
+} from "../../src/features/shops/shop-model";
 
 const names = (list: { name: string }[]) => list.map((shop) => shop.name);
 const PRESETS = ["DLsite", "FANZA", "Toranoana", "Melonbooks"];

@@ -8,7 +8,10 @@ import "./fakes/plugin-api";
 import { cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
 import type { ComponentType, ReactElement } from "react";
-import { MANGA_SETTINGS_PATH, installMangaPage } from "../../src/manga/page";
+import {
+  MANGA_SETTINGS_PATH,
+  installMangaPage,
+} from "../../src/features/manga/page";
 import { routes } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 

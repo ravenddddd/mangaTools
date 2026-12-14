@@ -16,7 +16,7 @@ import {
   shopOf,
   shopsIn,
   type ShopLink,
-} from "../../src/shops/shops";
+} from "../../src/features/shops/shops";
 
 const CASES: [string, string, string][] = [
   [

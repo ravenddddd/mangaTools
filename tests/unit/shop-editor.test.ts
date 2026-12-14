@@ -11,9 +11,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { NS } from "../../src/core/languages";
-import "../../src/shops/shop-editor";
-import { shopLetter } from "../../src/shops/shops";
-import type { Shop } from "../../src/shops/shop-model";
+import "../../src/features/shops/shop-editor";
+import { shopLetter } from "../../src/features/shops/shops";
+import type { Shop } from "../../src/features/shops/shop-model";
 
 const shop = (name: string, icon = ""): Shop => ({
   name,

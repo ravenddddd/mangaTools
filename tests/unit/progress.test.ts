@@ -10,7 +10,7 @@ import {
   fractionOfPage,
   pageAtFraction,
   progressNodes,
-} from "../../src/lightbox/chrome/progress";
+} from "../../src/features/lightbox/chrome/progress";
 
 describe("where a page sits, and which page a point asks for", () => {
   it("spans the track with the marks", () => {

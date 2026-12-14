@@ -13,7 +13,7 @@ import "../../src/core/fields";
 import {
   adoptLanguageCriterion,
   registerLanguageCriterionOption,
-} from "../../src/filters/filter-model";
+} from "../../src/features/filters/filter-model";
 import { customFieldsCriterion, makeFilterModel } from "./fakes/filter-model";
 
 const withLanguageOption = () => {

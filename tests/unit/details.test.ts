@@ -14,7 +14,7 @@ import "./fakes/intl";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
-import { MangaDetailsPanel } from "../../src/gallery/details";
+import { MangaDetailsPanel } from "../../src/features/gallery/details";
 
 const MANGA = "plugin.mangaTools.manga";
 

@@ -13,7 +13,7 @@ import "./fakes/intl";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
-import { MangaFieldBlock } from "../../src/gallery/edit-page";
+import { MangaFieldBlock } from "../../src/features/gallery/edit-page";
 import type { MangaToolsCustomFields } from "../../src/core/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
 
