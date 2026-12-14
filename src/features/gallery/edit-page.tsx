@@ -15,6 +15,8 @@
  * See manage.tsx for the CustomFieldsInput patch that renders it, and for why that
  * patch is what publishes the open form rather than this block.
  */
+import { React } from "@/ui/react";
+import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import {
   Flag,
@@ -63,12 +65,6 @@ import {
 import { describe, isNoLanguage, languageOptions } from "@/core/languages";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding. This module calls React.*
-// as well, so the linter sees the use and no suppression is needed — unlike
-// fields-ui.tsx, settings-page.tsx and censorship.tsx, where the JSX is the only use.
-const React = PluginApi.React;
 
 /**
  * The translation group the original-text mark took away, so that a mis-click can
@@ -701,7 +697,7 @@ export function MangaFieldBlock(props: {
   //
   // The header does need a row of its own, or it would sit outside the form's
   // column grid; it borrows the same column classes as the rows around it.
-  return PluginApi.ReactDOM.createPortal(
+  return createPortal(
     <div className="manga-tools-panel">
       <div className={cls.group}>
         <div className="col-12">

@@ -1,7 +1,8 @@
 /** The sidebar-filter multiselect on the settings page. */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { requirePluginApi } from "@/core/plugin-api";
 import { emit } from "@/core/store";
 import { resolveSelect } from "@/features/fields/fields-ui";
 import { fieldLabel } from "@/features/filters/filter-model";
@@ -14,11 +15,6 @@ import {
   serializeSidebarFilters,
 } from "@/core/fields";
 import type { MangaToolsFieldName, MangaToolsOption } from "@/core/plugin-api";
-
-const PluginApi = requirePluginApi();
-
-// biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-const React = PluginApi.React;
 
 /**
  * Which of this plugin's filters the gallery list's sidebar offers.

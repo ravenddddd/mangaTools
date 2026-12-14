@@ -32,6 +32,7 @@
  *
  * One difference is not an oversight and stays; see plainCandidates.
  */
+import { React } from "@/ui/react";
 import { SlotIcon } from "@/features/icons/icons";
 import { t, tn } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
@@ -103,10 +104,6 @@ import type {
 } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding.
-const React = PluginApi.React;
 
 /**
  * Where a section's open/closed state is kept: the history entry's own state,

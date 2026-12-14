@@ -11,6 +11,8 @@
  * back through configurePlugin, which replaces the plugin's whole settings
  * map — with a single setting, that map is just { enabledLanguages }.
  */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { ChapterImportSetting } from "./chapter-import";
 import {
@@ -31,7 +33,6 @@ import {
 import { fieldLabel } from "@/features/filters/filter-model";
 import { ShopsSetting } from "@/features/shops/shop-editor";
 import { IconsSetting } from "@/features/icons/icon-settings";
-import { requirePluginApi } from "@/core/plugin-api";
 import { useIntl } from "@/native/stash";
 import { settings } from "@/core/settings";
 import {
@@ -40,16 +41,6 @@ import {
   serializeEnabledLanguages,
 } from "@/core/languages";
 import type { MangaToolsGroupOrder, MangaToolsOption } from "@/core/plugin-api";
-
-const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding. Every use of it in this
-// module is the JSX below, so the linter cannot see it — it reads as unused even
-// though the transform emits a reference to it, and renaming it to `_React` (which
-// is what the linter's own fix does) makes the emitted JSX look for a global.
-// biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-const React = PluginApi.React;
 
 export function MangaToolsSettings() {
   useGlobalVersion();

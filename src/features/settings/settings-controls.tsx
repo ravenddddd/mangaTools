@@ -1,13 +1,12 @@
 /** The reusable rows of the plugin's settings page. */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 import type { ReactNode } from "react";
 import { HelpIcon } from "./settings-help";
 import type { HelpExample } from "./settings-help";
 
 const PluginApi = requirePluginApi();
-
-// biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-const React = PluginApi.React;
 
 /**
  * A remark inside a setting's description — the one place this page says "not

@@ -1,5 +1,6 @@
 /** Small DOM and icon helpers shared by the reader's chrome. */
 import { requirePluginApi } from "@/core/plugin-api";
+import { React } from "@/ui/react";
 
 /**
  * The attribute that hides what this plugin stands in for, and the one thing the
@@ -74,7 +75,7 @@ export function drawIcon(host: HTMLElement, name: string): void {
   const icon = Solid[name];
   if (!Icon || !icon) return;
 
-  const element = api.React.createElement(Icon, { icon });
+  const element = React.createElement(Icon, { icon });
 
   const client = api.ReactDOMClient;
   if (client && typeof client.createRoot === "function") {

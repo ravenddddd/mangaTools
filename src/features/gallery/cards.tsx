@@ -19,9 +19,10 @@
  * that is below: render draws an anchor and finds the slot, and a layout effect
  * makes the slot once the anchor is committed.
  */
+import { React } from "@/ui/react";
+import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useLocale as useI18nLocale } from "@/i18n/use-locale";
-import { requirePluginApi } from "@/core/plugin-api";
 import {
   pickLanguage,
   store,
@@ -32,13 +33,6 @@ import { languageChip } from "@/features/fields/fields-ui";
 import { MangaIcon } from "@/features/icons/icons";
 import { settings } from "@/core/settings";
 import { describe } from "@/core/languages";
-
-const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding. The hooks in the mark
-// below read it by name as well, so the linter sees it used.
-const React = PluginApi.React;
 
 /** Reads the in-memory store only; issues no requests. */
 export function LanguageBadge(props: { galleryId: string }) {
@@ -193,7 +187,7 @@ export function MangaPopoverMark(props: { galleryId: string }) {
     <>
       <span className={POPOVER_ANCHOR_CLASS} data-gallery={props.galleryId} />
       {slot
-        ? PluginApi.ReactDOM.createPortal(
+        ? createPortal(
             <button
               type="button"
               className="minimal btn btn-primary manga-tools-mark"

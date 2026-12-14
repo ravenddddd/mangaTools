@@ -19,8 +19,9 @@
  * whose shape no pattern knows keeps its icon and shows no code; guessing a code
  * would be worse than showing none.
  */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
 import { assetBase } from "@/core/store";
-import { requirePluginApi } from "@/core/plugin-api";
 import { settings } from "@/core/settings";
 import {
   BUILTIN_ICONS,
@@ -38,13 +39,6 @@ import {
   shopsFromJson,
   shopsToJson,
 } from "./shop-model";
-
-const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding.
-// biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-const React = PluginApi.React;
 
 export type { Shop };
 export {

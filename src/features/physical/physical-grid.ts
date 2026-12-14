@@ -32,20 +32,18 @@
  * Down, never sideways: this reads the shared `gallery-files` module and Stash's
  * libraries, and nothing from the reader half.
  */
+import { React } from "@/ui/react";
 import {
   type GalleryFileEntry,
   fetchGalleryFiles,
   fetchGalleryScope,
 } from "@/core/gallery-files";
-import { type MangaToolsIntl, requirePluginApi } from "@/core/plugin-api";
+import type { MangaToolsIntl } from "@/core/plugin-api";
 import { useIntl } from "@/native/stash";
 import { currentGalleryId, setPhysicalGridForgetter } from "@/core/store";
 import { noteFired, registerPatch } from "@/core/patches";
 import { PhysicalPagesButton } from "./physical-button";
 import { physicalPageMode } from "@/core/fields";
-
-const PluginApi = requirePluginApi();
-const React = PluginApi.React;
 
 /** What the list needs from a gallery's files, once they have been read. */
 export interface GalleryGrid {

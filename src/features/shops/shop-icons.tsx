@@ -1,12 +1,8 @@
 /** Shop icons: uploaded images, presets, and the file picker. */
-import { requirePluginApi } from "@/core/plugin-api";
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
 import { shopIconUrl, shopLetter } from "./shops";
 import type { Shop } from "./shop-model";
-
-const PluginApi = requirePluginApi();
-
-// biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-const React = PluginApi.React;
 
 /**
  * Reads an image and answers a 32×32 PNG as a data URI.

@@ -11,6 +11,7 @@
  * `isTagOf` are what both the sidebar and the dialog build on, so the two cannot
  * stop recognising each other's tags.
  */
+import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 import { CensorshipIcon } from "@/features/fields/censorship";
 import { noLanguageMark } from "@/features/fields/fields-ui";
@@ -39,10 +40,6 @@ import type {
 } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding.
-const React = PluginApi.React;
 
 /**
  * The languages a surface offers.

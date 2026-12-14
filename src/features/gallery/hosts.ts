@@ -20,13 +20,10 @@
  * carries the same attribute), which is why finding one means searching inside
  * the dialog's own form rather than the document.
  */
+import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
-
-// React is read for the hook below and nothing else — this module draws no
-// JSX, so there is no transform to keep a binding alive for.
-const React = PluginApi.React;
 
 /**
  * Forces one more render once a component has mounted.

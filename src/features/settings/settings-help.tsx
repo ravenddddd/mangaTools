@@ -1,4 +1,6 @@
 /** Help popovers and the sample gallery card they open. */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { describe, findCanonical } from "@/core/languages";
 import { requirePluginApi } from "@/core/plugin-api";
@@ -7,9 +9,6 @@ import { MangaIcon } from "@/features/icons/icons";
 import { useIntl } from "@/native/stash";
 
 const PluginApi = requirePluginApi();
-
-// biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-const React = PluginApi.React;
 
 /** Which part of the example card a setting's help panel is about */
 export type HelpExample = "badge" | "mark";

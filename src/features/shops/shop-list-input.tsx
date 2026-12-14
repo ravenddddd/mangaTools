@@ -1,9 +1,8 @@
 /** The Stash-style string list used by the shop form. */
+import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
-
-const React = PluginApi.React;
 
 /** A counter for tooltip ids: react-bootstrap wants one, and it must be unique. */
 let tipSeq = 0;

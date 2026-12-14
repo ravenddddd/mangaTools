@@ -11,6 +11,7 @@
  * The current values live in `settings.icons`, refreshed with the rest of the settings,
  * so a change made in the dialog reaches every surface on the next redraw.
  */
+import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 import { settings } from "@/core/settings";
 import {
@@ -21,10 +22,6 @@ import {
 } from "./icon-model";
 
 const PluginApi = requirePluginApi();
-
-// The classic JSX transform compiles every element to React.createElement, which
-// resolves to this binding; the inline style below uses it by name as well.
-const React = PluginApi.React;
 
 /** Names already reported, so a page of galleries does not print a page of logs. */
 const missingNames: { [name: string]: boolean } = {};

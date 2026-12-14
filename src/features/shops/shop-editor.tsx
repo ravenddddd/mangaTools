@@ -26,6 +26,7 @@
  * under it, shown once the field has been touched or Save has been pressed; Save
  * is disabled while any error stands.
  */
+import { React } from "@/ui/react";
 import { emit } from "@/core/store";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
@@ -51,10 +52,6 @@ import {
 } from "./shop-model";
 
 const PluginApi = requirePluginApi();
-
-// The classic JSX transform compiles every element to React.createElement, which
-// resolves to this binding; the hooks below use it explicitly as well.
-const React = PluginApi.React;
 
 /**
  * The dialog: the list, the expanded form, the add menu and the footer.

@@ -17,6 +17,7 @@
  * Every other slot may hold `""`, which means exactly that: nothing is drawn, and
  * it stays that way — an empty value is never replaced by the default.
  */
+import { React } from "@/ui/react";
 import { emit } from "@/core/store";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
@@ -32,10 +33,6 @@ import { requirePluginApi } from "@/core/plugin-api";
 import { settings } from "@/core/settings";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding.
-const React = PluginApi.React;
 
 /** The largest SVG the settings will carry, in bytes of source. */
 const MAX_SVG = 64 * 1024;

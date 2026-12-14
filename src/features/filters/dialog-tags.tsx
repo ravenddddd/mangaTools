@@ -1,4 +1,6 @@
 /** DOM helpers for the dialog's cards and tag row. */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 import {
   TAG_SELECTOR,
@@ -10,9 +12,6 @@ import {
 import { DIALOG_FIELDS, fieldType } from "./dialog-fields";
 
 const PluginApi = requirePluginApi();
-
-// biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-const React = PluginApi.React;
 
 /** Marks the tags this plugin draws itself, so it never mistakes them for Stash's */
 const OWN_TAG_MARK = "data-manga-tools-own-tag";

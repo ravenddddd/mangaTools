@@ -11,6 +11,8 @@
  * Down, never sideways: these read the language and field modules and Stash's libraries and nothing else of
  * this plugin's. See store.ts for the rule the tools half's modules are arranged by.
  */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 import type {
   MangaToolsDescription,
@@ -21,14 +23,6 @@ import { settings } from "@/core/settings";
 import { isNoLanguage } from "@/core/languages";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding. Every use of it in this
-// module is the JSX below, so the linter cannot see it — it reads as unused even
-// though the transform emits a reference to it. See censorship.tsx, which says
-// the same thing.
-// biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-const React = PluginApi.React;
 
 /**
  * A regional flag.

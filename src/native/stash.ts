@@ -15,10 +15,10 @@
  */
 import type { ReactElement, ReactNode, RefObject } from "react";
 import { requirePluginApi } from "@/core/plugin-api";
+import { React } from "@/ui/react";
 import type { MangaToolsIntl } from "@/core/plugin-api";
 
-/** Stash's React, which is also what the classic JSX transform compiles through. */
-export const React = requirePluginApi().React;
+export { React };
 
 type AnyProps = Record<string, unknown>;
 type AnyComponent = (props: AnyProps) => unknown;

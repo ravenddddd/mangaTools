@@ -17,7 +17,8 @@
  * galleries, not one per render. A failed or unavailable query leaves the
  * candidates unrestricted rather than emptying the list.
  */
-import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
+import { React } from "@/ui/react";
+import { gqlDoc } from "@/core/plugin-api";
 import { censorshipOf, pickLanguage, stashClient } from "@/core/store";
 import { galleryFilterWithoutField } from "./filter-model";
 import { watchStore } from "@/core/store-bridge";
@@ -37,11 +38,6 @@ import type {
   MangaToolsCustomFields,
   MangaToolsFilterModel,
 } from "@/core/plugin-api";
-
-const PluginApi = requirePluginApi();
-
-// The hooks, through the plugin API's copy of React.
-const React = PluginApi.React;
 
 type CandidateGallery = { custom_fields?: MangaToolsCustomFields };
 

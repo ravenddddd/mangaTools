@@ -19,6 +19,7 @@
  * Everything here is inert until the reader asks for something: the component
  * renders null, so a Stash with a thousand galleries looks exactly as it did.
  */
+import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 import type { LightboxImage } from "./stash-lightbox";
 
@@ -89,7 +90,6 @@ export function takeOver(request: LightboxTakeover): void {
  */
 function LightboxBridge(): null {
   const api = requirePluginApi();
-  const React = api.React;
 
   const show = api.hooks.useLightbox();
 
@@ -148,7 +148,6 @@ function LightboxBridge(): null {
  */
 export function installBridge(): void {
   const api = requirePluginApi();
-  const React = api.React;
 
   // Two places, because the two things that want a lightbox are not on the same
   // page: the images list is what a gallery's lightbox is opened from, and the

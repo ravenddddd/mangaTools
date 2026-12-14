@@ -124,7 +124,11 @@ await build({
   // and the target rather than restating either here.
   // `@/x` -> src/x, matching tsconfig's paths. Scoped packages (`@scope/pkg`)
   // are not affected: the alias matches `@` and `@/...` only.
-  alias: { "@": SRC },
+  alias: {
+    "@": SRC,
+    react: path.join(SRC, "ui", "react.ts"),
+    "react-dom": path.join(SRC, "ui", "react-dom.ts"),
+  },
   tsconfig: path.join(ROOT, "tsconfig.json"),
   plugins: [jsonc],
 });

@@ -27,6 +27,8 @@
  * tab it is not in the document yet, and the layout effect below asks once more
  * after the commit.
  */
+import { React } from "@/ui/react";
+import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
@@ -34,10 +36,6 @@ import { currentGalleryId } from "@/core/store";
 import { physicalPageMode } from "@/core/fields";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding.
-const React = PluginApi.React;
 
 /** Stash's own end-of-toolbar control — see ZoomSlider.tsx */
 const SLIDER_SELECTOR = ".zoom-slider-container";
@@ -193,7 +191,7 @@ export function PhysicalPagesButton(props: {
   const pressed = isPhysicalView(props.filter);
   const repeats = pressed ? repeatingPages(props.files) : 0;
 
-  return PluginApi.ReactDOM.createPortal(
+  return createPortal(
     <Bootstrap.Button
       variant="secondary"
       active={pressed}

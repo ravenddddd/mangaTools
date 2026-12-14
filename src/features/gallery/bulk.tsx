@@ -21,6 +21,8 @@
  * a group can be typed rather than picked. Both behave the way the edit page's
  * field does, which is the point.
  */
+import { React } from "@/ui/react";
+import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { formatCensorshipOption } from "@/features/fields/censorship";
 import {
@@ -70,10 +72,6 @@ import { censorshipLabel } from "@/features/fields/censorship";
 import type { MangaToolsOption } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding.
-const React = PluginApi.React;
 
 /** The "remove" option's value — cannot collide with a language code or a censorship value */
 const BULK_REMOVE_VALUE = "__manga_tools_remove__";
@@ -725,7 +723,7 @@ export function BulkFieldsRow() {
   // is not one of the four fields and is never gated on them: it is what makes a
   // gallery this plugin's at all, and a dialog that could not set it would leave
   // every gallery unmarked.
-  return PluginApi.ReactDOM.createPortal(
+  return createPortal(
     <>
       {tri === false && aggregate !== "none" ? (
         <div className="alert alert-warning" role="alert">

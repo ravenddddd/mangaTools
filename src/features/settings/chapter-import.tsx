@@ -12,6 +12,8 @@
  * the job's progress is module state announced through `emit()`, so a run
  * reports each gallery as it lands.
  */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
@@ -25,11 +27,6 @@ import {
 import { ConfirmDialog } from "@/features/gallery/toolbar";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding.
-// biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-const React = PluginApi.React;
 
 type ChapterJob =
   | { phase: "idle" }

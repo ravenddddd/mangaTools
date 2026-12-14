@@ -15,6 +15,7 @@
  * A Stash that does not expose `Intl` leaves the module on English rather than
  * failing to load.
  */
+import { React } from "@/ui/react";
 import type { ReactNode } from "react";
 import {
   announceLocale,
@@ -28,7 +29,6 @@ import { requirePluginApi } from "./plugin-api";
 export function installIntlBridge(): void {
   try {
     const api = requirePluginApi();
-    const React = api.React;
     const collection = api.libraries.Intl;
     if (!collection?.useIntl) return;
 

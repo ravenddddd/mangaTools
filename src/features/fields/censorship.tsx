@@ -17,20 +17,10 @@
  * with its own clear button — the same arrangement the language dropdown has.
  */
 
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { SlotIcon } from "@/features/icons/icons";
-import { requirePluginApi } from "@/core/plugin-api";
-
-const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding. This module uses JSX
-// without a direct `React.*` call, so the linter cannot see the use — it reads as
-// unused even though the transform emits a reference to it. fields-ui.tsx is the
-// other module in the same position.
-// biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-const React = PluginApi.React;
-
 /**
  * The values the field takes, in the order the selector lists them.
  *

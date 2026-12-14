@@ -31,6 +31,8 @@
  * than this module deciding for itself, so a Stash without a client does not even
  * build the switch.
  */
+import { React } from "@/ui/react";
+import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
@@ -59,12 +61,6 @@ import {
 } from "@/core/fields";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding. React.useState below reads
-// it explicitly, so the linter would keep this name either way — but that is not
-// what the JSX here depends on.
-const React = PluginApi.React;
 
 /**
  * Whether this Stash has the client the switch writes through.
@@ -355,7 +351,7 @@ export function GalleryToolbar(props: {
     });
   };
 
-  return PluginApi.ReactDOM.createPortal(
+  return createPortal(
     <>
       <button
         type="button"

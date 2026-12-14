@@ -9,6 +9,8 @@
  * Registered with Stash's route API at script load, the same wave as every
  * other plugin's patches (`registerRoute` is a before-patch on `PluginRoutes`).
  */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
 import type { ReactElement } from "react";
 import { requirePluginApi } from "@/core/plugin-api";
 import { MangaToolsSettings } from "@/features/settings/settings-page";
@@ -35,14 +37,6 @@ export function installMangaPage(): void {
  * draws and what the sibling plugin's settings view does.
  */
 function MangaSettingsPage(): ReactElement {
-  // The classic JSX transform turns the elements below into React.createElement
-  // and resolves `React` lexically; nothing else in this component uses it, so
-  // the linter reads it as unused. Resolved here rather than at module load for
-  // the same reason installMangaPage is wrapped: a missing PluginApi is logged,
-  // not thrown at import.
-  // biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-  const React = requirePluginApi().React;
-
   return (
     <div className="main container-fluid mt-4">
       <div className="mk-settings-page">

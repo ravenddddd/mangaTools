@@ -20,16 +20,9 @@
  * The head is **always the favicon** (a 38px square slot); the icon-style setting
  * is about the badges in the manga info block, where a wordmark fits.
  */
-import { requirePluginApi } from "@/core/plugin-api";
+import { React } from "@/ui/react";
 import { shopLetter, shopOf, shopIconUrl, type ShopLetter } from "./shops";
 import { settings } from "@/core/settings";
-
-const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding — and the hooks below use
-// it explicitly, so the linter can see it too.
-const React = PluginApi.React;
 
 const PREFIX = "manga-tools-shop-prefix";
 

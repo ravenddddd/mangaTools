@@ -61,6 +61,7 @@
  * it, so Stash loads exactly the one file ui.javascript names in mangaTools.yml
  * and there is no load order left to get wrong.
  */
+import { React } from "@/ui/react";
 import "./core/fields";
 import { requirePluginApi } from "./core/plugin-api";
 import { DialogFilterCards } from "./features/filters/dialog-filter";
@@ -110,10 +111,6 @@ import {
 // load time. Binding the result once gives every reference below a
 // non-optional type without a single non-null assertion later on.
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding.
-const React = PluginApi.React;
 
 /**
  * Pulls the original component out of a patch.instead callback's arguments.

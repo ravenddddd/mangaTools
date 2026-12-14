@@ -19,6 +19,8 @@
  * caller, the block below. What makes it lazy is about this half's load, which is
  * the block's business as well.
  */
+import { React } from "@/ui/react";
+import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { CensorshipIcon } from "@/features/fields/censorship";
 import { Flag, noLanguageMark } from "@/features/fields/fields-ui";
@@ -41,12 +43,6 @@ import { describe, isNoLanguage } from "@/core/languages";
 import { censorshipLabel } from "@/features/fields/censorship";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding. The uses of it below are
-// explicit — React.Component, React.useState, ReactDOM — so the linter sees this
-// one; a module whose only use is JSX needs the ignore fields-ui.tsx carries.
-const React = PluginApi.React;
 
 /**
  * Renders nothing rather than taking the page with it, and says so.
@@ -263,7 +259,7 @@ export function MangaDetailsPanel(props: {
     </div>
   );
 
-  return PluginApi.ReactDOM.createPortal(
+  return createPortal(
     <div className="manga-tools-panel">
       {/*
         Stash's own collapsible section, reproduced rather than invented: the

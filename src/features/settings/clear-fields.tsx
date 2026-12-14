@@ -19,15 +19,12 @@
  * for a page that removes data: the dry run is a rehearsal, and a field left off is
  * a field somebody has to come back for.
  */
+import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding.
-const React = PluginApi.React;
 
 /** This plugin's id, as Stash names it — the manifest's filename */
 const PLUGIN_ID = "mangaTools";

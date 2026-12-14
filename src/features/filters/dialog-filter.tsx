@@ -21,6 +21,8 @@
  * yet are drawn beside them. That is the same arrangement the Language card
  * always used, extended to the other four fields.
  */
+import { React } from "@/ui/react";
+import { createPortal } from "@/ui/react-dom";
 import { requirePluginApi } from "@/core/plugin-api";
 import {
   fieldConditionsQuery,
@@ -83,10 +85,6 @@ import type {
 } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
-
-// Must stay: the classic JSX transform compiles every element to
-// React.createElement, which resolves to this binding.
-const React = PluginApi.React;
 
 /** How long Apply waits for Stash to commit a changed model before merging as-is. */
 const APPLY_SETTLE_MS = 200;
@@ -636,7 +634,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
 
     if (field.kind === "valued") {
       portals.push(
-        PluginApi.ReactDOM.createPortal(
+        createPortal(
           <ValuedDialogCard
             key={field.name}
             field={field}
@@ -658,7 +656,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
       );
     } else {
       portals.push(
-        PluginApi.ReactDOM.createPortal(
+        createPortal(
           <PresenceDialogCard
             key={field.name}
             choice={choices.presence[field.name]}
@@ -696,9 +694,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   return (
     <>
       {portals}
-      {ownTagsRow
-        ? PluginApi.ReactDOM.createPortal(ownTags.map(ownTagButton), ownTagsRow)
-        : null}
+      {ownTagsRow ? createPortal(ownTags.map(ownTagButton), ownTagsRow) : null}
     </>
   );
 }

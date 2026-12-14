@@ -1,4 +1,5 @@
 /** The expanded shop form and the built-in add menu. */
+import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
@@ -9,8 +10,6 @@ import { ShopIcon } from "./shop-icons";
 import type { RowIssues } from "./shop-draft";
 
 const PluginApi = requirePluginApi();
-
-const React = PluginApi.React;
 
 /**
  * "Add a shop": a button in the footer's left corner, and Stash's own popover.

@@ -13,6 +13,7 @@
  * rather than a button, because the "Collapsable Plugin Settings" plugin adopts
  * the last button in this row as its enable switch.
  */
+import { React } from "@/ui/react";
 import type { ReactElement, ReactNode } from "react";
 import { noteFired, registerPatch } from "@/core/patches";
 import { PLUGIN_ID } from "@/core/plugin-id";
@@ -48,8 +49,7 @@ export function installSettingsCardLink(): void {
 
 /** True when the group is this plugin's card, whatever its heading says. */
 function isOurCard(children: unknown): boolean {
-  const api = requirePluginApi();
-  return api.React.Children.toArray(children as never).some((child) => {
+  return React.Children.toArray(children as never).some((child) => {
     const props = (child as { props?: Record<string, unknown> } | null)?.props;
     return props?.pluginID === PLUGIN_ID && Array.isArray(props?.settings);
   });
@@ -58,8 +58,6 @@ function isOurCard(children: unknown): boolean {
 function SettingsLink(): ReactElement | null {
   useLocale();
   const api = requirePluginApi();
-  // biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
-  const React = api.React;
   const NavLink = api.libraries.ReactRouterDOM.NavLink;
   if (!NavLink) return null;
   const Icon = api.components.Icon;
@@ -86,8 +84,6 @@ function SettingsLink(): ReactElement | null {
  * the row.
  */
 function rowWithLink(topLevel: unknown): unknown {
-  const api = requirePluginApi();
-  const React = api.React;
   const element = topLevel as
     | { props?: { children?: unknown } }
     | null
