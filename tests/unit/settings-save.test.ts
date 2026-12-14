@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+/**
+ * The settings save path: optimistic patches, serialized writes, rollback on
+ * failure, and the registry-backed read.
+ */
+import { beforeEach, describe, expect, it } from "vitest";
+import "./fakes/plugin-api";
+import "./fakes/intl";
+import { answers } from "./fakes/plugin-api";
+import { resetClient } from "./fakes/store";
+import { settings } from "../../src/core/settings";
+import { refreshSettings, saveSettings } from "../../src/core/settings-sync";
+import { builtinShops } from "../../src/features/shops/shop-model";
+import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+beforeEach(() => {
+  resetClient();
+  settings.settingsLoaded = true;
+  settings.fields = true;
+  settings.readerTakeover = true;
+  settings.showFlags = true;
+  settings.shops = builtinShops();
+  settings.icons = { ...DEFAULT_ICONS };
+  settings.enabledLanguages = null;
+  settings.readerSettingsRaw = null;
+});
+
+describe("saveSettings", () => {
+  it("applies the change at once and merges it into the stored map", async () => {
+    answers.pluginConfig = {
+      mangaTools: { fields: true, foreign: "kept" },
+    };
+
+    const pending = saveSettings({ fields: false });
+    expect(
+      settings.fields,
+      "the live value answers before the round trip"
+    ).toBe(false);
+
+    await pending;
+    expect(answers.pluginConfig.mangaTools).toStrictEqual({
+      fields: false,
+      foreign: "kept",
+    });
+  });
+
+  it("lets the latest click win when two writes overlap", async () => {
+    answers.pluginConfig = { mangaTools: { fields: true } };
+
+    await Promise.all([
+      saveSettings({ fields: false }),
+      saveSettings({ fields: true }),
+    ]);
+
+    expect(settings.fields).toBe(true);
+    expect(
+      (answers.pluginConfig.mangaTools as { fields?: boolean }).fields
+    ).toBe(true);
+  });
+
+  it("puts the stored value back when the write fails", async () => {
+    answers.pluginConfig = { mangaTools: { fields: true } };
+    answers.failMutations = true;
+    const errors: string[] = [];
+    const spy = console.error;
+    console.error = (...args: unknown[]) => {
+      errors.push(args.map(String).join(" "));
+    };
+
+    try {
+      await saveSettings({ fields: false });
+    } finally {
+      console.error = spy;
+    }
+
+    expect(settings.fields, "the optimistic value was rolled back").toBe(true);
+    expect(
+      errors.some((line) => /failed to save plugin settings/.test(line)),
+      "and the failure is reported"
+    ).toBe(true);
+  });
+});
+
+describe("refreshSettings", () => {
+  it("loads the stored map into the live settings", async () => {
+    settings.settingsLoaded = false;
+    answers.pluginConfig = {
+      mangaTools: { showFlags: "false", fields: "false" },
+    };
+
+    refreshSettings();
+    expect(settings.settingsLoaded).toBe(false);
+    await settle();
+
+    expect(settings.settingsLoaded).toBe(true);
+    expect(settings.showFlags).toBe(false);
+    expect(settings.fields).toBe(false);
+  });
+});

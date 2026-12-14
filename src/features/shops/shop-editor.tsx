@@ -27,7 +27,6 @@
  * is disabled while any error stands.
  */
 import { React } from "@/ui/react";
-import { emit } from "@/core/store";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
@@ -42,7 +41,7 @@ export { issuesOf } from "./shop-draft";
 import { ShopIcon, pickIcon } from "./shop-icons";
 import { AddShopMenu, ShopForm } from "./shop-form";
 import { useIntl } from "@/native/stash";
-import { settings } from "@/core/settings";
+import { settings, type SettingsPatch } from "@/core/settings";
 import {
   domainOwner,
   moveItem,
@@ -373,7 +372,9 @@ export function ShopDialog(props: {
  * A row rather than a switch: the shop list is not something to turn on and off
  * — that is the switch above it — and the dialog is where the list changes.
  */
-export function ShopsSetting(props: { persist: () => void }) {
+export function ShopsSetting(props: {
+  persist: (patch: SettingsPatch) => void;
+}) {
   useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
 
@@ -404,9 +405,7 @@ export function ShopsSetting(props: { persist: () => void }) {
         <ShopDialog
           onClose={() => setOpen(false)}
           onSave={(shops) => {
-            settings.shops = shops;
-            emit();
-            props.persist();
+            props.persist({ shops });
             setOpen(false);
           }}
         />

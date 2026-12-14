@@ -3,10 +3,9 @@
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { emit } from "@/core/store";
 import { resolveSelect } from "@/features/fields/fields-ui";
 import { fieldLabel } from "@/features/filters/filter-model";
-import { settings } from "@/core/settings";
+import { settings, type SettingsPatch } from "@/core/settings";
 import {
   SIDEBAR_FILTERS,
   anyFieldShowing,
@@ -32,7 +31,9 @@ import type { MangaToolsFieldName, MangaToolsOption } from "@/core/plugin-api";
  * back **as ticked**: what the reader cannot see, they cannot choose, and a state
  * kept in secret is worse than one that starts fresh.
  */
-export function SidebarFiltersSetting(props: { persist: () => void }) {
+export function SidebarFiltersSetting(props: {
+  persist: (patch: SettingsPatch) => void;
+}) {
   useLocale();
   const Select = resolveSelect();
   const persist = props.persist;
@@ -96,11 +97,11 @@ export function SidebarFiltersSetting(props: { persist: () => void }) {
               );
               const all = ticked.concat(hidden as string[]);
 
-              settings.sidebarFilters = parseSidebarFilters(
-                serializeSidebarFilters(all)
-              );
-              emit();
-              persist();
+              persist({
+                sidebarFilters: parseSidebarFilters(
+                  serializeSidebarFilters(all)
+                ),
+              });
             }}
           />
         </div>

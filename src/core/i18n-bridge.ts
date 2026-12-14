@@ -16,14 +16,13 @@
  * failing to load.
  */
 import { React } from "@/ui/react";
-import type { ReactNode } from "react";
 import {
   announceLocale,
   getLocale,
   setLocale,
   setNativeFormatter,
 } from "@/i18n";
-import { registerPatch } from "./patches";
+import { prependAppChild } from "./patches";
 import { requirePluginApi } from "./plugin-api";
 
 export function installIntlBridge(): void {
@@ -50,21 +49,7 @@ export function installIntlBridge(): void {
       return null;
     }
 
-    registerPatch("before", "App", (...args: unknown[]) => {
-      const props = args[0] as { children?: unknown } | undefined;
-      return [
-        {
-          ...props,
-          children: React.createElement(
-            React.Fragment,
-            null,
-            React.createElement(IntlBridge, null),
-            props?.children as ReactNode
-          ),
-        },
-        ...args.slice(1),
-      ];
-    });
+    prependAppChild(() => React.createElement(IntlBridge, null));
   } catch (e) {
     console.warn("[mangaTools] i18n bridge unavailable:", e);
   }

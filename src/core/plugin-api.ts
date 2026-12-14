@@ -333,6 +333,11 @@ export interface MangaToolsChapterEntry {
   image_index: number;
 }
 
+/** The toast API Stash's `useToast` hook hands back. */
+export interface MangaToolsToast {
+  toast(item: { content: unknown; variant?: string; delay?: number }): void;
+}
+
 /**
  * What `PluginApi.hooks.useLightbox` hands back: a function that sets the
  * lightbox's own state.
@@ -519,15 +524,16 @@ export interface IPluginApi {
   };
 
   /**
-   * Stash's own hooks, for the one thing in either half that needs to be a React
-   * component: a handle on the lightbox, which is React state and reachable no
-   * other way. See the reader half's bridge.
+   * Stash's own hooks: the lightbox handle the reader's bridge needs, and the
+   * toast API the settings failure notice uses.
    */
   hooks: {
     useLightbox(
       state?: unknown,
       chapters?: MangaToolsChapterEntry[]
     ): MangaToolsLightboxShow;
+    /** Stash's toast API; optional, since an older Stash may not expose it. */
+    useToast?(): MangaToolsToast;
   };
 
   patch: {

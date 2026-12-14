@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "about": "Every plugin setting Stash stores under configuration.plugins.mangaTools. This is the one place a key's type and default are written down; readers take their defaults from here instead of spelling one at the call site. `shops` has a null default because its built-in list is domain data in shop-model.ts; `icons` is also the default icon choices.",
+  "keys": {
+    "enabledLanguages": { "type": "string", "default": "" },
+    "sidebarFilters": { "type": "string", "default": "" },
+    "readerTakeover": { "type": "bool", "default": true },
+    "physicalPages": { "type": "bool", "default": false },
+    "shopLinks": { "type": "bool", "default": false },
+    "shops": { "type": "json", "default": null },
+    "icons": {
+      "type": "json",
+      "default": {
+        "mark": "m",
+        "raw": "font",
+        "cooked": "language",
+        "censored": "chess-board",
+        "uncensored": "regular:square"
+      }
+    },
+    "manageChapters": { "type": "bool", "default": true },
+    "fields": { "type": "bool", "default": true },
+    "fieldLanguage": { "type": "bool", "default": true },
+    "fieldCensorship": { "type": "bool", "default": true },
+    "fieldTranslationGroup": { "type": "bool", "default": true },
+    "fieldOriginal": { "type": "bool", "default": true },
+    "coverIcon": { "type": "bool", "default": true },
+    "confirmUnmark": { "type": "bool", "default": true },
+    "deleteOnUnmark": { "type": "bool", "default": true },
+    "groupOrder": {
+      "type": "enum",
+      "values": ["name", "use"],
+      "default": "name"
+    },
+    "showFlags": { "type": "bool", "default": true },
+    "showCoverBadge": { "type": "bool", "default": true },
+    "openDetailsBlock": { "type": "bool", "default": false },
+    "openEditBlock": { "type": "bool", "default": true },
+    "hidePerformers": { "type": "bool", "default": true },
+    "showDisabledFields": { "type": "bool", "default": false },
+    "readerSettings": { "type": "string", "default": "" }
+  }
+}

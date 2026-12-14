@@ -522,10 +522,19 @@ export const client = {
     if (answers.failMutations) {
       return Promise.reject(new Error("the write was refused"));
     }
-    mutations.push({
-      text: textOf(options.mutation),
-      variables: options.variables,
-    });
+    const text = textOf(options.mutation);
+    mutations.push({ text, variables: options.variables });
+    if (text.includes("configurePlugin")) {
+      const vars = options.variables as
+        | { plugin_id?: string; input?: { [key: string]: unknown } }
+        | undefined;
+      if (vars?.plugin_id && vars.input) {
+        answers.pluginConfig = {
+          ...answers.pluginConfig,
+          [vars.plugin_id]: { ...vars.input },
+        };
+      }
+    }
     return Promise.resolve({ data: {} });
   },
 };

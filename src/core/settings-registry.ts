@@ -1,0 +1,79 @@
+/**
+ * The settings registry: every key the plugin stores, with its type and default,
+ * in one place (`settings.json`).
+ *
+ * The accessors below are the only readers of the stored map, so a default comes
+ * from the registry rather than from the call site. A key absent from the JSON is
+ * not a setting at all.
+ */
+import registry from "./settings.json";
+
+type SettingType = "bool" | "string" | "enum" | "json";
+
+interface SettingSpec {
+  type: SettingType;
+  default?: unknown;
+  /** `enum` only: the accepted values, in the order a control should offer. */
+  values?: readonly string[];
+}
+
+export type SettingKey = keyof typeof registry.keys;
+
+export const SETTINGS = registry.keys as Record<SettingKey, SettingSpec>;
+
+export const SETTING_KEYS = Object.keys(registry.keys) as SettingKey[];
+
+/**
+ * The boolean spellings Stash hands back: a real boolean, or a string a person
+ * may have edited. Absent or unreadable reads as the fallback.
+ */
+export function parseFlag(raw: unknown, fallback: boolean): boolean {
+  if (raw === null || raw === undefined || raw === "") return fallback;
+  if (typeof raw === "boolean") return raw;
+
+  const text = String(raw).trim().toLowerCase();
+  if (text === "true" || text === "1" || text === "yes" || text === "on") {
+    return true;
+  }
+  if (text === "false" || text === "0" || text === "no" || text === "off") {
+    return false;
+  }
+  return fallback;
+}
+
+/** The registry default for one key, whatever its type. */
+export function settingDefault(key: SettingKey): unknown {
+  return SETTINGS[key].default;
+}
+
+/** The registry's boolean reader. */
+export function settingBool(
+  settings: Record<string, unknown> | null | undefined,
+  key: SettingKey
+): boolean {
+  return parseFlag(settings?.[key], settingDefault(key) === true);
+}
+
+/** The stored text, trimmed; unset or blank reads as the registry default. */
+export function settingText(
+  settings: Record<string, unknown> | null | undefined,
+  key: SettingKey
+): string {
+  const raw = settings?.[key];
+  const text = String(raw ?? "").trim();
+  if (text) return text;
+  return String(settingDefault(key) ?? "");
+}
+
+/** One of the registry's enum values; anything else reads as the default. */
+export function settingEnum(
+  settings: Record<string, unknown> | null | undefined,
+  key: SettingKey
+): string {
+  const spec = SETTINGS[key];
+  const raw = String(settings?.[key] ?? "")
+    .trim()
+    .toLowerCase();
+  if (spec.values?.includes(raw)) return raw;
+  return String(spec.default ?? raw);
+}

@@ -14,6 +14,7 @@ import {
 } from "../../src/features/manga/page";
 import { routes } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
+import { settings } from "../../src/core/settings";
 
 function routeElement(): ReactElement {
   const route = routes.find((entry) => entry.path === MANGA_SETTINGS_PATH);
@@ -26,6 +27,7 @@ beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   resetClient();
+  settings.settingsLoaded = true;
   routes.length = 0;
 });
 

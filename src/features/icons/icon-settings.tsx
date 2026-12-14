@@ -18,7 +18,6 @@
  * it stays that way — an empty value is never replaced by the default.
  */
 import { React } from "@/ui/react";
-import { emit } from "@/core/store";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { IconView, iconDefinition } from "./icons";
@@ -30,7 +29,7 @@ import {
   type IconSlot,
 } from "./icon-model";
 import { requirePluginApi } from "@/core/plugin-api";
-import { settings } from "@/core/settings";
+import { settings, type SettingsPatch } from "@/core/settings";
 
 const PluginApi = requirePluginApi();
 
@@ -370,7 +369,9 @@ export function IconsDialog(props: {
 }
 
 /** The settings row that opens the dialog. */
-export function IconsSetting(props: { persist: () => void }) {
+export function IconsSetting(props: {
+  persist: (patch: SettingsPatch) => void;
+}) {
   useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
 
@@ -397,9 +398,7 @@ export function IconsSetting(props: { persist: () => void }) {
         <IconsDialog
           onClose={() => setOpen(false)}
           onSave={(icons) => {
-            settings.icons = icons as never;
-            emit();
-            props.persist();
+            props.persist({ icons: icons as never });
             setOpen(false);
           }}
         />

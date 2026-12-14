@@ -33,6 +33,7 @@
  */
 import { installIntlBridge } from "./core/i18n-bridge";
 import { requirePluginApi } from "./core/plugin-api";
+import { installToastBridge } from "./ui/toast";
 import { install as installReader } from "./features/lightbox/takeover";
 import { install as installTools } from "./manage";
 import { installMangaPage } from "./features/manga/page";
@@ -63,6 +64,7 @@ function isolate(half: string, install: () => void): void {
 // First, so the locale is set while the app's children render, not after the
 // first English frame. A failure here still lets both halves start in English.
 isolate("interface language", installIntlBridge);
+isolate("toast bridge", installToastBridge);
 isolate("tools half", installTools);
 isolate("reader half", installReader);
 isolate("settings page", installMangaPage);

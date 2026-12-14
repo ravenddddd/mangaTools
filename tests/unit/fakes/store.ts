@@ -20,6 +20,7 @@ import {
   queries,
 } from "./plugin-api";
 import { refreshAfterWrite, store } from "../../../src/core/store";
+import { resetPluginSettingsCache } from "../../../src/core/plugin-settings";
 
 export interface StoreGallery {
   id: string;
@@ -58,6 +59,7 @@ export async function storeOf(galleries: StoreGallery[]): Promise<void> {
  * what the file is about.
  */
 export function resetClient(): void {
+  resetPluginSettingsCache();
   answers.galleries = [];
   answers.pluginConfig = {};
   answers.readerGallery = null;

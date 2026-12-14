@@ -9,11 +9,14 @@
  * whole shape of the configuration without a window global.
  *
  * The object is mutable on purpose: it is the live settings snapshot, and every
- * `emit()` after a change redraws the surfaces that read it. Defaults are what
- * the plugin did before any setting was configurable.
+ * `emit()` after a change redraws the surfaces that read it. Defaults come from
+ * the settings registry (`settings-registry.ts`), not from this file.
  */
 import { DEFAULT_ICONS, type IconChoices } from "@/features/icons/icon-model";
 import { builtinShops, type Shop } from "@/features/shops/shop-model";
+import { settingBool, settingEnum } from "./settings-registry";
+
+export { parseFlag } from "./settings-registry";
 
 export type GroupOrder = "name" | "use";
 
@@ -55,30 +58,36 @@ export interface PluginSettings {
   settingsLoaded: boolean;
 }
 
+/**
+ * The settings a fresh plugin starts from, taken from the registry so the
+ * defaults exist in one place (`settings.json`) rather than being spelled again
+ * here. The JSON-shaped settings come from their own readers, which own fallback
+ * behaviour for an unreadable value.
+ */
 export const settings: PluginSettings = {
-  fields: true,
-  fieldLanguage: true,
-  fieldCensorship: true,
-  fieldTranslationGroup: true,
-  fieldOriginal: true,
+  fields: settingBool(null, "fields"),
+  fieldLanguage: settingBool(null, "fieldLanguage"),
+  fieldCensorship: settingBool(null, "fieldCensorship"),
+  fieldTranslationGroup: settingBool(null, "fieldTranslationGroup"),
+  fieldOriginal: settingBool(null, "fieldOriginal"),
   enabledLanguages: null,
   sidebarFilters: null,
-  showFlags: true,
-  showCoverBadge: true,
-  showDisabledFields: false,
+  showFlags: settingBool(null, "showFlags"),
+  showCoverBadge: settingBool(null, "showCoverBadge"),
+  showDisabledFields: settingBool(null, "showDisabledFields"),
 
-  readerTakeover: true,
-  physicalPages: false,
-  shopLinks: false,
-  manageChapters: true,
+  readerTakeover: settingBool(null, "readerTakeover"),
+  physicalPages: settingBool(null, "physicalPages"),
+  shopLinks: settingBool(null, "shopLinks"),
+  manageChapters: settingBool(null, "manageChapters"),
 
-  openDetailsBlock: false,
-  openEditBlock: true,
-  hidePerformers: true,
-  confirmUnmark: true,
-  deleteOnUnmark: true,
-  coverIcon: true,
-  groupOrder: "name",
+  openDetailsBlock: settingBool(null, "openDetailsBlock"),
+  openEditBlock: settingBool(null, "openEditBlock"),
+  hidePerformers: settingBool(null, "hidePerformers"),
+  confirmUnmark: settingBool(null, "confirmUnmark"),
+  deleteOnUnmark: settingBool(null, "deleteOnUnmark"),
+  coverIcon: settingBool(null, "coverIcon"),
+  groupOrder: settingEnum(null, "groupOrder") as GroupOrder,
 
   shops: builtinShops(),
   icons: { ...DEFAULT_ICONS },
@@ -87,21 +96,6 @@ export const settings: PluginSettings = {
   settingsLoaded: false,
 };
 
-/**
- * Reads a boolean setting.
- *
- * Absent — which is what an install predating the setting has — reads as the
- * fallback, i.e. the plugin's default. A real boolean is taken as-is, and a
- * string is understood too, so a value hand-edited in the config cannot
- * silently read as true when false was meant.
- */
-export function parseFlag(raw: unknown, fallback: boolean): boolean {
-  if (raw === null || raw === undefined || raw === "") return fallback;
-  if (typeof raw === "boolean") return raw;
-
-  const s = String(raw).trim().toLowerCase();
-  if (s === "false" || s === "0" || s === "no" || s === "off") return false;
-  if (s === "true" || s === "1" || s === "yes" || s === "on") return true;
-
-  return fallback;
-}
+/** The normalized fields a write patch may carry; runtime state is not one. */
+export type WritableSettings = Omit<PluginSettings, "settingsLoaded">;
+export type SettingsPatch = Partial<WritableSettings>;

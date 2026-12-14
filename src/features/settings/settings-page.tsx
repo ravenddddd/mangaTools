@@ -1,15 +1,13 @@
 /**
- * The plugin's settings UI, rendered in place of the stock per-setting input
- * (see the PluginSettings patch in manage.tsx).
+ * The plugin's own settings page: the tools half's sections and rows, mounted at
+ * the plugin's settings route (`features/manga/page.tsx`).
  *
- * The stock UI can only render STRING/NUMBER/BOOLEAN settings one input each,
- * so "which languages are enabled" would otherwise be a comma-separated text
- * box. This renders a multiselect of flag + localised name instead, writing
- * the same comma-separated value.
- *
- * It reads settings.enabledLanguages (kept fresh by refreshSettings) and writes it
- * back through configurePlugin, which replaces the plugin's whole settings
- * map — with a single setting, that map is just { enabledLanguages }.
+ * The stock Stash plugin-settings UI renders one input per setting, so this page
+ * draws the switches, selects and dialogs itself. Values are read from the live
+ * settings object and written as patches through `saveSettings`: the serialized
+ * queue reads the stored map fresh, merges the patch and writes the whole result
+ * back, so a toggle never resets another key. The page draws nothing until the
+ * first read has landed.
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
@@ -25,7 +23,7 @@ import {
 } from "./settings-controls";
 import { SidebarFiltersSetting } from "./sidebar-filters-setting";
 import { ClearFieldsSetting } from "./clear-fields";
-import { emit, saveSettings, useGlobalVersion } from "@/core/store";
+import { saveSettings, useGlobalVersion } from "@/core/store";
 import {
   formatLanguageOption,
   resolveSelect,
@@ -34,13 +32,21 @@ import { fieldLabel } from "@/features/filters/filter-model";
 import { ShopsSetting } from "@/features/shops/shop-editor";
 import { IconsSetting } from "@/features/icons/icon-settings";
 import { useIntl } from "@/native/stash";
-import { settings } from "@/core/settings";
+import {
+  settings,
+  type PluginSettings,
+  type SettingsPatch,
+} from "@/core/settings";
 import {
   languageOptions,
   parseEnabledLanguages,
   serializeEnabledLanguages,
 } from "@/core/languages";
-import type { MangaToolsGroupOrder, MangaToolsOption } from "@/core/plugin-api";
+import type { MangaToolsOption } from "@/core/plugin-api";
+
+type BooleanSettingKey = {
+  [K in keyof PluginSettings]-?: PluginSettings[K] extends boolean ? K : never;
+}[keyof PluginSettings];
 
 export function MangaToolsSettings() {
   useGlobalVersion();
@@ -49,35 +55,16 @@ export function MangaToolsSettings() {
   const Select = resolveSelect();
 
   /**
-   * Writes every setting at once — see `saveSettings`, which is where the map is built
-   * and which is also what the reading half's own writes go through. It is not the
-   * settings *page*'s map: the reader's settings are on it too, and a page that saved
-   * only its own would take them with it.
+   * Saves one patch through the serialized queue; the optimistic change, the
+   * rollback on failure and the failure toast live in `saveSettings`.
    */
-  function persist() {
-    saveSettings();
+  function persist(patch: SettingsPatch) {
+    void saveSettings(patch);
   }
 
-  /**
-   * What every switch on this page does: the new value into the live namespace
-   * first — so the page, and every other surface reading it, redraws in the same
-   * pass — and then the whole map to Stash.
-   */
-  function writeFlag(into: (next: boolean) => void) {
-    return (next: boolean) => {
-      into(next);
-      emit();
-      persist();
-    };
-  }
-
-  /** The same for the one setting that is a choice rather than a switch. */
-  function writeOrder(into: (next: MangaToolsGroupOrder) => void) {
-    return (next: string) => {
-      into(next === "use" ? "use" : "name");
-      emit();
-      persist();
-    };
+  /** What every switch on this page does: writes the one setting. */
+  function writeFlag(key: BooleanSettingKey) {
+    return (next: boolean) => persist({ [key]: next } as SettingsPatch);
   }
 
   const options: MangaToolsOption[] = languageOptions(intl.locale);
@@ -88,21 +75,19 @@ export function MangaToolsSettings() {
   const value = enabled ? options.filter((o) => enabled?.has(o.value)) : [];
 
   if (!Select) return null;
+  // The rows are only meaningful once the stored map has been read; drawing
+  // defaults before that would invite a click that can only be refused.
+  if (!settings.settingsLoaded) return null;
 
   // No description on a field's own switch: heading and switch is the whole of
   // what it has to say, and what turning one off does — including that the values
   // stay on the galleries — is said once, on the master switch above.
-  const field = (
-    id: string,
-    heading: string,
-    showing: () => boolean,
-    set: (next: boolean) => void
-  ) => (
+  const field = (id: string, heading: string, key: BooleanSettingKey) => (
     <BooleanSetting
       id={id}
       heading={heading}
-      checked={showing()}
-      onChange={writeFlag(set)}
+      checked={settings[key]}
+      onChange={writeFlag(key)}
     />
   );
 
@@ -131,9 +116,7 @@ export function MangaToolsSettings() {
             </>
           }
           checked={settings.readerTakeover}
-          onChange={writeFlag((next) => {
-            settings.readerTakeover = next;
-          })}
+          onChange={writeFlag("readerTakeover")}
         >
           <SettingSwitch
             id="mangaTools-physicalPages"
@@ -147,9 +130,7 @@ export function MangaToolsSettings() {
               </>
             }
             checked={settings.physicalPages}
-            onChange={writeFlag((next) => {
-              settings.physicalPages = next;
-            })}
+            onChange={writeFlag("physicalPages")}
           />
         </SettingSwitch>
       </SettingsSection>
@@ -173,9 +154,7 @@ export function MangaToolsSettings() {
             </>
           }
           checked={settings.manageChapters}
-          onChange={writeFlag((next) => {
-            settings.manageChapters = next;
-          })}
+          onChange={writeFlag("manageChapters")}
         />
         <ChapterImportSetting />
       </SettingsSection>
@@ -189,9 +168,7 @@ export function MangaToolsSettings() {
           heading={t("mangaTools.settings.shopLinks.heading")}
           subHeading={t("mangaTools.settings.shopLinks.description")}
           checked={settings.shopLinks}
-          onChange={writeFlag((next) => {
-            settings.shopLinks = next;
-          })}
+          onChange={writeFlag("shopLinks")}
         >
           <ShopsSetting persist={persist} />
         </SettingSwitch>
@@ -203,17 +180,13 @@ export function MangaToolsSettings() {
           heading={t("mangaTools.settings.fields.heading")}
           subHeading={t("mangaTools.settings.fields.description")}
           checked={settings.fields}
-          onChange={writeFlag((next) => {
-            settings.fields = next;
-          })}
+          onChange={writeFlag("fields")}
         >
           <SettingSwitch
             id="mangaTools-fieldLanguage"
             heading={fieldLabel()}
             checked={settings.fieldLanguage}
-            onChange={writeFlag((next) => {
-              settings.fieldLanguage = next;
-            })}
+            onChange={writeFlag("fieldLanguage")}
           >
             <div className="setting manga-tools-settings">
               <div className="manga-tools-settings-block">
@@ -239,14 +212,11 @@ export function MangaToolsSettings() {
                     components={{ IndicatorSeparator: () => null }}
                     onChange={(selected: MangaToolsOption[] | null) => {
                       const codes = (selected || []).map((o) => o.value);
-
-                      // Reflect the change immediately (the dropdown and this UI
-                      // both read settings.enabledLanguages), then persist it.
-                      settings.enabledLanguages = parseEnabledLanguages(
-                        serializeEnabledLanguages(codes)
-                      );
-                      emit();
-                      persist();
+                      persist({
+                        enabledLanguages: parseEnabledLanguages(
+                          serializeEnabledLanguages(codes)
+                        ),
+                      });
                     }}
                   />
                 </div>
@@ -258,9 +228,7 @@ export function MangaToolsSettings() {
               heading={t("mangaTools.settings.showFlags.heading")}
               subHeading={t("mangaTools.settings.showFlags.description")}
               checked={settings.showFlags}
-              onChange={writeFlag((next) => {
-                settings.showFlags = next;
-              })}
+              onChange={writeFlag("showFlags")}
             />
 
             <BooleanSetting
@@ -272,19 +240,14 @@ export function MangaToolsSettings() {
                 example: "badge",
               }}
               checked={settings.showCoverBadge}
-              onChange={writeFlag((next) => {
-                settings.showCoverBadge = next;
-              })}
+              onChange={writeFlag("showCoverBadge")}
             />
           </SettingSwitch>
 
           {field(
             "mangaTools-fieldCensorship",
             t("mangaTools.censorship.heading"),
-            () => settings.fieldCensorship,
-            (next) => {
-              settings.fieldCensorship = next;
-            }
+            "fieldCensorship"
           )}
 
           {/* The translation group's own switch owns one row under it: the order its
@@ -295,9 +258,7 @@ export function MangaToolsSettings() {
             id="mangaTools-fieldTranslationGroup"
             heading={t("mangaTools.translationGroup.heading")}
             checked={settings.fieldTranslationGroup}
-            onChange={writeFlag((next) => {
-              settings.fieldTranslationGroup = next;
-            })}
+            onChange={writeFlag("fieldTranslationGroup")}
           >
             <SelectSetting
               id="mangaTools-groupOrder"
@@ -314,9 +275,9 @@ export function MangaToolsSettings() {
                   label: t("mangaTools.settings.groupOrder.use"),
                 },
               ]}
-              onChange={writeOrder((next) => {
-                settings.groupOrder = next;
-              })}
+              onChange={(next: string) =>
+                persist({ groupOrder: next === "use" ? "use" : "name" })
+              }
             />
           </SettingSwitch>
 
@@ -327,10 +288,7 @@ export function MangaToolsSettings() {
             // field itself is what the filter's heading and the clear-fields row
             // call it.
             t("mangaTools.original.heading"),
-            () => settings.fieldOriginal,
-            (next) => {
-              settings.fieldOriginal = next;
-            }
+            "fieldOriginal"
           )}
 
           {/* Four rows that are not fields: they decide how the manga blocks are
@@ -350,26 +308,20 @@ export function MangaToolsSettings() {
               id="mangaTools-openDetailsBlock"
               heading={t("mangaTools.settings.openDetailsBlock.heading")}
               checked={settings.openDetailsBlock}
-              onChange={writeFlag((next) => {
-                settings.openDetailsBlock = next;
-              })}
+              onChange={writeFlag("openDetailsBlock")}
             />
             <BooleanSetting
               id="mangaTools-openEditBlock"
               heading={t("mangaTools.settings.openEditBlock.heading")}
               checked={settings.openEditBlock}
-              onChange={writeFlag((next) => {
-                settings.openEditBlock = next;
-              })}
+              onChange={writeFlag("openEditBlock")}
             />
             <BooleanSetting
               id="mangaTools-hidePerformers"
               heading={t("mangaTools.settings.hidePerformers.heading")}
               subHeading={t("mangaTools.settings.hidePerformers.description")}
               checked={settings.hidePerformers}
-              onChange={writeFlag((next) => {
-                settings.hidePerformers = next;
-              })}
+              onChange={writeFlag("hidePerformers")}
             />
             {/* The one row here whose subject is a field that is *off* — see
               showDisabledFields in plugin-api.ts, and the two patches where it decides
@@ -387,9 +339,7 @@ export function MangaToolsSettings() {
                 </>
               }
               checked={settings.showDisabledFields}
-              onChange={writeFlag((next) => {
-                settings.showDisabledFields = next;
-              })}
+              onChange={writeFlag("showDisabledFields")}
             />
 
             <SidebarFiltersSetting persist={persist} />
@@ -415,18 +365,14 @@ export function MangaToolsSettings() {
             id="mangaTools-confirmUnmark"
             heading={t("mangaTools.settings.confirmUnmark.heading")}
             checked={settings.confirmUnmark}
-            onChange={writeFlag((next) => {
-              settings.confirmUnmark = next;
-            })}
+            onChange={writeFlag("confirmUnmark")}
           />
           <BooleanSetting
             id="mangaTools-deleteOnUnmark"
             heading={t("mangaTools.settings.deleteOnUnmark.heading")}
             subHeading={t("mangaTools.settings.deleteOnUnmark.description")}
             checked={settings.deleteOnUnmark}
-            onChange={writeFlag((next) => {
-              settings.deleteOnUnmark = next;
-            })}
+            onChange={writeFlag("deleteOnUnmark")}
           />
           <BooleanSetting
             id="mangaTools-coverIcon"
@@ -436,9 +382,7 @@ export function MangaToolsSettings() {
               example: "mark",
             }}
             checked={settings.coverIcon}
-            onChange={writeFlag((next) => {
-              settings.coverIcon = next;
-            })}
+            onChange={writeFlag("coverIcon")}
           />
         </SettingsGroup>
 

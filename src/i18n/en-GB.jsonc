@@ -177,6 +177,7 @@
   "mangaTools.settings.readerTakeover.description": "A gallery marked as manga is read in this plugin's own lightbox, redesigned from the ground up. Nothing about Stash's own lightbox settings is changed.",
   "mangaTools.settings.readerTakeover.heading": "Take over Stash's lightbox",
   "mangaTools.settings.readerTakeover.note": "The lightbox's own settings are adjusted on the lightbox page, not here.",
+  "mangaTools.settings.saveFailed": "Could not save",
   "mangaTools.settings.sections.chapters": "Chapters",
   "mangaTools.settings.sections.fields": "Fields",
   "mangaTools.settings.sections.maintenance": "Maintenance",

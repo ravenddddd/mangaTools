@@ -7,49 +7,23 @@
  * the plugin's own component directly — the patch that puts it there is the
  * registration test's business.
  *
- * **The write is the whole map.** `configurePlugin` replaces everything the
- * plugin has stored, so a page that saved only what changed would take the rest
- * with it; and a save before the settings have been read would write the defaults
- * over a library's own values. Both are asserted here, because both are silent.
+ * **The write merges into the stored map.** `configurePlugin` replaces
+ * everything the plugin has stored, so the queue reads the current map fresh and
+ * merges the patch into it, keeping keys the page did not touch; and the page
+ * waits for the first read before drawing its controls. Both are asserted here,
+ * because both are silent when wrong.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { mutations } from "./fakes/plugin-api";
+import { answers, mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { MangaToolsSettings } from "../../src/features/settings/settings-page";
 import { settings } from "../../src/core/settings";
-
-/** Every key the plugin stores, as the settings page writes them */
-const KEYS = [
-  "coverIcon",
-  "confirmUnmark",
-  "deleteOnUnmark",
-  "enabledLanguages",
-  "fieldCensorship",
-  "fieldLanguage",
-  "fieldOriginal",
-  "fieldTranslationGroup",
-  "fields",
-  "groupOrder",
-  "hidePerformers",
-  "icons",
-  "manageChapters",
-  "openDetailsBlock",
-  "openEditBlock",
-  "physicalPages",
-  "readerSettings",
-  "readerTakeover",
-  "showCoverBadge",
-  "showDisabledFields",
-  "showFlags",
-  "shopLinks",
-  "shops",
-  "sidebarFilters",
-].sort();
+import { saveSettings } from "../../src/core/store";
 
 beforeEach(() => {
   cleanup();
@@ -75,6 +49,9 @@ const page = () => render(React.createElement(MangaToolsSettings)).container;
 
 const write = () =>
   mutations.find((mutation) => mutation.text.includes("configurePlugin"));
+
+/** The write queue resolves over a couple of microtasks. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("the settings page", () => {
   it("draws a switch for each feature", () => {
@@ -113,14 +90,18 @@ describe("the settings page", () => {
     }
   });
 
-  it("writes the whole map, every key of it", () => {
+  it("merges the patch into the stored map, keeping keys it did not touch", async () => {
     settings.readerTakeover = true;
+    answers.pluginConfig = {
+      mangaTools: { fields: false, unknownKey: "kept" },
+    };
     const input = page().querySelector(
       "#mangaTools-readerTakeover"
     ) as HTMLInputElement | null;
     expect(input, "the takeover switch is on the page").toBeTruthy();
 
     fireEvent.click(input as HTMLInputElement);
+    await settle();
 
     expect(settings.readerTakeover, "the live value follows the switch").toBe(
       false
@@ -138,30 +119,33 @@ describe("the settings page", () => {
       }) || {};
 
     expect(payload.plugin_id).toBe("mangaTools");
-    expect(
-      Object.keys(payload.input || {}).sort(),
-      "every key, or a write would reset the ones it left out"
-    ).toStrictEqual(KEYS);
-    expect(payload.input?.readerTakeover).toBe(false);
-    // The JSON-shaped settings are written as strings, every slot in them.
-    expect(typeof payload.input?.shops).toBe("string");
-    expect(typeof payload.input?.icons).toBe("string");
-    expect(typeof payload.input?.readerSettings).toBe("string");
+    expect(payload.input).toStrictEqual({
+      fields: false,
+      unknownKey: "kept",
+      readerTakeover: false,
+    });
   });
 
-  it("refuses to save before the settings have been read", () => {
+  it("draws no controls and refuses to save before the settings have been read", async () => {
     // Writing the defaults over the stored map is one toggle resetting every
-    // setting — so the save is refused, and said once.
+    // setting — so the page waits for the read, and a direct save is refused.
     settings.settingsLoaded = false;
     const errors: string[] = [];
-    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+    const spy = vi.spyOn(console, "error").mockImplementation((...args) => {
       errors.push(args.map(String).join(" "));
     });
 
-    const input = page().querySelector(
-      "#mangaTools-readerTakeover"
-    ) as HTMLInputElement;
-    fireEvent.click(input);
+    const container = page();
+    expect(
+      container.querySelector("#mangaTools-readerTakeover"),
+      "no switch before the read"
+    ).toBeNull();
+
+    await act(async () => {
+      void saveSettings({ readerTakeover: false });
+      await settle();
+    });
+    spy.mockRestore();
 
     expect(write(), "nothing is sent").toBeUndefined();
     expect(
@@ -203,7 +187,7 @@ describe("the enabled-languages box", () => {
     ).toStrictEqual(["en", "ja"]);
   });
 
-  it("writes the picked set, immediately and to the server", () => {
+  it("writes the picked set, immediately and to the server", async () => {
     settings.enabledLanguages = null;
     const container = page();
     const select = picker(container);
@@ -212,6 +196,7 @@ describe("the enabled-languages box", () => {
       option.selected = option.value === "ja" || option.value === "en";
     }
     fireEvent.change(select);
+    await settle();
 
     expect(
       [...(settings.enabledLanguages || [])].sort(),

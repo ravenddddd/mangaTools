@@ -1,0 +1,46 @@
+/**
+ * The settings registry: every stored key has a type and a default, and the
+ * accessors take missing or malformed values back to that default.
+ */
+import { describe, expect, it } from "vitest";
+import registry from "../../src/core/settings.json";
+import {
+  SETTING_KEYS,
+  parseFlag,
+  settingBool,
+  settingDefault,
+  settingEnum,
+  settingText,
+} from "../../src/core/settings-registry";
+
+describe("the settings registry", () => {
+  it("declares a type for every key, and a default for every key", () => {
+    expect(SETTING_KEYS.length).toBeGreaterThan(0);
+    for (const key of SETTING_KEYS) {
+      const spec = registry.keys[key];
+      expect(spec.type, key).toMatch(/^(bool|string|enum|json)$/);
+      expect(spec, `${key} has a default`).toHaveProperty("default");
+    }
+  });
+
+  it("reads booleans and enums from the registry defaults", () => {
+    expect(settingBool(null, "readerTakeover")).toBe(true);
+    expect(settingBool(null, "physicalPages")).toBe(false);
+    expect(settingBool({ physicalPages: "off" }, "physicalPages")).toBe(false);
+    expect(settingEnum(null, "groupOrder")).toBe("name");
+    expect(settingEnum({ groupOrder: "sideways" }, "groupOrder")).toBe("name");
+    expect(settingEnum({ groupOrder: "use" }, "groupOrder")).toBe("use");
+  });
+
+  it("reads the boolean spellings through one parser", () => {
+    expect(parseFlag(null, true)).toBe(true);
+    expect(parseFlag("false", true)).toBe(false);
+    expect(parseFlag(" TRUE ", false)).toBe(true);
+    expect(parseFlag("nonsense", true)).toBe(true);
+  });
+
+  it("returns the registry default for a blank string", () => {
+    expect(settingText({}, "enabledLanguages")).toBe("");
+    expect(settingDefault("icons")).toMatchObject({ mark: "m" });
+  });
+});

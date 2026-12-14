@@ -11,6 +11,8 @@
  * bulk rows report a mount point they could not place. Everything else that
  * registers a patch is in manage.tsx, and reads these from here.
  */
+import { React } from "@/ui/react";
+import type { ReactNode } from "react";
 import { requirePluginApi } from "./plugin-api";
 import type { MangaToolsPatchFn } from "./plugin-api";
 
@@ -43,6 +45,25 @@ export function registerPatch(
       e
     );
   }
+}
+
+/** Prepends a child inside Stash's App, where its providers' hooks can run. */
+export function prependAppChild(render: () => ReactNode): void {
+  registerPatch("before", "App", (...args: unknown[]) => {
+    const props = args[0] as { children?: unknown } | undefined;
+    return [
+      {
+        ...props,
+        children: React.createElement(
+          React.Fragment,
+          null,
+          render(),
+          props?.children as ReactNode
+        ),
+      },
+      ...args.slice(1),
+    ];
+  });
 }
 
 /** The targets and keys already logged, so each of the two below speaks once. */

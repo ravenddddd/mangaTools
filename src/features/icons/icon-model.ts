@@ -20,6 +20,7 @@
  * Absent reads as the default, so a library that never opens the settings draws
  * what it always drew; `""` is a choice, not an absence, and survives a restart.
  */
+import { settingDefault } from "@/core/settings-registry";
 
 /** The five slots, in the order the dialog lists them. */
 export const ICON_SLOTS = [
@@ -48,11 +49,7 @@ export type IconChoices = { [slot in IconSlot]: string };
  * accepts either.
  */
 export const DEFAULT_ICONS: IconChoices = {
-  mark: "m",
-  raw: "font",
-  cooked: "language",
-  censored: "chess-board",
-  uncensored: "regular:square",
+  ...(settingDefault("icons") as IconChoices),
 };
 
 /** The recommended names the editor offers per slot, the default first. */
