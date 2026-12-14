@@ -13,6 +13,7 @@
  */
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
+import { ChapterImportSetting } from "./chapter-import";
 import { ClearFieldsSetting } from "./clear-fields";
 import { emit, saveSettings, useGlobalVersion } from "@/core/store";
 import {
@@ -740,6 +741,7 @@ export function MangaToolsSettings() {
             settings.manageChapters = next;
           })}
         />
+        <ChapterImportSetting />
       </SettingsSection>
 
       <SettingsSection heading={t("mangaTools.settings.sections.shops")}>
