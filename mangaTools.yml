@@ -21,23 +21,10 @@ ui:
   javascript:
     - mangaTools.js
   css:
-    # One stylesheet per surface, all in src/styles/, listed here **in load
-    # order** — which is the cascade order, and the only thing that decides it.
-    # The build copies them and fails if this list and its own disagree.
-    #
-    # `base` first (the shared atoms and the mount points), the surfaces after
-    # it, and `reader-overrides` last: it exists to hide and re-place Stash's own
-    # lightbox, so it has to come after nothing in particular of ours and after
-    # all of it in spirit.
-    - base.css
-    - cards.css
-    - filters.css
-    - forms.css
-    - shops.css
-    - settings.css
-    - chapters.css
-    - reader.css
-    - reader-overrides.css
+    # One stylesheet, beside one script: the build concatenates the partials
+    # under src/styles/ in the order src/styles/index.css names them, and fails
+    # if this entry and its own name disagree.
+    - mangaTools.css
   # The things this plugin ships that are not code: the favicon of each shop the
   # link list can recognise. Stash serves a mapped directory at
   # /plugin/{pluginId}/assets/<path>, so `assets/shops/x.ico` is fetched from

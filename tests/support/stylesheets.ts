@@ -1,10 +1,10 @@
 /**
- * The package's stylesheets, as the manifest loads them.
+ * The package's stylesheet, as the manifest loads it.
  *
- * The split ended the two half-named files: there are nine surfaces now, and
- * the manifest's `ui.css` is the list and the order. Tests that are about the
- * stylesheet as a whole read them the way Stash does — all of them, in that
- * order — rather than naming a file the package no longer has.
+ * The partials under `src/styles/` are concatenated at build time into the one
+ * file `ui.css` names, in `index.css`'s order (`build.mjs`). Tests that are
+ * about the stylesheet as a whole read the shipped file the way Stash does,
+ * rather than reassembling the partials themselves.
  *
  * `pnpm test` builds before this runs, so the files are in `dist/`.
  */

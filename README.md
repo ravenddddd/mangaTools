@@ -1773,7 +1773,8 @@ mangaTools/
 │   │   ├── en-GB.json        One catalog per Stash interface tag: en-GB / zh-CN / zh-TW
 │   │   ├── zh-CN.json
 │   │   ├── zh-TW.json
-│   ├── styles/               The stylesheets, one per surface (see below)
+│   ├── styles/               The stylesheet partials, one per surface (see below)
+│   │   ├── index.css         The partials, in cascade order; the build concatenates them
 │   │   ├── base.css          Shared atoms: react-select, rows, chips, mount points
 │   │   ├── cards.css         The mark on gallery surfaces: cover badge, toolbar switch
 │   │   ├── filters.css       The sidebar sections and the dialog's card
@@ -1857,12 +1858,14 @@ with everything it imports — both halves and the shared modules — into
 `format: "iife"` in `build.mjs`. The source files talk to each other by importing,
 not through the window.
 
-`ui.css` names **nine**, one per surface, in `src/styles/`. The manifest's list is
-their load order — which is the cascade order, and the only place it is decided.
-They are copied as they are, not bundled: no `@import`, no preprocessor, and a
-browser caching the one surface that changed is worth more than one file. The
-build checks the two lists (its own and the manifest's) agree; the tests read the
-manifest to find them.
+`ui.css` names **one** file, `mangaTools.css`, which the build writes by
+concatenating the partials in `src/styles/` in the order `src/styles/index.css`
+names them. That order is the cascade order, and `index.css` is the only place
+it is decided: the build expands its `@import`s itself rather than bundling the
+file, because esbuild would replace the comments beside the rules with path
+comments of its own. The build checks the manifest names the file it writes; the
+artifact test checks every partial is listed once and that dist is that
+concatenation.
 
 **The split is by surface, not by half.** The old two files — one per half — were
 a historical accident: a surface like the settings page's help panel draws a
@@ -1874,7 +1877,7 @@ last.
 
 **Two rules of thumb when adding a rule.** It goes in the file of the surface it
 draws. If it has to override a rule in another partial, raise its specificity
-rather than move it: specificity survives a reordering, the manifest's order may
+rather than move it: specificity survives a reordering, `index.css`'s order may
 not. `tests/artifacts/css.test.ts` pins the rules that matter one by one, so a
 rule that moves and loses its effect is a failing test, not a visual accident.
 
@@ -2042,7 +2045,7 @@ which is the second reason `pnpm test` runs `tsc` first.
 
 The suite is vitest, organised the way `src/` is. `tests/unit/` holds one file per
 module or surface; `tests/artifacts/` checks the built package (`dist/`) — the
-bundle's shape, the manifest, the shipped stylesheets — and therefore needs the
+bundle's shape, the manifest, the shipped stylesheet — and therefore needs the
 build. `tests/support/` and `tests/unit/fakes/` hold the world they share: a fake
 `PluginApi` (React, Bootstrap markers, a native `<select>` in react-select's
 clothing, Apollo documents, a recording history), the store filled the way the

@@ -1,0 +1,17 @@
+/*
+ * The stylesheet's order.
+ *
+ * The build concatenates these partials in this order into the single
+ * `mangaTools.css` the manifest names; the artifact test checks that every CSS
+ * file here is listed exactly once and that dist is that concatenation. Nothing
+ * here ships as a runtime `@import`.
+ */
+@import "./base.css";
+@import "./cards.css";
+@import "./filters.css";
+@import "./forms.css";
+@import "./shops.css";
+@import "./settings.css";
+@import "./chapters.css";
+@import "./reader.css";
+@import "./reader-overrides.css";

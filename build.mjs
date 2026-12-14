@@ -33,8 +33,9 @@ const MANIFEST = "mangaTools.yml";
 /**
  * Copied as they are: a file the manifest names, or the README.
  *
- * The stylesheets are not here — see STYLESHEETS: they are many files named by
- * `ui.css`, and the list of them is what the manifest and this build agree on.
+ * The stylesheet is not here — see STYLES and STYLE_ORDER: it is authored one
+ * file per surface under `src/styles/`, and the build concatenates them into
+ * the one `ui.css` file the manifest names.
  */
 const FILES = [
   MANIFEST,
@@ -45,29 +46,23 @@ const FILES = [
 ];
 
 /**
- * The stylesheets: source → the name the package publishes.
+ * The stylesheet: source directory → the name the package publishes.
  *
- * One file per surface, under `src/styles/`, copied rather than bundled — there
- * is no `@import` and no preprocessor, and what is built is what is read.
- *
- * **The manifest's `ui.css` lists these published names in load order, and that
- * order is the cascade order.** The build checks the two agree; the manifest is
- * the authority, because it is what Stash reads.
+ * The pieces are authored one file per surface, under `src/styles/`, and copied
+ * verbatim: there is no preprocessor, and the rationale comments beside the
+ * rules are part of the source. `index.css` names the partials in cascade
+ * order; the build expands those `@import`s itself rather than bundling the
+ * file, because esbuild would replace the comments with its own path comments.
+ * The artifact test reads the same entry and checks the list against the
+ * folder.
  */
-const STYLESHEETS = [
-  "base",
-  "cards",
-  "filters",
-  "forms",
-  "shops",
-  "settings",
-  "chapters",
-  "reader",
-  "reader-overrides",
-].map((surface) => ({
-  source: path.join("src", "styles", surface + ".css"),
-  name: surface + ".css",
-}));
+const STYLES = `${ID}.css`;
+const STYLES_DIR = path.join(SRC, "styles");
+const STYLE_ORDER = [
+  ...fs
+    .readFileSync(path.join(STYLES_DIR, "index.css"), "utf8")
+    .matchAll(/@import\s+["']\.\/([\w-]+)\.css["']/g),
+].map((match) => match[1]);
 
 /** Copied whole: the directory the manifest maps at `ui.assets` */
 const DIRECTORIES = ["assets"];
@@ -123,15 +118,14 @@ try {
   process.exit(1);
 }
 
-// The two lists say the same thing in two places, and the manifest is the one
-// Stash reads: a stylesheet the build does not publish is a 404 the page draws
-// around, and one it publishes without naming is a file nobody loads.
+// The manifest is what Stash reads: a stylesheet the build does not publish is a
+// 404 the page draws around, and one it publishes without naming is a file
+// nobody loads.
 const named = (manifest?.ui?.css || []).join(", ");
-const built = STYLESHEETS.map((sheet) => sheet.name).join(", ");
-if (named !== built) {
+if (named !== STYLES) {
   console.error(
-    `ui.css in ${MANIFEST} names "${named}", but the build copies "${built}". ` +
-      "They have to agree, in the same order: that order is the cascade."
+    `ui.css in ${MANIFEST} names "${named}", but the build writes "${STYLES}". ` +
+      "They have to agree."
   );
   process.exit(1);
 }
@@ -140,9 +134,12 @@ for (const file of FILES) {
   fs.copyFileSync(path.join(ROOT, file), path.join(DIST, file));
 }
 
-for (const sheet of STYLESHEETS) {
-  fs.copyFileSync(path.join(ROOT, sheet.source), path.join(DIST, sheet.name));
-}
+fs.writeFileSync(
+  path.join(DIST, STYLES),
+  STYLE_ORDER.map((name) =>
+    fs.readFileSync(path.join(STYLES_DIR, name + ".css"), "utf8")
+  ).join("\n")
+);
 
 for (const directory of DIRECTORIES) {
   fs.cpSync(path.join(ROOT, directory), path.join(DIST, directory), {
@@ -150,6 +147,4 @@ for (const directory of DIRECTORIES) {
   });
 }
 
-console.log(
-  `built dist/${ID}.js and copied ${FILES.join(", ")} and ${STYLESHEETS.length} stylesheet(s)`
-);
+console.log(`built dist/${ID}.js and copied ${FILES.join(", ")} and ${STYLES}`);
