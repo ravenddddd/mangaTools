@@ -45,8 +45,6 @@ const PluginApi = requirePluginApi();
 // the same binding the .tsx files do.
 const React = PluginApi.React;
 
-// ─────────────────────── The plugin's own facts ───────────────────────
-
 export const FIELD_NAME = NS.FIELD_NAME;
 export const CENSORSHIP_FIELD_NAME = NS.CENSORSHIP_FIELD_NAME;
 export const MANGA_FIELD_NAME = NS.MANGA_FIELD_NAME;
@@ -60,8 +58,6 @@ const REFRESH_MS = 60000;
 
 /** The Gallery custom_fields map as it comes back from GraphQL */
 export type CustomFieldsMap = MangaToolsCustomFields;
-
-// ───────────────────────────── State ─────────────────────────────
 
 /**
  * galleryId -> that gallery's custom fields, or null before the first answer.
@@ -211,8 +207,6 @@ export function currentGalleryId(): string {
   return m ? m[1] : "";
 }
 
-// ───────────────────── Reading and writing custom fields ─────────────────────
-
 /**
  * Reads the language value out of custom_fields.
  *
@@ -235,8 +229,6 @@ export function censorshipOf(customFields: unknown): string {
     NS.pickField(customFields, CENSORSHIP_FIELD_NAME)
   );
 }
-
-// ───────────────────────────── Fetching ─────────────────────────────
 
 /**
  * The Apollo client this plugin reads and writes through, or null.
@@ -895,8 +887,6 @@ export function refreshForSuggestions(): void {
   refreshAfterWrite();
 }
 
-// ─────────────── What the store says about a gallery ───────────────
-//
 // Two readers over the gallery map, and the bridges the reading half is handed for
 // it. Nothing here fetches: the store is refresh()'s, above.
 
@@ -1065,8 +1055,6 @@ NS.watchStore = (fn: () => void): (() => void) => subscribe(fn);
 NS.refreshesStoreAfter = refreshesStoreAfter;
 NS.forgetsGridAfter = forgetsGridAfter;
 
-// ──────────────────────── Writing the settings ────────────────────────
-//
 // The read side is refreshSettings, above. This is the write side: one map built
 // from the live `NS.*` values, one configurePlugin call that replaces the whole
 // map, and the two bridges the reading half saves through — which are here rather
@@ -1193,8 +1181,6 @@ NS.watchReaderSettings = (fn: () => void): (() => void) => subscribe(fn);
  */
 NS.readerSettingsRaw = null;
 
-// ───────────────── The rest of the settings' defaults ─────────────────
-//
 // FEATURE_ON_BY_DEFAULT and its block of assignments are above, beside the
 // settings query that overwrites them. These four belong with them: they are what
 // refreshSettings falls back to when the plugin config does not say.

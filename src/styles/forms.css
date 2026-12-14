@@ -78,8 +78,6 @@
   opacity: 1;
 }
 
-/* ──────────────── The language row's suggested language ──────────────── */
-
 /*
  * A row that holds a chip beside its select: the language row (the suggestion
  * button) and the group row (the original-text toggle). Rows that hold one select
@@ -176,8 +174,6 @@
 }
 
 /*
- * ─────────────────────────── The manga panel ───────────────────────────
- *
  * Deliberately almost nothing: the collapse header copies Stash's own
  * `CollapseButton` markup and the rows are its own `<h6>` detail rows, so both
  * are styled by Stash's stylesheet and this block only has to place them.

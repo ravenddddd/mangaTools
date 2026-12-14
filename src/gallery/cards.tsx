@@ -38,8 +38,6 @@ const PluginApi = requirePluginApi();
 // below read it by name as well, so the linter sees it used.
 const React = PluginApi.React;
 
-// ─────────────────────── UI locale and flags ───────────────────────
-
 /**
  * Current Stash UI locale.
  *
@@ -50,8 +48,6 @@ const React = PluginApi.React;
 function useLocale(): string {
   return PluginApi.libraries.Intl.useIntl().locale;
 }
-
-// ─────────────────────────── Cover badge ───────────────────────────
 
 /** Reads the in-memory store only; issues no requests. */
 export function LanguageBadge(props: { galleryId: string }) {

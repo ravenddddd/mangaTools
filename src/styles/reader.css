@@ -98,8 +98,6 @@
 }
 
 /*
- * ── The third mode's column ───────────────────────────────────────────────────
- *
  * The same container the other two modes put a screen in, turned into a scroll box:
  * a row per page, in reading order, the width of the picture area rather than of a
  * screen. `display: flex` is the container's own in every mode — the mode changes
@@ -243,8 +241,6 @@
 }
 
 /*
- * ── The chapter menu ──────────────────────────────────────────────────────────
- *
  * A heading, then the chapters as rows: the name, and the range of pages that
  * chapter covers, with a bar down the side of the one being read.
  *
@@ -359,8 +355,6 @@
 }
 
 /*
- * ── The options panel ─────────────────────────────────────────────────────────
- *
  * Three groups — the pairing, this gallery's own correction, and the fade — with a
  * rule between them and a quiet heading over each. Stash's own panel is one flat
  * list of controls, so the grouping is this plugin's arrangement; the parts are
@@ -909,8 +903,6 @@
 }
 
 /*
- * ── The same bar, down the side ───────────────────────────────────────────────
- *
  * The third mode's picture is a column taller than it is wide, so the question "how
  * far through the book am I" is asked along the *other* axis — and the bar that
  * answers it is this one with one axis swapped. Every number below is the number
@@ -1030,8 +1022,6 @@
 }
 
 /*
- * ── Touch ─────────────────────────────────────────────────────────────────────
- *
  * The picture area reads its own gestures in the two screen modes — a tap, a swipe, a
  * pinch and a drag are pointer events in takeover.ts — so the browser must not also
  * scroll, zoom or select in there. The column is the opposite deal: reading it *is*

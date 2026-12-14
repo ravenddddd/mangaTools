@@ -265,8 +265,6 @@ const instance = window as unknown as {
 instance.PluginApi = instance.PluginApi || {};
 const api = instance.PluginApi;
 
-// ─────────────────────────── The GraphQL side ───────────────────────────
-
 /** A gallery as the store's query answers with one */
 export interface FakeGallery {
   id: string;

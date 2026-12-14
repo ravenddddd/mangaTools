@@ -1,5 +1,3 @@
-/* ───────────────────── Flags in the dropdown / detail row ───────────────────── */
-
 /*
  * The flag inside a list row, spaced away from the icon before it and the name
  * after it.
@@ -17,8 +15,6 @@
 .unselected-object .manga-tools-flag {
   margin: 0 0.45rem;
 }
-
-/* ─────────────────── Language list in the filter dialog ─────────────────── */
 
 /*
  * The dialog's card draws our list, and Stash's own editor for the same criterion

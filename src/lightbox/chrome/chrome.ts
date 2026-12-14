@@ -694,7 +694,6 @@ function drawSettings(panel: HTMLElement, state: ChromeState): void {
       return wrap;
     };
 
-    // ── How the pages are paired ──────────────────────────────────────────
     const reading = group("mangaReader.groupReading");
 
     // The one note in this panel, and the one thing a reader cannot work out from the panel
@@ -792,7 +791,6 @@ function drawSettings(panel: HTMLElement, state: ChromeState): void {
 
     parts.animationRule = rule();
 
-    // ── How a screen arrives ──────────────────────────────────────────────
     // A screen, in the two screen modes: the column has nothing that arrives, so this
     // group goes with the pairing's when there is no screen — see the pass below.
     const animation = group("mangaReader.groupAnimation");
@@ -809,7 +807,6 @@ function drawSettings(panel: HTMLElement, state: ChromeState): void {
 
     parts.progressRule = rule();
 
-    // ── What is drawn over the pages ──────────────────────────────────────
     // The bar and its ticks: this plugin's own furniture rather than anything about
     // how the pages are put together, so this group is the one that goes with no
     // mode — it is in all three, and the bar is a different bar in one of them (down
@@ -838,7 +835,6 @@ function drawSettings(panel: HTMLElement, state: ChromeState): void {
     );
     progress.appendChild(parts.marksRow);
 
-    // ── How long the bar stays ────────────────────────────────────────────
     // A slider rather than a switch, because the answers in between are ones a reader
     // wants — and its two ends are not lengths of time but settings of their own: gone the
     // moment the pointer leaves it, and never gone at all. See the readout below for which
@@ -873,7 +869,6 @@ function drawSettings(panel: HTMLElement, state: ChromeState): void {
 
     parts.wheelRule = rule();
 
-    // ── The wheel ─────────────────────────────────────────────────────────
     // Three chords, each bound to one of three actions or turned off — and any of them may
     // be bound to the same thing, which is what a reader who wants one gesture everywhere
     // would do. The panel shows what each chord does *in this mode*: what an untouched

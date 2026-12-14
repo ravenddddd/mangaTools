@@ -173,8 +173,6 @@ function hasSidebarSectionsContainer(): boolean {
 /** Whether the missing-sidebar-container error has been logged already */
 let warnedMissingSidebarContainer = false;
 
-// ───────────────────────────── Patch registration ─────────────────────────────
-
 // 1. The badge on the bottom of the gallery card cover.
 //
 //    `after`, not `instead`: nothing about Stash's own output is being changed,

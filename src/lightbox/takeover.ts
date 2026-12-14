@@ -354,8 +354,6 @@ let handedFor: { lightbox: Element; gallery: string } | null = null;
  */
 let place = -1;
 
-// ── The loop ───────────────────────────────────────────────────────
-
 /**
  * One pass over the document: is there a lightbox, and is it where it should be?
  *
@@ -1725,8 +1723,6 @@ function preload(at: number): void {
   }
 }
 
-// ── Moving the lightbox, a page at a time ──────────────────────────
-
 /**
  * The page the reader is on, as the mode means it.
  *
@@ -1880,8 +1876,6 @@ function measureAgain(): void {
   if (root) sync(root);
 }
 
-// ── The lightbox's chapters ────────────────────────────────────────
-
 /**
  * Hands the lightbox the list this plugin is drawing from.
  *
@@ -1921,8 +1915,6 @@ function handOverChapters(
     totalCount: gallery.images.length,
   });
 }
-
-// ── The switch in the lightbox's own options menu ──────────────────
 
 /**
  * Adds this plugin's switches to the lightbox's options popover, once per opening.
@@ -2664,8 +2656,6 @@ function onSpreadRelease(event: Event): void {
   pressed = null;
 }
 
-// ── Touch ──────────────────────────────────────────────────────────
-
 /**
  * **The pages as a finger reads them.**
  *
@@ -3063,8 +3053,6 @@ function onLocation(event: unknown): void {
 
   if (moved && root) pressEscape();
 }
-
-// ── Wiring ─────────────────────────────────────────────────────────
 
 /**
  * Starts watching. Called once, when the script loads.

@@ -1,6 +1,4 @@
 /*
- * ── Shop links ───────────────────────────────────────────────────────────
- *
  * The head in the edit form's link row, and the badges in the manga info block.
  * The head is a 38px square slot like Stash's own input-group-text, and one
  * favicon per shop is used in both places — a square asset fits both, and a
@@ -107,8 +105,6 @@
 }
 
 /*
- * ── The shop editor ──────────────────────────────────────────────────────
- *
  * The row that opens it, the dialog's list and the expanded form. Everything
  * here is drawn inside Stash's own settings page and modal, so the colours are
  * Stash's: `rgba(138, 155, 168, …)` is the plugin's usual translucent fill, and

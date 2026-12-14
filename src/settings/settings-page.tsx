@@ -669,7 +669,6 @@ export function MangaToolsSettings() {
 
   return (
     <>
-      {/* ── The lightbox, and what it reads ──────────────────────────────── */}
       <SettingsSection heading={t(intl, "mangaTools.settings.sections.reader")}>
         {/* One child: physical pages. It changes what a page *is* — a file
           occurrence instead of an image — and it only has anywhere to be read
@@ -716,7 +715,6 @@ export function MangaToolsSettings() {
         </SettingSwitch>
       </SettingsSection>
 
-      {/* ── The chapters tab ─────────────────────────────────────────────── */}
       <SettingsSection
         heading={t(intl, "mangaTools.settings.sections.chapters")}
       >
@@ -744,7 +742,6 @@ export function MangaToolsSettings() {
         />
       </SettingsSection>
 
-      {/* ── The shops a gallery's links may point at ─────────────────────── */}
       <SettingsSection heading={t(intl, "mangaTools.settings.sections.shops")}>
         {/* One row under the switch: the list itself, with the dialog behind it.
           No style to choose — one icon per shop is both the edit form's square
@@ -762,7 +759,6 @@ export function MangaToolsSettings() {
         </SettingSwitch>
       </SettingsSection>
 
-      {/* ── The four fields, and how what they hold is shown ─────────────── */}
       <SettingsSection heading={t(intl, "mangaTools.settings.sections.fields")}>
         <SettingSwitch
           id="mangaTools-fields"
@@ -980,7 +976,6 @@ export function MangaToolsSettings() {
         </SettingSwitch>
       </SettingsSection>
 
-      {/* ── The mark itself, and the icons it is drawn with ──────────────── */}
       <SettingsSection heading={t(intl, "mangaTools.settings.sections.mark")}>
         {/* No switch: these three are not one feature, they are three answers about
           the mark, and they are deliberately siblings — the pair that is easy to
@@ -1036,7 +1031,6 @@ export function MangaToolsSettings() {
         <IconsSetting persist={persist} />
       </SettingsSection>
 
-      {/* ── Maintenance ────────────────────────────────────────────────────── */}
       {/* Last on the page: it is not part of how the plugin behaves, it is what to
           do with its data on the way out. The row only queues a task — see
           clear-fields.tsx for why that is a task and not a loop here. */}

@@ -882,8 +882,6 @@ export function BulkFieldsRow() {
     </div>
   );
 
-  // ── The translation group, and the raw mark that is its other answer ──
-  //
   // The same pair the edit page draws, in the same shape: a select, and the steak
   // beside it. What differs is that a selection can hold more than one answer, so
   // each of the two has a third state the edit page's field never has.

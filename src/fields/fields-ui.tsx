@@ -185,8 +185,6 @@ export function formatLanguageOption(option: MangaToolsOption) {
   );
 }
 
-// ────────── The edit page's own pieces, drawn by the bulk row too ──────────
-//
 // A group option is not a MangaToolsOption: that type carries a flag, which is a
 // fact about a language, and a group has no such thing. `createLabel` says instead
 // that this entry is text somebody typed, offered so that choosing it is how a new

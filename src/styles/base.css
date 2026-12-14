@@ -9,8 +9,6 @@
  * so all this file has to do is size them — no assets to ship.
  */
 
-/* ───────────────────────── Cover badge ───────────────────────── */
-
 /*
  * The badge sits at the bottom of the cover, so it needs a positioning context.
  *
@@ -138,8 +136,6 @@
   font-size: 0.9rem;
 }
 
-/* ───────────────────────── Edit-page dropdown ───────────────────────── */
-
 /*
  * The mount point has to be completely transparent to layout.
  *
@@ -201,8 +197,6 @@
  */
 
 /*
- * ── The five icons ─────────────────────────────────────────────────────────
- *
  * One box per slot, 1em square, in the colour of whatever it sits in. A Font
  * Awesome glyph fills it; an uploaded SVG is drawn as a mask, so the file supplies
  * the shape and the colour comes from here — which is also what keeps an uploaded

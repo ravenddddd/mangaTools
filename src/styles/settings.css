@@ -3,8 +3,6 @@
    after it — so that the plugin's rules win by coming later; see the note on
    the copied block. Reordering for the linter would reverse that. */
 
-/* ─────────────────────── Settings-page multiselect ─────────────────────── */
-
 /*
  * Stash lays a `.setting` out as two side-by-side columns (label | control),
  * which suits a short input but not a wide multiselect. The whole settings UI
@@ -15,8 +13,6 @@
 .manga-tools-settings-block {
   width: 100%;
 }
-
-/* ───────────── Stash's settings layout, shipped with this page ───────────── */
 
 /*
  * The settings page is this plugin's own route (`/plugins/mangaTools/settings`),
@@ -384,8 +380,6 @@
 }
 
 /*
- * ── The icons dialog ──────────────────────────────────────────────────────
- *
  * Three blocks, each a heading on the left and its rows on the right — the same
  * shape as the settings rows the dialog stands in for. The preview box is the size
  * the icon is actually drawn at (18px), not a blown-up version of it, so a name
