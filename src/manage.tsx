@@ -66,7 +66,7 @@ import "./features/gallery/diag";
 import { requirePluginApi } from "./core/plugin-api";
 import { DialogFilterCards } from "./features/filters/dialog-filter";
 import { registerDialogCriterionOptions } from "./features/filters/filter-model";
-import { localeNow } from "./core/interface-locale";
+import { getLocale } from "./i18n";
 import {
   ListTagRemoval,
   SidebarCensorshipFilter,
@@ -595,7 +595,7 @@ registerPatch("instead", "GalleryList", (...args: unknown[]) => {
   // while its own switch is on; the mark's card is always offered, as its
   // sidebar section is.
   if (props.filter) {
-    registerDialogCriterionOptions(props.filter, localeNow());
+    registerDialogCriterionOptions(props.filter, getLocale());
   }
 
   return (

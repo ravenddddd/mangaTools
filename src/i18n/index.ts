@@ -9,11 +9,10 @@
  * WHY A LOOKUP RATHER THAN A NESTED PROVIDER. The usual way to do this in a plugin
  * is to wrap its components in a second `IntlProvider` holding these catalogs,
  * because Stash's provider only knows its own ids. This plugin does not need that:
- * every component here already has `intl` in hand, and the module already asks
- * Stash for its messages the same way (see `message` in filter-model.ts), so
- * one more lookup beside it is smaller than a provider — and it has one fewer way
- * to go wrong, since a component rendered outside such a wrapper would silently
- * show the fallback text instead of its translation.
+ * the module keeps one locale for the whole plugin, and every caller asks `t()`.
+ * The tools half's React tree is taught that locale by the bridge in
+ * `core/i18n-bridge.ts`, which also repaints the DOM surfaces the reader draws by
+ * hand.
  *
  * **THE CATALOGS ARE NAMED BY STASH'S OWN INTERFACE TAGS.** Stash reports one of
  * its locales — `en-GB`, `en-US`, `zh-CN`, `zh-TW`, `ja-JP` — and the file names
@@ -30,23 +29,21 @@
  * plugin did not write shows up as unrecognised rather than being rewritten.
  *
  * The catalog is chosen per key, not per file: a locale that translates three of
- * these strings keeps English for the rest rather than showing ids.
+ * these strings keeps English for the rest rather than showing ids. Messages are
+ * ICU text and are formatted by Stash's own react-intl when it exposes
+ * `createIntl`; the plain `{name}` substitution below is the degradation path for
+ * a Stash that does not.
  */
-import enGB from "./en-GB.json";
-import zhCN from "./zh-CN.json";
-import zhTW from "./zh-TW.json";
-import type { MangaToolsIntl } from "../core/plugin-api";
+import { CATALOGS } from "./catalogs";
 
 /** Message id -> text, per locale. `en-GB` is the one every id must exist in. */
 type MangaToolsCatalog = { [id: string]: string };
 
+type MessageParams = { [name: string]: string | number };
+
 const BASE_LOCALE = "en-GB";
 
-const CATALOGS: { [locale: string]: MangaToolsCatalog } = {
-  [BASE_LOCALE]: enGB,
-  "zh-CN": zhCN,
-  "zh-TW": zhTW,
-};
+export const LOCALE_CHANGED_EVENT = "mangaTools:locale-changed";
 
 /** Every catalog, by tag. For the test that checks they agree on keys. */
 export function catalogs(): { [locale: string]: MangaToolsCatalog } {
@@ -54,42 +51,198 @@ export function catalogs(): { [locale: string]: MangaToolsCatalog } {
 }
 
 /**
+ * The catalog code a tag names, ignoring an underscore separator; `en-GB` when
+ * it names none.
+ *
+ * Stash reports its codes exactly; a stored setting or a hand edit may not. The
+ * exact lookup is the common path.
+ */
+export function resolveLocale(tag: string | null | undefined): string {
+  const normalized = String(tag || "").replace("_", "-");
+  return CATALOGS[normalized] ? normalized : BASE_LOCALE;
+}
+
+/**
  * The catalog to read a locale from.
  *
  * The names are Stash's own codes, so there is nothing to map: a language
  * without a catalog, and the empty value before the interface has reported one,
- * reads English. `_` is tolerated as a separator because a tag copied from
- * somewhere else may use it; nothing else is.
+ * reads English.
  */
-export function catalogFor(locale: string): MangaToolsCatalog {
-  const tag = String(locale || "").replace("_", "-");
-  return CATALOGS[tag] || CATALOGS[BASE_LOCALE];
+export function catalogFor(
+  locale: string | null | undefined
+): MangaToolsCatalog {
+  return CATALOGS[resolveLocale(locale)];
+}
+
+const PLACEHOLDER = /\{([a-zA-Z0-9_]+)\}/g;
+
+function interpolate(text: string, params?: MessageParams): string {
+  if (!params) return text;
+  return text.replace(PLACEHOLDER, (match, name: string) => {
+    const value = params[name];
+    return value === undefined ? match : String(value);
+  });
+}
+
+function declaredLocale(): string {
+  try {
+    return typeof document === "undefined"
+      ? BASE_LOCALE
+      : String(document.documentElement?.lang || BASE_LOCALE);
+  } catch {
+    return BASE_LOCALE;
+  }
+}
+
+let locale = declaredLocale();
+const localeListeners = new Set<(locale: string) => void>();
+
+/** The language the plugin's own text is drawn in. */
+export function getLocale(): string {
+  return locale;
 }
 
 /**
- * One of this plugin's own strings, in the reader's language.
+ * Sets the locale the plugin reads. Silent: the bridge calls this while
+ * rendering, before the rest of the tree, and announces it after commit.
+ */
+export function setLocale(next: string): void {
+  locale = next || BASE_LOCALE;
+}
+
+/**
+ * Calls the listener when the locale is announced; returns an undo.
  *
- * The id names a message in `src/i18n/*.json`; a locale that has not
- * translated it reads the English one.
+ * The bridge announces both Stash's own language changes and the first locale
+ * it learns. React surfaces subscribe through `useLocale`; a surface that draws
+ * itself by hand listens for `LOCALE_CHANGED_EVENT`.
  */
-export function t(intl: MangaToolsIntl, id: string): string {
-  return stringFor(intl.locale, id);
+export function subscribeLocale(
+  listener: (locale: string) => void
+): () => void {
+  localeListeners.add(listener);
+  return () => {
+    localeListeners.delete(listener);
+  };
+}
+
+/** Tells every listener, and the DOM, that the locale settled. */
+export function announceLocale(): void {
+  for (const listener of localeListeners) listener(locale);
+  if (
+    typeof window !== "undefined" &&
+    typeof window.dispatchEvent === "function" &&
+    typeof CustomEvent !== "undefined"
+  ) {
+    window.dispatchEvent(new CustomEvent(LOCALE_CHANGED_EVENT));
+  }
+}
+
+/** react-intl's `IntlShape`, as far as this module needs it. */
+interface IntlShapeLike {
+  formatMessage(
+    descriptor: { id: string; defaultMessage?: string },
+    values?: MessageParams
+  ): string;
+}
+
+/** react-intl's `createIntl`, when the running Stash exposes it. */
+export interface IntlLibraryLike {
+  createIntl?(config: {
+    locale: string;
+    messages: Record<string, string>;
+    defaultLocale?: string;
+    onError?: (error: unknown) => void;
+  }): IntlShapeLike;
+}
+
+let intlOverride: IntlLibraryLike | null | undefined;
+let intlShape: { locale: string; intl: IntlShapeLike } | null = null;
+
+/**
+ * Tests hand in the real library; the running plugin asks `PluginApi` (an
+ * explicit `null` means "no library", which exercises the fallback).
+ */
+export function setIntlLibrary(next: IntlLibraryLike | null): void {
+  intlOverride = next;
+  intlShape = null;
+}
+
+function intlLibrary(): IntlLibraryLike | undefined {
+  if (intlOverride !== undefined) return intlOverride ?? undefined;
+  if (typeof window === "undefined") return undefined;
+  const api = (
+    window as Window & {
+      PluginApi?: { libraries?: { Intl?: IntlLibraryLike } };
+    }
+  ).PluginApi;
+  return api?.libraries?.Intl;
+}
+
+/** One `IntlShape` per locale; a language change rebuilds it. */
+function intlFor(tag: string): IntlShapeLike | null {
+  const library = intlLibrary();
+  if (!library?.createIntl) return null;
+  const resolved = resolveLocale(tag);
+  if (intlShape?.locale === resolved) return intlShape.intl;
+  try {
+    const intl = library.createIntl({
+      locale: resolved,
+      defaultLocale: BASE_LOCALE,
+      messages: CATALOGS[resolved],
+      // A missing argument leaves its placeholder visible; the catalog test
+      // catches malformed messages, so a stack per render would only be noise.
+      onError: () => {},
+    });
+    intlShape = { locale: resolved, intl };
+    return intl;
+  } catch {
+    return null;
+  }
 }
 
 /**
- * The same lookup from a bare locale, for the half that has no `intl` to hand.
+ * One of this plugin's own strings.
+ *
+ * The id names a message in `src/i18n/*.json`; a locale that has not translated
+ * it reads the English one. The locale is the bridge's unless `localeTag` names
+ * another — the reader passes the gallery's answer when it is drawing outside
+ * the React tree.
+ */
+export function t(
+  key: string,
+  params?: MessageParams,
+  localeTag?: string
+): string {
+  const tag = localeTag ?? getLocale();
+  const intl = intlFor(tag);
+  if (intl) {
+    try {
+      return intl.formatMessage(
+        { id: key, defaultMessage: CATALOGS[BASE_LOCALE][key] ?? key },
+        params
+      );
+    } catch {
+      // Fall through to the plain lookup.
+    }
+  }
+  const value = catalogFor(tag)[key] ?? CATALOGS[BASE_LOCALE][key];
+  return typeof value === "string" ? interpolate(value, params) : key;
+}
+
+/**
+ * The same lookup from a bare locale, for the reader's explicit calls.
  *
  * The reader draws outside React — it is DOM work beside Stash's carousel — so
- * what it has is the locale Stash's configuration reports, not the object the
- * tools half's components are rendered with. Two entry points, one lookup: the
- * alternative was a second catalog table for three strings, which is how the two
- * halves came to disagree about which Chinese a Taiwanese reader gets.
+ * it carries the locale in its own state. A null locale reads English rather
+ * than the bridge's, which is what its callers have always meant.
  */
 export function stringFor(
-  locale: string | null | undefined,
+  localeTag: string | null | undefined,
   id: string
 ): string {
-  return catalogFor(locale ?? "")[id] ?? CATALOGS[BASE_LOCALE][id] ?? id;
+  return t(id, undefined, localeTag || BASE_LOCALE);
 }
 
 /**
@@ -106,9 +259,9 @@ export function stringFor(
  * about what an unnamed one is called.
  */
 export function numbered(
-  locale: string | null | undefined,
+  localeTag: string | null | undefined,
   id: string,
   n: number
 ): string {
-  return stringFor(locale, id).replace("{n}", String(n));
+  return t(id, { n }, localeTag || BASE_LOCALE);
 }

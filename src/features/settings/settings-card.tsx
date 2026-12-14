@@ -14,11 +14,11 @@
  * the last button in this row as its enable switch.
  */
 import type { ReactElement, ReactNode } from "react";
-import { localeNow, subscribeLocale } from "../../core/interface-locale";
 import { noteFired, registerPatch } from "../../core/patches";
 import { PLUGIN_ID } from "../../core/plugin-id";
 import { requirePluginApi } from "../../core/plugin-api";
-import { stringFor } from "../../i18n";
+import { t } from "../../i18n";
+import { useLocale } from "../../i18n/use-locale";
 import { MANGA_SETTINGS_PATH } from "../manga/paths";
 
 interface SettingGroupProps {
@@ -56,10 +56,10 @@ function isOurCard(children: unknown): boolean {
 }
 
 function SettingsLink(): ReactElement | null {
+  useLocale();
   const api = requirePluginApi();
+  // biome-ignore lint/correctness/noUnusedVariables: used by the JSX below, via the classic transform
   const React = api.React;
-  const [locale, setLocale] = React.useState(localeNow());
-  React.useEffect(() => subscribeLocale(setLocale), []);
   const NavLink = api.libraries.ReactRouterDOM.NavLink;
   if (!NavLink) return null;
   const Icon = api.components.Icon;
@@ -69,10 +69,10 @@ function SettingsLink(): ReactElement | null {
     <NavLink
       to={MANGA_SETTINGS_PATH}
       className="btn btn-primary btn-sm"
-      title={stringFor(locale, "mangaPage.settings.title")}
+      title={t("mangaPage.settings.title")}
     >
       {Icon && gear ? <Icon icon={gear} /> : null}
-      <span>{stringFor(locale, "mangaPage.settings.button")}</span>
+      <span>{t("mangaPage.settings.button")}</span>
     </NavLink>
   );
 }

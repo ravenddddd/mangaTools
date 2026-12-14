@@ -10,8 +10,24 @@
  * stored value is a canonical code (`zh-Hans`, `ja`), resolved by
  * `core/languages.ts`, and nothing here rewrites it.
  */
-import { describe, expect, it } from "vitest";
-import { catalogFor, catalogs, numbered, stringFor } from "../../src/i18n";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  announceLocale,
+  catalogFor,
+  catalogs,
+  getLocale,
+  numbered,
+  setIntlLibrary,
+  setLocale,
+  stringFor,
+  subscribeLocale,
+  t,
+} from "../../src/i18n";
+
+afterEach(() => {
+  setLocale("en-GB");
+  setIntlLibrary(null);
+});
 
 const KEYS = Object.keys(catalogs()["en-GB"]).sort();
 
@@ -85,5 +101,64 @@ describe("a string", () => {
       numbered("ja-JP", "mangaReader.chapterNumber", 6),
       "an untranslated locale reads the English wording, number and all"
     ).toBe("Chapter 6");
+  });
+});
+
+describe("the module locale", () => {
+  it("is what t reads when no tag is passed", () => {
+    setLocale("zh-CN");
+    expect(getLocale()).toBe("zh-CN");
+    expect(t("mangaTools.manga.isManga")).toBe("是否为漫画");
+  });
+
+  it("fills parameters, and the explicit tag wins over the module's", () => {
+    setLocale("zh-CN");
+    expect(t("mangaReader.chapterNumber", { n: 6 }, "en-GB")).toBe("Chapter 6");
+    expect(t("mangaReader.chapterNumber", { n: 6 })).toBe("第 6 章");
+  });
+
+  it("announces the settled locale to subscribers", () => {
+    const seen: string[] = [];
+    const stop = subscribeLocale((locale) => seen.push(locale));
+    setLocale("zh-TW");
+    announceLocale();
+    stop();
+    expect(seen).toStrictEqual(["zh-TW"]);
+  });
+});
+
+describe("react-intl", () => {
+  it("formats through Stash's createIntl when it is available", () => {
+    let asked = "";
+    const calls: string[] = [];
+    setIntlLibrary({
+      createIntl(config) {
+        asked = config.locale;
+        return {
+          formatMessage(descriptor, values) {
+            calls.push(descriptor.id);
+            return `${descriptor.id}:${String(values?.n)}`;
+          },
+        };
+      },
+    });
+
+    expect(t("some.key", { n: 2 }, "zh-CN")).toBe("some.key:2");
+    expect(asked).toBe("zh-CN");
+    expect(calls).toStrictEqual(["some.key"]);
+  });
+
+  it("falls back to the catalog when a message cannot be formatted", () => {
+    setIntlLibrary({
+      createIntl: () => ({
+        formatMessage() {
+          throw new Error("malformed");
+        },
+      }),
+    });
+
+    expect(t("mangaTools.manga.isManga", undefined, "zh-CN")).toBe(
+      "是否为漫画"
+    );
   });
 });

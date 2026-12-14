@@ -185,10 +185,10 @@ export function MangaDetailsPanel(props: {
     <div className="manga-tools-panel-body">
       {mark ? (
         <h6 className="manga-tools-detail">
-          {t(intl, "mangaTools.censorship.heading") + ": "}
+          {t("mangaTools.censorship.heading") + ": "}
           <CensorshipIcon value={mark} />
           {mark ? " " : null}
-          {mtCensorship.censorshipLabel(intl, mark)}
+          {mtCensorship.censorshipLabel(mark)}
         </h6>
       ) : null}
       {language ? (
@@ -217,7 +217,7 @@ export function MangaDetailsPanel(props: {
             what the name had just said.
           */}
           {original && !mtLanguages.isNoLanguage(language.code)
-            ? t(intl, "mangaTools.translationGroup.originalInline")
+            ? t("mangaTools.translationGroup.originalInline")
             : null}
         </h6>
       ) : null}
@@ -226,7 +226,7 @@ export function MangaDetailsPanel(props: {
         // here to draw beside it. Drawn last, because it is the one row that is
         // the same shape on every gallery rather than picked from a list.
         <h6 className="manga-tools-detail">
-          {t(intl, "mangaTools.translationGroup.heading") + ": "}
+          {t("mangaTools.translationGroup.heading") + ": "}
           {group}
         </h6>
       ) : null}
@@ -244,7 +244,7 @@ export function MangaDetailsPanel(props: {
             first line took the whole run down with it.
           */}
           <span className="manga-tools-shops-label">
-            {t(intl, "mangaTools.shops.heading") + ":"}
+            {t("mangaTools.shops.heading") + ":"}
           </span>
           <ShopBadges links={shops} />
         </h6>
@@ -259,7 +259,7 @@ export function MangaDetailsPanel(props: {
         // turned off there is no row to ride on whatever the gallery holds, and a
         // raw mark with no way of being shown is worse than one shown plainly.
         <h6 className="manga-tools-detail">
-          {t(intl, "mangaTools.translationGroup.originalDetail")}
+          {t("mangaTools.translationGroup.originalDetail")}
         </h6>
       ) : null}
     </div>
@@ -285,7 +285,7 @@ export function MangaDetailsPanel(props: {
               icon={open ? Solid.faChevronDown : Solid.faChevronRight}
               fixedWidth
             />
-            <span>{t(intl, "mangaTools.panel.heading")}</span>
+            <span>{t("mangaTools.panel.heading")}</span>
           </Button>
         ) : null}
       </div>

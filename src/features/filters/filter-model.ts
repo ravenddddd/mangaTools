@@ -150,7 +150,7 @@ const VALUED_FIELDS: { [name: string]: ValuedField } = {
     heading: censorshipHeading,
     // Called through the namespace import on every use rather than captured: the module that
     // publishes it is loaded after this one in some import orders.
-    valueName: (intl, value) => mtCensorship.censorshipLabel(intl, value),
+    valueName: (_intl, value) => mtCensorship.censorshipLabel(value),
   },
   translationGroup: {
     key: mtFields.TRANSLATION_GROUP_FIELD_NAME,
@@ -164,16 +164,16 @@ const PRESENCE_FIELDS: { [name: string]: PresenceField } = {
     key: mtFields.MANGA_FIELD_NAME,
     // The mark's own name rather than the verb: "Manga is Marked" is the
     // sentence a reader filtering a shelf is looking for.
-    heading: (intl) => t(intl, "mangaTools.manga.marked"),
-    on: (intl) => t(intl, "mangaTools.filter.manga.marked"),
-    off: (intl) => t(intl, "mangaTools.filter.manga.unmarked"),
+    heading: () => t("mangaTools.manga.marked"),
+    on: () => t("mangaTools.filter.manga.marked"),
+    off: () => t("mangaTools.filter.manga.unmarked"),
   },
   original: {
     key: mtFields.ORIGINAL_FIELD_NAME,
     // Not the field's own name — see originalHeading, which says why
     heading: originalHeading,
-    on: (intl) => t(intl, "mangaTools.filter.original.raw"),
-    off: (intl) => t(intl, "mangaTools.filter.original.cooked"),
+    on: () => t("mangaTools.filter.original.raw"),
+    off: () => t("mangaTools.filter.original.cooked"),
   },
 };
 
@@ -1335,13 +1335,13 @@ export function fieldLabel(intl: MangaToolsIntl): string {
 }
 
 /** The censorship field's own label — this plugin's word, since Stash has none */
-export function censorshipHeading(intl: MangaToolsIntl): string {
-  return t(intl, "mangaTools.censorship.heading");
+export function censorshipHeading(): string {
+  return t("mangaTools.censorship.heading");
 }
 
 /** The translation group's label, and the raw field's — this plugin's words too */
-export function translationGroupHeading(intl: MangaToolsIntl): string {
-  return t(intl, "mangaTools.translationGroup.heading");
+export function translationGroupHeading(): string {
+  return t("mangaTools.translationGroup.heading");
 }
 
 /**
@@ -1353,8 +1353,8 @@ export function translationGroupHeading(intl: MangaToolsIntl): string {
  * answers, which is the shape the censorship tag already has: the state's name
  * under the field's name.
  */
-export function originalHeading(intl: MangaToolsIntl): string {
-  return t(intl, "mangaTools.filter.original.heading");
+export function originalHeading(): string {
+  return t("mangaTools.filter.original.heading");
 }
 
 /** Stash's own wording for the two list states, so nothing here reads as foreign */

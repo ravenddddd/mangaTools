@@ -142,9 +142,9 @@ function titleFor(
   pressed: boolean,
   repeats: number
 ): string {
-  if (!pressed) return t(intl, "mangaTools.physicalButton.off");
+  if (!pressed) return t("mangaTools.physicalButton.off");
 
-  let text = t(intl, "mangaTools.physicalButton.on");
+  let text = t("mangaTools.physicalButton.on");
   if (repeats > 0) {
     // One and many, because English needs both and this catalog has no plural
     // rules: "1 pages" in a tooltip is the kind of thing a reader notices and

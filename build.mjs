@@ -16,10 +16,11 @@
  * either — the publishing repository does that for every plugin at once, from
  * whatever this leaves in dist/.
  */
-import { buildSync } from "esbuild";
+import { build } from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
 import { load } from "js-yaml";
+import { parse, printParseErrorCode } from "jsonc-parser";
 
 const ROOT = import.meta.dirname;
 const SRC = path.join(ROOT, "src");
@@ -81,7 +82,34 @@ if (!entry) {
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 
-buildSync({
+/**
+ * `.jsonc` message catalogs: strict JSON plus comments, so a string can say
+ * where it came from. esbuild's JSON loader rejects the comments, so the file
+ * is parsed here and handed over as a module.
+ */
+const jsonc = {
+  name: "jsonc",
+  setup(build) {
+    build.onLoad({ filter: /\.jsonc$/ }, (args) => {
+      const source = fs.readFileSync(args.path, "utf8");
+      const errors = [];
+      const value = parse(source, errors, { allowTrailingComma: true });
+      if (errors.length) {
+        return {
+          errors: errors.map((error) => ({
+            text: `${args.path}: ${printParseErrorCode(error.error)} at offset ${error.offset}`,
+          })),
+        };
+      }
+      return {
+        contents: `export default ${JSON.stringify(value)};`,
+        loader: "js",
+      };
+    });
+  },
+};
+
+await build({
   entryPoints: [entry],
   outfile: path.join(DIST, `${ID}.js`),
   bundle: true,
@@ -95,6 +123,7 @@ buildSync({
   // The same tsconfig the type-checker reads, so both agree on the JSX transform
   // and the target rather than restating either here.
   tsconfig: path.join(ROOT, "tsconfig.json"),
+  plugins: [jsonc],
 });
 
 // **The manifest, before it is copied anywhere.**

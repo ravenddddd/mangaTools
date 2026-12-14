@@ -132,12 +132,10 @@ export function languageMark(option: MangaToolsOption): {
 }
 
 /** The censorship field's two values as options, in the order censorship.tsx lists them */
-export function censorshipFilterOptions(
-  intl: MangaToolsIntl
-): MangaToolsOption[] {
+export function censorshipFilterOptions(): MangaToolsOption[] {
   return mtCensorship.CENSORSHIP_VALUES.map((value) => ({
     value,
-    label: mtCensorship.censorshipLabel(intl, value),
+    label: mtCensorship.censorshipLabel(value),
     // No flag: the row draws a chess piece instead, via censorshipLeading.
     flag: null,
   }));

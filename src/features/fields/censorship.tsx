@@ -20,7 +20,6 @@
 import { t } from "../../i18n";
 import { SlotIcon } from "../icons/icons";
 import { requirePluginApi } from "../../core/plugin-api";
-import type { MangaToolsIntl } from "../../core/plugin-api";
 
 const PluginApi = requirePluginApi();
 
@@ -87,14 +86,10 @@ export function CensorshipIcon(props: { value: string }) {
 }
 
 /** The plugin's own word for a state, for a tooltip or a label */
-export const censorshipLabel = (
-  intl: MangaToolsIntl,
-  value: string
-): string => {
-  if (value === "censored") return t(intl, "mangaTools.censorship.censored");
-  if (value === "uncensored")
-    return t(intl, "mangaTools.censorship.uncensored");
-  return t(intl, "mangaTools.censorship.unset");
+export const censorshipLabel = (value: string): string => {
+  if (value === "censored") return t("mangaTools.censorship.censored");
+  if (value === "uncensored") return t("mangaTools.censorship.uncensored");
+  return t("mangaTools.censorship.unset");
 };
 
 /**

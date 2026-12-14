@@ -672,7 +672,7 @@ export function BulkFieldsRow() {
           onChange={cycleManga}
         />
         <label className="form-check-label" htmlFor="manga_tools_manga">
-          {t(intl, "mangaTools.manga.isManga")}
+          {t("mangaTools.manga.isManga")}
         </label>
       </div>
     </div>
@@ -683,7 +683,7 @@ export function BulkFieldsRow() {
   // this field alone" — the two must both be reachable, and they are opposites.
   const removeOption: MangaToolsOption = {
     value: BULK_REMOVE_VALUE,
-    label: t(intl, "mangaTools.bulk.remove"),
+    label: t("mangaTools.bulk.remove"),
     flag: null,
   };
   const banIcon = Solid.faBan || null;
@@ -780,11 +780,11 @@ export function BulkFieldsRow() {
         className="btn btn-secondary manga-tools-chip"
         aria-label={offeredInfo.name}
         title={
-          t(intl, "mangaTools.translationGroup.fill") +
+          t("mangaTools.translationGroup.fill") +
           " " +
           offeredInfo.name +
           " — " +
-          t(intl, "mangaTools.translationGroup.suggestedLanguage") +
+          t("mangaTools.translationGroup.suggestedLanguage") +
           " (" +
           offered.count +
           ")"
@@ -814,7 +814,7 @@ export function BulkFieldsRow() {
           isSearchable={false}
           // The dialog is a scrolling modal, so the menu has to escape it.
           menuPortalTarget={document.body}
-          placeholder={t(intl, "mangaTools.select.placeholder")}
+          placeholder={t("mangaTools.select.placeholder")}
           value={selected}
           options={[...options, removeOption]}
           formatOptionLabel={formatLanguageWithRemove}
@@ -838,10 +838,10 @@ export function BulkFieldsRow() {
   );
 
   const censorshipOptions = [
-    { value: "censored", label: t(intl, "mangaTools.censorship.censored") },
+    { value: "censored", label: t("mangaTools.censorship.censored") },
     {
       value: "uncensored",
-      label: t(intl, "mangaTools.censorship.uncensored"),
+      label: t("mangaTools.censorship.uncensored"),
     },
   ];
 
@@ -858,14 +858,14 @@ export function BulkFieldsRow() {
       : censoredShown
         ? {
             value: censoredShown,
-            label: mtCensorship.censorshipLabel(intl, censoredShown),
+            label: mtCensorship.censorshipLabel(censoredShown),
           }
         : null;
 
   const censorshipRow = (
     <div className={cls.group} data-field="manga_tools_censorship">
       <label className={cls.label} htmlFor="manga_tools_censorship">
-        {t(intl, "mangaTools.censorship.heading")}
+        {t("mangaTools.censorship.heading")}
       </label>
       <div className={cls.control}>
         <Select
@@ -875,7 +875,7 @@ export function BulkFieldsRow() {
           isClearable
           isSearchable={false}
           menuPortalTarget={document.body}
-          placeholder={t(intl, "mangaTools.censorship.unset")}
+          placeholder={t("mangaTools.censorship.unset")}
           value={censoredSelected}
           options={[...censorshipOptions, removeOption]}
           formatOptionLabel={formatCensorshipWithRemove}
@@ -1032,10 +1032,7 @@ export function BulkFieldsRow() {
             value: groupValue,
             label: groupValue,
             createLabel:
-              t(intl, "mangaTools.translationGroup.create") +
-              ' "' +
-              groupValue +
-              '"',
+              t("mangaTools.translationGroup.create") + ' "' + groupValue + '"',
           },
         ]
       : []),
@@ -1058,7 +1055,7 @@ export function BulkFieldsRow() {
   // in the two rows above.
   const groupRemoveOption: MangaToolsGroupOption = {
     value: BULK_REMOVE_VALUE,
-    label: t(intl, "mangaTools.bulk.remove"),
+    label: t("mangaTools.bulk.remove"),
   };
   // The remove entry is drawn by this row, everything else by the edit page's own
   // formatter — `meta` is passed straight through, because which context a label is
@@ -1086,9 +1083,8 @@ export function BulkFieldsRow() {
       aria-pressed={
         noLanguage ? true : rawState === "mixed" ? "mixed" : rawState === "raw"
       }
-      aria-label={t(intl, "mangaTools.translationGroup.original")}
+      aria-label={t("mangaTools.translationGroup.original")}
       title={t(
-        intl,
         noLanguage
           ? "mangaTools.translationGroup.originalNoLanguage"
           : rawState === "raw"
@@ -1109,7 +1105,7 @@ export function BulkFieldsRow() {
   const groupRow = (
     <div className={cls.group} data-field="manga_tools_translation_group">
       <label className={cls.label} htmlFor="manga_tools_translation_group">
-        {t(intl, "mangaTools.translationGroup.heading")}
+        {t("mangaTools.translationGroup.heading")}
       </label>
       <div
         className={cls.control + (showOriginal ? " manga-tools-chip-row" : "")}
@@ -1122,7 +1118,6 @@ export function BulkFieldsRow() {
           isDisabled={rawShown || noLanguage}
           menuPortalTarget={document.body}
           placeholder={t(
-            intl,
             noLanguage
               ? "mangaTools.translationGroup.noLanguageDetail"
               : rawShown
@@ -1180,7 +1175,6 @@ export function BulkFieldsRow() {
               answer — and the two answers are far enough apart to need two
               sentences rather than one that hedges. */}
           {t(
-            intl,
             settings.deleteOnUnmark
               ? "mangaTools.bulk.unmarkWarning"
               : "mangaTools.bulk.unmarkWarningKeep"

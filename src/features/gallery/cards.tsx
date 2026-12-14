@@ -20,6 +20,7 @@
  * makes the slot once the anchor is committed.
  */
 import { t } from "../../i18n";
+import { useLocale as useI18nLocale } from "../../i18n/use-locale";
 import { requirePluginApi } from "../../core/plugin-api";
 import {
   pickLanguage,
@@ -181,7 +182,7 @@ function findPopoverSlot(galleryId: string): HTMLElement | null {
 export function MangaPopoverMark(props: { galleryId: string }) {
   useGlobalVersion();
 
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useI18nLocale();
   const manga = storedIsManga(props.galleryId);
   const [, bump] = React.useState(0);
 
@@ -207,7 +208,7 @@ export function MangaPopoverMark(props: { galleryId: string }) {
             <button
               type="button"
               className="minimal btn btn-primary manga-tools-mark"
-              title={t(intl, "mangaTools.manga.marked")}
+              title={t("mangaTools.manga.marked")}
             >
               <MangaIcon />
             </button>,

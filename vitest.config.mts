@@ -1,4 +1,27 @@
+import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import { defineConfig } from "vitest/config";
+
+/**
+ * `.jsonc` message catalogs. Vite's JSON plugin only reads strict JSON, so the
+ * file is parsed here and handed over as a module; the build has the same
+ * plugin for esbuild.
+ */
+const jsonc = {
+  name: "jsonc",
+  enforce: "pre" as const,
+  transform(code: string, id: string) {
+    if (!id.replace(/\?.*$/, "").endsWith(".jsonc")) return null;
+    const errors: ParseError[] = [];
+    const value = parse(code, errors, { allowTrailingComma: true });
+    if (errors.length) {
+      const first = errors[0];
+      throw new Error(
+        `${id}: ${first ? printParseErrorCode(first.error) : "parse error"} at offset ${first?.offset ?? 0}`
+      );
+    }
+    return { code: `export default ${JSON.stringify(value)};`, map: null };
+  },
+};
 
 /**
  * Unit tests only, in node.
@@ -19,6 +42,7 @@ import { defineConfig } from "vitest/config";
  * `@vitest-environment jsdom`, rather than dragging jsdom into every file.
  */
 export default defineConfig({
+  plugins: [jsonc],
   test: {
     include: ["tests/unit/**/*.test.ts", "tests/artifacts/**/*.test.ts"],
     environment: "node",

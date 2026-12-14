@@ -19,6 +19,7 @@
  */
 import { emit } from "../../core/store";
 import { t } from "../../i18n";
+import { useLocale } from "../../i18n/use-locale";
 import { IconView, iconDefinition } from "./icons";
 import {
   DEFAULT_ICONS,
@@ -123,7 +124,7 @@ function IconLine(props: {
   onProblem: (message: string) => void;
   onClear: () => void;
 }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
   const Form = Bootstrap ? Bootstrap.Form : null;
   const Control = Form ? Form.Control : null;
@@ -149,7 +150,7 @@ function IconLine(props: {
       >
         <Content>
           <div className="manga-tools-shop-menu-title">
-            {t(intl, "mangaTools.icons.suggestions")}
+            {t("mangaTools.icons.suggestions")}
           </div>
           {ICON_SUGGESTIONS[props.slot].map((name) => (
             <Button
@@ -181,15 +182,14 @@ function IconLine(props: {
             value={upload ? "" : props.value}
             placeholder={
               upload
-                ? t(intl, "mangaTools.icons.svg")
+                ? t("mangaTools.icons.svg")
                 : t(
-                    intl,
                     props.slot === "mark"
                       ? "mangaTools.icons.markHint"
                       : "mangaTools.icons.emptyHint"
                   )
             }
-            aria-label={t(intl, LABEL_OF[props.slot])}
+            aria-label={t(LABEL_OF[props.slot])}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
               props.onChange(e.currentTarget.value)
             }
@@ -207,20 +207,20 @@ function IconLine(props: {
                 }
                 props.onProblem(
                   tooLarge
-                    ? t(intl, "mangaTools.icons.tooLarge")
-                    : t(intl, "mangaTools.icons.notSvg")
+                    ? t("mangaTools.icons.tooLarge")
+                    : t("mangaTools.icons.notSvg")
                 );
               })
             }
           >
-            {t(intl, "mangaTools.icons.upload")}
+            {t("mangaTools.icons.upload")}
           </Bootstrap.Button>
         ) : null}
         {suggestions && Button ? (
           <>
             <span ref={button}>
               <Button variant="secondary" onClick={() => setOpen(!open)}>
-                {t(intl, "mangaTools.icons.suggestions")}
+                {t("mangaTools.icons.suggestions")}
               </Button>
             </span>
             {Overlay && button.current ? (
@@ -243,8 +243,8 @@ function IconLine(props: {
             disabled={props.slot === "mark"}
             title={
               props.slot === "mark"
-                ? t(intl, "mangaTools.icons.markRequired")
-                : t(intl, "mangaTools.icons.clear")
+                ? t("mangaTools.icons.markRequired")
+                : t("mangaTools.icons.clear")
             }
             onClick={props.onClear}
           >
@@ -266,7 +266,7 @@ export function IconsDialog(props: {
   onClose: () => void;
   onSave: (icons: { [slot: string]: string }) => void;
 }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
 
   const draftState = React.useState<{ [slot: string]: string }>(() => ({
@@ -290,12 +290,10 @@ export function IconsDialog(props: {
 
     const value = draft[slot] || "";
     if (!value) {
-      return slot === "mark" ? t(intl, "mangaTools.icons.markRequired") : "";
+      return slot === "mark" ? t("mangaTools.icons.markRequired") : "";
     }
     if (isUpload(value)) return "";
-    return iconDefinition(value, true)
-      ? ""
-      : t(intl, "mangaTools.icons.badName");
+    return iconDefinition(value, true) ? "" : t("mangaTools.icons.badName");
   };
 
   const broken = ICON_SLOTS.some((slot) => problemOf(slot) !== "");
@@ -308,11 +306,11 @@ export function IconsDialog(props: {
   return (
     <Modal show size="lg" onHide={props.onClose}>
       <div className="modal-header">
-        <span>{t(intl, "mangaTools.icons.title")}</span>
+        <span>{t("mangaTools.icons.title")}</span>
       </div>
       <div className="modal-body">
         <p>
-          {t(intl, "mangaTools.icons.noteBefore")}
+          {t("mangaTools.icons.noteBefore")}
           <a
             href="https://fontawesome.com/free"
             target="_blank"
@@ -320,17 +318,17 @@ export function IconsDialog(props: {
           >
             Font Awesome Free
           </a>
-          {t(intl, "mangaTools.icons.noteAfter")}
+          {t("mangaTools.icons.noteAfter")}
         </p>
         {BLOCKS.map((block) => (
           <div className="manga-tools-icon-block" key={block.heading}>
-            <h3>{t(intl, block.heading)}</h3>
+            <h3>{t(block.heading)}</h3>
             <div className="manga-tools-icon-lines">
               {block.slots.map((line) => (
                 <IconLine
                   key={line.slot}
                   slot={line.slot}
-                  label={line.label ? t(intl, line.label) : ""}
+                  label={line.label ? t(line.label) : ""}
                   value={draft[line.slot] || ""}
                   problem={problemOf(line.slot)}
                   onChange={(next) => {
@@ -358,7 +356,7 @@ export function IconsDialog(props: {
             variant="secondary"
             onClick={props.onClose}
           >
-            {t(intl, "mangaTools.icons.cancel")}
+            {t("mangaTools.icons.cancel")}
           </Bootstrap.Button>
           <Bootstrap.Button
             className="ml-2"
@@ -366,7 +364,7 @@ export function IconsDialog(props: {
             disabled={broken}
             onClick={() => props.onSave(draft)}
           >
-            {t(intl, "mangaTools.icons.save")}
+            {t("mangaTools.icons.save")}
           </Bootstrap.Button>
         </div>
       </div>
@@ -376,7 +374,7 @@ export function IconsDialog(props: {
 
 /** The settings row that opens the dialog. */
 export function IconsSetting(props: { persist: () => void }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
 
   const openState = React.useState(false);
@@ -387,12 +385,12 @@ export function IconsSetting(props: { persist: () => void }) {
     <>
       <div className="setting manga-tools-setting">
         <div>
-          <h3>{t(intl, "mangaTools.icons.heading")}</h3>
+          <h3>{t("mangaTools.icons.heading")}</h3>
         </div>
         <div>
           {Bootstrap ? (
             <Bootstrap.Button variant="secondary" onClick={() => setOpen(true)}>
-              {t(intl, "mangaTools.icons.edit")}
+              {t("mangaTools.icons.edit")}
             </Bootstrap.Button>
           ) : null}
         </div>

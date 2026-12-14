@@ -137,7 +137,7 @@ const DIALOG_FIELDS: DialogField[] = [
     name: "censorship",
     key: mtFields.CENSORSHIP_FIELD_NAME,
     read: readCensorshipFilter,
-    options: (intl) => censorshipFilterOptions(intl),
+    options: () => censorshipFilterOptions(),
     rowMark: (option) => ({ leading: censorshipLeading(option.value) }),
     search: false,
   },

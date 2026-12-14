@@ -32,6 +32,7 @@
  * build the switch.
  */
 import { t } from "../../i18n";
+import { useLocale } from "../../i18n/use-locale";
 import { requirePluginApi } from "../../core/plugin-api";
 import {
   MANGA_FIELD_NAME,
@@ -139,23 +140,23 @@ export function ConfirmUnmark(props: {
   /** Whether the edit form is holding unsaved changes the write will reset */
   resetsForm: boolean;
 }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
 
   return (
     <ConfirmDialog
       variant="danger"
-      confirmLabel={t(intl, "mangaTools.manga.confirmOk")}
-      cancelLabel={t(intl, "mangaTools.manga.confirmCancel")}
+      confirmLabel={t("mangaTools.manga.confirmOk")}
+      cancelLabel={t("mangaTools.manga.confirmCancel")}
       onCancel={props.onCancel}
       onConfirm={props.onConfirm}
     >
-      <div>{t(intl, "mangaTools.manga.confirm")}</div>
+      <div>{t("mangaTools.manga.confirm")}</div>
       {/* Taking the mark off removes the language and the censorship with it,
           which the details panel draws — so the cache has to follow, and Stash's
           edit form reinitialises itself when it does. Marking is the other way
           round and is written quietly, so this only ever applies here. */}
       {props.resetsForm ? (
-        <div>{t(intl, "mangaTools.manga.confirmResetsForm")}</div>
+        <div>{t("mangaTools.manga.confirmResetsForm")}</div>
       ) : null}
     </ConfirmDialog>
   );
@@ -168,7 +169,7 @@ export function GalleryToolbar(props: {
   useGlobalVersion();
   useAfterMount();
 
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const busyState = React.useState(false);
   const busy = busyState[0];
   const setBusy = busyState[1];
@@ -361,10 +362,7 @@ export function GalleryToolbar(props: {
           "minimal manga-tools-manga-toggle btn btn-secondary" +
           (marked ? " is-manga" : "")
         }
-        title={t(
-          intl,
-          marked ? "mangaTools.manga.marked" : "mangaTools.manga.mark"
-        )}
+        title={t(marked ? "mangaTools.manga.marked" : "mangaTools.manga.mark")}
         aria-pressed={marked}
         disabled={busy}
         onClick={onToggle}

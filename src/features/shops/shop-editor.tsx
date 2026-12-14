@@ -29,6 +29,7 @@
 import { emit } from "../../core/store";
 import { shopIconUrl, shopLetter } from "./shops";
 import { numbered, stringFor, t } from "../../i18n";
+import { useLocale } from "../../i18n/use-locale";
 import { requirePluginApi } from "../../core/plugin-api";
 import { settings } from "../../core/settings";
 import {
@@ -426,12 +427,12 @@ export function ShopDialog(props: {
   return (
     <Modal show onHide={props.onClose}>
       <div className="modal-header">
-        <span>{t(intl, "mangaTools.shops.title")}</span>
+        <span>{t("mangaTools.shops.title")}</span>
       </div>
       <div className="modal-body">
         {rows.length === 0 ? (
           <p className="manga-tools-shop-empty">
-            {t(intl, "mangaTools.shops.empty")}
+            {t("mangaTools.shops.empty")}
           </p>
         ) : null}
 
@@ -525,7 +526,7 @@ export function ShopDialog(props: {
                 <span
                   className="manga-tools-shop-grip"
                   draggable
-                  title={t(intl, "mangaTools.shops.reorder")}
+                  title={t("mangaTools.shops.reorder")}
                   onDragStart={() => {
                     afterDrag.current = true;
                     // A drag is about the list's order, not about one row's
@@ -549,7 +550,7 @@ export function ShopDialog(props: {
                 </span>
                 <ShopIcon shop={shop} />
                 <span className="manga-tools-shop-name">
-                  {shop.name.trim() || t(intl, "mangaTools.shops.unnamed")}
+                  {shop.name.trim() || t("mangaTools.shops.unnamed")}
                 </span>
                 {Bootstrap?.Button ? (
                   <Bootstrap.Button
@@ -561,7 +562,7 @@ export function ShopDialog(props: {
                       removeShop(row.id);
                     }}
                   >
-                    {t(intl, "mangaTools.shops.remove")}
+                    {t("mangaTools.shops.remove")}
                   </Bootstrap.Button>
                 ) : null}
               </div>
@@ -592,7 +593,7 @@ export function ShopDialog(props: {
             variant="secondary"
             onClick={props.onClose}
           >
-            {t(intl, "mangaTools.shops.cancel")}
+            {t("mangaTools.shops.cancel")}
           </Bootstrap.Button>
           <Bootstrap.Button
             className="ml-2"
@@ -621,7 +622,7 @@ export function ShopDialog(props: {
               );
             }}
           >
-            {t(intl, "mangaTools.shops.save")}
+            {t("mangaTools.shops.save")}
           </Bootstrap.Button>
         </div>
       </div>
@@ -727,7 +728,7 @@ function AddShopMenu(props: {
   onAdd: (shop: Shop) => void;
   canAdd: (preset: Shop) => boolean;
 }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
   const Overlay = Bootstrap ? Bootstrap.Overlay : null;
   const Popover = Bootstrap ? Bootstrap.Popover : null;
@@ -762,11 +763,11 @@ function AddShopMenu(props: {
           }
         >
           {icon(PluginApi.libraries.FontAwesomeSolid?.faPlus)}
-          <span>{t(intl, "mangaTools.shops.new")}</span>
+          <span>{t("mangaTools.shops.new")}</span>
         </Bootstrap.Button>
         <div className="manga-tools-shop-menu-divider" />
         <div className="manga-tools-shop-menu-title">
-          {t(intl, "mangaTools.shops.builtin")}
+          {t("mangaTools.shops.builtin")}
         </div>
         {BUILTIN_SHOPS.map((preset) => {
           const allowed = props.canAdd(preset);
@@ -790,7 +791,7 @@ function AddShopMenu(props: {
     <>
       <span ref={button}>
         <Bootstrap.Button variant="secondary" onClick={() => setOpen(!open)}>
-          {t(intl, "mangaTools.shops.add")}
+          {t("mangaTools.shops.add")}
         </Bootstrap.Button>
       </span>
       {open && button.current ? (
@@ -815,7 +816,7 @@ function ShopForm(props: {
   onChange: (change: (shop: Shop) => Shop) => void;
   onOpenIcon: () => void;
 }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
   const Form = Bootstrap ? Bootstrap.Form : null;
   const Control = Form ? Form.Control : null;
@@ -862,7 +863,7 @@ function ShopForm(props: {
     <div className="manga-tools-shop-form">
       {field(
         "manga-tools-shop-name",
-        t(intl, "mangaTools.shops.name"),
+        t("mangaTools.shops.name"),
         <>
           {Control ? (
             <Control
@@ -886,13 +887,13 @@ function ShopForm(props: {
 
       {field(
         "",
-        t(intl, "mangaTools.shops.domains"),
+        t("mangaTools.shops.domains"),
         <>
           <ListInput
             idPrefix="manga-tools-shop-domain"
-            label={t(intl, "mangaTools.shops.domains")}
+            label={t("mangaTools.shops.domains")}
             values={props.shop.domains}
-            placeholder={t(intl, "mangaTools.shops.domainPlaceholder")}
+            placeholder={t("mangaTools.shops.domainPlaceholder")}
             orderable
             errors={props.issues.domainAt}
             onChange={(domains) =>
@@ -910,13 +911,13 @@ function ShopForm(props: {
       {field(
         "",
         <>
-          {t(intl, "mangaTools.shops.regexes")}
-          <WithTip text={t(intl, "mangaTools.shops.regexHelp")}>
+          {t("mangaTools.shops.regexes")}
+          <WithTip text={t("mangaTools.shops.regexHelp")}>
             <span className="manga-tools-help">
               <button
                 type="button"
                 className="manga-tools-help-button"
-                aria-label={t(intl, "mangaTools.shops.regexHelp")}
+                aria-label={t("mangaTools.shops.regexHelp")}
               >
                 {PluginApi.libraries.FontAwesomeSolid?.faQuestionCircle ? (
                   <PluginApi.components.Icon
@@ -931,9 +932,9 @@ function ShopForm(props: {
         </>,
         <ListInput
           idPrefix="manga-tools-shop-regex"
-          label={t(intl, "mangaTools.shops.regexes")}
+          label={t("mangaTools.shops.regexes")}
           values={props.shop.regexes}
-          placeholder={t(intl, "mangaTools.shops.regexPlaceholder")}
+          placeholder={t("mangaTools.shops.regexPlaceholder")}
           orderable
           errors={props.issues.regexAt}
           onChange={(regexes) =>
@@ -944,12 +945,12 @@ function ShopForm(props: {
 
       {field(
         "",
-        t(intl, "mangaTools.shops.icon"),
+        t("mangaTools.shops.icon"),
         <div className="manga-tools-shop-icon-row">
           <ShopIcon shop={props.shop} />
           {Bootstrap?.Button ? (
             <Bootstrap.Button variant="secondary" onClick={props.onOpenIcon}>
-              {t(intl, "mangaTools.shops.pickIcon")}
+              {t("mangaTools.shops.pickIcon")}
             </Bootstrap.Button>
           ) : null}
           {src && Bootstrap?.Button ? (
@@ -957,7 +958,7 @@ function ShopForm(props: {
               variant="secondary"
               onClick={() => props.onChange((shop) => ({ ...shop, icon: "" }))}
             >
-              {t(intl, "mangaTools.shops.clearIcon")}
+              {t("mangaTools.shops.clearIcon")}
             </Bootstrap.Button>
           ) : null}
         </div>
@@ -995,7 +996,7 @@ export function ShopsSetting(props: { persist: () => void }) {
         <div>
           {Bootstrap ? (
             <Bootstrap.Button variant="secondary" onClick={() => setOpen(true)}>
-              {t(intl, "mangaTools.shops.edit")}
+              {t("mangaTools.shops.edit")}
             </Bootstrap.Button>
           ) : null}
         </div>

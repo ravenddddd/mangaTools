@@ -763,7 +763,7 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       read: readCensorshipFilter,
       apply: applyCensorship,
       relabel: relabelCensorshipTags,
-      options: (intl) => censorshipFilterOptions(intl),
+      options: () => censorshipFilterOptions(),
       leading: (o) => censorshipLeading(o.value),
     },
     translationGroup: {
@@ -932,7 +932,7 @@ const PRESENCE_SECTIONS: {
   manga: {
     fieldKey: mtFields.MANGA_FIELD_NAME,
     stateKey: MANGA_SECTION_STATE_KEY,
-    heading: (intl) => t(intl, "mangaTools.manga.isManga"),
+    heading: () => t("mangaTools.manga.isManga"),
     what: "manga",
     read: readMangaFilter,
     apply: applyManga,
@@ -941,7 +941,7 @@ const PRESENCE_SECTIONS: {
   original: {
     fieldKey: mtFields.ORIGINAL_FIELD_NAME,
     stateKey: ORIGINAL_SECTION_STATE_KEY,
-    heading: (intl) => t(intl, "mangaTools.filter.original.isOriginal"),
+    heading: () => t("mangaTools.filter.original.isOriginal"),
     what: "raw",
     read: readOriginalFilter,
     apply: applyOriginal,

@@ -281,20 +281,20 @@ export function ClearFieldsSetting() {
     setNotice("");
     queueClear(
       clearTaskArgs(chosen, dryRun),
-      t(intl, "mangaTools.clearFields.job")
+      t("mangaTools.clearFields.job")
     ).then(
       (queued) => {
         setBusy(false);
         if (!queued) {
-          setNotice(t(intl, "mangaTools.clearFields.failed"));
+          setNotice(t("mangaTools.clearFields.failed"));
           return;
         }
         setOpen(false);
-        setNotice(t(intl, "mangaTools.clearFields.queued"));
+        setNotice(t("mangaTools.clearFields.queued"));
       },
       (e: unknown) => {
         setBusy(false);
-        setNotice(t(intl, "mangaTools.clearFields.failed"));
+        setNotice(t("mangaTools.clearFields.failed"));
         console.error("[mangaTools] could not queue the clear task:", e);
       }
     );
@@ -303,16 +303,16 @@ export function ClearFieldsSetting() {
   const row = (
     <div className="setting manga-tools-setting">
       <div>
-        <h3>{t(intl, "mangaTools.settings.clearFields.heading")}</h3>
+        <h3>{t("mangaTools.settings.clearFields.heading")}</h3>
         <div className="sub-heading">
-          {t(intl, "mangaTools.settings.clearFields.description")}
+          {t("mangaTools.settings.clearFields.description")}
         </div>
         {notice ? <div className="sub-heading">{notice}</div> : null}
       </div>
       <div>
         {Bootstrap ? (
           <Bootstrap.Button variant="danger" onClick={openDialog}>
-            {t(intl, "mangaTools.clearFields.button")}
+            {t("mangaTools.clearFields.button")}
           </Bootstrap.Button>
         ) : null}
       </div>
@@ -332,10 +332,10 @@ export function ClearFieldsSetting() {
         }}
       >
         <div className="modal-header">
-          <span>{t(intl, "mangaTools.clearFields.title")}</span>
+          <span>{t("mangaTools.clearFields.title")}</span>
         </div>
         <div className="modal-body">
-          <p>{t(intl, "mangaTools.clearFields.intro")}</p>
+          <p>{t("mangaTools.clearFields.intro")}</p>
           {totals ? (
             <p>
               <b>
@@ -354,7 +354,7 @@ export function ClearFieldsSetting() {
                   key={field}
                   id={"mangaTools-clear-" + field.split(".").pop()}
                   label={
-                    t(intl, LABEL_OF[field]) +
+                    t(LABEL_OF[field]) +
                     (totals ? " (" + totals.counts[field] + ")" : "")
                   }
                   checked={chosen.indexOf(field) !== -1}
@@ -363,7 +363,7 @@ export function ClearFieldsSetting() {
               ))}
               <SwitchRow
                 id="mangaTools-clear-dryRun"
-                label={t(intl, "mangaTools.clearFields.dryRun")}
+                label={t("mangaTools.clearFields.dryRun")}
                 checked={dryRun}
                 onChange={setDryRun}
               />
@@ -379,7 +379,7 @@ export function ClearFieldsSetting() {
               disabled={busy}
               onClick={() => setOpen(false)}
             >
-              {t(intl, "mangaTools.clearFields.cancel")}
+              {t("mangaTools.clearFields.cancel")}
             </Bootstrap.Button>
             <Bootstrap.Button
               className="ml-2"
@@ -387,7 +387,7 @@ export function ClearFieldsSetting() {
               disabled={busy || chosen.length === 0}
               onClick={confirm}
             >
-              {t(intl, "mangaTools.clearFields.confirm")}
+              {t("mangaTools.clearFields.confirm")}
             </Bootstrap.Button>
           </div>
         </div>
