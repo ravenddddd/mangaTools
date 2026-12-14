@@ -1,0 +1,101 @@
+/** The shop editor's draft rows and validation messages. */
+import { t } from "@/i18n";
+import {
+  compilePattern,
+  domainOwner,
+  isValidDomain,
+  nameTaken,
+  type Shop,
+} from "./shop-model";
+
+/** A draft nobody else holds: the dialog edits this, and Cancel throws it away. */
+export function draftOf(shops: Shop[]): Shop[] {
+  return shops.map((shop) => ({
+    name: shop.name,
+    icon: shop.icon,
+    domains: shop.domains.slice(),
+    regexes: shop.regexes.slice(),
+  }));
+}
+
+/** One row's messages, by where they are shown. "" means "nothing to say". */
+export interface RowIssues {
+  /** Under the name field */
+  name: string;
+  /** Under the domain list, when it is empty */
+  domains: string;
+  /** Per domain row */
+  domainAt: string[];
+  /** Per pattern row */
+  regexAt: string[];
+}
+
+/** The messages one row would show, all of them — what is *displayed* is gated. */
+export function issuesOf(
+  shops: Shop[],
+  index: number,
+  locale: string
+): RowIssues {
+  const shop = shops[index];
+  const taken = shop ? nameTaken(shops, shop.name, index) : false;
+
+  const issues: RowIssues = {
+    name: !shop?.name.trim()
+      ? t("mangaTools.shops.nameRequired", undefined, locale)
+      : taken
+        ? t("mangaTools.shops.nameTaken", undefined, locale)
+        : "",
+    domains:
+      !shop || shop.domains.length === 0
+        ? t("mangaTools.shops.domainsRequired", undefined, locale)
+        : "",
+    domainAt: [],
+    regexAt: [],
+  };
+
+  if (shop) {
+    issues.domainAt = shop.domains.map((domain) => {
+      if (!isValidDomain(domain)) {
+        return t("mangaTools.shops.domainInvalid", undefined, locale);
+      }
+      const owner = domainOwner(shops, domain, index);
+      if (!owner) return "";
+      return t("mangaTools.shops.domainTaken", { name: owner.name }, locale);
+    });
+    issues.regexAt = shop.regexes.map((source) =>
+      source.trim() !== "" && !compilePattern(source)
+        ? t("mangaTools.shops.badPattern", undefined, locale)
+        : ""
+    );
+  }
+
+  return issues;
+}
+
+export function rowHasIssues(issues: RowIssues): boolean {
+  return (
+    issues.name !== "" ||
+    issues.domains !== "" ||
+    issues.domainAt.some((message) => message !== "") ||
+    issues.regexAt.some((message) => message !== "")
+  );
+}
+
+/** One row of the draft: a stable id, and the shop being edited. */
+export interface DraftRow {
+  id: string;
+  shop: Shop;
+}
+
+/** Ids are compared and never shown; a counter is enough. */
+let rowSeq = 0;
+
+export function nextRowId(): string {
+  rowSeq += 1;
+  return "shop-" + rowSeq;
+}
+
+/** A draft row holding a copy of `shop`, so the list can be edited safely. */
+export function rowOf(shop: Shop): DraftRow {
+  return { id: nextRowId(), shop: draftOf([shop])[0] };
+}

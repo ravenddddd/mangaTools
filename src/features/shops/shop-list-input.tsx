@@ -1,0 +1,178 @@
+/** The Stash-style string list used by the shop form. */
+import { requirePluginApi } from "@/core/plugin-api";
+
+const PluginApi = requirePluginApi();
+
+const React = PluginApi.React;
+
+/** A counter for tooltip ids: react-bootstrap wants one, and it must be unique. */
+let tipSeq = 0;
+
+/**
+ * A Bootstrap tooltip around its trigger.
+ *
+ * Nothing to fall back to: `OverlayTrigger` and `Tooltip` come from the same
+ * react-bootstrap module as the Button and Modal this dialog cannot draw without,
+ * so a Stash that has those has these. (The unit tests' stand-in has neither, so
+ * the guard below draws the bare trigger there.)
+ */
+export function WithTip(props: { text: string; children: React.ReactNode }) {
+  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const Overlay = Bootstrap ? Bootstrap.OverlayTrigger : null;
+  const Tooltip = Bootstrap ? Bootstrap.Tooltip : null;
+
+  if (!Overlay || !Tooltip || !props.text) return <>{props.children}</>;
+
+  tipSeq += 1;
+  return (
+    <Overlay
+      placement="top"
+      overlay={<Tooltip id={"manga-tools-tip-" + tipSeq}>{props.text}</Tooltip>}
+    >
+      {props.children as never}
+    </Overlay>
+  );
+}
+
+/**
+ * One string list, in Stash's `StringListInput` shape.
+ *
+ * The extra row at the end is the way in: typing into it makes a new entry, which
+ * is exactly how Stash's own URL and alias lists are filled. `orderable` is false
+ * where the order means nothing.
+ */
+export function ListInput(props: {
+  /** Prefix for each row's id — one control per row, so one id per row */
+  idPrefix: string;
+  /** The field's name, for each row's accessible name */
+  label: string;
+  values: string[];
+  placeholder: string;
+  orderable: boolean;
+  /** Message per row, "" for none; `values.length` is the trailing empty row */
+  errors: string[];
+  onChange: (next: string[]) => void;
+  /** Called when a row is edited, for the touched-gating */
+  onEdit?: () => void;
+}) {
+  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const Button = Bootstrap ? Bootstrap.Button : null;
+  const Form = Bootstrap ? Bootstrap.Form : null;
+  const Control = Form ? Form.Control : null;
+
+  const dragged = React.useState(-1);
+  const dragIndex = dragged[0];
+  const setDragIndex = dragged[1];
+
+  const values = props.values.concat("");
+  // Nothing to reorder with a single entry — the same rule Stash's own
+  // `StringListInput` applies before it draws a handle.
+  const orderable = props.orderable && props.values.length > 1;
+
+  const setAt = (index: number, value: string) => {
+    const next = props.values.slice();
+    if (index === props.values.length) {
+      if (value.trim() === "") return;
+      next.push(value);
+    } else {
+      next[index] = value;
+    }
+    props.onChange(next);
+    if (props.onEdit) props.onEdit();
+  };
+
+  const removeAt = (index: number) => {
+    const next = props.values.slice();
+    next.splice(index, 1);
+    props.onChange(next);
+    if (props.onEdit) props.onEdit();
+  };
+
+  const move = (from: number, to: number) => {
+    if (from < 0 || to < 0 || from >= props.values.length) return;
+    const next = props.values.slice();
+    next.splice(to, 0, next.splice(from, 1)[0]);
+    props.onChange(next);
+  };
+
+  return (
+    <div className="manga-tools-shop-list">
+      {values.map((value, index) => {
+        const last = index === values.length - 1;
+        const message = props.errors[index] || "";
+
+        return (
+          <div
+            className="manga-tools-shop-list-row"
+            key={index}
+            onDragOver={(e: React.DragEvent) => {
+              if (dragIndex < 0 || last || dragIndex === index) return;
+              e.preventDefault();
+              move(dragIndex, index);
+              setDragIndex(index);
+            }}
+          >
+            <WithTip text={message}>
+              {Control ? (
+                <Control
+                  id={props.idPrefix + "-" + index}
+                  aria-label={props.label}
+                  className={"text-input" + (message ? " is-invalid" : "")}
+                  value={value}
+                  placeholder={last ? props.placeholder : undefined}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setAt(index, e.currentTarget.value)
+                  }
+                  onBlur={() => {
+                    if (
+                      !last &&
+                      value.trim() === "" &&
+                      index < props.values.length
+                    ) {
+                      removeAt(index);
+                    }
+                  }}
+                />
+              ) : null}
+            </WithTip>
+            <div className="manga-tools-shop-list-actions">
+              {Button && orderable && !last ? (
+                <Button
+                  variant="secondary"
+                  className="drag-handle minimal"
+                  draggable
+                  onDragStart={() => setDragIndex(index)}
+                  onDragEnd={() => setDragIndex(-1)}
+                >
+                  <PluginApi.components.Icon
+                    icon={
+                      PluginApi.libraries.FontAwesomeSolid
+                        ? PluginApi.libraries.FontAwesomeSolid.faGripVertical
+                        : undefined
+                    }
+                  />
+                </Button>
+              ) : null}
+              {Button ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={last}
+                  onClick={() => removeAt(index)}
+                >
+                  <PluginApi.components.Icon
+                    icon={
+                      PluginApi.libraries.FontAwesomeSolid
+                        ? PluginApi.libraries.FontAwesomeSolid.faMinus
+                        : undefined
+                    }
+                  />
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
