@@ -19,6 +19,7 @@
  * having the page move under their eyes as the images land.
  */
 import type { MangaReaderPage } from "./spreads";
+import { CLASS_SCROLL_PAGE, renderStage, type ColumnRow } from "../stage";
 import { VIEW_MAX_ZOOM, VIEW_MIN_ZOOM, VIEW_SNAP } from "./zoom";
 
 /**
@@ -31,18 +32,6 @@ import { VIEW_MAX_ZOOM, VIEW_MIN_ZOOM, VIEW_SNAP } from "./zoom";
  * back by hand.
  */
 export const CLASS_SCROLL = "is-scroll";
-/** One page of the column */
-export const CLASS_SCROLL_PAGE = "manga-reader-scroll-page";
-/**
- * The box standing in for the pages outside the drawn window, above and below it.
- *
- * Its height is what is not drawn, at the zoom in hand — which is what keeps the
- * scroll range, the scrollbar, every offset and a jump to a page the ones of the whole
- * book. `flex-shrink: 0` in the stylesheet for the same reason the rows have it: a
- * column flex box with a definite height would otherwise shrink the stands-in and the
- * range would be short by however much they gave up.
- */
-export const CLASS_SCROLL_PAD = "manga-reader-scroll-pad";
 /**
  * The same mode, marked on the lightbox.
  *
@@ -73,6 +62,7 @@ export const CLASS_SCROLLING = "manga-reader-position-scrolling";
  * every row, so it is this module's number.
  */
 let zoom = 1;
+let fit = 0;
 
 /** How far the column is zoomed, as a multiplier of the picture area's width */
 export function columnZoom(): number {
@@ -133,22 +123,6 @@ export function zoomedBy(current: number, factor: number): number {
   return Math.abs(next - 1) < VIEW_SNAP ? 1 : next;
 }
 
-/**
- * One property of one row, written only when it is not already what it should be.
- *
- * A write is a change even when the value is the same; React's diffing keeps the
- * progress bar's writes to what changed, and here the same discipline is kept by hand.
- * There is more to it than tidiness: the rows are every page of the gallery, and a fit
- * is redone on every resize event of a drag.
- */
-function setStyle(
-  node: HTMLElement,
-  name: "width" | "maxWidth",
-  value: string
-): void {
-  if (node.style[name] !== value) node.style[name] = value;
-}
-
 /** Draws the rows at the zoom in hand — the width, and the cap that keeps them sharp */
 export function setColumnZoom(next: number, reserved = 0): number {
   // Where the reader is, read before anything changes size. A zoom multiplies every
@@ -168,29 +142,9 @@ export function setColumnZoom(next: number, reserved = 0): number {
     return zoom;
   }
 
-  column?.querySelectorAll("." + CLASS_SCROLL_PAGE).forEach((row) => {
-    const node = row as HTMLElement;
-    // The page's own pixels: the zoom is a multiple of them, and the page is never
-    // drawn wider than it was — the same rule as at 1:1, scaled.
-    const natural = Number(node.dataset.width || 0);
-
-    if (fitted > 0) {
-      setStyle(node, "width", zoom * fitted + "px");
-      setStyle(
-        node,
-        "maxWidth",
-        zoom * (natural > 0 ? Math.min(natural, fitted) : fitted) + "px"
-      );
-      return;
-    }
-
-    // Nothing measured yet — a box that is not in the document, or a DOM with no
-    // layout behind it. The page fills the box, as it did before there was a fit to
-    // take it off, and the first measurement replaces this.
-    setStyle(node, "width", zoom * 100 + "%");
-    if (natural > 0) setStyle(node, "maxWidth", zoom * natural + "px");
-  });
-
+  if (!column || columnPages.length === 0) return zoom;
+  fit = fitted;
+  renderColumn();
   return zoom;
 }
 
@@ -243,6 +197,12 @@ const COLUMN_WINDOW = 12;
 /** Rows kept above the page at the top, so a flick has somewhere to land */
 const COLUMN_LEAD = 3;
 
+/** The width a page row is drawn at at zoom 1: the fit, capped by the page's pixels */
+export function columnRowWidth(page: MangaReaderPage, fitted: number): number {
+  const natural = page.width > 0 ? page.width : 0;
+  return Math.min(natural > 0 ? natural : fitted, fitted);
+}
+
 /**
  * The heights of every row at zoom 1, and where each begins, from the pages' own
  * shapes and the width the pages are fitted to.
@@ -271,7 +231,7 @@ export function columnPlan(
     const page = pages[i];
     if (!(page.width > 0) || !(page.height > 0)) return null;
 
-    const width = Math.min(page.width, fitted);
+    const width = columnRowWidth(page, fitted);
     const height = width * (page.height / page.width);
     heights.push(height);
     offsets.push(offsets[i] + height);
@@ -334,25 +294,28 @@ export function columnWindow(
 /**
  * The virtual column in hand, or null for the full build.
  *
- * One object rather than a handful of module variables: the plan it was built from,
- * the window it is drawing and the two boxes that stand in for the rows outside it
- * are one state and are reset together.
+ * One object rather than a handful of module variables: the plan it was built from
+ * and the window it is drawing are one state and are reset together.
  */
 let virtual: {
   plan: { heights: number[]; offsets: number[] };
-  /** The fit the plan was built at, so a refit knows whether to rebuild it */
-  fitted: number;
   start: number;
   end: number;
-  top: HTMLElement;
-  bottom: HTMLElement;
-  /** The drawn rows, in order — `start` … `end` */
-  rows: HTMLElement[];
 } | null = null;
 /** The pages the column is drawing, and how to name one — kept for re-windows */
 let columnPages: MangaReaderPage[] = [];
 let columnUrlOf: ((page: MangaReaderPage, index: number) => string) | null =
   null;
+const columnUrls = new Map<number, string>();
+
+function urlOf(index: number): string {
+  let url = columnUrls.get(index);
+  if (url === undefined) {
+    url = columnUrlOf ? columnUrlOf(columnPages[index], index) : "";
+    columnUrls.set(index, url);
+  }
+  return url;
+}
 
 /** The column's content box, as the fit sees it — zeroes when nothing is laid out */
 function fittedWidth(reserved: number): number {
@@ -361,94 +324,65 @@ function fittedWidth(reserved: number): number {
   return columnFitted(box.width || 0, box.height || 0, reserved);
 }
 
-/** One page as a row — the same row the full build makes, made by both paths */
-function makeScrollRow(page: MangaReaderPage, index: number): HTMLElement {
-  const row = document.createElement("div");
-  row.className = CLASS_SCROLL_PAGE;
-  // The page's own pixels, kept on the row: the zoom is a multiple of them, and
-  // asking the picture for them later is asking something that may not have arrived.
-  row.dataset.width = String(page.width > 0 ? page.width : 0);
-  if (page.width > 0 && page.height > 0) {
-    row.style.aspectRatio = page.width + " / " + page.height;
-  }
-
-  const image = document.createElement("img");
-  image.src = columnUrlOf ? columnUrlOf(page, index) : "";
-  image.alt = String(index + 1);
-  image.decoding = "async";
-  // The browser fetches what is coming rather than all four hundred pages: the
-  // column holds an element per page either way, and what this spares is the
-  // requests.
-  image.loading = "lazy";
-  // A browser's own drag of an image is a drag of the file, and it swallows the
-  // pointer moves a scroll is made of.
-  image.draggable = false;
-
-  row.appendChild(image);
-  return row;
-}
-
-/** A box standing in for the rows above or below the window */
-function makePad(): HTMLElement {
-  const pad = document.createElement("div");
-  pad.className = CLASS_SCROLL_PAD;
-  return pad;
-}
-
-/** The width one row is drawn at: the fit, capped by the page's own pixels, zoomed */
-function rowWidth(page: MangaReaderPage, fit: number): number {
-  return zoom * Math.min(page.width > 0 ? page.width : fit, fit);
-}
-
-/**
- * The pads and the drawn rows, at the zoom and fit in hand — without touching which
- * rows those are.
- *
- * Shared by the two times the numbers change but the window does not: a zoom, and a
- * jump to a page already on screen. Re-creating the rows there would throw away twelve
- * `<img>` elements the browser had already fetched.
- */
-function applyWindow(): void {
-  if (!virtual || !column) return;
-
-  const { plan, start, end, rows, fitted, top, bottom } = virtual;
-  const total = plan.offsets[plan.offsets.length - 1];
-  setPad(top, plan.offsets[start]);
-  setPad(bottom, total - plan.offsets[end]);
-
-  rows.forEach((row, at) => {
-    const width = rowWidth(columnPages[start + at], fitted) + "px";
-    setStyle(row, "width", width);
-    // The same number for the cap: the row's width here is already the page's own
-    // pixels when those are the smaller of the two, which is the whole of what the
-    // cap says. (The full build spells it as two values because it writes the fit
-    // first and the cap second — see setColumnZoom.)
-    setStyle(row, "maxWidth", width);
-  });
-}
-
-/** Draws the rows of the window in hand, and then the numbers that place them */
-function drawWindow(): void {
-  if (!virtual || !column) return;
-
-  const { start, end, top, bottom } = virtual;
-  virtual.rows = [];
-
-  column.textContent = "";
-  column.appendChild(top);
+function columnRows(
+  start: number,
+  end: number,
+  fitted: number,
+  virtualColumn: boolean
+): ColumnRow[] {
+  const rows: ColumnRow[] = [];
   for (let i = start; i < end; i++) {
-    const row = makeScrollRow(columnPages[i], i);
-    virtual.rows.push(row);
-    column.appendChild(row);
+    const page = columnPages[i];
+    const natural = page.width > 0 ? page.width : 0;
+    let width: string | undefined;
+    let maxWidth: string | undefined;
+    if (virtualColumn) {
+      width = zoom * columnRowWidth(page, fitted) + "px";
+      maxWidth = width;
+    } else if (fitted > 0) {
+      width = zoom * fitted + "px";
+      maxWidth = zoom * columnRowWidth(page, fitted) + "px";
+    } else {
+      width = zoom * 100 + "%";
+      if (natural > 0) maxWidth = zoom * natural + "px";
+    }
+
+    rows.push({
+      index: i,
+      url: urlOf(i),
+      aspectRatio:
+        page.width > 0 && page.height > 0
+          ? page.width + " / " + page.height
+          : undefined,
+      width,
+      maxWidth,
+    });
   }
-  column.appendChild(bottom);
-  applyWindow();
+  return rows;
 }
 
-/** One pad's height, at the zoom in hand */
-function setPad(pad: HTMLElement, height: number): void {
-  const next = zoom * height + "px";
-  if (pad.style.height !== next) pad.style.height = next;
+/** Sends the column's current window, zoom and fit to the stage root */
+function renderColumn(): void {
+  if (!column) return;
+
+  if (virtual) {
+    const { plan, start, end } = virtual;
+    const total = plan.offsets[plan.offsets.length - 1];
+    renderStage(column, {
+      kind: "column",
+      rows: columnRows(start, end, fit, true),
+      pads: {
+        top: zoom * plan.offsets[start],
+        bottom: zoom * (total - plan.offsets[end]),
+      },
+    });
+    return;
+  }
+
+  renderStage(column, {
+    kind: "column",
+    rows: columnRows(0, columnPages.length, fit, false),
+  });
 }
 
 /**
@@ -464,15 +398,9 @@ function renderWindow(page: number): void {
   if (!virtual || !column) return;
 
   const next = columnWindow(columnPages.length, Math.max(0, page));
-  const same =
-    next.start === virtual.start &&
-    next.end === virtual.end &&
-    virtual.rows.length === next.end - next.start;
-
   virtual.start = next.start;
   virtual.end = next.end;
-  if (same) applyWindow();
-  else drawWindow();
+  renderColumn();
 }
 
 /**
@@ -487,7 +415,7 @@ function replan(fitted: number): void {
   const plan = columnPlan(columnPages, fitted);
   if (!plan) return;
   virtual.plan = plan;
-  virtual.fitted = fitted;
+  fit = fitted;
 }
 
 /**
@@ -506,8 +434,8 @@ function replan(fitted: number): void {
  * **Virtual or not is decided here, once per column.** A measurable box and every page
  * with a size of its own means the whole column can be laid out as arithmetic, and
  * only a window of it is drawn; anything else — a box not laid out yet, a page Stash
- * did not measure — is the full build this always was. The two paths share the row
- * builder and the width rule, so they cannot disagree about what a row is.
+ * did not measure — is the full build this always was. Both paths render the same
+ * React rows with the same width rule.
  */
 export function buildColumn(
   into: HTMLElement,
@@ -517,27 +445,20 @@ export function buildColumn(
   column = into;
   columnPages = pages;
   columnUrlOf = urlOf;
+  columnUrls.clear();
   virtual = null;
-  into.textContent = "";
+  fit = 0;
 
-  const plan = columnPlan(pages, fittedWidth(0));
+  const fitted = fittedWidth(0);
+  const plan = columnPlan(pages, fitted);
   if (plan && pages.length > COLUMN_WINDOW * 2) {
-    virtual = {
-      plan,
-      fitted: fittedWidth(0),
-      start: 0,
-      end: 0,
-      top: makePad(),
-      bottom: makePad(),
-      rows: [],
-    };
+    virtual = { plan, start: 0, end: 0 };
+    fit = fitted;
     renderWindow(0);
     return;
   }
 
-  pages.forEach((page, index) => {
-    into.appendChild(makeScrollRow(page, index));
-  });
+  renderColumn();
 }
 
 /** How far down a page's row begins, or null when the column has no such row */
@@ -638,6 +559,9 @@ export function forgetColumn(): void {
   virtual = null;
   columnPages = [];
   columnUrlOf = null;
+  columnUrls.clear();
+  zoom = 1;
+  fit = 0;
 }
 
 // Exported for the unit tests, which call the column layout directly.

@@ -5,13 +5,13 @@ import { syncFooter } from "./chrome/footer";
 import { barReserve, ensureProgress, removeProgress } from "./chrome/progress";
 import {
   CLASS_ACTIVE,
-  CLASS_PAGE,
   CLASS_SINGLE,
   CLASS_SPREAD,
   CLASS_TAKEOVER,
   CLASS_ZOOMED,
   MAX_REINSERTS,
 } from "./takeover";
+import { mountStage, renderStage, unmountStage } from "./stage";
 import {
   current,
   laidOut,
@@ -352,6 +352,10 @@ export function ensureContainer(lightbox: Element): void {
   // containing block for the container rather than the page.
   (display as HTMLElement).style.position = "relative";
   display.appendChild(reader.container);
+  if (!mountStage(reader.container)) {
+    deactivate();
+    return;
+  }
   lightbox.classList.add(CLASS_ACTIVE);
 }
 
@@ -473,7 +477,6 @@ export function removeColumn(): void {
   forgetColumn();
   reader.scrollTo = null;
   reader.view = fitView();
-  setColumnZoom(1);
   // And the screen is drawn again: while the column was up, nothing was drawn into
   // this container and `shownAt` still says the screen from before it — which the pass
   // would take for the screen already on show, leaving the reader the column's own rows
@@ -602,12 +605,12 @@ export function decodedImage(image: HTMLImageElement): Promise<unknown> {
 /**
  * Draws one screen, and warms the pages either side of it.
  *
- * The screen is built **detached** and shown in one step: the two images of a pair
- * are fetched in parallel and finish at different times, and a screen that appears
- * in two pieces is the flicker this avoids. Until both are ready — or the budget
- * runs out — whatever the reader is already looking at stays where it is, which for
- * a page turn means the page they just left. (On the first screen there is nothing
- * to keep, so there the wait is a blank.)
+ * The screen's images are warmed **detached** and the screen is handed to React in
+ * one step: the two images of a pair are fetched in parallel and finish at different
+ * times, and a screen that appears in two pieces is the flicker this avoids. Until
+ * both are ready — or the budget runs out — whatever the reader is already looking
+ * at stays where it is, which for a page turn means the page they just left. (On the
+ * first screen there is nothing to keep, so there the wait is a blank.)
  */
 export function draw(screen: MangaReaderScreen, at: number): void {
   if (!reader.container) return;
@@ -619,24 +622,14 @@ export function draw(screen: MangaReaderScreen, at: number): void {
   // In reading order: the earlier page first in the DOM, which for a
   // right-to-left book is the right-hand one — the stylesheet reverses them, so
   // the order here stays "as read" and the direction is one CSS rule.
-  const boxes: HTMLElement[] = [];
-  const images: HTMLImageElement[] = [];
-
-  screen.pages.forEach((page, index) => {
-    const box = document.createElement("div");
-    box.className = CLASS_PAGE;
-
-    const image = document.createElement("img");
-    image.src = pageUrl(page);
-    image.alt = String(screen.start + index + 1);
-    image.decoding = "async";
-    // A browser's own drag of an image is a drag of the *file*, and it swallows the
-    // pointer moves a pan is made of. Stash's own images say the same.
-    image.draggable = false;
-
-    box.appendChild(image);
-    boxes.push(box);
-    images.push(image);
+  const pages = screen.pages.map((page, index) => ({
+    url: pageUrl(page),
+    alt: String(screen.start + index + 1),
+  }));
+  const probes = pages.map((page) => {
+    const image = new Image();
+    image.src = page.url;
+    return image;
   });
 
   const mine = ++reader.drawGeneration;
@@ -651,7 +644,6 @@ export function draw(screen: MangaReaderScreen, at: number): void {
     // one that is merely empty because nothing was drawn yet.
     if (reader.awaiting === at) reader.awaiting = -1;
 
-    reader.container.textContent = "";
     // Where the reader is looking, one screen on: the middle of it, at whatever
     // zoom they were reading at. Stash does the same on its own image change, and
     // resetting it here — with the screen rather than with the turn — covers the
@@ -660,9 +652,7 @@ export function draw(screen: MangaReaderScreen, at: number): void {
     applyView();
 
     reader.container.classList.toggle(CLASS_SINGLE, screen.pages.length === 1);
-    boxes.forEach((box) => {
-      reader.container?.appendChild(box);
-    });
+    renderStage(reader.container, { kind: "screen", pages });
     fadeIn(reader.container);
 
     // The neighbours are warmed *after* this screen is up rather than alongside it:
@@ -673,11 +663,11 @@ export function draw(screen: MangaReaderScreen, at: number): void {
 
   // Already in the browser's cache — or a DOM that cannot say — means there is
   // nothing to wait for, and the screen goes up in the same tick as the turn.
-  if (images.every((image) => image.complete !== false)) {
+  if (probes.every((image) => image.complete !== false)) {
     reveal();
   } else {
     reader.awaiting = at;
-    Promise.all(images.map(decodedImage)).then(reveal);
+    Promise.all(probes.map(decodedImage)).then(reveal);
     window.setTimeout(reveal, REVEAL_BUDGET_MS);
   }
 
@@ -765,6 +755,7 @@ export function screenNow(gallery: MangaReaderGallery): number {
  */
 export function deactivate(): void {
   if (reader.container) {
+    unmountStage();
     reader.container.remove();
     reader.container = null;
   }

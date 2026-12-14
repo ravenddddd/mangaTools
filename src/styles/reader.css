@@ -161,7 +161,7 @@
 }
 
 /*
- * The box standing in for the pages outside the drawn window (see scroll.ts).
+ * The box standing in for the pages outside the drawn window (see stage.tsx).
  * Height only, set inline; `flex-shrink: 0` for the reason the rows have it — a
  * column flex box with a definite height would otherwise shrink it, and the scroll
  * range would come up short by however much it gave up.

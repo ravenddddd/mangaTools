@@ -90,7 +90,7 @@ export const CLASS_ZOOMED = "is-zoomed";
 export const CLASS_ACTIVE = "manga-reader-active";
 /** This plugin's own container, and the pages in it */
 export const CLASS_SPREAD = "manga-reader-spread";
-export const CLASS_PAGE = "manga-reader-page";
+export { CLASS_PAGE } from "./stage";
 /**
  * On the lightbox while this plugin has taken it over: its carousel, its header and
  * its footer are hidden by the stylesheet, and the pages and the header in their place
