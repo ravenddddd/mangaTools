@@ -43,10 +43,17 @@ export function makeFilterModel(
       return makeFilterModel(
         this.criteria.map((criterion) => ({
           criterionOption: { ...criterion.criterionOption },
-          value: (criterion.value || []).map((condition) => ({
-            ...condition,
-            value: condition.value ? [...condition.value] : condition.value,
-          })),
+          value: (criterion.value || []).map((condition) => {
+            // No `value: undefined` on a condition that carries none: Stash's
+            // own conditions omit the key, and a test's toStrictEqual says so.
+            const copy: typeof condition = {
+              field: condition.field,
+              modifier: condition.modifier,
+            };
+            if (condition.value !== undefined)
+              copy.value = [...condition.value];
+            return copy;
+          }),
         }))
       );
     },

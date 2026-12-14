@@ -68,6 +68,7 @@ import { requirePluginApi } from "./core/plugin-api";
 import { DialogLanguageFilter } from "./features/filters/dialog-filter";
 import { registerLanguageCriterionOption } from "./features/filters/filter-model";
 import {
+  ListTagRemoval,
   SidebarCensorshipFilter,
   SidebarLanguageFilter,
   SidebarMangaFilter,
@@ -599,6 +600,7 @@ registerPatch("instead", "GalleryList", (...args: unknown[]) => {
       {NS.fieldShowing("language") ? (
         <DialogLanguageFilter filter={props.filter as MangaToolsFilterModel} />
       ) : null}
+      {props.filter ? <ListTagRemoval filter={props.filter} /> : null}
       <Original {...props} />
     </>
   );

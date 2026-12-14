@@ -54,6 +54,7 @@ import {
   readLanguageFilter,
   readMangaFilter,
   readOriginalFilter,
+  removeConditionQuery,
   toggleExcluded,
   toggleIncluded,
   translationGroupHeading,
@@ -267,6 +268,77 @@ function relabelGroupTags(labels: string[]): void {
 /** Re-words the raw tags in the list's row. See relabelTags. */
 function relabelOriginalTags(labels: string[]): void {
   writeTagLabels(listTagsOf("original"), labels, taggedField("original").mark);
+}
+
+/**
+ * The field a list tag belongs to, and its place among that field's tags.
+ *
+ * The tag's place is the condition's place: Stash draws these tags in the
+ * criterion's own order, and the relabel passes write one label per tag in that
+ * same order.
+ */
+function taggedPosition(
+  tag: Element
+): { fieldKey: string; index: number } | null {
+  for (const field of TAGGED_FIELDS) {
+    const index = listTagsOf(field.name).indexOf(tag);
+    if (index !== -1) return { fieldKey: field.key, index };
+  }
+  return null;
+}
+
+/**
+ * Keeps the list's tag row honest about the custom-fields criterion.
+ *
+ * All five fields share Stash's one custom-fields criterion, and Stash draws one
+ * tag per condition — but its list toolbar's remove handler drops that criterion
+ * by type, ignoring the click's condition index (unlike the dialog's own tag row,
+ * which honours it). So pressing the ✗ on one of our tags removed every field's
+ * condition at once: language and translation group went together.
+ *
+ * The click is caught in the document's capture phase — before Stash's React
+ * handler at the root sees it — and the single condition is removed by replacing
+ * the URL, the same route the sidebar's changes take. The dialog's row is left
+ * alone: Stash there already removes by index.
+ */
+export function ListTagRemoval(props: { filter: MangaToolsFilterModel }) {
+  const history = PluginApi.libraries.ReactRouterDOM.useHistory();
+  const filterRef = React.useRef(props.filter);
+  filterRef.current = props.filter;
+
+  React.useEffect(() => {
+    function onClick(event: Event) {
+      const clicked = event.target as Element | null;
+      if (!clicked || typeof clicked.closest !== "function") return;
+      if (clicked.closest(".edit-filter-dialog")) return;
+
+      const button = clicked.closest(".filter-tags .tag-item button");
+      if (!button) return;
+      const tag = button.closest(".tag-item");
+      if (!tag) return;
+
+      const position = taggedPosition(tag);
+      if (!position) return;
+
+      const search = removeConditionQuery(
+        filterRef.current,
+        position.fieldKey,
+        position.index
+      );
+      if (search === null) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      history.replace(Object.assign({}, history.location, { search: search }));
+    }
+
+    document.addEventListener("click", onClick, true);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [history]);
+
+  return null;
 }
 
 /**

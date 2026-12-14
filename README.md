@@ -206,6 +206,13 @@ tag is worded from is the field's own conditions, never the criterion as a whole
 or a filter with two fields in it leaves both tags in Stash's raw wording (see
 `fieldTagLabels`).
 
+**Crossing out one field's tag removes only that condition.** Stash draws one tag
+per condition, but its list toolbar's remove handler drops the whole custom-fields
+criterion by type, ignoring the condition index its own dialog honours. With two
+fields set, one tag's ✗ therefore took the other field's filter down too. The click
+is intercepted in the capture phase and the URL rewritten with just that condition
+removed (see `ListTagRemoval`).
+
 **The two tag rows say different things, so they are worded differently.** The row
 above the list reports the filter the list is *applied* to. The row inside the
 dialog reports the dialog's *working copy* — which is why Stash's own criteria
@@ -2334,8 +2341,8 @@ canonical spelling.
   mutually exclusive, since `EQUALS` and `NOT_EQUALS` for the same value is a
   contradiction that matches nothing.
 - **The filter's tag is Stash's tag, re-worded.** It is not a tag this plugin
-  draws, so it behaves natively — it opens the Language card, and its ✗ clears the
-  filter — but the wording is replaced after Stash has rendered it. On a page
+  draws, so it behaves natively — it opens the Language card, and its ✗ removes
+  that condition's filter — but the wording is replaced after Stash has rendered it. On a page
   *load* with a language filter already in the URL, that replacement happens once
   the gallery list has rendered, so the tag shows Stash's own wording
   (`plugin.mangaTools.language (custom field) is ja`) for as long as the first

@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 // The filter reads the field names off the namespace, where `core/fields`
 // publishes them — loaded here for that side effect, as the bundle loads it.
+import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
 import type {
   MangaToolsCustomFieldCondition,
@@ -26,6 +27,7 @@ import {
   readLanguageFilter,
   readMangaFilter,
   readOriginalFilter,
+  removeConditionQuery,
 } from "../../src/features/filters/filter-model";
 import {
   censorshipConditionsOf,
@@ -568,5 +570,87 @@ describe("the raw filter", () => {
         [originalConditionsOf("NOT_NULL")]
       ).criteria
     ).toStrictEqual([]);
+  });
+});
+
+describe("removing one condition", () => {
+  it("removes only the condition at that place among the field's own", () => {
+    expect(
+      conditionsIn(
+        written(
+          (model) => removeConditionQuery(model, NS.FIELD_NAME, 0),
+          [
+            conditionsOf("EQUALS", ["ja"]),
+            groupConditionsOf("EQUALS", ["4K"]),
+            mangaConditionsOf("NOT_NULL"),
+          ]
+        ).criteria
+      ),
+      "the language goes and the group and the mark stay"
+    ).toStrictEqual([
+      groupConditionsOf("EQUALS", ["4K"]),
+      mangaConditionsOf("NOT_NULL"),
+    ]);
+
+    expect(
+      conditionsIn(
+        written(
+          (model) =>
+            removeConditionQuery(
+              model,
+              "plugin.mangaTools.translationGroup",
+              0
+            ),
+          [
+            conditionsOf("EQUALS", ["ja"]),
+            groupConditionsOf("EQUALS", ["4K"]),
+            mangaConditionsOf("NOT_NULL"),
+          ]
+        ).criteria
+      ),
+      "the group goes and the language and the mark stay"
+    ).toStrictEqual([
+      conditionsOf("EQUALS", ["ja"]),
+      mangaConditionsOf("NOT_NULL"),
+    ]);
+  });
+
+  it("counts a field's conditions separately from the criterion's", () => {
+    expect(
+      conditionsIn(
+        written(
+          (model) => removeConditionQuery(model, NS.FIELD_NAME, 1),
+          [
+            groupConditionsOf("EQUALS", ["4K"]),
+            conditionsOf("EQUALS", ["ja"]),
+            conditionsOf("NOT_EQUALS", ["ko"]),
+          ]
+        ).criteria
+      ),
+      "index 1 is the second language condition, not the second condition overall"
+    ).toStrictEqual([
+      groupConditionsOf("EQUALS", ["4K"]),
+      conditionsOf("EQUALS", ["ja"]),
+    ]);
+  });
+
+  it("drops the criterion when its last condition goes", () => {
+    expect(
+      written(
+        (model) => removeConditionQuery(model, NS.FIELD_NAME, 0),
+        [conditionsOf("EQUALS", ["ja"])]
+      ).criteria
+    ).toStrictEqual([]);
+  });
+
+  it("answers null when there is no such condition", () => {
+    const model = makeFilterModel([
+      customFieldsCriterion([conditionsOf("EQUALS", ["ja"])]),
+    ]);
+    expect(removeConditionQuery(model, NS.FIELD_NAME, 1)).toBeNull();
+    expect(removeConditionQuery(model, NS.CENSORSHIP_FIELD_NAME, 0)).toBeNull();
+    expect(
+      removeConditionQuery(makeFilterModel(), NS.FIELD_NAME, 0)
+    ).toBeNull();
   });
 });

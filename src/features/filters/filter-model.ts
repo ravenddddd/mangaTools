@@ -912,6 +912,53 @@ function queryFor(
 }
 
 /**
+ * The query parameters with one condition of a field removed.
+ *
+ * Stash draws one tag per condition of a custom-fields criterion and hands the
+ * tag's ✗ both the criterion and the condition's index — but its list toolbar
+ * throws the index away and removes the whole criterion by type. Every field here
+ * shares that one criterion, so one tag's ✗ took every field's filter down with
+ * it. This removes the one condition the clicked tag stands for and leaves the
+ * rest of the criterion, and every other criterion, alone.
+ *
+ * `index` is the condition's place among the conditions for `fieldName` — the
+ * order Stash draws their tags in. Null when there is no such condition, which is
+ * the case the caller leaves to Stash.
+ */
+export function removeConditionQuery(
+  filter: MangaToolsFilterModel,
+  fieldName: string,
+  index: number
+): string | null {
+  if (!filter || typeof filter.clone !== "function") return null;
+
+  const next = filter.clone();
+  const criterion = customFieldsCriterion(next);
+  if (!criterion?.value) return null;
+
+  let seen = 0;
+  let target = -1;
+  for (let i = 0; i < criterion.value.length; i++) {
+    if (!isConditionOf(fieldName, criterion.value[i])) continue;
+    if (seen === index) {
+      target = i;
+      break;
+    }
+    seen++;
+  }
+  if (target < 0) return null;
+
+  const remaining = criterion.value.filter((_, i) => i !== target);
+  if (remaining.length) {
+    criterion.value = remaining;
+  } else {
+    next.criteria = (next.criteria || []).filter((c) => c !== criterion);
+  }
+
+  return next.makeQueryParameters();
+}
+
+/**
  * Reports a filter change the way Stash does it: by replacing the URL.
  *
  * Stash's own list hook re-reads the query string on every location change, so
