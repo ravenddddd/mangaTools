@@ -23,10 +23,12 @@ import {
   FIELD_CARD_TYPES,
   registerDialogCriterionOptions,
 } from "../../src/features/filters/filter-model";
+import { installDialogDom } from "./fakes/dialog";
 import {
   censorshipConditionsOf,
   conditionsOf,
   customFieldsCriterion,
+  encodedConditions,
   encodedCriteria,
   groupConditionsOf,
   makeFilterModel,
@@ -52,24 +54,7 @@ beforeEach(() => {
 
 /** The dialog DOM Stash draws, with the named cards' editor boxes present */
 function dialogWith(...types: string[]): void {
-  document.body.innerHTML = `
-    <div class="edit-filter-dialog">
-      <div class="dialog-content">
-        <div class="wrap-tags filter-tags"></div>
-        <div class="criterion-list">
-          ${types
-            .map(
-              (type) =>
-                `<div data-type="${type}"><div class="criterion-editor"></div></div>`
-            )
-            .join("")}
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-primary">Apply</button>
-        </div>
-      </div>
-    </div>
-  `;
+  installDialogDom(types);
 }
 
 /** The card portalled into one field's editor box */
@@ -88,10 +73,6 @@ function rowWith(card: HTMLElement, text: string): HTMLElement {
   expect(row, `a row saying ${text}`).toBeTruthy();
   return row as HTMLElement;
 }
-
-const lastCriteria = () => encodedCriteria[encodedCriteria.length - 1];
-const allConditions = () =>
-  lastCriteria().flatMap((criterion) => criterion.value || []);
 
 function apply(): void {
   fireEvent.click(
@@ -194,7 +175,7 @@ describe("the censorship card", () => {
     await waitFor(() => {
       expect(historyReplaces.length).toBeGreaterThan(0);
     });
-    expect(allConditions()).toStrictEqual([
+    expect(encodedConditions()).toStrictEqual([
       censorshipConditionsOf("EQUALS", ["uncensored"]),
     ]);
   });
@@ -250,7 +231,9 @@ describe("the mark and raw cards", () => {
     await waitFor(() => {
       expect(historyReplaces.length).toBeGreaterThan(0);
     });
-    expect(allConditions()).toStrictEqual([originalConditionsOf("NOT_NULL")]);
+    expect(encodedConditions()).toStrictEqual([
+      originalConditionsOf("NOT_NULL"),
+    ]);
   });
 });
 
@@ -278,7 +261,7 @@ describe("applying several cards together", () => {
       expect(historyReplaces.length).toBeGreaterThan(0);
     });
     expect(historyReplaces.length, "one write for both cards").toBe(1);
-    expect(allConditions()).toStrictEqual([
+    expect(encodedConditions()).toStrictEqual([
       conditionsOf("EQUALS", ["ja"]),
       mangaConditionsOf("NOT_NULL"),
       censorshipConditionsOf("EQUALS", ["uncensored"]),
@@ -300,7 +283,7 @@ describe("applying several cards together", () => {
     await waitFor(() => {
       expect(historyReplaces.length).toBeGreaterThan(0);
     });
-    expect(allConditions()).toStrictEqual([
+    expect(encodedConditions()).toStrictEqual([
       groupConditionsOf("EQUALS", ["Aozora"]),
     ]);
   });

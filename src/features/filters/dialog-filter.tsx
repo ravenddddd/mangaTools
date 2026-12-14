@@ -24,12 +24,12 @@
 import { NS } from "../../core/languages";
 import { requirePluginApi } from "../../core/plugin-api";
 import {
+  EMPTY_SELECTION,
   FIELD_CARD_TYPES,
-  LANGUAGE_TYPE,
   fieldConditionsQuery,
   isEmptySelection,
   message,
-  presenceFieldConditions,
+  presenceConditions,
   readCensorshipFilter,
   readGroupFilter,
   readLanguageFilter,
@@ -40,7 +40,7 @@ import {
   tagLabels,
   toggleExcluded,
   toggleIncluded,
-  valuedFieldConditions,
+  valuedConditions,
   withModifier,
   withoutModifier,
 } from "./filter-model";
@@ -54,12 +54,13 @@ import {
   isTagOf,
   languageMark,
   matchesQuery,
+  presenceFilterOptions,
   selectableOptions,
   tagPosition,
-  tagText,
   taggedField,
   translationGroupOptions,
   visibleOptions,
+  writeTagLabels,
 } from "./filter-ui";
 import type { ReactElement, ReactNode } from "react";
 import type {
@@ -92,12 +93,8 @@ type PresenceName = "manga" | "original";
 type ValuedField = {
   kind: "valued";
   name: ValuedName;
-  type: string;
   key: string;
   read: (filter: MangaToolsFilterModel) => MangaToolsLanguageSelection;
-  conditions: (
-    selection: MangaToolsLanguageSelection
-  ) => MangaToolsCustomFieldCondition[];
   options: (
     intl: MangaToolsIntl,
     selection: MangaToolsLanguageSelection
@@ -113,10 +110,8 @@ type ValuedField = {
 type PresenceField = {
   kind: "presence";
   name: PresenceName;
-  type: string;
   key: string;
   read: (filter: MangaToolsFilterModel) => MangaToolsMangaState;
-  conditions: (state: MangaToolsMangaState) => MangaToolsCustomFieldCondition[];
 };
 
 type DialogField = ValuedField | PresenceField;
@@ -125,18 +120,14 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "presence",
     name: "manga",
-    type: FIELD_CARD_TYPES.manga,
     key: NS.MANGA_FIELD_NAME,
     read: readMangaFilter,
-    conditions: (state) => presenceFieldConditions(NS.MANGA_FIELD_NAME, state),
   },
   {
     kind: "valued",
     name: "language",
-    type: LANGUAGE_TYPE,
     key: NS.FIELD_NAME,
     read: readLanguageFilter,
-    conditions: (selection) => valuedFieldConditions(NS.FIELD_NAME, selection),
     options: visibleOptions,
     rowMark: languageMark,
     search: true,
@@ -144,11 +135,8 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "valued",
     name: "censorship",
-    type: FIELD_CARD_TYPES.censorship,
     key: NS.CENSORSHIP_FIELD_NAME,
     read: readCensorshipFilter,
-    conditions: (selection) =>
-      valuedFieldConditions(NS.CENSORSHIP_FIELD_NAME, selection),
     options: (intl) => censorshipFilterOptions(intl),
     rowMark: (option) => ({ leading: censorshipLeading(option.value) }),
     search: false,
@@ -156,11 +144,8 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "valued",
     name: "translationGroup",
-    type: FIELD_CARD_TYPES.translationGroup,
     key: NS.TRANSLATION_GROUP_FIELD_NAME,
     read: readGroupFilter,
-    conditions: (selection) =>
-      valuedFieldConditions(NS.TRANSLATION_GROUP_FIELD_NAME, selection),
     options: translationGroupOptions,
     rowMark: () => ({}),
     search: true,
@@ -168,13 +153,14 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "presence",
     name: "original",
-    type: FIELD_CARD_TYPES.original,
     key: NS.ORIGINAL_FIELD_NAME,
     read: readOriginalFilter,
-    conditions: (state) =>
-      presenceFieldConditions(NS.ORIGINAL_FIELD_NAME, state),
   },
 ];
+
+function fieldType(field: DialogField): string {
+  return FIELD_CARD_TYPES[field.name];
+}
 
 type ValuedChoices = {
   [K in ValuedName]: MangaToolsLanguageSelection;
@@ -183,7 +169,7 @@ type PresenceChoices = { [K in PresenceName]: MangaToolsMangaState };
 type Choices = { valued: ValuedChoices; presence: PresenceChoices };
 
 function emptyValued(): MangaToolsLanguageSelection {
-  return { modifier: "", included: [], excluded: [] };
+  return EMPTY_SELECTION;
 }
 
 function emptyChoices(): Choices {
@@ -226,9 +212,13 @@ function choiceConditions(
   choices: Choices
 ): MangaToolsCustomFieldCondition[] {
   if (field.kind === "valued") {
-    return field.conditions(choices.valued[field.name]);
+    return valuedConditions(field.key, choices.valued[field.name]);
   }
-  return field.conditions(choices.presence[field.name]);
+  return presenceConditions(field.key, choices.presence[field.name]);
+}
+
+function fieldByName(name: string): DialogField | undefined {
+  return DIALOG_FIELDS.find((field) => field.name === name);
 }
 
 /**
@@ -244,7 +234,7 @@ function removeConditionFromChoices(
   name: string,
   index: number
 ): Choices {
-  const field = DIALOG_FIELDS.find((candidate) => candidate.name === name);
+  const field = fieldByName(name);
   if (!field) return choices;
 
   if (field.kind === "presence") {
@@ -255,7 +245,7 @@ function removeConditionFromChoices(
   }
 
   const selection = choices.valued[field.name];
-  const condition = field.conditions(selection)[index];
+  const condition = valuedConditions(field.key, selection)[index];
   if (!condition) return choices;
 
   let next = selection;
@@ -282,7 +272,7 @@ function removeConditionFromChoices(
 }
 
 function clearFieldInChoices(choices: Choices, name: string): Choices {
-  const field = DIALOG_FIELDS.find((candidate) => candidate.name === name);
+  const field = fieldByName(name);
   if (!field) return choices;
   if (field.kind === "presence") {
     return { ...choices, presence: { ...choices.presence, [field.name]: "" } };
@@ -293,28 +283,41 @@ function clearFieldInChoices(choices: Choices, name: string): Choices {
   };
 }
 
+/** The editor box inside every open card, ours and other criteria's alike */
+const EDITOR_BOX_SELECTOR = ".criterion-list [data-type] .criterion-editor";
+
+/** The card types this component portals into */
+const CARD_TYPES = new Set(DIALOG_FIELDS.map(fieldType));
+
 /**
- * The tags in the dialog's row that belong to one field.
+ * The tags in the dialog's row, other than the pills inside a card.
  *
  * The pills a card draws beside its own editor are skipped: they are inside
  * `.criterion-list`, hidden by CSS, and are Stash's record of what the criterion
- * holds rather than part of the row that reports the filter.
+ * holds rather than part of the row that reports the filter. So are the tags
+ * this plugin draws: they must stay visible when Stash's step aside, and in an
+ * English UI they look enough like Stash's to be mistaken for them.
  */
-function dialogFieldTags(name: string): HTMLElement[] {
-  const all = document.querySelectorAll(TAG_SELECTOR);
+function dialogRowTags(dialog: Element): HTMLElement[] {
+  const all = dialog.querySelectorAll(TAG_SELECTOR);
   const ours: HTMLElement[] = [];
 
   for (let i = 0; i < all.length; i++) {
-    if (!all[i].closest(".edit-filter-dialog")) continue;
     if (all[i].closest(".criterion-list")) continue;
-    // Never the tags this plugin draws: they are the ones that must stay visible
-    // when Stash's step aside, and in an English UI they look enough like Stash's
-    // to be mistaken for them.
     if (all[i].hasAttribute(OWN_TAG_MARK)) continue;
-    if (isTagOf(name, all[i])) ours.push(all[i] as HTMLElement);
+    ours.push(all[i] as HTMLElement);
   }
 
   return ours;
+}
+
+/** The tags in the dialog's row that belong to one field */
+function dialogFieldTags(
+  name: string,
+  dialog: Element | null = document.querySelector(".edit-filter-dialog")
+): HTMLElement[] {
+  if (!dialog) return [];
+  return dialogRowTags(dialog).filter((tag) => isTagOf(name, tag));
 }
 
 /** The language tags in the dialog's row — the Language card's own list */
@@ -322,28 +325,26 @@ function dialogLanguageTags(): HTMLElement[] {
   return dialogFieldTags("language");
 }
 
-/**
- * The box Stash renders for one criterion's editor — and only while that card is
- * open, which makes it both the anchor and the signal that there is something to
- * draw.
- */
-function dialogEditorBox(type: string): Element | null {
-  return document.querySelector(
-    '.criterion-list [data-type="' + type + '"] .criterion-editor'
-  );
-}
+/** The mount points for open cards, created on first use, keyed by card type */
+function dialogHosts(dialog: Element): { [type: string]: Element } {
+  const hosts: { [type: string]: Element } = {};
+  const boxes = dialog.querySelectorAll(EDITOR_BOX_SELECTOR);
 
-/** The mount point for one card's React content, created on first use */
-function dialogHost(type: string): Element | null {
-  const box = dialogEditorBox(type);
-  if (!box) return null;
-  let host = box.querySelector("." + DIALOG_HOST_CLASS);
-  if (!host) {
-    host = document.createElement("div");
-    host.className = DIALOG_HOST_CLASS;
-    box.insertBefore(host, box.firstChild);
+  for (let i = 0; i < boxes.length; i++) {
+    const box = boxes[i];
+    const type = box.closest("[data-type]")?.getAttribute("data-type");
+    if (!type || !CARD_TYPES.has(type)) continue;
+
+    let host = box.querySelector("." + DIALOG_HOST_CLASS);
+    if (!host) {
+      host = document.createElement("div");
+      host.className = DIALOG_HOST_CLASS;
+      box.insertBefore(host, box.firstChild);
+    }
+    hosts[type] = host;
   }
-  return host;
+
+  return hosts;
 }
 
 /** Our own row, held so the same node is reused and can be taken away again */
@@ -360,8 +361,11 @@ let dialogTagsFallback: HTMLElement | null = null;
  * else would tell the two apart, and taking it for Stash's is what would have
  * this module remove the very row it is about to draw into.
  */
-function stashDialogTagsRow(): Element | null {
-  const content = document.querySelector(".edit-filter-dialog .dialog-content");
+function stashDialogTagsRow(
+  dialog: Element | null = document.querySelector(".edit-filter-dialog")
+): Element | null {
+  if (!dialog) return null;
+  const content = dialog.querySelector(".dialog-content");
   if (!content) return null;
 
   const rows = content.querySelectorAll(".filter-tags");
@@ -385,14 +389,16 @@ function stashDialogTagsRow(): Element | null {
  * a dialog whose filter is empty has none: a value picked in that state would
  * then have nowhere to be shown, which is the case this exists for.
  */
-function dialogTagsRow(): Element | null {
-  const stash = stashDialogTagsRow();
+function dialogTagsRow(
+  dialog: Element | null = document.querySelector(".edit-filter-dialog")
+): Element | null {
+  const stash = stashDialogTagsRow(dialog);
   if (stash) {
     dropFallbackRow();
     return stash;
   }
 
-  const content = document.querySelector(".edit-filter-dialog .dialog-content");
+  const content = dialog?.querySelector(".dialog-content");
   if (!content) {
     dropFallbackRow();
     return null;
@@ -441,20 +447,15 @@ function dropFallbackRow(): void {
  * Hidden rather than removed: it is Stash's element, React is entitled to
  * re-render it, and one it still owns is one it will not miss.
  */
-function manageDialogFieldTags(name: string, labels: string[]): void {
-  const tags = dialogFieldTags(name);
-  const mark = taggedField(name).mark;
+function manageDialogFieldTags(
+  name: string,
+  labels: string[],
+  tags: HTMLElement[] = dialogFieldTags(name)
+): void {
+  writeTagLabels(tags, labels, taggedField(name).mark);
 
   for (let i = 0; i < tags.length; i++) {
-    const label = i < labels.length ? labels[i] : null;
-
-    const text = tagText(tags[i]);
-    if (label !== null && text.nodeValue !== label) {
-      text.nodeValue = label;
-      tags[i].setAttribute(mark, label);
-    }
-
-    const display = label === null ? "none" : "";
+    const display = i < labels.length ? "" : "none";
     if (tags[i].style.display !== display) tags[i].style.display = display;
   }
 }
@@ -562,13 +563,15 @@ function dialogDomState(): string {
   if (!dialog) return "";
 
   const open: string[] = [];
-  for (const field of DIALOG_FIELDS) {
-    if (dialogEditorBox(field.type)) open.push(field.type);
+  const boxes = dialog.querySelectorAll(EDITOR_BOX_SELECTOR);
+  for (let i = 0; i < boxes.length; i++) {
+    const type = boxes[i].closest("[data-type]")?.getAttribute("data-type");
+    if (type && CARD_TYPES.has(type)) open.push(type);
   }
   return (
     "dialog|" +
     open.join(",") +
-    (stashDialogTagsRow() ? "|tags" : "") +
+    (stashDialogTagsRow(dialog) ? "|tags" : "") +
     (dialogTagsFallback?.parentNode ? "|fallback" : "")
   );
 }
@@ -587,7 +590,10 @@ function ValuedDialogCard(props: {
   const choice = props.choice;
   const query = props.query;
 
-  const options = field.options(intl, choice);
+  const options = React.useMemo(
+    () => field.options(intl, choice),
+    [field, intl, choice]
+  );
   const selectable = selectableOptions(choice, options);
 
   const chosen = selectable.filter(
@@ -724,10 +730,7 @@ function PresenceDialogCard(props: {
   onChoice: (next: MangaToolsMangaState) => void;
 }) {
   const intl = PluginApi.libraries.Intl.useIntl();
-  const options: { value: MangaToolsMangaState; label: string }[] = [
-    { value: "marked", label: message(intl, "true", "Yes") },
-    { value: "unmarked", label: message(intl, "false", "No") },
-  ];
+  const options = presenceFilterOptions(intl);
   const chosen = options.filter((o) => o.value === props.choice);
   const candidates = options.filter((o) => o.value !== props.choice);
 
@@ -798,6 +801,11 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   const queriesState = React.useState<{ [name: string]: string }>({});
   const queries = queriesState[0];
   const setQueries = queriesState[1];
+  const clearQuery = React.useCallback((name: string) => {
+    setQueries((previous) =>
+      previous[name] ? { ...previous, [name]: "" } : previous
+    );
+  }, []);
 
   /**
    * Set when Apply is pressed, cleared once the merge has run.
@@ -837,14 +845,14 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
           if (sameSelection(choice, field.read(model))) continue;
           updates.push({
             field: field.key,
-            conditions: field.conditions(choice),
+            conditions: valuedConditions(field.key, choice),
           });
         } else {
           const choice = current.presence[field.name];
           if (choice === field.read(model)) continue;
           updates.push({
             field: field.key,
-            conditions: field.conditions(choice),
+            conditions: presenceConditions(field.key, choice),
           });
         }
       }
@@ -937,18 +945,13 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
 
       // The ✗ on one of our tags in the dialog's row removes that condition
       // from Stash's copy; the card it stands for has to follow.
-      if (
-        clicked.closest(TAG_SELECTOR + " button") &&
-        !clicked.closest(".criterion-list")
-      ) {
-        const target = tagRemoveTarget(clicked);
-        if (target) {
-          setChoices((previous) =>
-            removeConditionFromChoices(previous, target.name, target.index)
-          );
-          setQueries((previous) => ({ ...previous, [target.name]: "" }));
-          return;
-        }
+      const target = tagRemoveTarget(clicked);
+      if (target) {
+        setChoices((previous) =>
+          removeConditionFromChoices(previous, target.name, target.index)
+        );
+        clearQuery(target.name);
+        return;
       }
 
       // A card's own remove button in Stash's header removes the criterion it
@@ -965,11 +968,11 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
           setQueries({});
         } else {
           const field = DIALOG_FIELDS.find(
-            (candidate) => candidate.type === type
+            (candidate) => fieldType(candidate) === type
           );
           if (field) {
             setChoices((previous) => clearFieldInChoices(previous, field.name));
-            setQueries((previous) => ({ ...previous, [field.name]: "" }));
+            clearQuery(field.name);
           }
         }
       }
@@ -979,7 +982,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     return () => {
       document.removeEventListener("click", onClick, true);
     };
-  }, [merge]);
+  }, [merge, clearQuery]);
 
   /**
    * The merge when Apply committed other criteria too.
@@ -1024,30 +1027,38 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     };
   }, []);
 
-  // What each field's tags should say, from the card's working copy rather than
-  // from the applied filter: the dialog's row reports the working copy.
-  const fieldLabels: { [name: string]: string[] } = {};
-  for (const field of DIALOG_FIELDS) {
-    const conditions = choiceConditions(field, choices);
-    fieldLabels[field.name] = conditions.length
-      ? tagLabels(intl, { value: conditions }) || []
-      : [];
-  }
+  const dialog = document.querySelector(".edit-filter-dialog");
 
-  /**
-   * The labels that need tags of this plugin's own: whatever exceeds the tags
-   * Stash's row already has for that field. The condition index is the label's
-   * own place, which is what a click on that tag's ✗ removes.
-   */
+  // What each field's tags should say, from the card's working copy rather than
+  // from the applied filter: the dialog's row reports the working copy. Nothing
+  // is read or written while the dialog is closed, which is most of the page's
+  // life — this component is mounted for as long as the gallery list is.
+  const fieldLabels: { [name: string]: string[] } = {};
+  const fieldTags: { [name: string]: HTMLElement[] } = {};
   const ownTags: { name: string; index: number; label: string }[] = [];
-  for (const field of DIALOG_FIELDS) {
-    const labels = fieldLabels[field.name];
-    const drawn = dialogFieldTags(field.name).length;
-    for (let i = drawn; i < labels.length; i++) {
-      ownTags.push({ name: field.name, index: i, label: labels[i] });
+  const hosts = dialog ? dialogHosts(dialog) : {};
+  let ownTagsRow: Element | null = null;
+
+  if (dialog) {
+    const rowTags = dialogRowTags(dialog);
+    for (const field of DIALOG_FIELDS) {
+      const conditions = choiceConditions(field, choices);
+      const labels = conditions.length
+        ? tagLabels(intl, { value: conditions }) || []
+        : [];
+      fieldLabels[field.name] = labels;
+
+      // The tags already in Stash's row for this field, once per render: the
+      // labels that outnumber them need tags of this plugin's own, and the
+      // layout effect below words the same nodes.
+      const tags = rowTags.filter((tag) => isTagOf(field.name, tag));
+      fieldTags[field.name] = tags;
+      for (let i = tags.length; i < labels.length; i++) {
+        ownTags.push({ name: field.name, index: i, label: labels[i] });
+      }
     }
+    if (ownTags.length) ownTagsRow = dialogTagsRow(dialog);
   }
-  const ownTagsRow = ownTags.length ? dialogTagsRow() : null;
 
   /**
    * The dialog's tags, worded from the cards — and Stash's row taken away again
@@ -1058,8 +1069,16 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
    * actually changing — so a commit that has nothing to do leaves the DOM alone.
    */
   React.useLayoutEffect(() => {
+    if (!dialog) {
+      dropFallbackRow();
+      return;
+    }
     for (const field of DIALOG_FIELDS) {
-      manageDialogFieldTags(field.name, fieldLabels[field.name] || []);
+      manageDialogFieldTags(
+        field.name,
+        fieldLabels[field.name] || [],
+        fieldTags[field.name] || []
+      );
     }
     if (!ownTagsRow) dropFallbackRow();
   });
@@ -1081,7 +1100,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   const sessionRef = React.useRef(0);
   const syncedRef = React.useRef(-1);
   React.useLayoutEffect(() => {
-    if (!document.querySelector(".edit-filter-dialog")) {
+    if (!dialog) {
       sessionRef.current += 1;
       syncedRef.current = -1;
       return;
@@ -1095,9 +1114,12 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     setQueries({});
   });
 
+  if (!dialog) return null;
+
   const portals: ReactNode[] = [];
   for (const field of DIALOG_FIELDS) {
-    const host = dialogHost(field.type);
+    const type = fieldType(field);
+    const host = hosts[type];
     if (!host) continue;
 
     if (field.kind === "valued") {
@@ -1119,7 +1141,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
             }}
           />,
           host,
-          field.type
+          type
         )
       );
     } else {
@@ -1136,7 +1158,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
             }}
           />,
           host,
-          field.type
+          type
         )
       );
     }
@@ -1154,7 +1176,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
         setChoices((previous) =>
           removeConditionFromChoices(previous, entry.name, entry.index)
         );
-        setQueries((previous) => ({ ...previous, [entry.name]: "" }));
+        clearQuery(entry.name);
       }}
     />
   );
@@ -1168,10 +1190,6 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     </>
   );
 }
-
-// Kept under its former name for the surfaces that imported it: the component
-// now draws every field's card, not only the Language one.
-export const DialogLanguageFilter = DialogFilterCards;
 
 // Published on the namespace so the smoke tests can exercise the dialog's tag
 // machinery without mounting the cards themselves.

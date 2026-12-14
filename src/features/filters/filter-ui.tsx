@@ -6,10 +6,10 @@
  * (with its Flag), the option lists and query matching, and the DOM primitives
  * that recognise Stash's tags for our criteria.
  *
- * The tag recognisers are deliberately in one place. The `TAG_MARK` attribute is
- * written by both the sidebar (writeTagLabels) and the dialog (manageDialogTags),
- * and `isLanguageTag` is read by both; duplicating them across two modules would
- * let the two surfaces stop recognising each other's tags.
+ * The tag recognisers are deliberately in one place. `TAGGED_FIELDS` carries each
+ * field's key and mark attribute, and `tagPosition` / `writeTagLabels` /
+ * `isTagOf` are what both the sidebar and the dialog build on, so the two cannot
+ * stop recognising each other's tags.
  */
 import { NS } from "../../core/languages";
 import { requirePluginApi } from "../../core/plugin-api";
@@ -21,6 +21,7 @@ import type { ReactElement } from "react";
 import type {
   MangaToolsIntl,
   MangaToolsLanguageSelection,
+  MangaToolsMangaState,
   MangaToolsOption,
 } from "../../core/plugin-api";
 
@@ -158,6 +159,16 @@ export function translationGroupOptions(
   });
 
   return options;
+}
+
+/** The two values a presence field offers, in Stash's own yes/no words */
+export function presenceFilterOptions(
+  intl: MangaToolsIntl
+): { value: MangaToolsMangaState; label: string }[] {
+  return [
+    { value: "marked", label: message(intl, "true", "Yes") },
+    { value: "unmarked", label: message(intl, "false", "No") },
+  ];
 }
 
 /** A regional flag, drawn by flag-icons' CSS — the same markup the dropdowns use */
@@ -426,11 +437,6 @@ export function isTagOf(name: string, tag: Element): boolean {
   return isFieldTag(tag, field.key, field.mark);
 }
 
-/** Is this tag Stash's tag for the language criterion? */
-export function isLanguageTag(tag: Element): boolean {
-  return isFieldTag(tag, NS.FIELD_NAME, TAG_MARK);
-}
-
 /**
  * The field a tag belongs to, and its place among that field's tags.
  *
@@ -454,4 +460,19 @@ export function tagPosition(
 /** The text node holding a tag's label */
 export function tagText(tag: Element): Node {
   return tag.firstChild as Node;
+}
+
+/** Writes labels into tags, in order, one per tag, under the given mark */
+export function writeTagLabels(
+  tags: Element[],
+  labels: string[],
+  mark: string
+): void {
+  for (let i = 0; i < tags.length && i < labels.length; i++) {
+    const text = tagText(tags[i]);
+    if (text.nodeValue !== labels[i]) {
+      text.nodeValue = labels[i];
+      tags[i].setAttribute(mark, labels[i]);
+    }
+  }
 }

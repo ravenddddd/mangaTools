@@ -300,28 +300,31 @@ export function registerDialogCriterionOptions(
 
   if (NS.fieldShowing("language")) registerLanguageCriterionOption(filter);
 
-  const titles: { [field: string]: string } = {
-    manga: stringFor(locale, "mangaTools.manga.isManga"),
-    censorship: stringFor(locale, "mangaTools.censorship.heading"),
-    translationGroup: stringFor(locale, "mangaTools.translationGroup.heading"),
-    original: stringFor(locale, "mangaTools.filter.original.isOriginal"),
-  };
+  const cards: (
+    | {
+        field: "manga";
+        titleKey: string;
+        always: true;
+      }
+    | {
+        field: "censorship" | "translationGroup" | "original";
+        titleKey: string;
+        always?: false;
+      }
+  )[] = [
+    { field: "manga", titleKey: "mangaTools.manga.isManga", always: true },
+    { field: "censorship", titleKey: "mangaTools.censorship.heading" },
+    {
+      field: "translationGroup",
+      titleKey: "mangaTools.translationGroup.heading",
+    },
+    { field: "original", titleKey: "mangaTools.filter.original.isOriginal" },
+  ];
 
-  const fields = [
-    "manga",
-    "censorship",
-    "translationGroup",
-    "original",
-  ] as const;
-  for (const field of fields) {
-    if (
-      field !== "manga" &&
-      !NS.fieldShowing(field as "censorship" | "translationGroup" | "original")
-    ) {
-      continue;
-    }
-    const type = FIELD_CARD_TYPES[field];
-    const title = titles[field];
+  for (const card of cards) {
+    if (!card.always && !NS.fieldShowing(card.field)) continue;
+    const type = FIELD_CARD_TYPES[card.field];
+    const title = stringFor(locale, card.titleKey);
     const existing = options.find((candidate) => candidate.type === type);
     if (existing) {
       if (existing.messageID !== title) existing.messageID = title;
@@ -895,7 +898,7 @@ export function fieldTagLabels(
  * become NOT_NULL / IS_NULL; anything else is the include and exclude lists,
  * which is all a value filter can say.
  */
-function valuedConditions(
+export function valuedConditions(
   key: string,
   selection: MangaToolsLanguageSelection
 ): MangaToolsCustomFieldCondition[] {
@@ -925,7 +928,7 @@ function valuedConditions(
 }
 
 /** The condition a presence state turns into, or none for "not asked for" */
-function presenceConditions(
+export function presenceConditions(
   key: string,
   state: MangaToolsMangaState
 ): MangaToolsCustomFieldCondition[] {
@@ -939,22 +942,6 @@ export function selectionConditions(
   selection: MangaToolsLanguageSelection
 ): MangaToolsCustomFieldCondition[] {
   return valuedConditions(NS.FIELD_NAME, selection);
-}
-
-/** The conditions a selection for any valued field turns into */
-export function valuedFieldConditions(
-  fieldKey: string,
-  selection: MangaToolsLanguageSelection
-): MangaToolsCustomFieldCondition[] {
-  return valuedConditions(fieldKey, selection);
-}
-
-/** The condition a presence state turns into, or none for "not asked for" */
-export function presenceFieldConditions(
-  fieldKey: string,
-  state: MangaToolsMangaState
-): MangaToolsCustomFieldCondition[] {
-  return presenceConditions(fieldKey, state);
 }
 
 /**

@@ -64,6 +64,12 @@ export function makeFilterModel(
   };
 }
 
+/** The conditions in the most recent query the plugin asked Stash to encode */
+export function encodedConditions(): MangaToolsCustomFieldCondition[] {
+  const criteria = encodedCriteria[encodedCriteria.length - 1] || [];
+  return criteria.flatMap((criterion) => criterion.value || []);
+}
+
 /** A custom-fields criterion holding the given conditions */
 export function customFieldsCriterion(
   conditions: MangaToolsCustomFieldCondition[]

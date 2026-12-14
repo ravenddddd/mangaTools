@@ -18,6 +18,7 @@ import { ListTagRemoval } from "../../src/features/filters/sidebar-filter";
 import {
   conditionsOf,
   customFieldsCriterion,
+  encodedConditions,
   encodedCriteria,
   groupConditionsOf,
   makeFilterModel,
@@ -50,10 +51,6 @@ const conditionsWithAll = () => [
   conditionsOf("EQUALS", ["ja"]),
   groupConditionsOf("EQUALS", ["4K"]),
 ];
-
-/** The conditions the plugin asked Stash to encode on the latest write */
-const encodedConditions = () =>
-  encodedCriteria[0].flatMap((criterion) => criterion.value || []);
 
 describe("a list tag's remove button", () => {
   it("removes only the translation group's condition", () => {

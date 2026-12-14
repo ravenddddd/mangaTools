@@ -13,27 +13,9 @@ import * as React from "react";
 import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
-import { DialogLanguageFilter } from "../../src/features/filters/dialog-filter";
+import { DialogFilterCards } from "../../src/features/filters/dialog-filter";
+import { installDialogDom } from "./fakes/dialog";
 import { makeFilterModel } from "./fakes/filter-model";
-
-/** The dialog DOM the card is portaled into — the shape Stash draws. */
-function dialogDom(): void {
-  document.body.innerHTML = `
-    <div class="edit-filter-dialog">
-      <div class="dialog-content">
-        <div class="wrap-tags filter-tags"></div>
-        <div class="criterion-list">
-          <div data-type="language">
-            <div class="criterion-editor"></div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn btn-primary">Apply</button>
-        </div>
-      </div>
-    </div>
-  `;
-}
 
 beforeEach(() => {
   cleanup();
@@ -50,9 +32,9 @@ beforeEach(() => {
 
 describe("the dialog's Language card", () => {
   it("applies an edit made only in the card when Apply is pressed", async () => {
-    dialogDom();
+    installDialogDom();
     render(
-      React.createElement(DialogLanguageFilter, { filter: makeFilterModel() })
+      React.createElement(DialogFilterCards, { filter: makeFilterModel() })
     );
 
     const card = document.querySelector(

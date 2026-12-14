@@ -62,7 +62,6 @@ import {
   withoutModifier,
 } from "./filter-model";
 import {
-  TAG_MARK,
   TAG_SELECTOR,
   censorshipFilterOptions,
   censorshipLeading,
@@ -71,12 +70,13 @@ import {
   isTagOf,
   languageMark,
   matchesQuery,
+  presenceFilterOptions,
   selectableOptions,
   tagPosition,
-  tagText,
   taggedField,
   translationGroupOptions,
   visibleOptions,
+  writeTagLabels,
 } from "./filter-ui";
 import {
   CandidateList,
@@ -157,14 +157,6 @@ function listTagsOf(name: string): Element[] {
   return listFieldTags((tag) => isTagOf(name, tag));
 }
 
-/** Writes labels into tags, in order, one per tag, under the given mark */
-function writeTagLabels(tags: Element[], labels: string[], mark: string): void {
-  for (let i = 0; i < tags.length && i < labels.length; i++) {
-    tagText(tags[i]).nodeValue = labels[i];
-    tags[i].setAttribute(mark, labels[i]);
-  }
-}
-
 /**
  * Re-words the tags in the list's row, which report the applied filter.
  *
@@ -197,7 +189,7 @@ function writeTagLabels(tags: Element[], labels: string[], mark: string): void {
  * tag for each of the criterion's conditions, in their order.
  */
 function relabelTags(labels: string[]): void {
-  writeTagLabels(listTagsOf("language"), labels, TAG_MARK);
+  writeTagLabels(listTagsOf("language"), labels, taggedField("language").mark);
 }
 
 /** Re-words the censorship tags in the list's row. See relabelTags. */
@@ -871,10 +863,7 @@ function usePresenceSection(props: PresenceSectionProps) {
     if (tagLabelsFor) props.relabel(tagLabelsFor);
   });
 
-  const options: { value: MangaToolsMangaState; label: string }[] = [
-    { value: "marked", label: message(intl, "true", "Yes") },
-    { value: "unmarked", label: message(intl, "false", "No") },
-  ];
+  const options = presenceFilterOptions(intl);
 
   // Choosing the chosen value clears it; choosing the other moves the filter.
   function choose(value: MangaToolsMangaState) {
