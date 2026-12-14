@@ -1,6 +1,6 @@
 /** Panel lookup and the page preview both chapter editors share. */
 import { t } from "@/i18n";
-import { drawIcon } from "@/features/lightbox/chrome/chrome";
+import { drawIcon } from "@/features/lightbox/chrome/dom";
 import { takeOver } from "@/features/lightbox/stash/bridge";
 import { pageUrl } from "@/features/lightbox/layout/spreads";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";

@@ -1,0 +1,342 @@
+/**
+ * The lightbox's own header, menus and controls, rendered by React into a root
+ * beside Stash's own header. The rest of the reader stays DOM-driven; this root
+ * is mounted and updated by `ensureChrome`.
+ */
+import { t } from "@/i18n";
+import { cx, Icon, solidGlyph } from "@/native/stash";
+import { getReactDOMClient, React } from "@/ui/react";
+import { inFullscreen } from "@/features/lightbox/stash/stash-lightbox";
+import { chapterName } from "./chapter-name";
+import { hiddenWhen } from "./dom";
+import { SettingsPanel } from "./settings-panel";
+import type { ChromeState } from "./types";
+
+const MENU_MARGIN = 8;
+const MENU_MIN_HEIGHT = 180;
+
+type Menu = "chapters" | "settings";
+
+interface Root {
+  render(node: unknown): void;
+  unmount(): void;
+}
+
+interface Active {
+  lightbox: Element;
+  host: HTMLElement;
+  root: Root;
+  state: ChromeState;
+}
+
+let active: Active | null = null;
+let resetMenu: (() => void) | null = null;
+
+function renderActive(): void {
+  if (!active) return;
+  active.root.render(
+    <ChromeRoot
+      state={active.state}
+      lightbox={active.lightbox}
+      host={active.host}
+    />
+  );
+}
+
+function cleanup(): void {
+  if (!active) return;
+  active.root.unmount();
+  active.host.remove();
+  active = null;
+  resetMenu = null;
+}
+
+export function ensureChrome(
+  lightbox: Element,
+  state: ChromeState
+): HTMLElement {
+  if (
+    active &&
+    active.lightbox === lightbox &&
+    active.host.isConnected &&
+    lightbox.contains(active.host)
+  ) {
+    active.state = state;
+    renderActive();
+    return active.host;
+  }
+  cleanup();
+
+  const host = document.createElement("div");
+  host.className = "Lightbox-header manga-reader-chrome";
+  const stash = lightbox.querySelector(
+    ".Lightbox-header:not(.manga-reader-chrome)"
+  );
+  if (stash?.parentNode) stash.parentNode.insertBefore(host, stash);
+  else lightbox.appendChild(host);
+
+  const client = getReactDOMClient();
+  if (!client) {
+    console.error(
+      "[mangaReader] ReactDOMClient is unavailable, so the reader header cannot render"
+    );
+    return host;
+  }
+  const root = client.createRoot(host);
+  active = { lightbox, host, root, state };
+  renderActive();
+  return host;
+}
+
+export function removeChrome(lightbox: Element): void {
+  if (active?.lightbox === lightbox) cleanup();
+  else {
+    const stale = lightbox.querySelector(".manga-reader-chrome");
+    if (stale) stale.remove();
+  }
+}
+
+/** Forgets an open menu, for when the lightbox goes away */
+export function forgetOpenMenu(): void {
+  resetMenu?.();
+}
+
+function fitMenu(panel: HTMLElement, clampHeight: boolean): void {
+  if (typeof panel.getBoundingClientRect !== "function") return;
+  const viewport = window.innerWidth;
+  if (!viewport) return;
+  const rect = panel.getBoundingClientRect();
+  if (!rect.width) return;
+
+  const had = Number(panel.dataset.shift || 0);
+  const shift = fitShift(rect.left - had, rect.width, viewport, MENU_MARGIN);
+  if (shift !== had) {
+    panel.dataset.shift = String(shift);
+    panel.style.transform = shift === 0 ? "" : "translateX(" + shift + "px)";
+  }
+
+  if (!clampHeight) return;
+  const height = window.innerHeight;
+  if (typeof rect.top !== "number" || !height) return;
+  const room = Math.max(MENU_MIN_HEIGHT, height - rect.top - MENU_MARGIN);
+  const wanted = Math.round(room) + "px";
+  if (panel.style.maxHeight !== wanted) panel.style.maxHeight = wanted;
+}
+
+function fitShift(
+  left: number,
+  width: number,
+  viewport: number,
+  margin: number
+): number {
+  const over = left + width + margin - viewport;
+  if (over > 0) return Math.max(-over, margin - left);
+  if (left < margin) return margin - left;
+  return 0;
+}
+
+function ChromeRoot(props: {
+  state: ChromeState;
+  lightbox: Element;
+  host: HTMLElement;
+}) {
+  const [open, setOpen] = React.useState<Menu | null>(null);
+
+  React.useEffect(() => {
+    const reset = () => setOpen(null);
+    resetMenu = reset;
+    const onClick = (event: Event) => {
+      if (!props.host.contains(event.target as Node)) reset();
+    };
+    props.lightbox.addEventListener("click", onClick);
+    return () => {
+      props.lightbox.removeEventListener("click", onClick);
+      if (resetMenu === reset) resetMenu = null;
+    };
+  }, [props.host, props.lightbox]);
+
+  return (
+    <Chrome
+      state={props.state}
+      open={open}
+      onMenu={setOpen}
+      lightbox={props.lightbox}
+    />
+  );
+}
+
+function Chrome(props: {
+  state: ChromeState;
+  open: Menu | null;
+  onMenu: (menu: Menu | null) => void;
+  lightbox: Element;
+}) {
+  const chapterRef = React.useRef<HTMLDivElement | null>(null);
+  const settingsRef = React.useRef<HTMLDivElement | null>(null);
+  const { state, open } = props;
+  const handlers = state.handlers;
+
+  React.useEffect(() => {
+    const panel =
+      open === "chapters"
+        ? chapterRef.current
+        : open === "settings"
+          ? settingsRef.current
+          : null;
+    if (panel) fitMenu(panel, open === "settings");
+  }, [open]);
+
+  const glyph = (name: string) => {
+    const icon = solidGlyph(name);
+    return icon ? <Icon icon={icon} /> : null;
+  };
+
+  const toggle = (which: Menu) => {
+    props.onMenu(open === which ? null : which);
+  };
+
+  const act = (action: () => void) => () => {
+    props.onMenu(null);
+    action();
+  };
+
+  const rows =
+    open === "chapters"
+      ? state.placed.map((chapter, index) => ({
+          chapter,
+          name: chapterName(chapter, index),
+          range: chapter.at + 1 + "–" + (chapter.to + 1),
+        }))
+      : [];
+
+  return (
+    <>
+      <div className="Lightbox-header-left-spacer">
+        <div
+          className="dropdown manga-reader-chapter-menu"
+          {...hiddenWhen(state.placed.length > 0)}
+        >
+          <button
+            type="button"
+            className="minimal Lightbox-header-chapter-button dropdown-toggle btn btn-primary manga-reader-menu-button"
+            data-opens="chapters"
+            aria-haspopup="true"
+            aria-expanded={open === "chapters" ? "true" : "false"}
+            onClick={() => toggle("chapters")}
+          >
+            {glyph(open === "chapters" ? "faTimes" : "faBars")}
+          </button>
+          <div
+            ref={chapterRef}
+            className={cx(
+              "dropdown-menu Lightbox-header-chapters",
+              "manga-reader-menu-panel",
+              "manga-reader-menu-chapters",
+              { show: open === "chapters" }
+            )}
+            data-menu="chapters"
+          >
+            <div className="manga-reader-menu-head">
+              <span className="manga-reader-menu-heading">
+                {t("mangaReader.chapters")}
+              </span>
+              <span className="manga-reader-menu-count">
+                {t("mangaReader.chapterCount", {
+                  n: state.placed.length,
+                })}
+              </span>
+            </div>
+            <div className="manga-reader-chapter-list">
+              {rows.map((row) => {
+                const current = state.chapter?.at === row.chapter.at;
+                return (
+                  <button
+                    key={row.chapter.at}
+                    type="button"
+                    className={cx("dropdown-item manga-reader-menu-item", {
+                      "is-current": current,
+                    })}
+                    data-at={String(row.chapter.at)}
+                    onClick={act(() => handlers.onChapter(row.chapter.at))}
+                  >
+                    <span className="manga-reader-chapter-name">
+                      {row.name}
+                    </span>
+                    <span className="manga-reader-chapter-range">
+                      {row.range}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="Lightbox-header-indicator">
+        <span className="manga-reader-chapter">
+          {state.chapter?.title || ""}
+        </span>
+        <b className="manga-reader-counter">
+          {state.number + " / " + state.total}
+        </b>
+      </div>
+
+      <div className="Lightbox-header-right">
+        <div className="Lightbox-header-options">
+          <div className="Lightbox-header-options-icon manga-reader-options-anchor">
+            <button
+              type="button"
+              className="btn btn-link manga-reader-menu-button"
+              data-opens="settings"
+              aria-haspopup="true"
+              aria-expanded={open === "settings" ? "true" : "false"}
+              onClick={() => toggle("settings")}
+            >
+              {glyph("faCog")}
+            </button>
+            <SettingsPanel
+              settings={state.settings}
+              handlers={handlers}
+              open={open === "settings"}
+              panelRef={settingsRef}
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-link manga-reader-zoom"
+          title="Reset zoom"
+          {...hiddenWhen(state.zoomed)}
+          onClick={act(handlers.onResetZoom)}
+        >
+          {glyph("faSearchMinus")}
+        </button>
+
+        {document.fullscreenEnabled ? (
+          <button
+            type="button"
+            className="btn btn-link manga-reader-fullscreen"
+            title="Toggle Fullscreen"
+            onClick={act(() => {
+              if (inFullscreen(props.lightbox)) document.exitFullscreen();
+              else props.lightbox.requestFullscreen();
+            })}
+          >
+            {glyph("faExpand")}
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          className="btn btn-link manga-reader-close"
+          title="Close Lightbox"
+          onClick={act(handlers.onClose)}
+        >
+          {glyph("faTimes")}
+        </button>
+      </div>
+    </>
+  );
+}

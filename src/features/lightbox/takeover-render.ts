@@ -215,16 +215,12 @@ export function chromeState(
   lightbox: Element
 ): Parameters<typeof ensureChrome>[1] {
   const at = screenNow(gallery);
-  const image =
-    at < 0 ? null : gallery.images[gallery.screens[at].start] || null;
   const pageId = gallery.pages[pageAt(gallery, at)]?.id || "";
 
   return {
-    image,
     number: Math.max(reader.place, 0) + 1,
     total: gallery.pages.length,
     chapter: chapterAt(gallery.chapters, pageId),
-    chapters: gallery.chapters,
     placed: gallery.chapters,
     settings: reader.settings,
     zoomed: zoomedNow(),

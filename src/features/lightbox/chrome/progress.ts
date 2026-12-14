@@ -35,8 +35,8 @@
  * the fractions and the snapping are where a mistake would be invisible in a DOM
  * test and obvious on a bar.
  */
-import { t } from "@/i18n";
 import type { MangaReaderPlacedChapter } from "@/features/chapters/chapters";
+import { chapterName } from "./chapter-name";
 
 /** Everything the bar draws from, gathered at the moment it is drawn */
 export interface ProgressState {
@@ -175,7 +175,7 @@ export function progressNodes(
       // A chapter with no name is named by its place, through the one helper the
       // header's menu also names it with: the two must not be able to disagree about
       // what an unnamed chapter is called.
-      name: chapter.title || t("mangaReader.chapterNumber", { n: index + 1 }),
+      name: chapterName(chapter, index),
       at: chapter.at,
       fraction: fractionOfPage(chapter.at, total),
     });

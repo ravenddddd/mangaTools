@@ -1,6 +1,6 @@
 /** The Chapters tab's bulk editor. */
 import { t } from "@/i18n";
-import { drawIcon, setIcon } from "@/features/lightbox/chrome/chrome";
+import { drawIcon, setIcon } from "@/features/lightbox/chrome/dom";
 import { addChaptersAt, parseChapterList } from "./chapters";
 import { applyEdit } from "./tab-form";
 import { pagePreview } from "./tab-dom";

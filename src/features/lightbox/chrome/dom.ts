@@ -9,40 +9,17 @@ import { React } from "@/ui/react";
  */
 export const HIDDEN = "data-manga-reader-hidden";
 
-export function text(className: string, tag = "span"): HTMLElement {
-  const node = document.createElement(tag);
-  node.className = className;
-  return node;
-}
-
-/**
- * Shows or hides something by the attribute, and only when it differs.
- *
- * Only when it differs, because this pass runs on every change the lightbox makes,
- * and an attribute written with the value it already has is still a write — which is
- * the shape of change that makes a change. Once per button is not much to ask.
- */
-export function showWhen(node: Element | null, shown: boolean): void {
-  if (!node) return;
-
-  if ((node.getAttribute(HIDDEN) !== null) === shown) {
-    if (shown) node.removeAttribute(HIDDEN);
-    else node.setAttribute(HIDDEN, "");
-  }
+/** Spreads the hidden attribute onto a React element when it should not show */
+export function hiddenWhen(shown: boolean): { [HIDDEN]?: "" } {
+  return shown ? {} : { [HIDDEN]: "" };
 }
 
 /**
  * Draws a button's icon, once.
  *
- * Once, because drawing one is a React render into the button, and the pass that
- * keeps this header up to date runs on every change the lightbox makes: a render per
- * pass would be a change per pass, which is the one thing a pass must not be. The
- * name is kept on the button for the same reason — it is what says whether the icon
- * on it is already the icon it should have.
- *
- * Exported for the chapters tab's own icons, which are drawn from a keystroke: the
- * tick and the cross of a pasted row's validity, redrawn whenever anybody types in
- * that row, and only when the name has actually changed.
+ * The chapters tab calls this from a keystroke — the tick and the cross of a pasted
+ * row's validity — so the name is kept on the button: it says whether the icon on it
+ * is already the icon it should have, and skips the render when it is.
  */
 export function setIcon(host: HTMLElement, name: string): void {
   if (host.dataset.icon === name) return;

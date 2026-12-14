@@ -58,9 +58,7 @@ describe("the progress bar's switches", () => {
     ) as HTMLElement;
     const control = (id: string) => panel.querySelector(id) as HTMLInputElement;
     const flip = (id: string) => {
-      const box = control(id);
-      box.checked = !box.checked;
-      box.dispatchEvent(new Event("change", { bubbles: true }));
+      control(id).click();
     };
     const bar = () =>
       world.box.lightbox.querySelector(".manga-reader-progress");

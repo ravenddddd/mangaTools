@@ -27,7 +27,7 @@ interface Libraries {
   Bootstrap?: {
     Button?: AnyComponent;
     FormControl?: AnyComponent;
-    Form?: { Control?: AnyComponent };
+    Form?: { Control?: AnyComponent; Switch?: AnyComponent };
   };
   FontAwesomeSolid?: Record<string, unknown>;
   FontAwesomeRegular?: Record<string, unknown>;
@@ -87,6 +87,14 @@ export function Icon(props: AnyProps): ReactElement | null {
 /** react-bootstrap's `Button`. */
 export function Button(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.Button;
+  return Component
+    ? React.createElement(Component as never, props as never)
+    : null;
+}
+
+/** react-bootstrap's `Form.Switch`, looked up when rendered */
+export function FormSwitch(props: AnyProps): ReactElement | null {
+  const Component = libraries()?.Bootstrap?.Form?.Switch;
   return Component
     ? React.createElement(Component as never, props as never)
     : null;
