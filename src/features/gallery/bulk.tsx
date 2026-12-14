@@ -32,18 +32,9 @@ import {
 import { fieldLabel } from "@/features/filters/filter-model";
 import { SteakIcon } from "@/features/icons/icons";
 import {
-  CENSORSHIP_FIELD_NAME,
-  FIELD_NAME,
-  MANGA_FIELD_NAME,
-  ORIGINAL_FIELD_NAME,
-  TRANSLATION_GROUP_FIELD_NAME,
-  censorshipOf,
   emit,
   isGalleryContext,
   knownTranslationGroups,
-  pickLanguage,
-  refreshAfterWrite,
-  stashClient,
   store,
   useGlobalVersion,
 } from "@/core/store";
@@ -55,457 +46,34 @@ import {
 } from "./hosts";
 import { noteOnce } from "@/core/patches";
 import { requirePluginApi } from "@/core/plugin-api";
+import {
+  installBulkLink,
+  selectedCensorshipAggregate,
+  selectedGroupAggregate,
+  selectedLanguageAggregate,
+  selectedMangaAggregate,
+  selectedOriginalAggregate,
+} from "./bulk-link";
+export { captureSelection } from "./bulk-link";
+import { bulk } from "./bulk-state";
 import { useIntl } from "@/native/stash";
 import type { MangaToolsGroupOption } from "@/features/fields/fields-ui";
 import { settings } from "@/core/settings";
 import {
-  MANGA_VALUE,
-  ORIGINAL_VALUE,
   fieldShowing,
-  fieldsToClear,
   groupKey,
-  isManga,
-  isOriginal,
   sameTranslationGroup,
-  translationGroupOf,
   usualLanguagesOf,
 } from "@/core/fields";
 import { describe, isNoLanguage, languageOptions } from "@/core/languages";
 import { censorshipLabel } from "@/features/fields/censorship";
-import type {
-  MangaToolsApolloOperation,
-  MangaToolsOption,
-} from "@/core/plugin-api";
+import type { MangaToolsOption } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
 
 // Must stay: the classic JSX transform compiles every element to
 // React.createElement, which resolves to this binding.
 const React = PluginApi.React;
-
-/** What a bulk select is about to do to one of the two valued fields */
-type BulkValuePending = { kind: "set"; value: string } | { kind: "remove" };
-
-/**
- * What the bulk dialog is about to do to each of this plugin's fields.
- *
- * State the dialog itself does not know about, and cannot be given:
- * EditGalleriesDialog is a plain React.FC (not a PatchComponent) and keeps its
- * pending edits in its own useState, so there is no way to add a field to them.
- * The rows therefore live outside that state and their values are merged into
- * the outgoing mutation instead — see installBulkLink.
- *
- * `null` means "leave the field alone". A select's ✗ clears back to null; its
- * "remove" option is the only way to empty a field across a whole selection.
- * The two are deliberately distinct — "do not change" and "delete" are not the
- * same thing, and a bulk dialog that could only do the first would be unable to
- * strip a value Stash's own edit form can clear.
- *
- * `bulkManga` is the master. The mark is what makes a gallery the plugin's at
- * all, so the other two rows are only drawn while it is "mark"; and "unmark"
- * wins over whatever they hold, because a gallery that stops being manga also
- * stops carrying their values. See selectedMangaAggregate for the three states.
- *
- * All three are dropped once the mutation succeeds and when the dialog closes,
- * so a cancelled dialog leaves nothing behind.
- */
-let bulkLanguage: BulkValuePending | null = null;
-let bulkCensorship: BulkValuePending | null = null;
-let bulkGroup: BulkValuePending | null = null;
-let bulkManga: "mark" | "unmark" | null = null;
-
-/**
- * The raw mark as this dialog means to write it, or null for "leave it alone".
- *
- * Not a `BulkValuePending`: an unset raw is the *absence* of the key, which is how
- * every other "no" in this plugin is spelled (the mark itself included), so there is
- * no third state to carry. It is also the one pending whose third state is not a
- * value but a *combination* — see cycleOriginal, where un-pressing hands the group
- * back.
- */
-let bulkOriginal: "raw" | "notRaw" | null = null;
-
-/**
- * What the group box was about to write when the raw mark took it away.
- *
- * The edit page keeps the same memory per gallery (`originalGroupTaken`) and puts
- * the *name* back. A dialog cannot, and the difference is worth the extra state: a
- * bulk selection may have no group at all, or may have one the reader has already
- * asked to remove — and in both of those cases "the name" is the wrong thing to
- * restore. What is restored is the pending itself, `null` included, so un-pressing
- * gives back exactly what the box was saying: a name, a removal, or nothing.
- *
- * Outer `null` means raw took nothing (the note is not there to undo); `pending:
- * null` means it took "no view", which un-pressing gives back with the box reading
- * the selection's own group again.
- */
-let bulkGroupBeforeRaw: { pending: BulkValuePending | null } | null = null;
-
-/** Ids currently selected in the gallery list, captured from GalleryList */
-let selectedGalleryIds: string[] = [];
-
-/**
- * Records which galleries are selected.
- *
- * The bulk dialog does not hand its selection to anything a plugin can patch,
- * so it is read from GalleryList instead — the one patchable component that
- * receives `selectedIds`, and the parent of all three display modes, so grid,
- * list and wall are all covered by this single hook.
- *
- * Deliberately does **not** emit(): this runs during GalleryList's render, and
- * notifying subscribers there would set state on a component while a different
- * one is rendering. Nothing needs it either — the selection cannot change while
- * the modal is open.
- */
-export function captureSelection(selectedIds: unknown): void {
-  const next: string[] = [];
-  if (
-    selectedIds &&
-    typeof (selectedIds as { forEach?: unknown }).forEach === "function"
-  ) {
-    (selectedIds as Set<string>).forEach((id) => {
-      next.push(String(id));
-    });
-  }
-
-  const unchanged =
-    next.length === selectedGalleryIds.length &&
-    next.every((id, i) => id === selectedGalleryIds[i]);
-
-  if (!unchanged) selectedGalleryIds = next;
-}
-
-/**
- * The language every selected gallery shares, or null when they differ (or when
- * none of them carries one).
- *
- * Mirrors getAggregateStudioId in Stash's utils/bulkUpdate.ts — comparing the
- * whole selection and falling back to "nothing in common" is what makes the
- * studio field show a value only when every selected item agrees. The languages
- * come from the plugin's own store rather than from the dialog, because the
- * dialog is the one thing that cannot be read.
- */
-function selectedLanguageAggregate(): string | null {
-  if (!selectedGalleryIds.length) return null;
-
-  const first = pickLanguage(store?.get(selectedGalleryIds[0]));
-  for (let i = 1; i < selectedGalleryIds.length; i++) {
-    if (pickLanguage(store?.get(selectedGalleryIds[i])) !== first) return null;
-  }
-
-  return first || null;
-}
-
-/**
- * The censorship every selected gallery shares, or null when they differ (or
- * when none of them carries one). The counterpart of selectedLanguageAggregate
- * above, which this plugin's own three-valued field needs just as much as the
- * language field does.
- */
-function selectedCensorshipAggregate(): string | null {
-  if (!selectedGalleryIds.length) return null;
-
-  const first = censorshipOf(store?.get(selectedGalleryIds[0]));
-  for (let i = 1; i < selectedGalleryIds.length; i++) {
-    if (censorshipOf(store?.get(selectedGalleryIds[i])) !== first) return null;
-  }
-
-  return first || null;
-}
-
-/**
- * The translation group every selected gallery shares, or null when they differ
- * (or when none of them carries one).
- *
- * Compared with `sameTranslationGroup` rather than by string equality, because
- * these values are typed: two galleries reading `Lily` and `lily` are one group,
- * and a menu prefilled from one of them is not a disagreement.
- */
-function selectedGroupAggregate(): string | null {
-  if (!selectedGalleryIds.length) return null;
-
-  const first = translationGroupOf(store?.get(selectedGalleryIds[0]));
-  for (let i = 1; i < selectedGalleryIds.length; i++) {
-    const name = translationGroupOf(store?.get(selectedGalleryIds[i]));
-    if (!sameTranslationGroup(name, first)) return null;
-  }
-
-  return first || null;
-}
-
-/**
- * Whether every selected gallery is raw, none of them is, or the two are mixed —
- * the same three states the manga mark has, for the other field that is a claim
- * about a whole selection rather than a value to type into.
- *
- * A gallery with no answer at all reads as "not raw", which is what the field
- * means when it is absent everywhere else in the plugin.
- */
-function selectedOriginalAggregate(): "all" | "none" | "mixed" {
-  if (!selectedGalleryIds.length) return "none";
-
-  let anyRaw = false;
-  let anyOther = false;
-  for (let i = 0; i < selectedGalleryIds.length; i++) {
-    if (isOriginal(store?.get(selectedGalleryIds[i]))) anyRaw = true;
-    else anyOther = true;
-    if (anyRaw && anyOther) return "mixed";
-  }
-
-  return anyRaw ? "all" : "none";
-}
-
-/**
- * Whether every selected gallery is manga, none of them is, or the two are
- * mixed. The three states the manga mark's checkbox has to express — a checkbox
- * can be checked, unchecked, or indeterminate, and which of those it shows is
- * exactly this.
- */
-function selectedMangaAggregate(): "all" | "none" | "mixed" {
-  if (!selectedGalleryIds.length) return "none";
-
-  let anyManga = false;
-  let anyOther = false;
-  for (let i = 0; i < selectedGalleryIds.length; i++) {
-    if (isManga(store?.get(selectedGalleryIds[i]))) anyManga = true;
-    else anyOther = true;
-    if (anyManga && anyOther) return "mixed";
-  }
-
-  return anyManga ? "all" : "none";
-}
-
-/** Set once, so the link chain is never wrapped twice */
-let bulkLinkInstalled = false;
-
-/**
- * Is this operation Stash's gallery bulk update?
- *
- * Matched on the **root field name from the schema** (`bulkGalleryUpdate`,
- * graphql/schema/schema.graphql) rather than on the operation name codegen
- * happens to give it, and not on the shape of the variables either: the scene
- * and image bulk updates also take an `ids` array, and writing a language onto
- * scenes is not this plugin's business.
- */
-function isGalleryBulkUpdate(query: unknown): boolean {
-  const defs = query
-    ? (query as { definitions?: unknown[] }).definitions
-    : null;
-  if (!defs?.length) return false;
-
-  const op = defs[0] as {
-    kind?: string;
-    selectionSet?: { selections?: Array<{ name?: { value?: string } }> };
-  };
-  if (op?.kind !== "OperationDefinition") return false;
-
-  const selections = op.selectionSet?.selections;
-  if (!selections?.length) return false;
-
-  const first = selections[0];
-  return !!(first?.name && first.name.value === "bulkGalleryUpdate");
-}
-
-/**
- * The keys an unmark removes, across everything the dialog has selected.
- *
- * **The same function the single-gallery unmark uses** — `fieldsToClear` — so that
- * "unmark" means one thing wherever it is asked for. That is not a tidying: this path
- * used to carry its own hand-written list of canonical names, and the list was wrong in
- * two ways a list cannot help being wrong. It did not consult `deleteOnUnmark`, so the
- * dialog destroyed values the setting had promised to keep; and being canonical it could
- * not remove a key that had drifted in case, which is the very thing `fieldsToClear`
- * exists to get right (a gallery would keep showing a language it was supposed to have
- * forgotten). It also fell behind: the third and fourth fields were never added to it.
- *
- * A union rather than any one gallery's answer, because one mutation covers N galleries
- * and names one key list. Removing a key a gallery does not carry is a no-op on the
- * server, which is what makes a single list safe for all of them. Asking the store for a
- * gallery it does not hold is the ordinary case, not a gap: the store is a gate rather
- * than a cache (see storedIsManga), and a gallery missing from it is one this plugin does
- * not consider manga — `fieldsToClear` answers for that case with the canonical mark,
- * which is exactly what should go.
- */
-function bulkUnmarkKeys(): string[] {
-  const keys: string[] = [];
-  const seen: { [key: string]: true } = {};
-
-  for (const id of selectedGalleryIds) {
-    for (const key of fieldsToClear(store?.get(id))) {
-      if (seen[key]) continue;
-      seen[key] = true;
-      keys.push(key);
-    }
-  }
-
-  return keys.length ? keys : [MANGA_FIELD_NAME];
-}
-
-/**
- * Merges the pending fields into a bulk gallery update, in place.
- *
- * CustomFieldsInput is what makes this safe: `partial` updates just the named
- * keys, so the rest of every gallery's custom fields is left alone, and `remove`
- * deletes only the named keys. Both may appear at once — the two pendings that
- * can coexist are a "set" on one field and a "remove" on another, which the
- * schema allows in a single input.
- *
- * Nothing is merged when the user has not touched any field — a bulk edit of
- * photographers must go out exactly as Stash built it. `bulkManga` is the one
- * pending the others defer to: unmarking clears every field this plugin owns, so
- * when it is set the other two are ignored entirely; and only "mark" writes the
- * manga field itself, since a selection that is already all-manga must not be
- * rewritten.
- *
- * @returns true when the operation was modified
- */
-function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
-  const partial: { [name: string]: string } = {};
-  const remove: string[] = [];
-
-  if (bulkManga === "unmark") {
-    remove.push(...bulkUnmarkKeys());
-  } else {
-    if (bulkManga === "mark") partial[MANGA_FIELD_NAME] = MANGA_VALUE;
-
-    if (bulkLanguage?.kind === "set") partial[FIELD_NAME] = bulkLanguage.value;
-    else if (bulkLanguage?.kind === "remove") remove.push(FIELD_NAME);
-
-    if (bulkCensorship?.kind === "set")
-      partial[CENSORSHIP_FIELD_NAME] = bulkCensorship.value;
-    else if (bulkCensorship?.kind === "remove")
-      remove.push(CENSORSHIP_FIELD_NAME);
-
-    if (bulkGroup?.kind === "set")
-      partial[TRANSLATION_GROUP_FIELD_NAME] = bulkGroup.value;
-    else if (bulkGroup?.kind === "remove")
-      remove.push(TRANSLATION_GROUP_FIELD_NAME);
-
-    if (bulkOriginal === "raw") partial[ORIGINAL_FIELD_NAME] = ORIGINAL_VALUE;
-    else if (bulkOriginal === "notRaw") remove.push(ORIGINAL_FIELD_NAME);
-
-    // **"No language" has the last word**, and it is said after every other row has
-    // had its turn: a work with no language of its own was not translated, so it is
-    // the original and any group goes. Including one typed in this same dialog —
-    // which of the two answers wins is the reader's call, and this is the one they
-    // made by choosing the value. The key is taken out of `partial` as well as named
-    // in `remove`, or the two would say opposite things about one key in one write.
-    if (bulkLanguage?.kind === "set" && isNoLanguage(bulkLanguage.value)) {
-      partial[ORIGINAL_FIELD_NAME] = ORIGINAL_VALUE;
-      delete partial[TRANSLATION_GROUP_FIELD_NAME];
-
-      // **Both keys are taken out of `remove` before either is said again**, in case a
-      // row above named them: a pending "not raw" would otherwise leave the original in
-      // `partial` and in `remove` at once, which is one write saying "set this" and
-      // "clear this" about one key. The language row and the raw row both write these
-      // two, and this is the one place that has the last word over both.
-      [ORIGINAL_FIELD_NAME, TRANSLATION_GROUP_FIELD_NAME].forEach((name) => {
-        const at = remove.indexOf(name);
-        if (at !== -1) remove.splice(at, 1);
-      });
-      remove.push(TRANSLATION_GROUP_FIELD_NAME);
-    }
-  }
-
-  if (!Object.keys(partial).length && !remove.length) return false;
-
-  // The route is checked here as well as by the row's mount, so "these fields
-  // are only ever written on a gallery page" is a stated constraint rather than
-  // a consequence of where the row happens to render.
-  if (!isGalleryContext()) return false;
-
-  if (!isGalleryBulkUpdate(operation.query)) return false;
-
-  const input = operation.variables
-    ? (operation.variables.input as { ids?: unknown } | undefined)
-    : undefined;
-  if (!input || !Array.isArray(input.ids)) return false;
-
-  const fields: { partial?: Record<string, string>; remove?: string[] } = {};
-  if (Object.keys(partial).length) fields.partial = partial;
-  if (remove.length) fields.remove = remove;
-
-  operation.variables = Object.assign({}, operation.variables, {
-    input: Object.assign({}, input, {
-      custom_fields: Object.assign(
-        {},
-        (input as { custom_fields?: unknown }).custom_fields,
-        fields
-      ),
-    }),
-  });
-
-  return true;
-}
-
-/**
- * Hooks Stash's Apollo link chain so the pending fields ride along with the
- * dialog's own Apply.
- *
- * Why a link rather than patching the dialog: the dialog builds its mutation
- * from private state, so the last point this plugin and the dialog are both
- * present is the outgoing GraphQL operation. `setLink` is Apollo's own API for
- * changing the chain after the client exists, and the existing chain is passed
- * through untouched, so nothing else about the client changes.
- *
- * Installed lazily, the first time the bulk row mounts, so a user who never
- * opens the bulk dialog never has their client touched at all.
- */
-export function installBulkLink(): void {
-  if (bulkLinkInstalled) return;
-
-  const Apollo = PluginApi.libraries.Apollo;
-  const client = stashClient();
-  if (!client) return;
-
-  if (
-    !Apollo?.ApolloLink ||
-    typeof client.setLink !== "function" ||
-    !client.link
-  ) {
-    console.error(
-      "[mangaTools] ApolloLink/setLink unavailable — the manga fields cannot be set from the bulk edit dialog"
-    );
-    return;
-  }
-
-  // Replace the chain with ours in front of the existing one. setLink replaces
-  // the whole chain, so the current link must be passed through explicitly.
-  const previous = client.link;
-
-  client.setLink(
-    Apollo.ApolloLink.from([
-      new Apollo.ApolloLink((operation, forward) => {
-        if (!applyPendingFields(operation)) {
-          return forward(operation);
-        }
-
-        console.info(
-          "[mangaTools] bulk update: sending the manga fields with the dialog's own update"
-        );
-
-        // Cleared only once the update actually succeeded, so a failed Apply
-        // can simply be retried with the row still filled in.
-        return forward(operation).map((result) => {
-          bulkLanguage = null;
-          bulkCensorship = null;
-          bulkManga = null;
-
-          // The badges read the plugin's own store, which this update has just
-          // invalidated. Without this the covers keep the old flag until the
-          // next poll or navigation.
-          refreshAfterWrite();
-          emit();
-
-          return result;
-        });
-      }),
-      previous,
-    ])
-  );
-
-  bulkLinkInstalled = true;
-}
 
 /** The "remove" option's value — cannot collide with a language code or a censorship value */
 const BULK_REMOVE_VALUE = "__manga_tools_remove__";
@@ -576,12 +144,12 @@ export function BulkFieldsRow() {
   React.useEffect(
     () => () => {
       if (!bulkAnchor()) {
-        bulkLanguage = null;
-        bulkCensorship = null;
-        bulkGroup = null;
-        bulkOriginal = null;
-        bulkGroupBeforeRaw = null;
-        bulkManga = null;
+        bulk.language = null;
+        bulk.censorship = null;
+        bulk.group = null;
+        bulk.original = null;
+        bulk.groupBeforeRaw = null;
+        bulk.manga = null;
       }
     },
     []
@@ -621,9 +189,9 @@ export function BulkFieldsRow() {
   // selection — which is why it is not just `bulkManga !== "unmark"`.
   const aggregate = selectedMangaAggregate();
   const tri =
-    bulkManga === "mark"
+    bulk.manga === "mark"
       ? true
-      : bulkManga === "unmark"
+      : bulk.manga === "unmark"
         ? false
         : aggregate === "all"
           ? true
@@ -643,12 +211,12 @@ export function BulkFieldsRow() {
   // has to confirm before it will ever remove a mark.
   const cycleManga = () => {
     if (aggregate === "all") {
-      bulkManga = bulkManga === "unmark" ? null : "unmark";
+      bulk.manga = bulk.manga === "unmark" ? null : "unmark";
     } else if (aggregate === "none") {
-      bulkManga = bulkManga === "mark" ? null : "mark";
+      bulk.manga = bulk.manga === "mark" ? null : "mark";
     } else {
-      bulkManga =
-        bulkManga === null ? "mark" : bulkManga === "mark" ? "unmark" : null;
+      bulk.manga =
+        bulk.manga === null ? "mark" : bulk.manga === "mark" ? "unmark" : null;
     }
     emit();
   };
@@ -704,9 +272,9 @@ export function BulkFieldsRow() {
   // same way the studio field behaves — and the remove option is its own state
   // rather than an empty box, because an empty box means "leave alone".
   const langShown =
-    bulkLanguage?.kind === "set"
-      ? bulkLanguage.value
-      : bulkLanguage?.kind === "remove"
+    bulk.language?.kind === "set"
+      ? bulk.language.value
+      : bulk.language?.kind === "remove"
         ? BULK_REMOVE_VALUE
         : selectedLanguageAggregate() || "";
 
@@ -737,9 +305,9 @@ export function BulkFieldsRow() {
   // read from, and why the suggestion follows what you picked rather than what the
   // galleries still say.
   const groupNow =
-    bulkGroup?.kind === "set"
-      ? bulkGroup.value
-      : bulkGroup?.kind === "remove"
+    bulk.group?.kind === "set"
+      ? bulk.group.value
+      : bulk.group?.kind === "remove"
         ? ""
         : selectedGroupAggregate() || "";
 
@@ -781,7 +349,7 @@ export function BulkFieldsRow() {
           ")"
         }
         onClick={() => {
-          bulkLanguage = { kind: "set", value: offered.code };
+          bulk.language = { kind: "set", value: offered.code };
           emit();
         }}
       >
@@ -814,11 +382,11 @@ export function BulkFieldsRow() {
           // studio field means "leave the studio alone" — neither sends a value.
           onChange={(opt: MangaToolsOption | null) => {
             if (!opt) {
-              bulkLanguage = null;
+              bulk.language = null;
             } else if (opt.value === BULK_REMOVE_VALUE) {
-              bulkLanguage = { kind: "remove" };
+              bulk.language = { kind: "remove" };
             } else {
-              bulkLanguage = { kind: "set", value: opt.value };
+              bulk.language = { kind: "set", value: opt.value };
             }
             emit();
           }}
@@ -837,9 +405,9 @@ export function BulkFieldsRow() {
   ];
 
   const censoredShown =
-    bulkCensorship?.kind === "set"
-      ? bulkCensorship.value
-      : bulkCensorship?.kind === "remove"
+    bulk.censorship?.kind === "set"
+      ? bulk.censorship.value
+      : bulk.censorship?.kind === "remove"
         ? BULK_REMOVE_VALUE
         : selectedCensorshipAggregate() || "";
 
@@ -873,11 +441,11 @@ export function BulkFieldsRow() {
           components={{ IndicatorSeparator: () => null }}
           onChange={(opt: { value: string } | null) => {
             if (!opt) {
-              bulkCensorship = null;
+              bulk.censorship = null;
             } else if (opt.value === BULK_REMOVE_VALUE) {
-              bulkCensorship = { kind: "remove" };
+              bulk.censorship = { kind: "remove" };
             } else {
-              bulkCensorship = { kind: "set", value: opt.value };
+              bulk.censorship = { kind: "set", value: opt.value };
             }
             emit();
           }}
@@ -896,9 +464,9 @@ export function BulkFieldsRow() {
   const showOriginal = fieldShowing("original");
 
   const groupShown =
-    bulkGroup?.kind === "set"
-      ? bulkGroup.value
-      : bulkGroup?.kind === "remove"
+    bulk.group?.kind === "set"
+      ? bulk.group.value
+      : bulk.group?.kind === "remove"
         ? BULK_REMOVE_VALUE
         : selectedGroupAggregate() || "";
 
@@ -906,9 +474,9 @@ export function BulkFieldsRow() {
   // emptinesses this is — the edit page's `rawShown`, asked of what this dialog is
   // about to write rather than of one gallery's value.
   const rawState: "raw" | "notRaw" | "mixed" =
-    bulkOriginal === "raw"
+    bulk.original === "raw"
       ? "raw"
-      : bulkOriginal === "notRaw"
+      : bulk.original === "notRaw"
         ? "notRaw"
         : selectedOriginalAggregate() === "all"
           ? "raw"
@@ -921,16 +489,16 @@ export function BulkFieldsRow() {
   // language. Read from the pending value, which is what makes the two rows below
   // react to the dropdown above them before Save.
   const noLanguage =
-    bulkLanguage?.kind === "set" && isNoLanguage(bulkLanguage.value);
+    bulk.language?.kind === "set" && isNoLanguage(bulk.language.value);
 
   // Whether pressing again would put a group back — which the tooltip says, and it
   // is a question about *what would come back* rather than about whether raw took
   // something: a selection with no group of its own has nothing to restore, and
   // saying it would be a promise the click does not keep.
   const restoresGroup =
-    !!bulkGroupBeforeRaw &&
-    (bulkGroupBeforeRaw.pending
-      ? bulkGroupBeforeRaw.pending.kind === "set"
+    !!bulk.groupBeforeRaw &&
+    (bulk.groupBeforeRaw.pending
+      ? bulk.groupBeforeRaw.pending.kind === "set"
       : !!selectedGroupAggregate());
 
   // The cycle, and **what it is keyed on is the whole of getting this right**: the
@@ -954,31 +522,31 @@ export function BulkFieldsRow() {
     const aggregate = selectedOriginalAggregate();
     const next: "raw" | "notRaw" | null =
       aggregate === "all"
-        ? bulkOriginal === "notRaw"
+        ? bulk.original === "notRaw"
           ? null
           : "notRaw"
         : aggregate === "none"
-          ? bulkOriginal === "raw"
+          ? bulk.original === "raw"
             ? null
             : "raw"
-          : bulkOriginal === null
+          : bulk.original === null
             ? "raw"
-            : bulkOriginal === "raw"
+            : bulk.original === "raw"
               ? "notRaw"
               : null;
 
     if (next === "raw") {
-      bulkGroupBeforeRaw = { pending: bulkGroup };
-      bulkGroup = { kind: "remove" };
-    } else if (bulkGroupBeforeRaw) {
+      bulk.groupBeforeRaw = { pending: bulk.group };
+      bulk.group = { kind: "remove" };
+    } else if (bulk.groupBeforeRaw) {
       // Whatever raw took comes back exactly as it was — which for a selection with
       // no group of its own is "nothing pending", not a name this dialog would have
       // had to invent.
-      bulkGroup = bulkGroupBeforeRaw.pending;
-      bulkGroupBeforeRaw = null;
+      bulk.group = bulk.groupBeforeRaw.pending;
+      bulk.groupBeforeRaw = null;
     }
 
-    bulkOriginal = next;
+    bulk.original = next;
     emit();
   };
 
@@ -1000,9 +568,9 @@ export function BulkFieldsRow() {
   // keep their name order behind them. With no agreed language there is nothing to
   // sort by, and name order is what is left.
   const agreedLanguage =
-    bulkLanguage?.kind === "set"
-      ? bulkLanguage.value
-      : bulkLanguage?.kind === "remove"
+    bulk.language?.kind === "set"
+      ? bulk.language.value
+      : bulk.language?.kind === "remove"
         ? ""
         : selectedLanguageAggregate() || "";
   const usualLanguages = usualLanguagesOf(store);
@@ -1127,21 +695,21 @@ export function BulkFieldsRow() {
           onInputChange={(text: string, meta: { action?: string }) => {
             if (meta?.action !== "input-change") return;
             const typed = text.trim();
-            bulkGroup = typed ? { kind: "set", value: typed } : null;
+            bulk.group = typed ? { kind: "set", value: typed } : null;
             emit();
           }}
           onChange={(opt: MangaToolsGroupOption | null) => {
             if (!opt) {
-              bulkGroup = null;
+              bulk.group = null;
             } else if (opt.value === BULK_REMOVE_VALUE) {
               // **Only the group.** The chip beside this box is how raw is said, and
               // taking a group off a gallery says nothing about whether it is one.
-              bulkGroup = { kind: "remove" };
+              bulk.group = { kind: "remove" };
             } else {
               // A group picked is a gallery that was translated, which is the edit
               // page's rule: choosing a name is the other answer to "is this raw".
-              bulkGroup = { kind: "set", value: opt.value };
-              if (showOriginal) bulkOriginal = "notRaw";
+              bulk.group = { kind: "set", value: opt.value };
+              if (showOriginal) bulk.original = "notRaw";
             }
             emit();
           }}
