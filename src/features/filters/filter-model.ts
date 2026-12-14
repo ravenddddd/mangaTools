@@ -1040,18 +1040,19 @@ export function fieldConditionsQuery(
 }
 
 /**
- * The custom-fields criterion lifecycle shared by the query builders above and
- * `removeConditionQuery`: clone the model, replace the criterion's conditions
- * with what `replace` returns, create the criterion when one is needed and an
- * option was given, drop it when it would hold nothing, and encode the result.
+ * The custom-fields criterion lifecycle shared by the query builders above,
+ * `removeConditionQuery` and the sidebar's candidate scope: clone the model,
+ * replace the criterion's conditions with what `replace` returns, create the
+ * criterion when one is needed and an option was given, and drop it when it
+ * would hold nothing.
  */
-function withCustomFieldConditions(
+function editedCustomFields(
   filter: MangaToolsFilterModel,
   replace: (
     current: MangaToolsCustomFieldCondition[]
   ) => MangaToolsCustomFieldCondition[],
   option?: MangaToolsCriterionOption | null
-): string | null {
+): MangaToolsFilterModel | null {
   if (!filter || typeof filter.clone !== "function") return null;
 
   const next = filter.clone();
@@ -1071,7 +1072,19 @@ function withCustomFieldConditions(
     criterion.value = all;
   }
 
-  return next.makeQueryParameters();
+  return next;
+}
+
+/** The encoded form of `editedCustomFields`, or null when there is no edit */
+function withCustomFieldConditions(
+  filter: MangaToolsFilterModel,
+  replace: (
+    current: MangaToolsCustomFieldCondition[]
+  ) => MangaToolsCustomFieldCondition[],
+  option?: MangaToolsCriterionOption | null
+): string | null {
+  const next = editedCustomFields(filter, replace, option);
+  return next ? next.makeQueryParameters() : null;
 }
 
 /**
@@ -1132,20 +1145,10 @@ export function galleryFilterWithoutField(
   filter: MangaToolsFilterModel,
   fieldKey: string
 ): Record<string, unknown> | null {
-  if (!filter || typeof filter.clone !== "function") return null;
-
-  const next = filter.clone();
-  const criterion = customFieldsCriterion(next);
-  if (criterion?.value) {
-    const kept = criterion.value.filter(
-      (condition) => !isConditionOf(fieldKey, condition)
-    );
-    if (kept.length) {
-      criterion.value = kept;
-    } else {
-      next.criteria = (next.criteria || []).filter((c) => c !== criterion);
-    }
-  }
+  const next = editedCustomFields(filter, (current) =>
+    current.filter((condition) => !isConditionOf(fieldKey, condition))
+  );
+  if (!next) return null;
 
   const makeFilter = next.makeFilter;
   if (typeof makeFilter !== "function") return null;

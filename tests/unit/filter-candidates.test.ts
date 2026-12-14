@@ -7,11 +7,11 @@
  * the tests inspect the variables it was sent and narrow the fake answer to the
  * scope, the way Stash's server would.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers, fakeHistory, queries } from "./fakes/plugin-api";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
 import "../../src/core/fields";
@@ -21,9 +21,10 @@ import {
   SidebarOriginalFilter,
   SidebarTranslationGroupFilter,
 } from "../../src/features/filters/sidebar-filter";
+import { openSidebarSection } from "./fakes/sidebar";
 import {
-  candidateFieldName,
   candidateValues,
+  forgetCandidateAnswers,
 } from "../../src/features/filters/filter-candidates";
 import { galleryFilterWithoutField } from "../../src/features/filters/filter-model";
 import {
@@ -48,29 +49,26 @@ beforeEach(() => {
   answers.galleries = [];
   answers.failQueries = false;
   queries.length = 0;
+  forgetCandidateAnswers();
   fakeHistory.location.state = undefined;
 });
 
-/** Opens a sidebar section, which is what starts its candidate query */
-function open(container: HTMLElement): void {
-  fireEvent.click(container.querySelector(".collapse-button") as HTMLElement);
+type Filter = ReturnType<typeof makeFilterModel>;
+
+/** Mounts one section and opens it, which is what starts the query */
+function mount(
+  section: React.ComponentType<{ filter: Filter }>,
+  filter: Filter
+): HTMLElement {
+  const { container } = render(React.createElement(section, { filter }));
+  openSidebarSection(container);
+  return container;
 }
 
 const candidateQuery = () =>
   queries.find((query) => query.text.includes("MangaToolsFilterCandidates"));
 
 describe("the candidate values", () => {
-  it("names the field a stored key belongs to", () => {
-    expect(candidateFieldName(NS.FIELD_NAME)).toBe("language");
-    expect(candidateFieldName(NS.CENSORSHIP_FIELD_NAME)).toBe("censorship");
-    expect(candidateFieldName(NS.TRANSLATION_GROUP_FIELD_NAME)).toBe(
-      "translationGroup"
-    );
-    expect(candidateFieldName(NS.MANGA_FIELD_NAME)).toBe("manga");
-    expect(candidateFieldName(NS.ORIGINAL_FIELD_NAME)).toBe("original");
-    expect(candidateFieldName("plugin.someone.else")).toBeNull();
-  });
-
   it("collects each field's values, with presence answering in states", () => {
     const galleries = [
       {
@@ -90,19 +88,19 @@ describe("the candidate values", () => {
       { custom_fields: {} },
     ];
 
-    expect(candidateValues("language", galleries)).toStrictEqual(
+    expect(candidateValues(NS.FIELD_NAME, galleries)).toStrictEqual(
       new Set(["zh-Hans", "ja"])
     );
-    expect(candidateValues("censorship", galleries)).toStrictEqual(
+    expect(candidateValues(NS.CENSORSHIP_FIELD_NAME, galleries)).toStrictEqual(
       new Set(["uncensored"])
     );
-    expect(candidateValues("translationGroup", galleries)).toStrictEqual(
-      new Set(["4K", "Aozora"])
-    );
-    expect(candidateValues("original", galleries)).toStrictEqual(
+    expect(
+      candidateValues(NS.TRANSLATION_GROUP_FIELD_NAME, galleries)
+    ).toStrictEqual(new Set(["4K", "Aozora"]));
+    expect(candidateValues(NS.ORIGINAL_FIELD_NAME, galleries)).toStrictEqual(
       new Set(["marked", "unmarked"])
     );
-    expect(candidateValues("manga", galleries)).toStrictEqual(
+    expect(candidateValues(NS.MANGA_FIELD_NAME, galleries)).toStrictEqual(
       new Set(["unmarked"])
     );
   });
@@ -164,10 +162,7 @@ describe("a linked sidebar section", () => {
     const filter = makeFilterModel([
       customFieldsCriterion([conditionsOf("EQUALS", ["zh-Hans"])]),
     ]);
-    const { container } = render(
-      React.createElement(SidebarTranslationGroupFilter, { filter })
-    );
-    open(container);
+    const container = mount(SidebarTranslationGroupFilter, filter);
 
     await waitFor(() => {
       expect(container.textContent).not.toContain("Other");
@@ -186,18 +181,15 @@ describe("a linked sidebar section", () => {
     const filter = makeFilterModel([
       customFieldsCriterion([groupConditionsOf("EQUALS", ["4K"])]),
     ]);
-    const { container } = render(
-      React.createElement(SidebarTranslationGroupFilter, { filter })
-    );
-    open(container);
+    const container = mount(SidebarTranslationGroupFilter, filter);
 
     await waitFor(() => {
-      expect(candidateQuery(), "the section asked").toBeTruthy();
+      expect(container.textContent).not.toContain("Other");
     });
+    expect(candidateQuery(), "the section asked").toBeTruthy();
     expect(container.querySelector(".selected-list")?.textContent).toContain(
       "4K"
     );
-    expect(container.textContent).not.toContain("Other");
   });
 
   it("asks for languages in the other fields' scope, not its own", async () => {
@@ -216,10 +208,7 @@ describe("a linked sidebar section", () => {
         groupConditionsOf("EQUALS", ["4K"]),
       ]),
     ]);
-    const { container } = render(
-      React.createElement(SidebarLanguageFilter, { filter })
-    );
-    open(container);
+    const container = mount(SidebarLanguageFilter, filter);
 
     await waitFor(() => {
       expect(container.textContent).not.toContain("Korean");
@@ -242,14 +231,63 @@ describe("a linked sidebar section", () => {
     const filter = makeFilterModel([
       customFieldsCriterion([conditionsOf("EQUALS", ["ja"])]),
     ]);
-    const { container } = render(
-      React.createElement(SidebarOriginalFilter, { filter })
-    );
-    open(container);
+    const container = mount(SidebarOriginalFilter, filter);
 
     await waitFor(() => {
       expect(container.textContent).not.toContain("Yes");
     });
     expect(container.textContent).toContain("No");
+  });
+});
+
+describe("the candidate query itself", () => {
+  const filters = () =>
+    queries.filter((query) =>
+      query.text.includes("MangaToolsFilterCandidates")
+    );
+
+  it("forwards the list's search term", async () => {
+    answers.galleries = [{ id: "1", custom_fields: { [NS.FIELD_NAME]: "ja" } }];
+    const filter = makeFilterModel();
+    filter.searchTerm = "abc";
+    mount(SidebarLanguageFilter, filter);
+
+    await waitFor(() => {
+      expect(candidateQuery()).toBeTruthy();
+    });
+    expect(candidateQuery()?.variables).toStrictEqual({
+      gallery_filter: {},
+      q: "abc",
+    });
+  });
+
+  it("shares one request between sections with the same scope", async () => {
+    answers.galleries = [{ id: "1", custom_fields: { [NS.FIELD_NAME]: "ja" } }];
+    const filter = makeFilterModel();
+    const language = render(
+      React.createElement(SidebarLanguageFilter, { filter })
+    ).container;
+    const group = render(
+      React.createElement(SidebarTranslationGroupFilter, { filter })
+    ).container;
+    openSidebarSection(language);
+    openSidebarSection(group);
+
+    await waitFor(() => {
+      expect(filters().length).toBeGreaterThan(0);
+    });
+    expect(filters().length, "one question, one request").toBe(1);
+  });
+
+  it("leaves the options alone when the query fails", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    answers.failQueries = true;
+    const container = mount(SidebarLanguageFilter, makeFilterModel());
+
+    await waitFor(() => {
+      expect(spy).toHaveBeenCalled();
+    });
+    expect(container.textContent).toContain("Korean");
+    spy.mockRestore();
   });
 });

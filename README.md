@@ -182,10 +182,13 @@ out, so selecting a language narrows the translation groups and raw states but
 never the languages the language section itself offers — and lists only the
 values present in that scope. A closed section asks nothing; opening it runs one
 `findGalleries` over the criteria with `per_page: -1`, and sections sharing a
-scope share the request. Until an answer arrives, or on a Stash that cannot
-answer, the full list is shown rather than an empty one. A chosen value stays
-visible even if the current scope no longer contains it, so it can always be
-taken back.
+scope share the request and its last answer until the store next refreshes. The
+query reads every matching gallery's whole `custom_fields` map, because GraphQL
+cannot project one key out of that scalar — on a large library that scan is the
+cost of the feature, and it happens on open rather than on every render. Until an
+answer arrives, or on a Stash that cannot answer, the full list is shown rather
+than an empty one. A chosen value stays visible even if the current scope no
+longer contains it, so it can always be taken back.
 
 There are three decisions behind that worth knowing, because each rules out an
 approach that looks more obvious.

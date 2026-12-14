@@ -50,8 +50,33 @@ export function visibleOptions(
     (o) =>
       !NS.enabledLanguages ||
       NS.enabledLanguages.has(o.value) ||
-      selection.included.indexOf(o.value) !== -1 ||
-      selection.excluded.indexOf(o.value) !== -1
+      isChosen(selection, o.value)
+  );
+}
+
+/** Whether a selection already carries this value, included or excluded */
+export function isChosen(
+  selection: MangaToolsLanguageSelection,
+  value: string
+): boolean {
+  return (
+    selection.included.indexOf(value) !== -1 ||
+    selection.excluded.indexOf(value) !== -1
+  );
+}
+
+/**
+ * Narrows a list to the values the current filter's galleries carry, keeping
+ * whatever the surface must still show — a chosen value, or the current state.
+ */
+export function narrowOptions<T extends { value: string }>(
+  options: T[],
+  available: Set<string> | null,
+  keep: (option: T) => boolean
+): T[] {
+  if (!available) return options;
+  return options.filter(
+    (option) => available.has(option.value) || keep(option)
   );
 }
 

@@ -27,6 +27,7 @@ import {
   makeFilterModel,
   mangaConditionsOf,
 } from "./fakes/filter-model";
+import { openSidebarSection } from "./fakes/sidebar";
 
 beforeEach(() => {
   cleanup();
@@ -64,9 +65,7 @@ function rowWith(container: HTMLElement, text: string): HTMLElement {
 }
 
 /** Opens a section, which is where its candidates are drawn */
-function open(container: HTMLElement): void {
-  fireEvent.click(container.querySelector(".collapse-button") as HTMLElement);
-}
+const open = openSidebarSection;
 
 describe("the language section", () => {
   it("draws the shell, with the field's own heading and this plugin's mark", () => {

@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
 import { NS } from "../../src/core/languages";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
@@ -19,6 +19,7 @@ import {
   SidebarOriginalFilter,
 } from "../../src/features/filters/sidebar-filter";
 import { makeFilterModel } from "./fakes/filter-model";
+import { openSidebarSection } from "./fakes/sidebar";
 
 const section = (element: React.ReactElement) =>
   render(element).container.querySelector(
@@ -26,7 +27,7 @@ const section = (element: React.ReactElement) =>
   ) as HTMLElement;
 
 const open = (container: HTMLElement) => {
-  fireEvent.click(container.querySelector(".collapse-button") as HTMLElement);
+  openSidebarSection(container);
   return container.textContent || "";
 };
 

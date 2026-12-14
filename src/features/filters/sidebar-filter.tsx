@@ -68,9 +68,11 @@ import {
   censorshipLeading,
   flagElement,
   flagOf,
+  isChosen,
   isTagOf,
   languageMark,
   matchesQuery,
+  narrowOptions,
   presenceFilterOptions,
   selectableOptions,
   tagPosition,
@@ -574,15 +576,11 @@ function useValuedSection(props: ValuedSectionProps) {
     setQuery("");
   }
 
-  const allOptions = props.options(intl, selection);
-  const options = available
-    ? allOptions.filter(
-        (o) =>
-          available.has(o.value) ||
-          selection.included.indexOf(o.value) !== -1 ||
-          selection.excluded.indexOf(o.value) !== -1
-      )
-    : allOptions;
+  const options = narrowOptions(
+    props.options(intl, selection),
+    available,
+    (o) => isChosen(selection, o.value)
+  );
 
   // Nothing is selectable while (Any) or (None) is set — there is no particular
   // value to pick in those states, and Stash's own useCandidates returns an empty
@@ -874,10 +872,11 @@ function usePresenceSection(props: PresenceSectionProps) {
     if (tagLabelsFor) props.relabel(tagLabelsFor);
   });
 
-  const allOptions = presenceFilterOptions(intl);
-  const options = available
-    ? allOptions.filter((o) => available.has(o.value) || o.value === state)
-    : allOptions;
+  const options = narrowOptions(
+    presenceFilterOptions(intl),
+    available,
+    (o) => o.value === state
+  );
 
   // Choosing the chosen value clears it; choosing the other moves the filter.
   function choose(value: MangaToolsMangaState) {

@@ -43,15 +43,7 @@ export function makeFilterModel(
       return makeFilterModel(
         this.criteria.map((criterion) => ({
           criterionOption: { ...criterion.criterionOption },
-          value: (criterion.value || []).map((condition) =>
-            // A copy with no `value` key when the condition carries none:
-            // Stash's own conditions omit it, and toStrictEqual says so.
-            conditionOf(
-              condition.field,
-              condition.modifier,
-              condition.value === undefined ? undefined : [...condition.value]
-            )
-          ),
+          value: (criterion.value || []).map(copyCondition),
         }))
       );
     },
@@ -70,13 +62,7 @@ export function makeFilterModel(
         const type = criterion.criterionOption?.type;
         if (!type) continue;
         if (type === "custom_fields" || type === "language") {
-          output.custom_fields = (criterion.value || []).map((condition) =>
-            conditionOf(
-              condition.field,
-              condition.modifier,
-              condition.value === undefined ? undefined : [...condition.value]
-            )
-          );
+          output.custom_fields = (criterion.value || []).map(copyCondition);
         } else {
           output[type] = criterion.value;
         }
@@ -121,6 +107,17 @@ function conditionOf(
   const condition: MangaToolsCustomFieldCondition = { field, modifier };
   if (value !== undefined) condition.value = value;
   return condition;
+}
+
+/** A condition with its value array copied, and no empty `value` key */
+function copyCondition(
+  condition: MangaToolsCustomFieldCondition
+): MangaToolsCustomFieldCondition {
+  return conditionOf(
+    condition.field,
+    condition.modifier,
+    condition.value === undefined ? undefined : [...condition.value]
+  );
 }
 
 export const conditionsOf = (modifier: string, value?: unknown[]) =>
