@@ -8,22 +8,18 @@ of `pnpm test` and the publishing workflow does not run them.
 A test instance (never the live library), with the plugin installed and the
 same build the unit suite checks — `pnpm dev:install` puts it on `:9997`:
 
-- **Gallery 1** is marked manga (the mark is a gallery's own
-  `plugin.mangaTools.manga` custom field), with a language set, and holds **at
-  least two images** — the reader spec turns a page and expects a different one.
-- **Gallery 2** exists and is *not* marked.
-- Neither has chapter rows of its own, so the Chapters tab's import control does
-  not appear — the tab's takeover is what is asserted.
-- At least one image thumbnail is visible on a gallery page, so the reader spec
-  can open Stash's lightbox from it.
+- **Gallery 1** exists (the smoke spec opens its page and asks the plugin for its
+  diagnostics there);
+- at least one of the plugin's fields is switched on (the default), so the
+  gallery list's sidebar carries its filter sections.
 
 Set `STASH_URL` (and `STASH_API_KEY` if the instance has a password) in `.env`;
 `playwright.config.ts` reads the same file `pnpm dev:install` does.
 
 ## The rules
 
-- **Read only.** A spec may open a dialog, a tab or the lightbox; none of them
-  saves anything. A spec that writes would change the state the next run reads.
+- **Read only.** The baseline only reads; a spec that writes would change the
+  state the next run reads.
 - **No dependence on an empty library.** Assertions name the gallery they are
   about (`/galleries/1`, `/galleries/2`) instead of counting elements on the
   whole page, so another gallery on the instance cannot fail them.

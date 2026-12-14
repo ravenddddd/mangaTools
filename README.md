@@ -1840,7 +1840,7 @@ mangaTools/
 ├── tests/
 │   ├── unit/                 One file per module or surface
 │   ├── artifacts/            The built package: the bundle, the manifest, the stylesheets
-│   ├── e2e/                  Playwright, against a Stash of your own
+│   ├── e2e/                  One smoke baseline, against a Stash of your own
 │   └── support/              The world those tests share: the reader, the stylesheet loader
 ├── mangaTools.yml            Plugin config (the file name is the plugin ID)
 ├── build.mjs                 The bundler's entry point
@@ -2058,9 +2058,10 @@ the shipped CSS and says what the rule is for; a layout engine's answer is not
 visible to jsdom, and those are the failures only a browser would otherwise
 catch.
 
-What only a real page can prove lives in `tests/e2e/` and runs against a Stash of
-your own: `pnpm test:e2e`. The instance it needs and the rules it keeps are in
-`tests/e2e/README.md`.
+What only a real page can prove is one smoke baseline in `tests/e2e/` — the
+bundle loads and the management half starts on a real Stash — and it runs
+against a Stash of your own: `pnpm test:e2e`. The instance it needs and the
+rules it keeps are in `tests/e2e/README.md`.
 
 Against a real Stash:
 
