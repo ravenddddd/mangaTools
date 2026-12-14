@@ -19,25 +19,26 @@
  * caller, the block below. What makes it lazy is about this half's load, which is
  * the block's business as well.
  */
-import { t } from "../../i18n";
-import { CensorshipIcon } from "../fields/censorship";
-import { Flag, noLanguageMark } from "../fields/fields-ui";
-import { fieldLabel } from "../filters/filter-model";
+import { t } from "@/i18n";
+import { CensorshipIcon } from "@/features/fields/censorship";
+import { Flag, noLanguageMark } from "@/features/fields/fields-ui";
+import { fieldLabel } from "@/features/filters/filter-model";
 import { ensureDetailHost } from "./hosts";
 import {
   censorshipOf,
   pickLanguage,
   storedUrls,
   useGlobalVersion,
-} from "../../core/store";
-import type { CustomFieldsMap } from "../../core/store";
-import { ShopBadges, shopsIn } from "../shops/shops";
-import { requirePluginApi } from "../../core/plugin-api";
+} from "@/core/store";
+import type { CustomFieldsMap } from "@/core/store";
+import { ShopBadges, shopsIn } from "@/features/shops/shops";
+import { requirePluginApi } from "@/core/plugin-api";
+import { useIntl } from "@/native/stash";
 import type { ReactNode } from "react";
-import { settings } from "../../core/settings";
-import * as mtFields from "../../core/fields";
-import * as mtLanguages from "../../core/languages";
-import * as mtCensorship from "../fields/censorship";
+import { settings } from "@/core/settings";
+import * as mtFields from "@/core/fields";
+import * as mtLanguages from "@/core/languages";
+import * as mtCensorship from "@/features/fields/censorship";
 
 const PluginApi = requirePluginApi();
 
@@ -119,7 +120,7 @@ export function MangaDetailsPanel(props: {
 }) {
   useGlobalVersion();
 
-  const intl = PluginApi.libraries.Intl.useIntl();
+  const intl = useIntl();
   const state = React.useState(settings.openDetailsBlock);
   const open = state[0];
   const setOpen = state[1];
@@ -193,7 +194,7 @@ export function MangaDetailsPanel(props: {
       ) : null}
       {language ? (
         <h6 className="manga-tools-detail">
-          {fieldLabel(intl) + ": "}
+          {fieldLabel() + ": "}
           {showFlag && language.flag ? (
             <Flag flag={language.flag} className="manga-tools-flag" />
           ) : showFlag ? (

@@ -8,7 +8,6 @@
  * old suite.
  */
 import { describe, expect, it } from "vitest";
-import "../../src/core/fields";
 import {
   adoptLanguageCriterion,
   registerLanguageCriterionOption,

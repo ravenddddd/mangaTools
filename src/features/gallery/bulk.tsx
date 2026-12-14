@@ -21,16 +21,16 @@
  * a group can be typed rather than picked. Both behave the way the edit page's
  * field does, which is the point.
  */
-import { t } from "../../i18n";
-import { formatCensorshipOption } from "../fields/censorship";
+import { t } from "@/i18n";
+import { formatCensorshipOption } from "@/features/fields/censorship";
 import {
   formatGroupOption,
   formatLanguageOption,
   readNativeFieldClasses,
   resolveSelect,
-} from "../fields/fields-ui";
-import { fieldLabel } from "../filters/filter-model";
-import { SteakIcon } from "../icons/icons";
+} from "@/features/fields/fields-ui";
+import { fieldLabel } from "@/features/filters/filter-model";
+import { SteakIcon } from "@/features/icons/icons";
 import {
   CENSORSHIP_FIELD_NAME,
   FIELD_NAME,
@@ -46,24 +46,25 @@ import {
   stashClient,
   store,
   useGlobalVersion,
-} from "../../core/store";
+} from "@/core/store";
 import {
   BULK_ANCHOR,
   bulkAnchor,
   bulkDialogUp,
   ensureBulkFieldHost,
 } from "./hosts";
-import { noteOnce } from "../../core/patches";
-import { requirePluginApi } from "../../core/plugin-api";
-import type { MangaToolsGroupOption } from "../fields/fields-ui";
-import { settings } from "../../core/settings";
-import * as mtFields from "../../core/fields";
-import * as mtLanguages from "../../core/languages";
-import * as mtCensorship from "../fields/censorship";
+import { noteOnce } from "@/core/patches";
+import { requirePluginApi } from "@/core/plugin-api";
+import { useIntl } from "@/native/stash";
+import type { MangaToolsGroupOption } from "@/features/fields/fields-ui";
+import { settings } from "@/core/settings";
+import * as mtFields from "@/core/fields";
+import * as mtLanguages from "@/core/languages";
+import * as mtCensorship from "@/features/fields/censorship";
 import type {
   MangaToolsApolloOperation,
   MangaToolsOption,
-} from "../../core/plugin-api";
+} from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
 
@@ -522,7 +523,7 @@ const BULK_REMOVE_VALUE = "__manga_tools_remove__";
 export function BulkFieldsRow() {
   useGlobalVersion();
 
-  const intl = PluginApi.libraries.Intl.useIntl();
+  const intl = useIntl();
   const Select = resolveSelect();
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};
   const Icon = PluginApi.components.Icon;
@@ -790,7 +791,7 @@ export function BulkFieldsRow() {
   const languageRow = (
     <div className={cls.group} data-field="manga_tools_language">
       <label className={cls.label} htmlFor="manga_tools_language">
-        {fieldLabel(intl)}
+        {fieldLabel()}
       </label>
       <div
         className={cls.control + (languageChip ? " manga-tools-chip-row" : "")}

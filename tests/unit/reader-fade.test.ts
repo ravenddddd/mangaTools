@@ -24,8 +24,8 @@ const animated = () => calls().length;
 
 beforeEach(() => {
   resetClient();
-  // The settings object lives on the namespace: a case that turns the fade off
-  // leaves it off for the next one unless it is put back here.
+  // A case that turns the fade off leaves it off for the next one unless it is
+  // put back here.
   settings.readerSettingsRaw = null;
   vi.spyOn(Element.prototype, "animate").mockImplementation(
     () => ({ cancel() {}, finished: Promise.resolve() }) as unknown as Animation

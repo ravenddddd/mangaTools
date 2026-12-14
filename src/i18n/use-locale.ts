@@ -6,7 +6,7 @@
  * draws the plugin's text calls this hook so the announcement reaches it;
  * `core/i18n-bridge.ts` announces both kinds of change.
  */
-import { requirePluginApi } from "../core/plugin-api";
+import { requirePluginApi } from "@/core/plugin-api";
 import { getLocale, subscribeLocale } from "./index";
 
 /** Stable across renders, so `useSyncExternalStore` does not resubscribe. */

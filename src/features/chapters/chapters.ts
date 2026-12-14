@@ -36,7 +36,7 @@
  * for all of them (chapters-import.ts). So opening a gallery still changes nothing,
  * which is what makes this safe to have on a library that has chapters already.
  */
-import type { MangaReaderPage } from "../lightbox/layout/spreads";
+import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 
 /** A chapter as this plugin stores it: a name, and the images that are in it. */
 export interface MangaReaderChapter {

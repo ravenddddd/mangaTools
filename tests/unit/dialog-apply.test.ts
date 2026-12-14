@@ -10,7 +10,6 @@ import "./fakes/intl";
 import { fakeHistory, historyReplaces } from "./fakes/plugin-api";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import * as React from "react";
-import "../../src/core/fields";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { DialogFilterCards } from "../../src/features/filters/dialog-filter";
 import { installDialogDom } from "./fakes/dialog";

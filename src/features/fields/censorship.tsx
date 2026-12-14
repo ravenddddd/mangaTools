@@ -17,9 +17,9 @@
  * with its own clear button — the same arrangement the language dropdown has.
  */
 
-import { t } from "../../i18n";
-import { SlotIcon } from "../icons/icons";
-import { requirePluginApi } from "../../core/plugin-api";
+import { t } from "@/i18n";
+import { SlotIcon } from "@/features/icons/icons";
+import { requirePluginApi } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
 

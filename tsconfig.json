@@ -31,6 +31,9 @@
     "forceConsistentCasingInFileNames": true,
     "module": "esnext",
     "moduleResolution": "bundler",
+    // `@/x` -> src/x. The build, tsc and vitest each resolve it themselves; the
+    // alias never reaches the bundle. No `baseUrl`: TypeScript 7 removed it.
+    "paths": { "@/*": ["./src/*"] },
     // TypeScript 7.0 is the native (Go) compiler and no longer auto-includes
     // every package under node_modules/@types the way the JS compiler did, so
     // the packages in use are listed explicitly.

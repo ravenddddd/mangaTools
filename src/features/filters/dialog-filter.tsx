@@ -21,13 +21,12 @@
  * yet are drawn beside them. That is the same arrangement the Language card
  * always used, extended to the other four fields.
  */
-import { requirePluginApi } from "../../core/plugin-api";
+import { requirePluginApi } from "@/core/plugin-api";
 import {
   EMPTY_SELECTION,
   FIELD_CARD_TYPES,
   fieldConditionsQuery,
   isEmptySelection,
-  message,
   presenceConditions,
   readCensorshipFilter,
   readGroupFilter,
@@ -43,8 +42,10 @@ import {
   withModifier,
   withoutModifier,
 } from "./filter-model";
-import { ClearableInput } from "../../native/components/Shared/ClearableInput";
-import { useFocus } from "../../native/stash";
+import { tn } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
+import { ClearableInput } from "@/native/components/Shared/ClearableInput";
+import { useFocus } from "@/native/stash";
 import {
   LanguageRow,
   TAG_SELECTOR,
@@ -62,15 +63,14 @@ import {
   writeTagLabels,
 } from "./filter-ui";
 import type { ReactElement, ReactNode } from "react";
-import * as mtFields from "../../core/fields";
+import * as mtFields from "@/core/fields";
 import type {
   MangaToolsCustomFieldCondition,
   MangaToolsFilterModel,
-  MangaToolsIntl,
   MangaToolsLanguageSelection,
   MangaToolsMangaState,
   MangaToolsOption,
-} from "../../core/plugin-api";
+} from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
 
@@ -95,10 +95,7 @@ type ValuedField = {
   name: ValuedName;
   key: string;
   read: (filter: MangaToolsFilterModel) => MangaToolsLanguageSelection;
-  options: (
-    intl: MangaToolsIntl,
-    selection: MangaToolsLanguageSelection
-  ) => MangaToolsOption[];
+  options: (selection: MangaToolsLanguageSelection) => MangaToolsOption[];
   /** The mark before a row's label, or nothing for fields without one */
   rowMark: (option: MangaToolsOption) => {
     flag?: string | null;
@@ -584,16 +581,13 @@ function ValuedDialogCard(props: {
   query: string;
   onQuery: (next: string) => void;
 }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const searchInput = useFocus();
   const field = props.field;
   const choice = props.choice;
   const query = props.query;
 
-  const options = React.useMemo(
-    () => field.options(intl, choice),
-    [field, intl, choice]
-  );
+  const options = React.useMemo(() => field.options(choice), [field, choice]);
   const selectable = selectableOptions(choice, options);
 
   const chosen = selectable.filter(
@@ -629,7 +623,7 @@ function ValuedDialogCard(props: {
             focus={searchInput}
             value={query}
             setValue={props.onQuery}
-            placeholder={message(intl, "actions.search", "Search") + "…"}
+            placeholder={tn("actions.search", "Search") + "…"}
             onEnter={() => {
               // Enter takes the one value left, as Stash's own list does.
               if (candidates.length !== 1) return;
@@ -645,8 +639,8 @@ function ValuedDialogCard(props: {
               state="included"
               label={
                 choice.modifier === "any"
-                  ? message(intl, "criterion_modifier_values.any", "Any")
-                  : message(intl, "criterion_modifier_values.none", "None")
+                  ? tn("criterion_modifier_values.any", "Any")
+                  : tn("criterion_modifier_values.none", "None")
               }
               onClick={() => {
                 props.onChoice(withoutModifier(choice));
@@ -684,7 +678,7 @@ function ValuedDialogCard(props: {
               modifier
               state="candidate"
               canExclude={false}
-              label={message(intl, "criterion_modifier_values.any", "Any")}
+              label={tn("criterion_modifier_values.any", "Any")}
               onClick={() => {
                 props.onChoice(withModifier(choice, "any"));
               }}
@@ -696,7 +690,7 @@ function ValuedDialogCard(props: {
               modifier
               state="candidate"
               canExclude={false}
-              label={message(intl, "criterion_modifier_values.none", "None")}
+              label={tn("criterion_modifier_values.none", "None")}
               onClick={() => {
                 props.onChoice(withModifier(choice, "none"));
               }}
@@ -729,8 +723,8 @@ function PresenceDialogCard(props: {
   choice: MangaToolsMangaState;
   onChoice: (next: MangaToolsMangaState) => void;
 }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
-  const options = presenceFilterOptions(intl);
+  useLocale();
+  const options = presenceFilterOptions();
   const chosen = options.filter((o) => o.value === props.choice);
   const candidates = options.filter((o) => o.value !== props.choice);
 
@@ -780,7 +774,7 @@ function PresenceDialogCard(props: {
  * and card state have one owner.
  */
 export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const history = PluginApi.libraries.ReactRouterDOM.useHistory();
 
   const bumpState = React.useState(0);
@@ -1044,7 +1038,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     for (const field of DIALOG_FIELDS) {
       const conditions = choiceConditions(field, choices);
       const labels = conditions.length
-        ? tagLabels(intl, { value: conditions }) || []
+        ? tagLabels({ value: conditions }) || []
         : [];
       fieldLabels[field.name] = labels;
 

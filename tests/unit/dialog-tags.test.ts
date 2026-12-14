@@ -12,7 +12,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 // The field names are published by this module; the tag test reads them.
-import "../../src/core/fields";
 import "../../src/features/filters/dialog-filter";
 import "../../src/features/filters/sidebar-filter";
 import * as mtDialog from "../../src/features/filters/dialog-filter";

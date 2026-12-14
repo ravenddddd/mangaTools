@@ -36,12 +36,13 @@ import {
   type GalleryFileEntry,
   fetchGalleryFiles,
   fetchGalleryScope,
-} from "../../core/gallery-files";
-import { type MangaToolsIntl, requirePluginApi } from "../../core/plugin-api";
-import { currentGalleryId, setPhysicalGridForgetter } from "../../core/store";
-import { noteFired, registerPatch } from "../../core/patches";
+} from "@/core/gallery-files";
+import { type MangaToolsIntl, requirePluginApi } from "@/core/plugin-api";
+import { useIntl } from "@/native/stash";
+import { currentGalleryId, setPhysicalGridForgetter } from "@/core/store";
+import { noteFired, registerPatch } from "@/core/patches";
 import { PhysicalPagesButton } from "./physical-button";
-import * as mtFields from "../../core/fields";
+import * as mtFields from "@/core/fields";
 
 const PluginApi = requirePluginApi();
 const React = PluginApi.React;
@@ -636,7 +637,7 @@ function registerListPatch(): void {
      * Stash's total until the page turned. React draws its own numbers during the
      * commit and this runs after it, so the physical ones are what paint.
      */
-    const intl = PluginApi.libraries.Intl.useIntl();
+    const intl = useIntl();
     React.useLayoutEffect(() => {
       if (!routeGalleryId) return;
       if (expanded) {

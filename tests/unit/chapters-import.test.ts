@@ -11,7 +11,6 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers, mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import "../../src/core/fields";
 import "../../src/core/mark";
 import {
   CHAPTERS_QUERY_TEXT,

@@ -20,9 +20,9 @@
  * The head is **always the favicon** (a 38px square slot); the icon-style setting
  * is about the badges in the manga info block, where a wordmark fits.
  */
-import { requirePluginApi } from "../../core/plugin-api";
+import { requirePluginApi } from "@/core/plugin-api";
 import { shopLetter, shopOf, shopIconUrl, type ShopLetter } from "./shops";
-import { settings } from "../../core/settings";
+import { settings } from "@/core/settings";
 
 const PluginApi = requirePluginApi();
 

@@ -14,26 +14,27 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   announceLocale,
   catalogFor,
-  catalogs,
   getLocale,
-  numbered,
   setIntlLibrary,
   setLocale,
-  stringFor,
+  setNativeFormatter,
   subscribeLocale,
   t,
+  tn,
 } from "../../src/i18n";
+import { CATALOGS } from "../../src/i18n/catalogs";
 
 afterEach(() => {
   setLocale("en-GB");
   setIntlLibrary(null);
+  setNativeFormatter(null);
 });
 
-const KEYS = Object.keys(catalogs()["en-GB"]).sort();
+const KEYS = Object.keys(CATALOGS["en-GB"]).sort();
 
 describe("the catalogues", () => {
   it("are named by Stash's own tags, in one vocabulary with no aliases", () => {
-    expect(Object.keys(catalogs()).sort()).toStrictEqual([
+    expect(Object.keys(CATALOGS).sort()).toStrictEqual([
       "en-GB",
       "zh-CN",
       "zh-TW",
@@ -41,9 +42,9 @@ describe("the catalogues", () => {
   });
 
   it("carry every key the base catalogue has", () => {
-    // A key missing from a translation is an id on screen; `stringFor` would
-    // paper over it by reading English, which is why the parity is checked.
-    for (const [tag, catalog] of Object.entries(catalogs())) {
+    // A key missing from a translation is an id on screen; `t` would paper over
+    // it by reading English, which is why the parity is checked.
+    for (const [tag, catalog] of Object.entries(CATALOGS)) {
       expect(Object.keys(catalog).sort(), tag).toStrictEqual(KEYS);
     }
   });
@@ -51,54 +52,58 @@ describe("the catalogues", () => {
 
 describe("which catalogue a locale reads", () => {
   it("is the tag itself when there is one", () => {
-    expect(catalogFor("zh-CN")).toBe(catalogs()["zh-CN"]);
-    expect(catalogFor("zh-TW")).toBe(catalogs()["zh-TW"]);
-    expect(catalogFor("en-GB")).toBe(catalogs()["en-GB"]);
+    expect(catalogFor("zh-CN")).toBe(CATALOGS["zh-CN"]);
+    expect(catalogFor("zh-TW")).toBe(CATALOGS["zh-TW"]);
+    expect(catalogFor("en-GB")).toBe(CATALOGS["en-GB"]);
   });
 
   it("is English for every language without a catalogue", () => {
     // `en-US` is Stash's other English, and reads `en-GB` as it does inside
     // Stash; anything untranslated falls back the same way.
     for (const tag of ["en-US", "en", "ja-JP", "de-DE", "fr-FR", "", null]) {
-      expect(catalogFor(tag as string), String(tag)).toBe(catalogs()["en-GB"]);
+      expect(catalogFor(tag as string), String(tag)).toBe(CATALOGS["en-GB"]);
     }
   });
 
   it("does not read a script tag as a region one", () => {
     // `zh-Hans` / `zh-Hant` used to be the file names. They are the language
     // field's vocabulary, not an interface tag, and Stash never reports one.
-    expect(catalogFor("zh-Hans")).toBe(catalogs()["en-GB"]);
-    expect(catalogFor("zh-Hant")).toBe(catalogs()["en-GB"]);
+    expect(catalogFor("zh-Hans")).toBe(CATALOGS["en-GB"]);
+    expect(catalogFor("zh-Hant")).toBe(CATALOGS["en-GB"]);
   });
 
   it("tolerates an underscore separator", () => {
-    expect(catalogFor("zh_TW")).toBe(catalogs()["zh-TW"]);
+    expect(catalogFor("zh_TW")).toBe(CATALOGS["zh-TW"]);
   });
 });
 
 describe("a string", () => {
   it("is read from the reader's catalogue", () => {
-    expect(stringFor("zh-CN", "mangaTools.manga.isManga")).toBe("是否为漫画");
-    expect(stringFor("zh-TW", "mangaTools.manga.isManga")).toBe("是否為漫畫");
-    expect(stringFor("en-GB", "mangaTools.manga.isManga")).toBe("Is manga");
+    expect(t("mangaTools.manga.isManga", undefined, "zh-CN")).toBe(
+      "是否为漫画"
+    );
+    expect(t("mangaTools.manga.isManga", undefined, "zh-TW")).toBe(
+      "是否為漫畫"
+    );
+    expect(t("mangaTools.manga.isManga", undefined, "en-GB")).toBe("Is manga");
   });
 
   it("falls back to English, then to the id", () => {
     expect(
-      stringFor("ja-JP", "mangaTools.filter.original.isOriginal"),
+      t("mangaTools.filter.original.isOriginal", undefined, "ja-JP"),
       "no Japanese catalogue: English rather than the id"
     ).toBe("Is the original");
     expect(
-      stringFor("zh-CN", "mangaTools.no.such.id"),
+      t("mangaTools.no.such.id", undefined, "zh-CN"),
       "an id no catalogue holds is shown as itself, which is how a typo is seen"
     ).toBe("mangaTools.no.such.id");
   });
 
-  it("fills the one number token it has", () => {
-    expect(numbered("en-GB", "mangaReader.chapterNumber", 6)).toBe("Chapter 6");
-    expect(numbered("zh-CN", "mangaReader.chapterNumber", 6)).toBe("第 6 章");
+  it("fills parameters", () => {
+    expect(t("mangaReader.chapterNumber", { n: 6 }, "en-GB")).toBe("Chapter 6");
+    expect(t("mangaReader.chapterNumber", { n: 6 }, "zh-CN")).toBe("第 6 章");
     expect(
-      numbered("ja-JP", "mangaReader.chapterNumber", 6),
+      t("mangaReader.chapterNumber", { n: 6 }, "ja-JP"),
       "an untranslated locale reads the English wording, number and all"
     ).toBe("Chapter 6");
   });
@@ -160,5 +165,30 @@ describe("react-intl", () => {
     expect(t("mangaTools.manga.isManga", undefined, "zh-CN")).toBe(
       "是否为漫画"
     );
+  });
+});
+
+describe("a native message", () => {
+  it("uses Stash's formatter when the bridge installed one", () => {
+    const calls: unknown[][] = [];
+    setNativeFormatter((descriptor, values) => {
+      calls.push([descriptor, values]);
+      return `${descriptor.id}:${String(values?.count)}`;
+    });
+
+    expect(tn("criterion_modifier.equals", "is", { count: 2 })).toBe(
+      "criterion_modifier.equals:2"
+    );
+    expect(calls).toStrictEqual([
+      [{ id: "criterion_modifier.equals", defaultMessage: "is" }, { count: 2 }],
+    ]);
+  });
+
+  it("reads the fallback without a bridge or when the formatter fails", () => {
+    expect(tn("missing.id", "the fallback")).toBe("the fallback");
+    setNativeFormatter(() => {
+      throw new Error("bad message");
+    });
+    expect(tn("missing.id", "the fallback")).toBe("the fallback");
   });
 });

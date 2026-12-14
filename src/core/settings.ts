@@ -12,8 +12,8 @@
  * `emit()` after a change redraws the surfaces that read it. Defaults are what
  * the plugin did before any setting was configurable.
  */
-import { DEFAULT_ICONS, type IconChoices } from "../features/icons/icon-model";
-import { builtinShops, type Shop } from "../features/shops/shop-model";
+import { DEFAULT_ICONS, type IconChoices } from "@/features/icons/icon-model";
+import { builtinShops, type Shop } from "@/features/shops/shop-model";
 
 export type GroupOrder = "name" | "use";
 

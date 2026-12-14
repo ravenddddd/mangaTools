@@ -25,7 +25,7 @@
  * Stash's own link is a router navigation, which is the one difference a plugin
  * cannot help having: it has no router of its own to ask.
  */
-import type { LightboxImage } from "../stash/stash-lightbox";
+import type { LightboxImage } from "@/features/lightbox/stash/stash-lightbox";
 
 /** Marks Stash's own image link as one this plugin has claimed */
 const CLAIMED = "data-manga-reader-link";

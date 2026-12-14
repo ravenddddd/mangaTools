@@ -23,9 +23,9 @@ import {
   regularGlyph,
   solidGlyph,
   useIntl,
-} from "../../../stash";
-import { ClearableInput } from "../../Shared/ClearableInput";
-import { keyboardClickHandler } from "../../../utils/keyboard";
+} from "@/native/stash";
+import { ClearableInput } from "@/native/components/Shared/ClearableInput";
+import { keyboardClickHandler } from "@/native/utils/keyboard";
 
 interface ISelectedItem {
   className?: string;

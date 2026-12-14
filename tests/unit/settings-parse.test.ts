@@ -5,13 +5,10 @@
  * draw.
  *
  * Ported from blocks 7b–7b2 of `tests/sections/02-settings.js`. All of it is
- * pure: it reads and writes the live namespace, and nothing here touches the
- * DOM or the server.
+ * pure: it reads and writes the live settings object, and nothing here touches
+ * the DOM or the server.
  */
 import { beforeEach, describe, expect, it } from "vitest";
-// The functions under test are published on the namespace by these two.
-import "../../src/core/store";
-import "../../src/core/fields";
 import { settings } from "../../src/core/settings";
 import * as mtLanguages from "../../src/core/languages";
 import * as mtFields from "../../src/core/fields";

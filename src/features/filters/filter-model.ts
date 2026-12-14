@@ -39,20 +39,19 @@
  * Conditions are combined with AND, so include and exclude compose: "equals X
  * AND not-equals Y" is exactly "included X, excluded Y".
  */
-import { stringFor, t } from "../../i18n";
-import * as mtFields from "../../core/fields";
-import * as mtLanguages from "../../core/languages";
-import * as mtCensorship from "../fields/censorship";
+import { getLocale, t, tn } from "@/i18n";
+import * as mtFields from "@/core/fields";
+import * as mtLanguages from "@/core/languages";
+import * as mtCensorship from "@/features/fields/censorship";
 import type {
   MangaToolsCriterionOption,
   MangaToolsCustomFieldCondition,
   MangaToolsFilterCriterion,
   MangaToolsFilterModel,
   MangaToolsHistory,
-  MangaToolsIntl,
   MangaToolsLanguageSelection,
   MangaToolsMangaState,
-} from "../../core/plugin-api";
+} from "@/core/plugin-api";
 
 /** The `type` Stash's ListFilterOptions gives the custom-fields criterion */
 const CUSTOM_FIELDS_TYPE = "custom_fields";
@@ -118,7 +117,7 @@ type ValuedField = {
   /** The key its values are stored under — see mtFields.ownField, which canonicalises it */
   key: string;
   /** What a tag calls the field itself */
-  heading: (intl: MangaToolsIntl) => string;
+  heading: () => string;
   /**
    * What one value reads as in a tag, or null to print it as it stands.
    *
@@ -126,16 +125,16 @@ type ValuedField = {
    * are names a reader typed into some gallery, so there is no table to look one
    * up in — and a name tidied for the tag would be a name that matches nothing.
    */
-  valueName: (intl: MangaToolsIntl, value: string) => string | null;
+  valueName: (value: string) => string | null;
 };
 
 /** A field of one value, which means something by being there */
 type PresenceField = {
   key: string;
-  heading: (intl: MangaToolsIntl) => string;
+  heading: () => string;
   /** What the tag says when the key is there, and when it is not */
-  on: (intl: MangaToolsIntl) => string;
-  off: (intl: MangaToolsIntl) => string;
+  on: () => string;
+  off: () => string;
 };
 
 const VALUED_FIELDS: { [name: string]: ValuedField } = {
@@ -143,19 +142,19 @@ const VALUED_FIELDS: { [name: string]: ValuedField } = {
     key: mtFields.FIELD_NAME,
     // Stash's own word for it, out of its locale files — see fieldLabel
     heading: fieldLabel,
-    valueName: (intl, code) => mtLanguages.name(code, intl.locale),
+    valueName: (code) => mtLanguages.name(code, getLocale()),
   },
   censorship: {
     key: mtFields.CENSORSHIP_FIELD_NAME,
     heading: censorshipHeading,
     // Called through the namespace import on every use rather than captured: the module that
     // publishes it is loaded after this one in some import orders.
-    valueName: (_intl, value) => mtCensorship.censorshipLabel(value),
+    valueName: (value) => mtCensorship.censorshipLabel(value),
   },
   translationGroup: {
     key: mtFields.TRANSLATION_GROUP_FIELD_NAME,
     heading: translationGroupHeading,
-    valueName: (_intl, value) => value,
+    valueName: (value) => value,
   },
 };
 
@@ -284,8 +283,8 @@ export function registerLanguageCriterionOption(
  * the URL (see dialog-filter.tsx).
  *
  * The card's title is the localized heading itself used as the message id: Stash's
- * `intl.formatMessage` returns an unknown id as it stands, which is what makes
- * the card localized and lets the dialog's search box match the word on screen
+ * `t()` returns an unknown id as it stands, which is what makes the card localized
+ * and lets the dialog's search box match the word on screen
  * (the pattern stashDiscoverLite's filter card uses). It is refreshed on every
  * registration so a language change reaches the title.
  *
@@ -327,7 +326,7 @@ export function registerDialogCriterionOptions(
   for (const card of cards) {
     if (!card.always && !mtFields.fieldShowing(card.field)) continue;
     const type = FIELD_CARD_TYPES[card.field];
-    const title = stringFor(locale, card.titleKey);
+    const title = t(card.titleKey, undefined, locale);
     const existing = options.find((candidate) => candidate.type === type);
     if (existing) {
       if (existing.messageID !== title) existing.messageID = title;
@@ -707,18 +706,18 @@ function sameCodes(a: string[], b: string[]): boolean {
  * (see selectionConditions). Null for anything else, which leaves that condition
  * to Stash.
  */
-function modifierWord(intl: MangaToolsIntl, modifier: string): string | null {
+function modifierWord(modifier: string): string | null {
   if (modifier === "IS_NULL") {
-    return message(intl, "criterion_modifier.is_null", "is null");
+    return tn("criterion_modifier.is_null", "is null");
   }
   if (modifier === "NOT_NULL") {
-    return message(intl, "criterion_modifier.not_null", "is not null");
+    return tn("criterion_modifier.not_null", "is not null");
   }
   if (modifier === "NOT_EQUALS") {
-    return message(intl, "criterion_modifier.not_equals", "is not");
+    return tn("criterion_modifier.not_equals", "is not");
   }
   if (modifier === "EQUALS") {
-    return message(intl, "criterion_modifier.equals", "is");
+    return tn("criterion_modifier.equals", "is");
   }
   return null;
 }
@@ -754,20 +753,20 @@ function modifierWord(intl: MangaToolsIntl, modifier: string): string | null {
  * that would say something else.
  */
 function valuedConditionLabel(
-  intl: MangaToolsIntl,
   condition: MangaToolsCustomFieldCondition,
   field: ValuedField
 ): string | null {
-  const word = modifierWord(intl, condition.modifier);
+  const word = modifierWord(condition.modifier);
   if (word === null) return null;
 
-  return intl.formatMessage(
-    { id: "criterion_modifier.format_string" },
+  return tn(
+    "criterion_modifier.format_string",
+    "{criterion} {modifierString} {valueString}",
     {
-      criterion: field.heading(intl),
+      criterion: field.heading(),
       modifierString: word,
       valueString: conditionValues(condition)
-        .map((value) => field.valueName(intl, value))
+        .map((value) => field.valueName(value))
         .join(", "),
     }
   );
@@ -783,23 +782,23 @@ function valuedConditionLabel(
  * Stash.
  */
 function presenceConditionLabel(
-  intl: MangaToolsIntl,
   condition: MangaToolsCustomFieldCondition,
   field: PresenceField
 ): string | null {
   const state =
     condition.modifier === "NOT_NULL"
-      ? field.on(intl)
+      ? field.on()
       : condition.modifier === "IS_NULL"
-        ? field.off(intl)
+        ? field.off()
         : null;
   if (state === null) return null;
 
-  return intl.formatMessage(
-    { id: "criterion_modifier.format_string" },
+  return tn(
+    "criterion_modifier.format_string",
+    "{criterion} {modifierString} {valueString}",
     {
-      criterion: field.heading(intl),
-      modifierString: message(intl, "criterion_modifier.equals", "is"),
+      criterion: field.heading(),
+      modifierString: tn("criterion_modifier.equals", "is"),
       valueString: state,
     }
   );
@@ -824,16 +823,15 @@ function presenceConditionLabel(
  * that would say something else.
  */
 export function conditionLabel(
-  intl: MangaToolsIntl,
   condition: MangaToolsCustomFieldCondition
 ): string | null {
   const key = mtFields.ownField(condition.field);
 
   const valued = valuedFieldOf(key);
-  if (valued) return valuedConditionLabel(intl, condition, valued);
+  if (valued) return valuedConditionLabel(condition, valued);
 
   const presence = presenceFieldOf(key);
-  if (presence) return presenceConditionLabel(intl, condition, presence);
+  if (presence) return presenceConditionLabel(condition, presence);
 
   return null;
 }
@@ -844,14 +842,13 @@ export function conditionLabel(
  * criterion is left as Stash drew it.
  */
 export function tagLabels(
-  intl: MangaToolsIntl,
   criterion: MangaToolsFilterCriterion
 ): string[] | null {
   const conditions = criterion.value || [];
   const labels: string[] = [];
 
   for (let i = 0; i < conditions.length; i++) {
-    const label = conditionLabel(intl, conditions[i]);
+    const label = conditionLabel(conditions[i]);
     if (label === null) return null;
     labels.push(label);
   }
@@ -874,7 +871,6 @@ export function tagLabels(
  * as Stash drew it the moment two fields were set at once.
  */
 export function fieldTagLabels(
-  intl: MangaToolsIntl,
   filter: MangaToolsFilterModel,
   fieldName: string
 ): string[] | null {
@@ -885,7 +881,7 @@ export function fieldTagLabels(
   for (let i = 0; i < conditions.length; i++) {
     if (mtFields.ownField(conditions[i].field) !== fieldName) continue;
 
-    const label = conditionLabel(intl, conditions[i]);
+    const label = conditionLabel(conditions[i]);
     if (label === null) return null;
     labels.push(label);
   }
@@ -1327,11 +1323,8 @@ export function applyOriginal(
  * reach back into manage.tsx. With the dependency running one way, the entry file
  * imports this one and the other copy is gone.
  */
-export function fieldLabel(intl: MangaToolsIntl): string {
-  return intl.formatMessage({
-    id: "config.ui.language.heading",
-    defaultMessage: "Language",
-  });
+export function fieldLabel(): string {
+  return tn("config.ui.language.heading", "Language");
 }
 
 /** The censorship field's own label — this plugin's word, since Stash has none */
@@ -1355,15 +1348,6 @@ export function translationGroupHeading(): string {
  */
 export function originalHeading(): string {
   return t("mangaTools.filter.original.heading");
-}
-
-/** Stash's own wording for the two list states, so nothing here reads as foreign */
-export function message(
-  intl: MangaToolsIntl,
-  id: string,
-  fallback: string
-): string {
-  return intl.formatMessage({ id: id, defaultMessage: fallback });
 }
 
 // Exported for the unit tests, which exercise the read/merge rules against a

@@ -4,13 +4,10 @@
  * one custom-fields type Stash always understands.
  *
  * Ported from `tests/sections/05-filter-model.js`. It imports the module
- * rather than reading the bundle's namespace, so failures point at a line in
- * `features/filters/filter-model.ts` instead of at a bundle offset.
+ * directly, so failures point at a line in `features/filters/filter-model.ts`
+ * instead of at a bundle offset.
  */
 import { describe, expect, it } from "vitest";
-// The filter reads the field names off the namespace, where `core/fields`
-// publishes them — loaded here for that side effect, as the bundle loads it.
-import "../../src/core/fields";
 import * as mtFields from "../../src/core/fields";
 import type {
   MangaToolsCustomFieldCondition,

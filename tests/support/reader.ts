@@ -162,7 +162,6 @@ export interface ReaderOptions {
   mode?: "single" | "double" | "scroll";
   /** Settings for the mode in hand, overriding its defaults */
   profile?: Record<string, unknown>;
-  language?: string | null;
   /** The address bar's query, which the reader reads the order from */
   search?: string;
   /** What the counter says, when a section wants one that cannot be parsed */
@@ -213,7 +212,6 @@ export async function startReader(
   );
   answers.readerGallery = {
     id: galleryId,
-    language: options.language ?? null,
     custom_fields: {
       "plugin.mangaTools.manga": "true",
       ...options.customFields,

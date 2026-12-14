@@ -32,9 +32,9 @@
  * images and chapters, at the index the chapter begins at. Which also means the
  * lightbox a chapter opens is the one the reader will be drawing in.
  */
-import { numbered, stringFor } from "../../i18n";
-import { bridged, takeOver } from "../lightbox/stash/bridge";
-import { drawIcon, setIcon } from "../lightbox/chrome/chrome";
+import { t } from "@/i18n";
+import { bridged, takeOver } from "@/features/lightbox/stash/bridge";
+import { drawIcon, setIcon } from "@/features/lightbox/chrome/chrome";
 import {
   type MangaReaderChapter,
   type MangaReaderPlacedChapter,
@@ -50,16 +50,19 @@ import {
   toFileChapters,
 } from "./chapters";
 import { watchChapters, writeChapters } from "./chapters-edit";
-import { type MangaReaderPage, pageUrl } from "../lightbox/layout/spreads";
-import { settings } from "../../core/settings";
-import { markedInStore } from "../../core/store-bridge";
-import * as mtFields from "../../core/fields";
-import * as mtTakeover from "../lightbox/takeover";
+import {
+  type MangaReaderPage,
+  pageUrl,
+} from "@/features/lightbox/layout/spreads";
+import { settings } from "@/core/settings";
+import { markedInStore } from "@/core/store-bridge";
+import * as mtFields from "@/core/fields";
+import * as mtTakeover from "@/features/lightbox/takeover";
 import {
   type LightboxImage,
   fetchGallery,
   galleryIdFromPath,
-} from "../lightbox/stash/stash-lightbox";
+} from "@/features/lightbox/stash/stash-lightbox";
 
 /** The button Stash renders above its list, which is also how the list is found */
 // One class rather than `div.container`, so the same string works against the test
@@ -101,8 +104,6 @@ interface ChaptersInHand {
   importable: MangaReaderChapter[];
   /** Whether this gallery already has a list of this plugin's own */
   own: boolean;
-  /** The interface language, for the wording */
-  locale: string | null;
 }
 
 /** The gallery the tab is drawing, or null when it has never read one */
@@ -269,7 +270,6 @@ export function syncChaptersTab(): void {
             ? toFileChapters(inherited, answer.pages)
             : inherited,
           own: own.own,
-          locale: answer.language,
         };
         syncChaptersTab();
       })
@@ -542,7 +542,7 @@ function ensureBulkButton(panel: HTMLElement): void {
   // non-empty panel, so those passes come round again) is an endless loop, and an
   // endless loop is a frozen page. See manageDialogTags in dialog-filter.ts, where
   // the same rule is written down for the same reason.
-  const wording = stringFor(inHand?.locale, "mangaReader.chaptersFromList");
+  const wording = t("mangaReader.chaptersFromList");
   if (bulkButton.textContent !== wording) bulkButton.textContent = wording;
 
   const away = bulk || form !== null;
@@ -606,11 +606,8 @@ function pagePreview(
   const peek = document.createElement("button");
   peek.type = "button";
   peek.className = "btn btn-secondary btn-sm manga-reader-page-peek";
-  peek.setAttribute(
-    "aria-label",
-    stringFor(gallery.locale, "mangaReader.pagePeek")
-  );
-  peek.setAttribute("title", stringFor(gallery.locale, "mangaReader.pagePeek"));
+  peek.setAttribute("aria-label", t("mangaReader.pagePeek"));
+  peek.setAttribute("title", t("mangaReader.pagePeek"));
   drawIcon(peek, "faImage");
 
   let box: HTMLElement | null = null;
@@ -699,7 +696,7 @@ function drawBulk(panel: HTMLElement, gallery: ChaptersInHand): void {
   const label = document.createElement("label");
   label.className = "form-label";
   label.setAttribute("for", "chapter_list");
-  label.textContent = stringFor(gallery.locale, "mangaReader.bulkPaste");
+  label.textContent = t("mangaReader.bulkPaste");
   container.appendChild(label);
 
   const area = document.createElement("textarea");
@@ -811,8 +808,7 @@ function drawBulk(panel: HTMLElement, gallery: ChaptersInHand): void {
         // **Not `title`**: the reason is shown by this plugin's own bubble, drawn from
         // this attribute by the stylesheet (see .manga-reader-bulk-bad). A `title`
         // would put the browser's bubble *beside* ours.
-        if (wrong)
-          mark.setAttribute("data-why", stringFor(gallery.locale, wrong));
+        if (wrong) mark.setAttribute("data-why", t(wrong));
         else mark.removeAttribute("data-why");
       }
       if (!wrong) good++;
@@ -823,11 +819,7 @@ function drawBulk(panel: HTMLElement, gallery: ChaptersInHand): void {
     // empty table with an empty placeholder under it says nothing twice.
     table.hidden = all.length === 0;
     create.disabled = all.length === 0 || good !== all.length;
-    create.textContent = numbered(
-      gallery.locale,
-      "mangaReader.bulkCreate",
-      all.length
-    );
+    create.textContent = t("mangaReader.bulkCreate", { n: all.length });
   };
 
   /** The table, from the list in the box and the pages already typed */
@@ -845,7 +837,7 @@ function drawBulk(panel: HTMLElement, gallery: ChaptersInHand): void {
       // kept (see bulkPages): a paste over the limit and Ctrl+Z back should return
       // the table it had, numbers and all.
       built = [];
-      over.textContent = stringFor(gallery.locale, "mangaReader.bulkTooMany");
+      over.textContent = t("mangaReader.bulkTooMany");
       over.hidden = false;
       return;
     }
@@ -856,7 +848,7 @@ function drawBulk(panel: HTMLElement, gallery: ChaptersInHand): void {
     ["", "mangaReader.bulkTitle", "mangaReader.bulkPage", ""].forEach(
       (key, at) => {
         const th = document.createElement("th");
-        if (key) th.textContent = stringFor(gallery.locale, key);
+        if (key) th.textContent = t(key);
         if (at === 2) th.className = "manga-reader-bulk-page";
         head.appendChild(th);
       }
@@ -915,14 +907,8 @@ function drawBulk(panel: HTMLElement, gallery: ChaptersInHand): void {
       // A glyph rather than the word: the last column holds two buttons now, and the
       // word never fitted in it. The name rides on `aria-label` and the tooltip, so
       // the button is not silent to anybody who cannot see the icon.
-      gone.setAttribute(
-        "aria-label",
-        stringFor(gallery.locale, "mangaReader.bulkRemove")
-      );
-      gone.setAttribute(
-        "title",
-        stringFor(gallery.locale, "mangaReader.bulkRemove")
-      );
+      gone.setAttribute("aria-label", t("mangaReader.bulkRemove"));
+      gone.setAttribute("title", t("mangaReader.bulkRemove"));
       // Stash's own icon component, drawn by the same helper the lightbox chrome uses:
       // a text glyph would be a different font at a different size.
       drawIcon(gone, "faTrash");
@@ -1021,7 +1007,7 @@ function drawBulk(panel: HTMLElement, gallery: ChaptersInHand): void {
   const cancel = document.createElement("button");
   cancel.type = "button";
   cancel.className = "ml-2 btn btn-secondary";
-  cancel.textContent = stringFor(gallery.locale, "mangaReader.cancel");
+  cancel.textContent = t("mangaReader.cancel");
   cancel.addEventListener("click", closeBulk);
   row.appendChild(cancel);
 
@@ -1091,7 +1077,6 @@ function drawImport(
     importable: MangaReaderChapter[];
     pages: MangaReaderPage[];
     own: boolean;
-    locale: string | null;
   }
 ): void {
   // Nothing to bring over: a gallery Stash has no chapters for, or one whose rows
@@ -1132,7 +1117,7 @@ function drawImport(
   if (state !== controlState) {
     controlState = state;
     control.textContent = "";
-    buildControl(control, gallery.locale, state);
+    buildControl(control, state);
   }
 }
 
@@ -1147,13 +1132,12 @@ function drawImport(
  */
 function buildControl(
   box: HTMLElement,
-  locale: string | null,
   state: "offer" | "confirm" | "busy"
 ): void {
   if (state === "confirm") {
     const warning = document.createElement("div");
     warning.className = "manga-reader-chapters-import-warning";
-    warning.textContent = stringFor(locale, "mangaReader.reimportWarning");
+    warning.textContent = t("mangaReader.reimportWarning");
     box.appendChild(warning);
 
     box.appendChild(
@@ -1192,7 +1176,7 @@ function button(
   const node = document.createElement("button");
   node.type = "button";
   node.className = className;
-  node.textContent = stringFor(inHand?.locale, wording);
+  node.textContent = t(wording);
   node.addEventListener("click", onClick);
   return node;
 }
@@ -1315,7 +1299,6 @@ function drawForm(panel: HTMLElement, gallery: ChaptersInHand): void {
   // opened with. The draft is dropped with the form.
   const titleField = field(
     container,
-    gallery.locale,
     "mangaReader.chapterTitle",
     "title",
     "text",
@@ -1323,7 +1306,6 @@ function drawForm(panel: HTMLElement, gallery: ChaptersInHand): void {
   );
   const indexField = field(
     container,
-    gallery.locale,
     "mangaReader.chapterIndex",
     "image_index",
     "number",
@@ -1345,7 +1327,7 @@ function drawForm(panel: HTMLElement, gallery: ChaptersInHand): void {
   // Every refusal this form can have is about where the chapter begins — a page that
   // already starts one, a page this gallery has not got, a chapter that is gone —
   // so they all land on that field, which is where the answer is wrong.
-  if (formError) refuse(indexField.error, stringFor(gallery.locale, formError));
+  if (formError) refuse(indexField.error, t(formError));
 
   const title = titleField.input;
   const index = indexField.input;
@@ -1358,7 +1340,7 @@ function drawForm(panel: HTMLElement, gallery: ChaptersInHand): void {
   const save = document.createElement("button");
   save.type = "button";
   save.className = "btn btn-primary";
-  save.textContent = stringFor(gallery.locale, "mangaReader.save");
+  save.textContent = t("mangaReader.save");
   // Stash's own rule, and worth keeping: an edit is only worth saving once something
   // has changed. A *new* chapter is worth making with what the form already says.
   const settle = () => {
@@ -1377,7 +1359,7 @@ function drawForm(panel: HTMLElement, gallery: ChaptersInHand): void {
   const cancel = document.createElement("button");
   cancel.type = "button";
   cancel.className = "ml-2 btn btn-secondary";
-  cancel.textContent = stringFor(gallery.locale, "mangaReader.cancel");
+  cancel.textContent = t("mangaReader.cancel");
   cancel.addEventListener("click", closeForm);
   buttonsRow.appendChild(cancel);
 
@@ -1385,7 +1367,7 @@ function drawForm(panel: HTMLElement, gallery: ChaptersInHand): void {
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "ml-auto btn btn-danger";
-    remove.textContent = stringFor(gallery.locale, "mangaReader.delete");
+    remove.textContent = t("mangaReader.delete");
     remove.addEventListener("click", deleteChapter);
     buttonsRow.appendChild(remove);
   }
@@ -1396,7 +1378,7 @@ function drawForm(panel: HTMLElement, gallery: ChaptersInHand): void {
   if (formFailure) {
     const failed = document.createElement("div");
     failed.className = "invalid-feedback d-block";
-    failed.textContent = stringFor(gallery.locale, formFailure);
+    failed.textContent = t(formFailure);
     buttons.appendChild(failed);
   }
 
@@ -1420,7 +1402,6 @@ function drawForm(panel: HTMLElement, gallery: ChaptersInHand): void {
  */
 function field(
   parent: HTMLElement,
-  locale: string | null,
   labelId: string,
   name: string,
   type: string,
@@ -1433,7 +1414,7 @@ function field(
   const label = document.createElement("label");
   label.className = "form-label col-form-label col-sm-3";
   label.setAttribute("for", name);
-  label.textContent = stringFor(locale, labelId);
+  label.textContent = t(labelId);
   group.appendChild(label);
 
   const column = document.createElement("div");
@@ -1444,7 +1425,7 @@ function field(
   input.setAttribute("name", name);
   input.setAttribute("id", name);
   input.type = type;
-  input.placeholder = stringFor(locale, labelId);
+  input.placeholder = t(labelId);
   input.value = value;
   column.appendChild(input);
 
@@ -1691,7 +1672,7 @@ function row(
   const edit = document.createElement("button");
   edit.type = "button";
   edit.className = "btn btn-link ml-auto " + CLASS_EDIT;
-  edit.textContent = stringFor(gallery.locale, "mangaReader.editChapter");
+  edit.textContent = t("mangaReader.editChapter");
   edit.addEventListener("click", () => openForm(chapter));
   line.appendChild(edit);
 

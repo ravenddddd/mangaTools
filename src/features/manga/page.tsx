@@ -10,8 +10,8 @@
  * other plugin's patches (`registerRoute` is a before-patch on `PluginRoutes`).
  */
 import type { ReactElement } from "react";
-import { requirePluginApi } from "../../core/plugin-api";
-import { MangaToolsSettings } from "../settings/settings-page";
+import { requirePluginApi } from "@/core/plugin-api";
+import { MangaToolsSettings } from "@/features/settings/settings-page";
 import { MANGA_SETTINGS_PATH } from "./paths";
 
 export { MANGA_SETTINGS_PATH };

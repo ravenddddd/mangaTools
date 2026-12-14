@@ -122,6 +122,9 @@ await build({
   logLevel: "warning",
   // The same tsconfig the type-checker reads, so both agree on the JSX transform
   // and the target rather than restating either here.
+  // `@/x` -> src/x, matching tsconfig's paths. Scoped packages (`@scope/pkg`)
+  // are not affected: the alias matches `@` and `@/...` only.
+  alias: { "@": SRC },
   tsconfig: path.join(ROOT, "tsconfig.json"),
   plugins: [jsonc],
 });

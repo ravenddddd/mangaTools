@@ -11,9 +11,9 @@
  * never has to know what a chapter is.
  */
 import { type MangaReaderChapter, serializeChapters } from "./chapters";
-import type { MangaReaderPage } from "../lightbox/layout/spreads";
-import * as mtMark from "../../core/mark";
-import * as mtFields from "../../core/fields";
+import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
+import * as mtMark from "@/core/mark";
+import * as mtFields from "@/core/fields";
 
 /** Who wants to hear that a gallery's chapters have changed, and what to */
 const listeners: ((

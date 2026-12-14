@@ -23,7 +23,11 @@
  * The view arithmetic a pinch needs is in zoom.ts (zoomedAbout); this file only says
  * what the fingers asked for.
  */
-import { VIEW_MAX_ZOOM, VIEW_MIN_ZOOM, VIEW_SNAP } from "../layout/zoom";
+import {
+  VIEW_MAX_ZOOM,
+  VIEW_MIN_ZOOM,
+  VIEW_SNAP,
+} from "@/features/lightbox/layout/zoom";
 
 /** How far a finger may travel and still be the tap it started as, in pixels */
 export const TOUCH_TAP_SLOP = 10;

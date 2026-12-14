@@ -14,8 +14,8 @@
  * `classnames` package Stash imports).
  */
 import type { ReactElement, ReactNode, RefObject } from "react";
-import { requirePluginApi } from "../core/plugin-api";
-import type { MangaToolsIntl } from "../core/plugin-api";
+import { requirePluginApi } from "@/core/plugin-api";
+import type { MangaToolsIntl } from "@/core/plugin-api";
 
 /** Stash's React, which is also what the classic JSX transform compiles through. */
 export const React = requirePluginApi().React;

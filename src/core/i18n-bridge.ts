@@ -16,7 +16,12 @@
  * failing to load.
  */
 import type { ReactNode } from "react";
-import { announceLocale, getLocale, setLocale } from "../i18n";
+import {
+  announceLocale,
+  getLocale,
+  setLocale,
+  setNativeFormatter,
+} from "@/i18n";
 import { registerPatch } from "./patches";
 import { requirePluginApi } from "./plugin-api";
 
@@ -29,6 +34,9 @@ export function installIntlBridge(): void {
 
     function IntlBridge(): null {
       const intl = collection.useIntl();
+      if (typeof intl.formatMessage === "function") {
+        setNativeFormatter(intl.formatMessage);
+      }
       const next = intl.locale ?? "";
       if (next && next !== getLocale()) setLocale(next);
 

@@ -14,12 +14,12 @@
  * the last button in this row as its enable switch.
  */
 import type { ReactElement, ReactNode } from "react";
-import { noteFired, registerPatch } from "../../core/patches";
-import { PLUGIN_ID } from "../../core/plugin-id";
-import { requirePluginApi } from "../../core/plugin-api";
-import { t } from "../../i18n";
-import { useLocale } from "../../i18n/use-locale";
-import { MANGA_SETTINGS_PATH } from "../manga/paths";
+import { noteFired, registerPatch } from "@/core/patches";
+import { PLUGIN_ID } from "@/core/plugin-id";
+import { requirePluginApi } from "@/core/plugin-api";
+import { t } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
+import { MANGA_SETTINGS_PATH } from "@/features/manga/paths";
 
 interface SettingGroupProps {
   topLevel?: unknown;

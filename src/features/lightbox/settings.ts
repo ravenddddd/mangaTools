@@ -42,8 +42,8 @@ import {
   defaultWheel,
   isWheelAction,
 } from "./input/wheel";
-import { settings } from "../../core/settings";
-import { requestReaderSettingsWrite } from "../../core/reader-settings-bridge";
+import { settings } from "@/core/settings";
+import { requestReaderSettingsWrite } from "@/core/reader-settings-bridge";
 
 /**
  * How long a screen takes to arrive, in milliseconds.

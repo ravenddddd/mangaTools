@@ -14,10 +14,6 @@ import {
   realDisplayNames,
   restoreFake,
 } from "./fakes/intl";
-// `name()` falls back to the plugin's own catalogs for the one value it
-// invented, and those are published on the namespace by the i18n module —
-// loaded here for that side effect, as the bundle loads it for every page.
-import "../../src/i18n";
 import * as mtLanguages from "../../src/core/languages";
 import * as mtI18n from "../../src/i18n/index";
 
@@ -133,7 +129,7 @@ describe("degrading when the platform cannot help", () => {
     // catalogue's. Asked of the lookup directly: `zh-CN` was used above, so the
     // per-locale formatter it built would answer before the catalogue could —
     // which is the branch this is about.
-    expect(mtI18n.stringFor("zh-CN", "mangaTools.language.noLanguage")).toBe(
+    expect(mtI18n.t("mangaTools.language.noLanguage", undefined, "zh-CN")).toBe(
       "无语言"
     );
     expect(mtLanguages.describe("zh-Hant", "nl-NL")?.name).toBe("zh-Hant");

@@ -19,7 +19,7 @@
  * Everything here is inert until the reader asks for something: the component
  * renders null, so a Stash with a thousand galleries looks exactly as it did.
  */
-import { requirePluginApi } from "../../../core/plugin-api";
+import { requirePluginApi } from "@/core/plugin-api";
 import type { LightboxImage } from "./stash-lightbox";
 
 /**

@@ -32,9 +32,10 @@
  *
  * One difference is not an oversight and stays; see plainCandidates.
  */
-import { SlotIcon } from "../icons/icons";
-import { t } from "../../i18n";
-import { requirePluginApi } from "../../core/plugin-api";
+import { SlotIcon } from "@/features/icons/icons";
+import { t, tn } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
+import { requirePluginApi } from "@/core/plugin-api";
 import { useFieldCandidates } from "./filter-candidates";
 import {
   adoptLanguageCriterion,
@@ -47,7 +48,6 @@ import {
   fieldLabel,
   fieldTagLabels,
   isEmptySelection,
-  message,
   readCensorshipFilter,
   readGroupFilter,
   readLanguageFilter,
@@ -83,19 +83,18 @@ import {
 import {
   CandidateList,
   SelectedList,
-} from "../../native/components/List/Filters/SidebarListFilter";
-import type { Option as SidebarOption } from "../../native/components/List/Filters/SidebarListFilter";
-import { useFocus } from "../../native/stash";
+} from "@/native/components/List/Filters/SidebarListFilter";
+import type { Option as SidebarOption } from "@/native/components/List/Filters/SidebarListFilter";
+import { useFocus } from "@/native/stash";
 import type { ReactElement, ReactNode } from "react";
-import * as mtFields from "../../core/fields";
+import * as mtFields from "@/core/fields";
 import type {
   MangaToolsFilterModel,
   MangaToolsHistory,
-  MangaToolsIntl,
   MangaToolsLanguageSelection,
   MangaToolsMangaState,
   MangaToolsOption,
-} from "../../core/plugin-api";
+} from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
 
@@ -308,11 +307,11 @@ export function currentSidebarFilter(): MangaToolsFilterModel | null {
 }
 
 /**
- * The pieces every filter section shares: the intl and history hooks, and the
+ * The pieces every filter section shares: the locale and history hooks, and the
  * open/closed state read from (and written back to) the history entry's state.
  */
 function useSidebarSection(stateKey: string) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const history = PluginApi.libraries.ReactRouterDOM.useHistory();
 
   const openState = React.useState<boolean>(() => {
@@ -345,7 +344,7 @@ function useSidebarSection(stateKey: string) {
     );
   }
 
-  return { intl, history, open, toggleOpen };
+  return { history, open, toggleOpen };
 }
 
 /**
@@ -450,7 +449,7 @@ type ValuedSectionProps = {
   /** The field filtered on — see the table in filter-model.ts */
   fieldKey: string;
   stateKey: string;
-  heading: (intl: MangaToolsIntl) => string;
+  heading: () => string;
   /** The word for the Bootstrap-missing message: "language", "censorship", … */
   what: string;
   read: (filter: MangaToolsFilterModel) => MangaToolsLanguageSelection;
@@ -460,10 +459,7 @@ type ValuedSectionProps = {
     selection: MangaToolsLanguageSelection
   ) => void;
   relabel: (labels: string[]) => void;
-  options: (
-    intl: MangaToolsIntl,
-    selection: MangaToolsLanguageSelection
-  ) => MangaToolsOption[];
+  options: (selection: MangaToolsLanguageSelection) => MangaToolsOption[];
   /** A chess icon where a flag would go, for the field whose values are not languages */
   leading?: (option: MangaToolsOption) => ReactElement | null;
   /** Whether the candidates are searchable — true where the list is long enough to type at */
@@ -502,7 +498,7 @@ function leadingFor(
 }
 
 function useValuedSection(props: ValuedSectionProps) {
-  const { intl, history, open, toggleOpen } = useSidebarSection(props.stateKey);
+  const { history, open, toggleOpen } = useSidebarSection(props.stateKey);
 
   const queryState = React.useState("");
   const query = queryState[0];
@@ -518,7 +514,7 @@ function useValuedSection(props: ValuedSectionProps) {
   // rather than the criterion as a whole: the fields share one criterion, so a
   // filter with a censorship in it too is the same criterion with another
   // condition on it, and the two tags are worded independently.
-  const tagLabelsFor = fieldTagLabels(intl, props.filter, props.fieldKey);
+  const tagLabelsFor = fieldTagLabels(props.filter, props.fieldKey);
 
   // Both of the repairs to the filter Stash owns happen here, in the one surface
   // that is mounted for as long as the list is: the criterion is handed over to
@@ -576,10 +572,8 @@ function useValuedSection(props: ValuedSectionProps) {
     setQuery("");
   }
 
-  const options = narrowOptions(
-    props.options(intl, selection),
-    available,
-    (o) => isChosen(selection, o.value)
+  const options = narrowOptions(props.options(selection), available, (o) =>
+    isChosen(selection, o.value)
   );
 
   // Nothing is selectable while (Any) or (None) is set — there is no particular
@@ -623,8 +617,7 @@ function useValuedSection(props: ValuedSectionProps) {
       id: selection.modifier === "any" ? MODIFIER_ANY : MODIFIER_NONE,
       label:
         "(" +
-        message(
-          intl,
+        tn(
           "criterion_modifier_values." + selection.modifier,
           selection.modifier === "any" ? "Any" : "None"
         ) +
@@ -652,14 +645,13 @@ function useValuedSection(props: ValuedSectionProps) {
   if (showModifiers) {
     candidateOptions.push({
       id: MODIFIER_ANY,
-      label: "(" + message(intl, "criterion_modifier_values.any", "Any") + ")",
+      label: "(" + tn("criterion_modifier_values.any", "Any") + ")",
       className: ROW_CLASS + " modifier-object",
       canExclude: false,
     });
     candidateOptions.push({
       id: MODIFIER_NONE,
-      label:
-        "(" + message(intl, "criterion_modifier_values.none", "None") + ")",
+      label: "(" + tn("criterion_modifier_values.none", "None") + ")",
       className: ROW_CLASS + " modifier-object",
       canExclude: false,
     });
@@ -706,7 +698,7 @@ function useValuedSection(props: ValuedSectionProps) {
 
   return (
     <SidebarSection
-      heading={props.heading(intl)}
+      heading={props.heading()}
       open={open}
       onToggle={toggleOpen}
       selected={
@@ -774,7 +766,7 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       read: readGroupFilter,
       apply: applyGroup,
       relabel: relabelGroupTags,
-      options: (intl, selection) => translationGroupOptions(intl, selection),
+      options: translationGroupOptions,
       search: true,
       plainCandidates: true,
     },
@@ -848,7 +840,7 @@ type PresenceSectionProps = {
   /** The field filtered on — see the table in filter-model.ts */
   fieldKey: string;
   stateKey: string;
-  heading: (intl: MangaToolsIntl) => string;
+  heading: () => string;
   /** The word for the Bootstrap-missing message: "manga", "raw" */
   what: string;
   read: (filter: MangaToolsFilterModel) => MangaToolsMangaState;
@@ -861,19 +853,19 @@ type PresenceSectionProps = {
 };
 
 function usePresenceSection(props: PresenceSectionProps) {
-  const { intl, history, open, toggleOpen } = useSidebarSection(props.stateKey);
+  const { history, open, toggleOpen } = useSidebarSection(props.stateKey);
 
   const state = props.read(props.filter);
   const available = useFieldCandidates(props.filter, props.fieldKey, open);
 
-  const tagLabelsFor = fieldTagLabels(intl, props.filter, props.fieldKey);
+  const tagLabelsFor = fieldTagLabels(props.filter, props.fieldKey);
 
   React.useLayoutEffect(() => {
     if (tagLabelsFor) props.relabel(tagLabelsFor);
   });
 
   const options = narrowOptions(
-    presenceFilterOptions(intl),
+    presenceFilterOptions(),
     available,
     (o) => o.value === state
   );
@@ -901,7 +893,7 @@ function usePresenceSection(props: PresenceSectionProps) {
 
   return (
     <SidebarSection
-      heading={props.heading(intl)}
+      heading={props.heading()}
       open={open}
       onToggle={toggleOpen}
       selected={

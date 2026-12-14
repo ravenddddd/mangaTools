@@ -40,11 +40,12 @@
  */
 // The field plumbing both halves share: this one reads the same custom fields the
 // tools half writes, under the same names, through the same helpers.
-import { requirePluginApi } from "../../core/plugin-api";
-import { watchChapters } from "../chapters/chapters-edit";
+import { LOCALE_CHANGED_EVENT } from "@/i18n";
+import { requirePluginApi } from "@/core/plugin-api";
+import { watchChapters } from "@/features/chapters/chapters-edit";
 import { bridged, installBridge, takeOver } from "./stash/bridge";
 import { ensureChrome, forgetOpenMenu, removeChrome } from "./chrome/chrome";
-import { syncChaptersTab } from "../chapters/chapters-tab";
+import { syncChaptersTab } from "@/features/chapters/chapters-tab";
 import { syncFooter } from "./chrome/footer";
 import { wheelDelta, wheelEffect, wheelGesture } from "./input/wheel";
 import {
@@ -67,11 +68,11 @@ import {
   placeChapters,
   readChapters,
   toFileChapters,
-} from "../chapters/chapters";
+} from "@/features/chapters/chapters";
 import {
   type GalleryFileScope,
   fetchGalleryFileCount,
-} from "../../core/gallery-files";
+} from "@/core/gallery-files";
 import type { MangaReaderOrder } from "./types";
 import type {
   MangaReaderGallery,
@@ -94,13 +95,13 @@ import {
 } from "./layout/scroll";
 import type { MangaReaderPage, MangaReaderScreen } from "./layout/spreads";
 import { layout, pageUrl, screenAt, stepsToAdjacent } from "./layout/spreads";
-import { settings as pluginSettings } from "../../core/settings";
+import { settings as pluginSettings } from "@/core/settings";
 import {
   markedInStore,
   watchStore,
   watchReaderSettings,
-} from "../../core/store-bridge";
-import * as mtFields from "../../core/fields";
+} from "@/core/store-bridge";
+import * as mtFields from "@/core/fields";
 import {
   CLASS_NAVBUTTON,
   SELECTOR_DISPLAY,
@@ -285,7 +286,6 @@ let drawGeneration = 0;
 let awaiting = -1;
 
 let reinsers = 0;
-let language: string | null = null;
 let logged = false;
 
 /**
@@ -669,7 +669,6 @@ function loadGallery(id: string): void {
       const gallery = galleryFrom(id, answer, order);
       remember(id, gallery);
 
-      language = answer.language;
       galleryId = id;
       shownAt = -1;
       place = -1;
@@ -802,7 +801,6 @@ function refresh(id: string): void {
       const wasId = was >= 0 ? old.pages[was]?.id : undefined;
 
       remember(id, galleryFrom(id, answer, order));
-      language = answer.language;
 
       if (was >= 0) {
         const at = nextIndex(answer.pages, wasId);
@@ -1167,7 +1165,6 @@ function progressState(
     chapters: settings.showChapterMarks ? gallery.chapters : [],
     chapterNameAt: (page) =>
       chapterAt(gallery.chapters, gallery.pages[page]?.id || "")?.title || "",
-    locale: language,
     handlers: {
       onSeek: (to: number) => seekTo(lightbox, to),
     },
@@ -1199,7 +1196,6 @@ function chromeState(
     chapters: gallery.chapters,
     placed: gallery.chapters,
     settings,
-    locale: language,
     zoomed: zoomedNow(),
     handlers: {
       onResetZoom: () => {
@@ -1909,8 +1905,6 @@ function handOverChapters(
  * one — and it is the escape hatch for a page that was taken for a spread and was
  * not one, so it belongs where the reader looks when the pairs look wrong.
  *
- * A reader who opens the menu before this plugin has read a gallery's language
- * gets the English wording; the next opening has the right one.
  */
 /**
  * The switches are not injected into Stash's options popover any more.
@@ -3074,6 +3068,16 @@ export function install(): void {
   // something else moved. See pictureWidth.
   document.addEventListener("fullscreenchange", measureAgain);
   window.addEventListener("resize", measureAgain);
+  window.addEventListener(LOCALE_CHANGED_EVENT, () => {
+    try {
+      step();
+    } catch (e) {
+      console.error(
+        "[mangaReader] the reader failed to redraw for the new language:",
+        e
+      );
+    }
+  });
 
   // Stash's own router, which tells plugins when the page has changed — see
   // onLocation for what this half does with it. Guarded the way the tools half

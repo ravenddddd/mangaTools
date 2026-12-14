@@ -39,13 +39,13 @@ import {
   serializeSidebarFilters,
   translationGroupOf,
 } from "./fields";
-import { normalizeCensorship } from "../features/fields/censorship";
+import { normalizeCensorship } from "@/features/fields/censorship";
 import { parseFlag, settings } from "./settings";
 import { setReaderSettingsWriter } from "./reader-settings-bridge";
 import { notifyStoreWatchers, setMarkedLookup } from "./store-bridge";
 import { gqlDoc, requirePluginApi } from "./plugin-api";
-import { shopsFromJson, shopsToJson } from "../features/shops/shop-model";
-import { iconsFromJson, iconsToJson } from "../features/icons/icon-model";
+import { shopsFromJson, shopsToJson } from "@/features/shops/shop-model";
+import { iconsFromJson, iconsToJson } from "@/features/icons/icon-model";
 import type {
   MangaToolsApolloClient,
   MangaToolsCustomFields,

@@ -26,12 +26,13 @@
  * under it, shown once the field has been touched or Save has been pressed; Save
  * is disabled while any error stands.
  */
-import { emit } from "../../core/store";
+import { emit } from "@/core/store";
 import { shopIconUrl, shopLetter } from "./shops";
-import { numbered, stringFor, t } from "../../i18n";
-import { useLocale } from "../../i18n/use-locale";
-import { requirePluginApi } from "../../core/plugin-api";
-import { settings } from "../../core/settings";
+import { t } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
+import { requirePluginApi } from "@/core/plugin-api";
+import { useIntl } from "@/native/stash";
+import { settings } from "@/core/settings";
 import {
   BUILTIN_SHOPS,
   compilePattern,
@@ -82,13 +83,13 @@ export function issuesOf(
 
   const issues: RowIssues = {
     name: !shop?.name.trim()
-      ? stringFor(locale, "mangaTools.shops.nameRequired")
+      ? t("mangaTools.shops.nameRequired", undefined, locale)
       : taken
-        ? stringFor(locale, "mangaTools.shops.nameTaken")
+        ? t("mangaTools.shops.nameTaken", undefined, locale)
         : "",
     domains:
       !shop || shop.domains.length === 0
-        ? stringFor(locale, "mangaTools.shops.domainsRequired")
+        ? t("mangaTools.shops.domainsRequired", undefined, locale)
         : "",
     domainAt: [],
     regexAt: [],
@@ -97,18 +98,15 @@ export function issuesOf(
   if (shop) {
     issues.domainAt = shop.domains.map((domain) => {
       if (!isValidDomain(domain)) {
-        return stringFor(locale, "mangaTools.shops.domainInvalid");
+        return t("mangaTools.shops.domainInvalid", undefined, locale);
       }
       const owner = domainOwner(shops, domain, index);
       if (!owner) return "";
-      return stringFor(locale, "mangaTools.shops.domainTaken").replace(
-        "{name}",
-        owner.name
-      );
+      return t("mangaTools.shops.domainTaken", { name: owner.name }, locale);
     });
     issues.regexAt = shop.regexes.map((source) =>
       source.trim() !== "" && !compilePattern(source)
-        ? stringFor(locale, "mangaTools.shops.badPattern")
+        ? t("mangaTools.shops.badPattern", undefined, locale)
         : ""
     );
   }
@@ -331,7 +329,7 @@ export function ShopDialog(props: {
   onClose: () => void;
   onSave: (shops: Shop[]) => void;
 }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  const intl = useIntl();
   const Bootstrap = PluginApi.libraries.Bootstrap;
 
   const rowsState = React.useState<DraftRow[]>(() =>
@@ -974,7 +972,7 @@ function ShopForm(props: {
  * — that is the switch above it — and the dialog is where the list changes.
  */
 export function ShopsSetting(props: { persist: () => void }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
 
   const openState = React.useState(false);
@@ -986,11 +984,9 @@ export function ShopsSetting(props: { persist: () => void }) {
       <div className="setting manga-tools-setting">
         <div>
           <h3>
-            {numbered(
-              intl.locale,
-              "mangaTools.settings.shops.titleWithCount",
-              settings.shops.length
-            )}
+            {t("mangaTools.settings.shops.titleWithCount", {
+              n: settings.shops.length,
+            })}
           </h3>
         </div>
         <div>

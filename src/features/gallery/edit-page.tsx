@@ -15,17 +15,17 @@
  * See manage.tsx for the CustomFieldsInput patch that renders it, and for why that
  * patch is what publishes the open form rather than this block.
  */
-import { t } from "../../i18n";
+import { t } from "@/i18n";
 import {
   Flag,
   formatGroupOption,
   formatLanguageOption,
   readNativeFieldClasses,
   resolveSelect,
-} from "../fields/fields-ui";
-import { formatCensorshipOption } from "../fields/censorship";
-import { fieldLabel } from "../filters/filter-model";
-import { SteakIcon } from "../icons/icons";
+} from "@/features/fields/fields-ui";
+import { formatCensorshipOption } from "@/features/fields/censorship";
+import { fieldLabel } from "@/features/filters/filter-model";
+import { SteakIcon } from "@/features/icons/icons";
 import { EDIT_ANCHOR, ensureFieldHost } from "./hosts";
 import {
   CENSORSHIP_FIELD_NAME,
@@ -41,14 +41,15 @@ import {
   refreshForSuggestions,
   store,
   useGlobalVersion,
-} from "../../core/store";
-import { requirePluginApi } from "../../core/plugin-api";
-import type { CustomFieldsMap } from "../../core/store";
-import type { MangaToolsGroupOption } from "../fields/fields-ui";
-import type { MangaToolsOption } from "../../core/plugin-api";
-import { settings } from "../../core/settings";
-import * as mtFields from "../../core/fields";
-import * as mtLanguages from "../../core/languages";
+} from "@/core/store";
+import { requirePluginApi } from "@/core/plugin-api";
+import { useIntl } from "@/native/stash";
+import type { CustomFieldsMap } from "@/core/store";
+import type { MangaToolsGroupOption } from "@/features/fields/fields-ui";
+import type { MangaToolsOption } from "@/core/plugin-api";
+import { settings } from "@/core/settings";
+import * as mtFields from "@/core/fields";
+import * as mtLanguages from "@/core/languages";
 
 const PluginApi = requirePluginApi();
 
@@ -95,7 +96,7 @@ export function MangaFieldBlock(props: {
 }) {
   useGlobalVersion();
 
-  const intl = PluginApi.libraries.Intl.useIntl();
+  const intl = useIntl();
   const Select = resolveSelect();
   const state = React.useState(settings.openEditBlock);
   const open = state[0];
@@ -380,7 +381,7 @@ export function MangaFieldBlock(props: {
     // from their own defaults, which is what broke the alignment before.
     <div className={cls.group} data-field="manga_tools_language">
       <label className={cls.label} htmlFor="manga_tools_language">
-        {fieldLabel(intl)}
+        {fieldLabel()}
       </label>
       <div
         className={cls.control + (languageChip ? " manga-tools-chip-row" : "")}

@@ -13,7 +13,6 @@ import "./fakes/intl";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { historyReplaces } from "./fakes/plugin-api";
-import "../../src/core/fields";
 import { ListTagRemoval } from "../../src/features/filters/sidebar-filter";
 import {
   conditionsOf,

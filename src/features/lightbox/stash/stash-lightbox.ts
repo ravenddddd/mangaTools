@@ -13,15 +13,12 @@
  * reads the lightbox returns null rather than guessing, and the caller turns the
  * mode off. A reader that cannot tell where it is must not draw anything.
  */
-import {
-  fetchGalleryFiles,
-  type GalleryFileScope,
-} from "../../../core/gallery-files";
-import { gqlDoc, requirePluginApi } from "../../../core/plugin-api";
-import type { MangaReaderOrder } from "../types";
-import type { MangaReaderPage } from "../layout/spreads";
-import { markedInStore } from "../../../core/store-bridge";
-import * as mtFields from "../../../core/fields";
+import { fetchGalleryFiles, type GalleryFileScope } from "@/core/gallery-files";
+import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
+import type { MangaReaderOrder } from "@/features/lightbox/types";
+import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
+import { markedInStore } from "@/core/store-bridge";
+import * as mtFields from "@/core/fields";
 
 /**
  * The selectors, spelled once so a page of Stash's markup is read the same way
@@ -281,10 +278,7 @@ export function lightboxOrder(search: string): MangaReaderOrder {
 /**
  * One query for everything opening a gallery needs.
  *
- * Two things, one round trip: the pages, and the language this Stash's interface
- * is in — which the plugin needs for the label it adds to the lightbox's options
- * menu, and which cannot be read from the page (Stash leaves `html lang` at `en`
- * whatever the interface is set to).
+ * One query, one round trip: the gallery and its pages.
  *
  * The image filter is copied from GalleryViewer, which is the list the lightbox is
  * opened with: `per_page: -1` and the order the lightbox is being shown in. **The
@@ -299,11 +293,6 @@ export function lightboxOrder(search: string): MangaReaderOrder {
  */
 export const GALLERY_QUERY_TEXT = [
   "query MangaReaderGallery($galleryId: ID!, $sort: String, $direction: SortDirectionEnum, $withPathIds: Boolean!) {",
-  "  configuration {",
-  "    interface {",
-  "      language",
-  "    }",
-  "  }",
   "  findGallery(id: $galleryId) {",
   "    id",
   "    custom_fields",
@@ -450,7 +439,6 @@ export function carouselSlides(
 }
 
 interface GalleryPayload {
-  configuration?: { interface?: { language?: string } };
   findGallery?: {
     id?: string;
     custom_fields?: unknown;
@@ -516,8 +504,6 @@ export interface LightboxImage {
 }
 
 export interface GalleryAnswer {
-  /** The interface language, or null when Stash did not say */
-  language: string | null;
   pages: MangaReaderPage[];
   /**
    * The same images, in the same order, in the shape Stash's own lightbox reads.
@@ -613,16 +599,11 @@ export async function fetchImageCount(
  * Everything opening a gallery needs when the pages are **file occurrences**.
  *
  * Stash's own gallery fields come with it — the plugin's chapter field, Stash's
- * chapters, the interface language and the gallery's own name for the lightbox's
- * footer — and `byPath` is the deduped path order its chapter numbers count in.
+ * chapters and the gallery's own name for the lightbox's footer — and `byPath`
+ * is the deduped path order its chapter numbers count in.
  */
 export const PHYSICAL_GALLERY_QUERY_TEXT = [
   "query MangaReaderPhysicalGallery($galleryId: ID!, $byPath: Boolean!) {",
-  "  configuration {",
-  "    interface {",
-  "      language",
-  "    }",
-  "  }",
   "  findGallery(id: $galleryId) {",
   "    id",
   "    title",
@@ -653,7 +634,6 @@ export const PHYSICAL_GALLERY_QUERY_TEXT = [
 let physicalGalleryQuery: unknown = null;
 
 interface PhysicalGalleryPayload {
-  configuration?: { interface?: { language?: string } };
   findGallery?: {
     id?: string | number;
     title?: string | null;
@@ -742,7 +722,6 @@ async function fetchPhysicalGallery(galleryId: string): Promise<GalleryAnswer> {
   }));
 
   return {
-    language: data?.configuration?.interface?.language || null,
     pages,
     images,
     customFields: gallery?.custom_fields,
@@ -861,7 +840,6 @@ export async function fetchGallery(
   });
 
   return {
-    language: data?.configuration?.interface?.language || null,
     pages,
     images,
     customFields: data?.findGallery?.custom_fields || {},

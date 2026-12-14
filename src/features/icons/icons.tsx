@@ -11,8 +11,8 @@
  * The current values live in `settings.icons`, refreshed with the rest of the settings,
  * so a change made in the dialog reaches every surface on the next redraw.
  */
-import { requirePluginApi } from "../../core/plugin-api";
-import { settings } from "../../core/settings";
+import { requirePluginApi } from "@/core/plugin-api";
+import { settings } from "@/core/settings";
 import {
   DEFAULT_ICONS,
   isUpload,

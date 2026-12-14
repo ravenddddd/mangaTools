@@ -10,8 +10,8 @@
  * This file is the types' home only; the reader's modules export the functions
  * themselves and import each other directly.
  */
-import type { GalleryFileScope } from "../../core/gallery-files";
-import type { MangaReaderPlacedChapter } from "../chapters/chapters";
+import type { GalleryFileScope } from "@/core/gallery-files";
+import type { MangaReaderPlacedChapter } from "@/features/chapters/chapters";
 import type { MangaReaderPage, MangaReaderScreen } from "./layout/spreads";
 import type { LightboxImage } from "./stash/stash-lightbox";
 

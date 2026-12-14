@@ -16,6 +16,7 @@
  * file's import order decides nothing.
  */
 import * as React from "react";
+import { setLocale, setNativeFormatter } from "../../../src/i18n";
 
 type Props = Record<string, unknown>;
 
@@ -658,5 +659,8 @@ api.utils = {
     ],
   },
 };
+
+setLocale(PluginState.currentLocale);
+setNativeFormatter(formatMessage);
 
 export { Bootstrap, FontAwesomeRegular, FontAwesomeSolid, formatMessage };

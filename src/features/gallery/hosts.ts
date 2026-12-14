@@ -20,7 +20,7 @@
  * carries the same attribute), which is why finding one means searching inside
  * the dialog's own form rather than the document.
  */
-import { requirePluginApi } from "../../core/plugin-api";
+import { requirePluginApi } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
 

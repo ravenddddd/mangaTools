@@ -17,16 +17,16 @@
  * galleries, not one per render. A failed or unavailable query leaves the
  * candidates unrestricted rather than emptying the list.
  */
-import { gqlDoc, requirePluginApi } from "../../core/plugin-api";
-import { censorshipOf, pickLanguage, stashClient } from "../../core/store";
+import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
+import { censorshipOf, pickLanguage, stashClient } from "@/core/store";
 import { galleryFilterWithoutField } from "./filter-model";
-import { watchStore } from "../../core/store-bridge";
-import * as mtFields from "../../core/fields";
-import * as mtLanguages from "../../core/languages";
+import { watchStore } from "@/core/store-bridge";
+import * as mtFields from "@/core/fields";
+import * as mtLanguages from "@/core/languages";
 import type {
   MangaToolsCustomFields,
   MangaToolsFilterModel,
-} from "../../core/plugin-api";
+} from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
 

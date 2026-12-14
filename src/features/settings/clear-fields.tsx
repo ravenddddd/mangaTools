@@ -19,8 +19,9 @@
  * for a page that removes data: the dry run is a rehearsal, and a field left off is
  * a field somebody has to come back for.
  */
-import { numbered, t } from "../../i18n";
-import { gqlDoc, requirePluginApi } from "../../core/plugin-api";
+import { t } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
+import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
 
@@ -227,7 +228,7 @@ function SwitchRow(props: {
 }
 
 export function ClearFieldsSetting() {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
 
   const openState = React.useState(false);
@@ -338,13 +339,7 @@ export function ClearFieldsSetting() {
           <p>{t("mangaTools.clearFields.intro")}</p>
           {totals ? (
             <p>
-              <b>
-                {numbered(
-                  intl.locale,
-                  "mangaTools.clearFields.total",
-                  totals.total
-                )}
-              </b>
+              <b>{t("mangaTools.clearFields.total", { n: totals.total })}</b>
             </p>
           ) : null}
           <div className="setting-section">

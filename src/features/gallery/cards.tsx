@@ -19,19 +19,19 @@
  * that is below: render draws an anchor and finds the slot, and a layout effect
  * makes the slot once the anchor is committed.
  */
-import { t } from "../../i18n";
-import { useLocale as useI18nLocale } from "../../i18n/use-locale";
-import { requirePluginApi } from "../../core/plugin-api";
+import { t } from "@/i18n";
+import { useLocale as useI18nLocale } from "@/i18n/use-locale";
+import { requirePluginApi } from "@/core/plugin-api";
 import {
   pickLanguage,
   store,
   storedIsManga,
   useGlobalVersion,
-} from "../../core/store";
-import { languageChip } from "../fields/fields-ui";
-import { MangaIcon } from "../icons/icons";
-import { settings } from "../../core/settings";
-import * as mtLanguages from "../../core/languages";
+} from "@/core/store";
+import { languageChip } from "@/features/fields/fields-ui";
+import { MangaIcon } from "@/features/icons/icons";
+import { settings } from "@/core/settings";
+import * as mtLanguages from "@/core/languages";
 
 const PluginApi = requirePluginApi();
 
@@ -40,21 +40,10 @@ const PluginApi = requirePluginApi();
 // below read it by name as well, so the linter sees it used.
 const React = PluginApi.React;
 
-/**
- * Current Stash UI locale.
- *
- * Reads it through react-intl, exactly like CountryLabel does — the plugin
- * never guesses the user's language. This is a hook, so it must be called
- * inside a component body.
- */
-function useLocale(): string {
-  return PluginApi.libraries.Intl.useIntl().locale;
-}
-
 /** Reads the in-memory store only; issues no requests. */
 export function LanguageBadge(props: { galleryId: string }) {
   useGlobalVersion();
-  const locale = useLocale();
+  const locale = useI18nLocale();
 
   const info = mtLanguages.describe(
     pickLanguage(store?.get(String(props.galleryId))),

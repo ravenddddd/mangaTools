@@ -31,27 +31,27 @@
  * than this module deciding for itself, so a Stash without a client does not even
  * build the switch.
  */
-import { t } from "../../i18n";
-import { useLocale } from "../../i18n/use-locale";
-import { requirePluginApi } from "../../core/plugin-api";
+import { t } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
+import { requirePluginApi } from "@/core/plugin-api";
 import {
   MANGA_FIELD_NAME,
   emit,
   refreshAfterWrite,
   store,
   useGlobalVersion,
-} from "../../core/store";
-import type { CustomFieldsMap } from "../../core/store";
+} from "@/core/store";
+import type { CustomFieldsMap } from "@/core/store";
 import {
   editFormFor,
   editFormIsDirty,
   isMarkedNow,
   writeQuietly,
-} from "../../core/mark";
-import { MangaIcon } from "../icons/icons";
+} from "@/core/mark";
+import { MangaIcon } from "@/features/icons/icons";
 import { ensureToolbarHost, useAfterMount } from "./hosts";
-import { settings } from "../../core/settings";
-import * as mtFields from "../../core/fields";
+import { settings } from "@/core/settings";
+import * as mtFields from "@/core/fields";
 
 const PluginApi = requirePluginApi();
 

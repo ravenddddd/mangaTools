@@ -21,7 +21,7 @@ import {
   solidGlyph,
   useFocus,
   useIntl,
-} from "../../stash";
+} from "@/native/stash";
 
 export interface ClearableInputProps {
   className?: string;

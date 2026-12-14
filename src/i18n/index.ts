@@ -45,11 +45,6 @@ const BASE_LOCALE = "en-GB";
 
 export const LOCALE_CHANGED_EVENT = "mangaTools:locale-changed";
 
-/** Every catalog, by tag. For the test that checks they agree on keys. */
-export function catalogs(): { [locale: string]: MangaToolsCatalog } {
-  return CATALOGS;
-}
-
 /**
  * The catalog code a tag names, ignoring an underscore separator; `en-GB` when
  * it names none.
@@ -231,37 +226,36 @@ export function t(
   return typeof value === "string" ? interpolate(value, params) : key;
 }
 
-/**
- * The same lookup from a bare locale, for the reader's explicit calls.
- *
- * The reader draws outside React — it is DOM work beside Stash's carousel — so
- * it carries the locale in its own state. A null locale reads English rather
- * than the bridge's, which is what its callers have always meant.
- */
-export function stringFor(
-  localeTag: string | null | undefined,
-  id: string
-): string {
-  return t(id, undefined, localeTag || BASE_LOCALE);
+/** Stash's own formatter, captured by the bridge from its Intl provider. */
+type NativeFormatter = (
+  descriptor: { id: string; defaultMessage?: string },
+  values?: MessageParams
+) => string;
+
+let nativeFormatter: NativeFormatter | null = null;
+
+/** Installed by the bridge; exported so tests can drive `tn` directly. */
+export function setNativeFormatter(next: NativeFormatter | null): void {
+  nativeFormatter = next;
 }
 
 /**
- * One of this plugin's own strings with its `{n}` filled in.
+ * Stash's own message for `id`, with the plugin's English fallback.
  *
- * The catalogs are a lookup rather than a formatter, and nothing in either half
- * needed a number *inside* a string until the reader had to name a chapter that has
- * no name: a numbered name and "Chapter 6" put the number in a different place, so the
- * whole string has to come from the catalog. One token with one replacement, rather
- * than a placeholder syntax with no translator to serve.
- *
- * Shared rather than written twice, because the two things that name a chapter —
- * the header's menu and the progress bar's bubble — must not be able to disagree
- * about what an unnamed one is called.
+ * The ids are Stash's, and only Stash's provider can resolve them — most
+ * importantly the user's own locale overrides and the plural rules react-intl
+ * carries. Without the bridge there is nothing to ask, and the fallback is the
+ * only text left to show.
  */
-export function numbered(
-  localeTag: string | null | undefined,
+export function tn(
   id: string,
-  n: number
+  fallback: string = id,
+  params?: MessageParams
 ): string {
-  return t(id, { n }, localeTag || BASE_LOCALE);
+  if (!nativeFormatter) return fallback;
+  try {
+    return nativeFormatter({ id, defaultMessage: fallback }, params);
+  } catch {
+    return fallback;
+  }
 }

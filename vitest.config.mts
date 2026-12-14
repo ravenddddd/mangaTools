@@ -1,3 +1,4 @@
+import path from "node:path";
 import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import { defineConfig } from "vitest/config";
 
@@ -43,6 +44,10 @@ const jsonc = {
  */
 export default defineConfig({
   plugins: [jsonc],
+  resolve: {
+    // Mirrors tsconfig's `paths` and build.mjs's alias.
+    alias: { "@": path.resolve(import.meta.dirname, "src") },
+  },
   test: {
     include: ["tests/unit/**/*.test.ts", "tests/artifacts/**/*.test.ts"],
     environment: "node",

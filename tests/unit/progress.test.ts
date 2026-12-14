@@ -6,6 +6,7 @@
  * a mark, and the marks span the whole track — the first at 0 and the last at 1.
  */
 import { describe, expect, it } from "vitest";
+import { setLocale } from "../../src/i18n";
 import {
   fractionOfPage,
   pageAtFraction,
@@ -53,8 +54,7 @@ describe("the chapters as ticks", () => {
           { title: "同名", at: 4, to: 4, images: [] },
           { title: "越界", at: 99, to: 99, images: [] },
         ],
-        20,
-        "zh-CN"
+        20
       )
     ).toStrictEqual([
       { name: "開幕", at: 0, fraction: 0 },
@@ -63,11 +63,13 @@ describe("the chapters as ticks", () => {
   });
 
   it("names an unnamed chapter in the interface's own words", () => {
+    setLocale("zh-CN");
     expect(
-      progressNodes([{ title: "", at: 2, to: 3, images: [] }], 20, "zh-CN")
+      progressNodes([{ title: "", at: 2, to: 3, images: [] }], 20)
     ).toStrictEqual([{ name: "第 1 章", at: 2, fraction: 2 / 19 }]);
+    setLocale("en-GB");
     expect(
-      progressNodes([{ title: "", at: 2, to: 3, images: [] }], 20, "en-GB"),
+      progressNodes([{ title: "", at: 2, to: 3, images: [] }], 20),
       "the same number in a different place in English"
     ).toStrictEqual([{ name: "Chapter 1", at: 2, fraction: 2 / 19 }]);
   });

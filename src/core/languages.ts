@@ -24,7 +24,7 @@
  * NOTE: the strings inside `names` below are display data, not comments. They
  * are the whole point of the localisation — do not translate them.
  */
-import { stringFor } from "../i18n";
+import { t } from "@/i18n";
 import type {
   MangaToolsDescription,
   MangaToolsDisplayNames,
@@ -289,7 +289,7 @@ export const name = (code: unknown, locale?: string | null): string => {
   if (canonical !== NO_LANGUAGE) return canonical;
 
   return (
-    stringFor(locale || FALLBACK_LOCALE, "mangaTools.language.noLanguage") ||
+    t("mangaTools.language.noLanguage", undefined, locale || FALLBACK_LOCALE) ||
     "No language"
   );
 };

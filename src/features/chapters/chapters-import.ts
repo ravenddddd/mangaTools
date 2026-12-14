@@ -19,11 +19,11 @@
  * half's `mtMark.writeChapters`, which is the same call the tab's button makes — and the
  * there is one write path and one place that reports a failed one.
  */
-import { requirePluginApi, gqlDoc } from "../../core/plugin-api";
+import { requirePluginApi, gqlDoc } from "@/core/plugin-api";
 import { chaptersFromStash, parseChapters, toFileChapters } from "./chapters";
 import { writeChapters } from "./chapters-edit";
-import { fetchGallery } from "../lightbox/stash/stash-lightbox";
-import * as mtFields from "../../core/fields";
+import { fetchGallery } from "@/features/lightbox/stash/stash-lightbox";
+import * as mtFields from "@/core/fields";
 
 /**
  * Every marked gallery, with its own chapters and this plugin's field.

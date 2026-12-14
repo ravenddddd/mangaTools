@@ -20,16 +20,20 @@
  * the header this hides), and a chapter menu of its own, which is where the numbering
  * and the "in no chapter" answer finally say what this plugin means by them.
  */
-import { requirePluginApi } from "../../../core/plugin-api";
-import { numbered, stringFor } from "../../../i18n";
+import { requirePluginApi } from "@/core/plugin-api";
+import { getLocale, t } from "@/i18n";
 import { PROGRESS_IDLE_MAX_MS, PROGRESS_NEVER } from "./progress";
-import { WHEEL_ACTIONS, isWheelAction, withWheelAction } from "../input/wheel";
+import {
+  WHEEL_ACTIONS,
+  isWheelAction,
+  withWheelAction,
+} from "@/features/lightbox/input/wheel";
 import type {
   MangaReaderChapter,
   MangaReaderPlacedChapter,
-} from "../../chapters/chapters";
-import type { MangaReaderSettings } from "../types";
-import type { LightboxImage } from "../stash/stash-lightbox";
+} from "@/features/chapters/chapters";
+import type { MangaReaderSettings } from "@/features/lightbox/types";
+import type { LightboxImage } from "@/features/lightbox/stash/stash-lightbox";
 
 /** This plugin's own header, and the menus inside it */
 export const CLASS_CHROME = "manga-reader-chrome";
@@ -171,7 +175,6 @@ export interface ChromeState {
   settings: MangaReaderSettings;
   /** Whether the pages are zoomed, which is when there is a zoom to reset */
   zoomed: boolean;
-  locale: string | null;
   handlers: ChromeHandlers;
 }
 
@@ -505,9 +508,7 @@ function drawChapters(panel: HTMLElement, state: ChromeState): void {
     chapter,
     // A chapter with no name is named by its place, which is what the reader sees in
     // the list — the same number the jump goes to.
-    name:
-      chapter.title ||
-      numbered(state.locale, "mangaReader.chapterNumber", index + 1),
+    name: chapter.title || t("mangaReader.chapterNumber", { n: index + 1 }),
     range: chapter.at + 1 + "–" + (chapter.to + 1),
   }));
 
@@ -515,7 +516,7 @@ function drawChapters(panel: HTMLElement, state: ChromeState): void {
   // of what the panel was drawn from: a reader who changes Stash's language gets a
   // header in it rather than the one the first pass happened to be drawn in.
   const key = [
-    state.locale ?? "",
+    getLocale(),
     String(rows.length),
     ...rows.map((row) => row.chapter.at + ":" + row.name + ":" + row.range),
   ].join("|");
@@ -526,13 +527,9 @@ function drawChapters(panel: HTMLElement, state: ChromeState): void {
 
     const head = text(CLASS_MENU_HEAD);
     const heading = text(CLASS_MENU_HEADING);
-    heading.textContent = stringFor(state.locale, "mangaReader.chapters");
+    heading.textContent = t("mangaReader.chapters");
     const count = text(CLASS_MENU_COUNT);
-    count.textContent = numbered(
-      state.locale,
-      "mangaReader.chapterCount",
-      rows.length
-    );
+    count.textContent = t("mangaReader.chapterCount", { n: rows.length });
     head.appendChild(heading);
     head.appendChild(count);
     panel.appendChild(head);
@@ -595,7 +592,7 @@ function drawChapters(panel: HTMLElement, state: ChromeState): void {
  * that is rebuilt mid-drag is a slider that stops following the drag.
  */
 function drawSettings(panel: HTMLElement, state: ChromeState): void {
-  const label = (id: string) => stringFor(state.locale, id);
+  const label = (id: string) => t(id);
 
   if (panel.getAttribute("data-built") !== "yes") {
     panel.setAttribute("data-built", "yes");
@@ -1086,12 +1083,10 @@ function drawSettings(panel: HTMLElement, state: ChromeState): void {
 
   const idleWords =
     state.settings.progressIdleMs === PROGRESS_NEVER
-      ? stringFor(state.locale, "mangaReader.never")
-      : numbered(
-          state.locale,
-          "mangaReader.seconds",
-          state.settings.progressIdleMs / 1000
-        );
+      ? t("mangaReader.never")
+      : t("mangaReader.seconds", {
+          n: state.settings.progressIdleMs / 1000,
+        });
   if (parts.idleReadout.textContent !== idleWords) {
     parts.idleReadout.textContent = idleWords;
   }

@@ -11,14 +11,14 @@
  * Down, never sideways: these read the language and field modules and Stash's libraries and nothing else of
  * this plugin's. See store.ts for the rule the tools half's modules are arranged by.
  */
-import { requirePluginApi } from "../../core/plugin-api";
+import { requirePluginApi } from "@/core/plugin-api";
 import type {
   MangaToolsDescription,
   MangaToolsOption,
-} from "../../core/plugin-api";
+} from "@/core/plugin-api";
 import type { ReactElement } from "react";
-import { settings } from "../../core/settings";
-import * as mtLanguages from "../../core/languages";
+import { settings } from "@/core/settings";
+import * as mtLanguages from "@/core/languages";
 
 const PluginApi = requirePluginApi();
 

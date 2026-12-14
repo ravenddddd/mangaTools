@@ -17,9 +17,9 @@
  * Every other slot may hold `""`, which means exactly that: nothing is drawn, and
  * it stays that way — an empty value is never replaced by the default.
  */
-import { emit } from "../../core/store";
-import { t } from "../../i18n";
-import { useLocale } from "../../i18n/use-locale";
+import { emit } from "@/core/store";
+import { t } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
 import { IconView, iconDefinition } from "./icons";
 import {
   DEFAULT_ICONS,
@@ -28,8 +28,8 @@ import {
   isUpload,
   type IconSlot,
 } from "./icon-model";
-import { requirePluginApi } from "../../core/plugin-api";
-import { settings } from "../../core/settings";
+import { requirePluginApi } from "@/core/plugin-api";
+import { settings } from "@/core/settings";
 
 const PluginApi = requirePluginApi();
 

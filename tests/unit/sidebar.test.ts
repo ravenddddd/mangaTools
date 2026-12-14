@@ -13,7 +13,6 @@ import "./fakes/intl";
 import { fakeHistory, historyReplaces } from "./fakes/plugin-api";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import "../../src/core/fields";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import {
   SidebarLanguageFilter,

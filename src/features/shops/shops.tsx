@@ -19,9 +19,9 @@
  * whose shape no pattern knows keeps its icon and shows no code; guessing a code
  * would be worse than showing none.
  */
-import { assetBase } from "../../core/store";
-import { requirePluginApi } from "../../core/plugin-api";
-import { settings } from "../../core/settings";
+import { assetBase } from "@/core/store";
+import { requirePluginApi } from "@/core/plugin-api";
+import { settings } from "@/core/settings";
 import {
   BUILTIN_ICONS,
   BUILTIN_SHOPS,

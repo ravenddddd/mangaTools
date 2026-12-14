@@ -20,7 +20,7 @@ import type {
   MangaReaderWheelBindings,
   MangaReaderWheelEffect,
   MangaReaderWheelGesture,
-} from "../types";
+} from "@/features/lightbox/types";
 
 /** The three ways of reading, in the order the panel offers them */
 export const READING_MODES: MangaReaderReadingMode[] = [

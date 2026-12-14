@@ -11,28 +11,30 @@
  * back through configurePlugin, which replaces the plugin's whole settings
  * map — with a single setting, that map is just { enabledLanguages }.
  */
-import { t } from "../../i18n";
+import { t } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
 import { ClearFieldsSetting } from "./clear-fields";
-import { emit, saveSettings, useGlobalVersion } from "../../core/store";
+import { emit, saveSettings, useGlobalVersion } from "@/core/store";
 import {
   formatLanguageOption,
   languageChip,
   resolveSelect,
-} from "../fields/fields-ui";
-import { fieldLabel } from "../filters/filter-model";
-import { MangaIcon } from "../icons/icons";
-import { ShopsSetting } from "../shops/shop-editor";
-import { IconsSetting } from "../icons/icon-settings";
-import { requirePluginApi } from "../../core/plugin-api";
+} from "@/features/fields/fields-ui";
+import { fieldLabel } from "@/features/filters/filter-model";
+import { MangaIcon } from "@/features/icons/icons";
+import { ShopsSetting } from "@/features/shops/shop-editor";
+import { IconsSetting } from "@/features/icons/icon-settings";
+import { requirePluginApi } from "@/core/plugin-api";
+import { useIntl } from "@/native/stash";
 import type { ReactNode } from "react";
-import { settings } from "../../core/settings";
-import * as mtFields from "../../core/fields";
-import * as mtLanguages from "../../core/languages";
+import { settings } from "@/core/settings";
+import * as mtFields from "@/core/fields";
+import * as mtLanguages from "@/core/languages";
 import type {
   MangaToolsFieldName,
   MangaToolsGroupOrder,
   MangaToolsOption,
-} from "../../core/plugin-api";
+} from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
 
@@ -88,7 +90,7 @@ function SettingsNote(props: { children: ReactNode }) {
  * kept in secret is worse than one that starts fresh.
  */
 function SidebarFiltersSetting(props: { persist: () => void }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const Select = resolveSelect();
   const persist = props.persist;
   if (!Select) return null;
@@ -105,7 +107,7 @@ function SidebarFiltersSetting(props: { persist: () => void }) {
   );
 
   const labelOf = (name: string): string => {
-    if (name === "language") return fieldLabel(intl);
+    if (name === "language") return fieldLabel();
     if (name === "censorship") return t("mangaTools.censorship.heading");
     if (name === "translationGroup")
       return t("mangaTools.translationGroup.heading");
@@ -237,7 +239,7 @@ function sampleLanguageCode(uiLocale: string): string {
 }
 
 function HelpExampleCard(props: { highlight: HelpExample }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  const intl = useIntl();
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};
   const Icon = PluginApi.components.Icon;
 
@@ -606,7 +608,7 @@ function SettingsSection(props: { heading: string; children: ReactNode }) {
 export function MangaToolsSettings() {
   useGlobalVersion();
 
-  const intl = PluginApi.libraries.Intl.useIntl();
+  const intl = useIntl();
   const Select = resolveSelect();
 
   /**
@@ -769,7 +771,7 @@ export function MangaToolsSettings() {
         >
           <SettingSwitch
             id="mangaTools-fieldLanguage"
-            heading={fieldLabel(intl)}
+            heading={fieldLabel()}
             checked={settings.fieldLanguage}
             onChange={writeFlag((next) => {
               settings.fieldLanguage = next;

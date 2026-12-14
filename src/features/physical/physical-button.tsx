@@ -27,10 +27,11 @@
  * tab it is not in the document yet, and the layout effect below asks once more
  * after the commit.
  */
-import { numbered, t } from "../../i18n";
-import { requirePluginApi } from "../../core/plugin-api";
-import { currentGalleryId } from "../../core/store";
-import * as mtFields from "../../core/fields";
+import { t } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
+import { requirePluginApi } from "@/core/plugin-api";
+import { currentGalleryId } from "@/core/store";
+import * as mtFields from "@/core/fields";
 
 const PluginApi = requirePluginApi();
 
@@ -137,11 +138,7 @@ function ensureHost(): HTMLElement | null {
  * only worth saying when it is not zero, and a catalog entry with an optional
  * clause would make every translator write two sentences to say one.
  */
-function titleFor(
-  intl: ReturnType<typeof PluginApi.libraries.Intl.useIntl>,
-  pressed: boolean,
-  repeats: number
-): string {
+function titleFor(pressed: boolean, repeats: number): string {
   if (!pressed) return t("mangaTools.physicalButton.off");
 
   let text = t("mangaTools.physicalButton.on");
@@ -151,12 +148,11 @@ function titleFor(
     // cannot un-notice.
     text +=
       " · " +
-      numbered(
-        intl.locale,
+      t(
         repeats === 1
           ? "mangaTools.physicalButton.repeatsOne"
           : "mangaTools.physicalButton.repeats",
-        repeats
+        { n: repeats }
       );
   }
   return text;
@@ -167,7 +163,7 @@ export function PhysicalPagesButton(props: {
   filter?: MangaToolsPhysicalFilter | null;
   files?: { imageId: string }[] | null;
 }) {
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
   const history = PluginApi.libraries.ReactRouterDOM.useHistory();
   const bumped = React.useState(0);
   const bump = bumped[1];
@@ -201,7 +197,7 @@ export function PhysicalPagesButton(props: {
     <Bootstrap.Button
       variant="secondary"
       active={pressed}
-      title={titleFor(intl, pressed, repeats)}
+      title={titleFor(pressed, repeats)}
       aria-pressed={pressed}
       className="manga-tools-physical-button"
       onClick={() => {

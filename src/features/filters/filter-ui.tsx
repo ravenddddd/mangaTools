@@ -11,23 +11,23 @@
  * `isTagOf` are what both the sidebar and the dialog build on, so the two cannot
  * stop recognising each other's tags.
  */
-import { requirePluginApi } from "../../core/plugin-api";
-import { CensorshipIcon } from "../fields/censorship";
-import { noLanguageMark } from "../fields/fields-ui";
-import { keyboardClickHandler } from "../../native/utils/keyboard";
-import { message } from "./filter-model";
+import { requirePluginApi } from "@/core/plugin-api";
+import { CensorshipIcon } from "@/features/fields/censorship";
+import { noLanguageMark } from "@/features/fields/fields-ui";
+import { keyboardClickHandler } from "@/native/utils/keyboard";
+import { getLocale, tn } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
 import type { ReactElement } from "react";
-import { settings } from "../../core/settings";
-import * as mtLanguages from "../../core/languages";
-import * as mtStore from "../../core/store";
-import * as mtFields from "../../core/fields";
-import * as mtCensorship from "../fields/censorship";
+import { settings } from "@/core/settings";
+import * as mtLanguages from "@/core/languages";
+import * as mtStore from "@/core/store";
+import * as mtFields from "@/core/fields";
+import * as mtCensorship from "@/features/fields/censorship";
 import type {
-  MangaToolsIntl,
   MangaToolsLanguageSelection,
   MangaToolsMangaState,
   MangaToolsOption,
-} from "../../core/plugin-api";
+} from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
 
@@ -47,11 +47,10 @@ const React = PluginApi.React;
  * other shows.
  */
 export function visibleOptions(
-  intl: MangaToolsIntl,
   selection: MangaToolsLanguageSelection
 ): MangaToolsOption[] {
   return mtLanguages
-    .languageOptions(intl.locale)
+    .languageOptions(getLocale())
     .filter(
       (o) =>
         !settings.enabledLanguages ||
@@ -161,14 +160,13 @@ export function censorshipLeading(value: string): ReactElement | null {
  * nobody can read.
  */
 export function translationGroupOptions(
-  intl: MangaToolsIntl,
   selection: MangaToolsLanguageSelection
 ): MangaToolsOption[] {
   // Name order, in the reader's collation — the same order the bulk row uses. The
   // edit form can be ordered by use instead (`settings.groupOrder`); a filter is a list to
   // scan and search, so it stays where the last look left it.
   const options: MangaToolsOption[] = mtStore
-    .translationGroups(intl.locale)
+    .translationGroups(getLocale())
     .map((name) => ({
       value: name,
       label: name,
@@ -191,12 +189,13 @@ export function translationGroupOptions(
 }
 
 /** The two values a presence field offers, in Stash's own yes/no words */
-export function presenceFilterOptions(
-  intl: MangaToolsIntl
-): { value: MangaToolsMangaState; label: string }[] {
+export function presenceFilterOptions(): {
+  value: MangaToolsMangaState;
+  label: string;
+}[] {
   return [
-    { value: "marked", label: message(intl, "true", "Yes") },
-    { value: "unmarked", label: message(intl, "false", "No") },
+    { value: "marked", label: tn("true", "Yes") },
+    { value: "unmarked", label: tn("false", "No") },
   ];
 }
 
@@ -252,7 +251,7 @@ export function LanguageRow(props: {
   const Regular = PluginApi.libraries.FontAwesomeRegular || {};
   const Icon = PluginApi.components.Icon;
   const Bootstrap = PluginApi.libraries.Bootstrap;
-  const intl = PluginApi.libraries.Intl.useIntl();
+  useLocale();
 
   const hover = React.useState(false);
   const hovered = hover[0];
@@ -348,7 +347,7 @@ export function LanguageRow(props: {
                 <span className="exclude-button-text">
                   {sidebar
                     ? "exclude"
-                    : message(intl, "actions.exclude_lowercase", "exclude")}
+                    : tn("actions.exclude_lowercase", "exclude")}
                 </span>
                 <Icon className="fa-fw exclude-icon" icon={Solid.faMinus} />
               </Bootstrap.Button>

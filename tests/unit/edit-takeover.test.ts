@@ -19,7 +19,6 @@ import "./fakes/intl";
 import { patches } from "./fakes/plugin-api";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import "../../src/core/fields";
 import "../../src/manage";
 import { settings } from "../../src/core/settings";
 import * as mtFields from "../../src/core/fields";
