@@ -19,11 +19,11 @@
  * **What keeps the pages off the header is the clip, not arithmetic.** Stash's own
  * slides are painted with containment, so a zoomed image is cut off at the edge of
  * the picture area rather than scaled over the controls. See the `overflow` rule in
- * mangaReader.css: the same box, the same cut.
+ * reader.css: the same box, the same cut.
  *
  * Pure: no DOM, no state, and every function is a function of its arguments, so the
  * arithmetic — which is the part that can be wrong in a way nothing else notices — is
- * tested by calling it, and the wiring in takeover.ts is left with applying it.
+ * tested by calling it, and the wiring in takeover-render.ts is left with applying it.
  */
 
 /** Where the pages are drawn: the fitted size, moved, and nothing else */
@@ -131,7 +131,7 @@ export function panned(
  * `p * zoom + x`; keeping it there while the zoom changes gives the new x and y below.
  *
  * `local` is in that untransformed space, which is what the caller has to compute
- * from the screen point and the view in hand — see localPoint in takeover.ts.
+ * from the screen point and the view in hand — see localPoint in takeover-input.ts.
  */
 export function zoomedAbout(
   view: MangaReaderView,

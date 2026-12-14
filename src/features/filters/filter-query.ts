@@ -205,18 +205,15 @@ export function readOriginalFilter(
 }
 
 /**
- * Changes to a selection.
+ * Adds a language to the included list, or takes it out again.
  *
  * Pure functions rather than methods on a component, because two very different
  * surfaces share this state: the sidebar section and the filter dialog's card.
  * They are laid out differently and they commit at different times — the sidebar
  * writes the URL at once, the dialog waits for Apply — but what a click *means*
- * has to be identical in both, or the two drift apart and a filter set in one is
- * not the filter the other shows. Keeping the meaning here and the rendering
- * there is what prevents that.
+ * has to be identical in both. Keeping the meaning here and the rendering there
+ * is what prevents them drifting apart.
  */
-
-/** Adds a language to the included list, or takes it out again */
 export function toggleIncluded(
   selection: MangaToolsLanguageSelection,
   code: string
@@ -363,19 +360,6 @@ export function selectionConditions(
   return valuedConditions(FIELD_NAME, selection);
 }
 
-/**
- * The query parameters for the filter with this selection applied, or null when
- * the filter offers no custom-fields criterion to attach it to.
- *
- * Every language condition is replaced and the rest are kept, so this composes
- * with a hand-made custom-field filter instead of discarding it. Case variants
- * of the field name go too, so a criterion a user typed as
- * "plugin.mangaTools.Language" cannot end up holding two conditions for one
- * field.
- *
- * The model is cloned because it is Stash's live state object; mutating it in
- * place would change the filter without telling anything to re-render.
- */
 /**
  * The query parameters for the filter with one field's conditions replaced.
  *

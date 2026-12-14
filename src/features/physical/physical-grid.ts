@@ -91,7 +91,7 @@ export function watchPhysicalGrids(fn: () => void): () => void {
 
 /**
  * How many galleries' file lists are kept, matching the reader's gallery cache
- * (`CACHE_LIMIT` in takeover.ts).
+ * (`CACHE_LIMIT` in takeover-gallery.ts).
  *
  * Each entry holds one full image object per occurrence — details, urls, tags,
  * performers, galleries, three paths — so a session over a long series otherwise

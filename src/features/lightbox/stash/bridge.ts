@@ -13,8 +13,8 @@
  * **What the handle is for.** The reader owns the pages it draws and knows which
  * images they are; handing that list to the lightbox — along with chapters whose
  * numbers count in it — is what turns Stash's own chapter menu into a menu of this
- * plugin's chapters, with the jump Stash already knows how to do. See takeOver in
- * takeover.ts for when it is done and why it is only done on a verified list.
+ * plugin's chapters, with the jump Stash already knows how to do. See handOverChapters in
+ * takeover-gallery.ts for when it is done and why it is only done on a verified list.
  *
  * Everything here is inert until the reader asks for something: the component
  * renders null, so a Stash with a thousand galleries looks exactly as it did.

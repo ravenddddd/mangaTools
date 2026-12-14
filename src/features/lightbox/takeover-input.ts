@@ -68,19 +68,6 @@ export function keysBelongTo(target: HTMLElement | null): boolean {
 }
 
 /**
- * Handles the arrows while the spread view is up, and the offset key.
- *
- * Listens on `window` **in the capture phase**, which is what puts it in front of
- * the lightbox's own handler on `document`: the event path runs window, then
- * document, then the target. The event is then stopped there, and this plugin
- * moves the lightbox itself — by whole screens rather than by pages, which is the
- * whole point of the mode.
- *
- * Events this plugin dispatched are ignored, by `isTrusted`: they are how the
- * lightbox is moved (see pressArrow), they are what was asked for already, and
- * handling them again would double every step.
- */
-/**
  * Records the gallery a click was inside, for the lightbox that click may open.
  *
  * Only clicks that land inside a card — the image grids a scene's, a performer's or
@@ -121,6 +108,19 @@ export function prefetchImage(event: Event): void {
   if (imageId) askAboutImage(imageId, () => {});
 }
 
+/**
+ * Handles the arrows while the spread view is up, and the offset key.
+ *
+ * Listens on `window` **in the capture phase**, which is what puts it in front of
+ * the lightbox's own handler on `document`: the event path runs window, then
+ * document, then the target. The event is then stopped there, and this plugin
+ * moves the lightbox itself — by whole screens rather than by pages, which is the
+ * whole point of the mode.
+ *
+ * Events this plugin did not make are left alone, by `isTrusted`: a synthetic key
+ * press is not the reader's, and handling one would be acting on a press that
+ * never happened.
+ */
 export function onKeyDown(event: KeyboardEvent): void {
   if (!event.isTrusted || !wanted() || !reader.root) return;
 
@@ -240,7 +240,7 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
  * ever in double-page mode, since on a single page the one image landing *is* the
  * whole measurement. A partial measurement is no measurement, so this answers zero
  * and the bar holds the width it had, exactly as it does for a screen that has
- * measured nothing at all. See `lastWidth` in progress.ts.
+ * measured nothing at all. See `lastWidth` in progress.tsx.
  *
  * **And it measures the pages of a *screen*, not whatever the container happens to be
  * holding.** A container on its way from one layout to another still holds the last
@@ -454,8 +454,18 @@ export const WHEEL_REST_MS = 250;
 // tests, which have no wheel to roll, and the panel, which shows what each chord is bound to
 // rather than what is stored in the settings.
 
-/** What the wheel has travelled since the last screen it turned */
-/** The timer that forgets it once the wheel has stopped */
+/**
+ * What the reader has this chord bound to.
+ *
+ * Out of the set for the mode in hand, which is what `settings` *is*: the three sets are kept
+ * apart in the settings' own storage, and what a reader of them reads is the one that belongs
+ * to the way they are reading. See settings.ts.
+ */
+export function actionOf(
+  gesture: MangaReaderWheelGesture
+): MangaReaderWheelAction {
+  return reader.settings.wheel[gesture];
+}
 
 /**
  * The wheel: a page — or, with **ctrl** held, closer and further away.
@@ -488,19 +498,6 @@ export const WHEEL_REST_MS = 250;
  * is not a place a wheel event can land — so this is the only wheel in the lightbox,
  * and there is nothing to stop from hearing it.
  */
-/**
- * What the reader has this chord bound to.
- *
- * Out of the set for the mode in hand, which is what `settings` *is*: the three sets are kept
- * apart in the settings' own storage, and what a reader of them reads is the one that belongs
- * to the way they are reading. See settings.ts.
- */
-export function actionOf(
-  gesture: MangaReaderWheelGesture
-): MangaReaderWheelAction {
-  return reader.settings.wheel[gesture];
-}
-
 export function onSpreadWheel(event: Event): void {
   const lightbox = reader.root;
   if (!lightbox || !reader.container) return;
@@ -632,29 +629,12 @@ export function onSpreadPress(event: Event): void {
   document.addEventListener("mouseup", onSpreadRelease);
 }
 
-/**
- * Where a drag in the column started, and where the box was scrolled to then.
- *
- * The container's own scroll position, because the drag *is* a scroll: the pointer
- * moves, the box follows, and everything that reads the box — the place in the book,
- * the bar, the header — reads a scroll that happened.
- */
-
-/**
- * Whether the press that has just ended was anything but a click.
- *
- * Read by the click handler, which cannot tell for itself: a press and a release on
- * one element is a click whether or not the pointer went anywhere in between, and
- * whether or not it took a second to do it.
- */
-
 export function onSpreadMove(event: Event): void {
   if (!reader.container) return;
 
   // The column's drag: the box follows the pointer, which is a scroll like any other
   // — and this is why it needs no guard against the wheel. Both of them move the same
-  // scroll position, so neither can be surprised by the other, and the pass that reads
-  // it afterwards reads a scroll that happened rather than one this half arranged.
+  // scroll position, so neither can be surprised by the other.
   if (reader.dragFrom) {
     const drag = event as MouseEvent;
     reader.container.scrollLeft =
@@ -662,9 +642,7 @@ export function onSpreadMove(event: Event): void {
     reader.container.scrollTop =
       reader.dragFrom.top - (drag.clientY - reader.dragFrom.y);
 
-    // Anything at all is a drag, so the release after one is not a click on a page —
-    // and in this mode a click does nothing anyway, which is the one place the two
-    // modes agree for different reasons.
+    // Anything at all is a drag, so the release after one is not a click on a page.
     reader.held = true;
     return;
   }
@@ -703,44 +681,6 @@ export function onSpreadRelease(event: Event): void {
   reader.pressed = null;
 }
 
-/**
- * **The pages as a finger reads them.**
- *
- * Pointer events, and only for pointers that are not a mouse: the mouse keeps the
- * handlers it has always had (a click's two halves, a drag that pans the pages in the
- * column), so a desktop reader's input does not go through any of this and the suite's
- * mouse sections keep meaning what they meant. What the browser may do with a touch is
- * decided in the stylesheet — `touch-action: none` over the pages, `pan-y` over the
- * column — because a gesture it claims is a gesture nobody else receives.
- *
- * The gestures, and why each is what it is:
- *
- *   - **tap**, in the outer thirds: back and forward. Thirds rather than the halves a
- *     mouse click uses — a finger has no cursor to aim with, and the middle of the
- *     screen is where a thumb falls, so a tap there is a reader touching the page
- *     rather than asking for the next one.
- *   - **swipe**, forty-eight pixels and mostly horizontal: a page turn, the same one
- *     the arrow key makes. Rightwards is forwards, as the paper book is turned.
- *   - **two fingers**: a pinch, about the point between them — the same zoom the wheel
- *     has, reached the way a hand on glass reaches it.
- *   - **double tap**: the fit and TOUCH_ZOOM, about the place tapped.
- *   - **a drag while zoomed**: a pan, exactly the mouse's.
- *
- * A click follows a tap, always. Every gesture that ends here answers for itself and
- * records that it did, and the click handler swallows the click that follows — one
- * touch, one page. See answeredByTouch.
- */
-/** The first finger of this gesture, while it is the only one */
-/** Where the last move left the finger, for a pan's deltas */
-/** The pinch in hand: the zoom and view it began from, and the point it holds */
-/** The last tap lifted, for the double tap's time-and-place test */
-/**
- * When the last touch that answered for itself ended, on the events' own clock.
- *
- * The click the browser sends after a touch carries a timestamp from the same clock,
- * so this is what tells it apart from a mouse click that has every right to turn a
- * page. Cleared as it is used, and old enough after half a second.
- */
 /** How long after a touch its click may still arrive */
 const TOUCH_CLICK_GRACE_MS = 500;
 
@@ -787,7 +727,24 @@ export function zoomColumnTo(next: number): void {
   if (lightbox) sync(lightbox);
 }
 
-/** One finger down: the start of whatever this gesture turns out to be */
+/**
+ * **The pages as a finger reads them.**
+ *
+ * Pointer events, and only for pointers that are not a mouse: the mouse keeps the
+ * click and drag handlers, so desktop input does not go through any of this. The
+ * stylesheet decides what the browser may do with a touch — `touch-action: none`
+ * over the pages, `pan-y` over the column.
+ *
+ *   - **tap** in the outer thirds: back and forward;
+ *   - **swipe** (48px, mostly horizontal): a page turn;
+ *   - **two fingers**: a pinch about the point between them;
+ *   - **double tap**: the fit and TOUCH_ZOOM, about the place tapped;
+ *   - **drag while zoomed**: a pan, as with the mouse.
+ *
+ * A click follows a tap, always. Each gesture answers for itself and records that it
+ * did; the click handler swallows the click that follows — one touch, one page. See
+ * answeredByTouch.
+ */
 export function onTouchDown(event: Event): void {
   const down = event as PointerEvent;
   if (down.pointerType === "mouse") return;
@@ -985,16 +942,3 @@ export function answeredByTouch(event: Event): boolean {
   if (within) reader.touchAnsweredAt = 0;
   return within;
 }
-
-/**
- * Puts the view on the pages.
- *
- * The whole screen is scaled as one thing, because that is the unit this half reads
- * in: a pair of pages zooms together, and the transform that does it is one line
- * rather than one per image. `translate` first so the movement is in pixels of the
- * screen rather than of the scaled pages.
- *
- * A transform does not clip, so the pages scaled past the edge of the picture area
- * would paint over the header — which is exactly what Stash's own slides prevent,
- * and what the `overflow` rule in mangaReader.css prevents here.
- */

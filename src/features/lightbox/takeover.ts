@@ -3,7 +3,7 @@
  *
  * HOW THIS WORKS, AND WHY IT IS LIKE THIS. Stash's lightbox cannot be patched —
  * `LightboxComponent` is a plain `React.FC`, with no `PatchComponent` wrapper — so
- * there is no supported way to change what it draws. What this file does instead:
+ * there is no supported way to change what it draws. What this half does instead:
  *
  *   1. watches the document for a lightbox appearing, with a `MutationObserver`;
  *   2. puts a container of its own **beside** Stash's carousel, never in place of
@@ -21,16 +21,14 @@
  *      last one is still swapping; so the three ways a reader has of asking for a
  *      turn all end in `turnBy`, which is arithmetic on `place`.
  *
- * WHAT IT IS RESPONSIBLE FOR, which is a lot for one file — the reason this list is
- * here is that the next thing added should be weighed against it: the pass over the
- * document and the gallery read behind it; the container and the screens drawn in it;
- * the gestures on those pages (a click that turns, a wheel that turns, a drag that
- * pans); the chapters — their menu in the header, and the tab on the gallery's own
- * page; the progress bar; the header; the footer's own name for the page; and the
- * route, which closes the lightbox when it changes underneath one. If any of it is
- * ever lifted out, the candidates are the gestures and the position — which are also
- * the two with the most interaction between them, and the source of nearly every bug
- * this half has had. See the note on state in progress.ts.
+ * WHAT IT IS RESPONSIBLE FOR. This file is the entry point: it installs the
+ * observer and the listeners, owns the route handler that closes the lightbox, and
+ * keeps the class names the stylesheet names. The pass over the document and the
+ * gallery reads live in `takeover-gallery.ts`; drawing, chrome, the stage and
+ * measurement in `takeover-render.ts`; gestures in `takeover-input.ts`; the shared
+ * mutable state in `takeover-state.ts`; the header, options panel and progress bar
+ * in `chrome/`; and the chapters tab on the gallery's own page in
+ * `features/chapters/chapters-tab.tsx`.
  *
  * The approach follows kokkengMangaViewer (github.com/kokkeng1/stash_plugin_custom),
  * which does the same thing for a scrolling view. Its lesson worth repeating is
@@ -109,159 +107,27 @@ export const CLASS_TAKEOVER = "manga-reader-takeover";
  */
 export const MAX_REINSERTS = 8;
 
-/** The lightbox being worked in, and this plugin's container inside it */
-
 /**
- * Where the pages are drawn: fitted, moved, and at what scale.
+ * **Leaving the page closes the lightbox.**
  *
- * The pan is per screen and the zoom is not — see `centred`, which is what a turn
- * does to this. Reset when the lightbox closes, because the next gallery is not this
- * one and opening it at the last one's zoom would be a surprise.
+ * Stash's lightbox is in its own state and not in the route, so a route change does
+ * not take it away: a footer link, a chapter link or any other navigation would
+ * leave the pages over whatever the reader landed on, and those images belong to the
+ * gallery they came from. So a path change under an open lightbox is that lightbox's
+ * cue to close, through the same Escape Stash's own close runs.
+ *
+ * **Back is no longer this one's business (0.32).** Stash now gives its lightbox a
+ * history entry of its own and closes it on `popstate`; Back pops that entry without
+ * changing the pathname, so this handler never sees it and the overlay goes with the
+ * lightbox Stash closed. On 0.31.1 Back *did* move the page, and this was the close
+ * that stopped the lightbox being left behind — it is still needed on 0.32 for
+ * navigation, which Stash does not close (a router push fires no `popstate`, and the
+ * provider sits above the routes).
+ *
+ * A change of *query* is not a move: the Images list re-sorts by writing `sortby`
+ * into the URL with the lightbox open, and closing it there would be closing it for
+ * a change it is already following.
  */
-
-/**
- * The galleries whose pages are in hand, by id.
- *
- * Kept because the same gallery is opened and closed repeatedly — reading a few
- * pages, going back to the thumbnails, opening it again — and the page list is the
- * same answer every time. Bounded, because a session can touch a great many
- * galleries and this is a convenience, not a store.
- */
-
-/** The gallery being read, and the screen being drawn from it */
-
-/**
- * The gallery a lightbox belongs to, when the path could not say — see galleryOf.
- *
- * Held because the answer cannot change while one lightbox is open, and because
- * finding it walks the page: `wanted()` runs on every key press and `step()` on
- * every DOM change, and neither should pay for that twice.
- */
-
-/**
- * The gallery the last click was inside, or null.
- *
- * Read from the clicked element's own ancestors rather than from anything matched
- * by URL, which is the whole point: the page's thumbnails may have had their `src`
- * swapped for lazy-loading placeholders — the user's console said exactly that —
- * so an `img[src*=…]` lookup can miss the very image that was clicked. The element
- * the click landed on is in hand and in the document, so its card, and the gallery
- * the card links to, need no matching at all.
- *
- * It is what makes the takeover synchronous on a page where the path cannot answer,
- * and so what keeps Stash's own lightbox from being drawn for a frame first: this
- * half takes a lightbox over in the same `step` that sees it.
- */
-
-/**
- * Which answer about a lightbox's gallery was the one in force — see galleryOf.
- *
- * **The order a lightbox shows its pages in depends on where it was opened from, and
- * the address bar only describes one list.** On the galleries list it describes the
- * *galleries*: the preview lightbox a card opens belongs to a gallery and is fetched
- * by Stash in path order whatever the list is sorted by (`useGalleriesLightbox` asks
- * for `sort: "path"` outright). Everywhere else the lightbox holds the list that is
- * under it — a gallery page's Images tab, the Images list — and the address bar is
- * that list's sort. So the place the id came from is kept with it, and loadGallery
- * asks for the order Stash itself would. See lightboxOrder for the guess this
- * replaces, and orderAgrees for the check that still stands behind it.
- */
-
-/**
- * Every image whose galleries have been asked about, and what came back.
- *
- * Kept across lightboxes, not per lightbox: the answer cannot change while a page
- * is up, and it is what makes the *second* visit to an image — or a click that was
- * preceded by a `pointerdown` far enough ahead — synchronous. See askAboutImage.
- */
-
-/**
- * Which draw the screen on the way in belongs to.
- *
- * A screen can be waiting for its images while the reader turns again, and the
- * older draw's reveal must not land on top of the newer one — see draw. A counter
- * rather than a flag, because the older draw has no way to know what replaced it.
- */
-
-/**
- * The screen whose images are still on their way, or -1 for none.
- *
- * `shownAt` says which screen the reader has asked for; whether it is *up* used to
- * be answered by asking the container how many children it had, and that stopped
- * being the same question once a screen began to be built off-screen and shown in
- * one step — during the wait the container is empty while the screen is already
- * under way. Read as "nothing has been drawn", every DOM change redrew the same
- * screen, and each redraw reset the wait it was in: a turn that produced a handful
- * of mutations (Stash's carousel swapping, its counter being rewritten) could go on
- * resetting the wait it needed to finish. The two questions are now two variables.
- */
-
-/**
- * The lightbox whose clicks this plugin is listening to, if any. See watchClicks.
- */
-
-/**
- * The gallery whose pages are on their way, if any.
- *
- * `loadGallery` is called from every pass over the document, and the answer takes
- * a round trip — during which any DOM change runs another pass, finds no gallery
- * in hand, and asks again. One fetch per opening is what it should be, so the
- * gallery being fetched is remembered and a second ask for it is dropped.
- *
- * **The lightbox is part of the record, not just the gallery.** A lightbox closed
- * while its read is in flight and reopened for the same gallery would otherwise
- * take the first read for its own, then watch that answer discard itself because
- * it belongs to the old element — leaving a claimed lightbox with nothing in it.
- * Both the id and the element have to match for an answer to be this opening's.
- */
-
-/**
- * The gallery whose image count is being asked for, if any.
- *
- * A cached page list can outlive the gallery it describes — an image added or
- * deleted elsewhere has no event of ours — so every opening of a cached gallery
- * asks the count. One question at a time: passes over the document are frequent,
- * and a second ask for the same gallery while the first is out would be the same
- * answer at twice the price.
- */
-
-/**
- * Which re-read of a gallery's pages the answer belongs to.
- *
- * A lightbox can be closed and opened again while a re-read is still in flight,
- * and the older answer must not be written over the newer one. See refresh.
- */
-
-/**
- * The lightbox the chapters were last handed to, and the gallery they were.
- *
- * A handover belongs to a lightbox: Stash builds a new one every time it is opened,
- * with no chapters of its own, so the gallery being read already is not a reason to
- * skip it. It is a reason to skip it *twice* for the same one, which is what this
- * remembers.
- */
-
-/**
- * Where the reader is, in the pages of the gallery it is reading.
- *
- * This plugin's own, and that is the point of taking the lightbox over: Stash's own
- * idea of which image it is on stays under a carousel and a header this plugin hides,
- * and nothing here consults it after the first moment. A turn is arithmetic on this,
- * not a keystroke aimed at somebody else's index — which is what the errand machinery
- * (press, wait for the header to land, press again, give up after three tries) was
- * for, and it is gone with it.
- *
- * -1 until the gallery is read and the lightbox has said which image it is showing.
- */
-
-/**
- * One pass over the document: is there a lightbox, and is it where it should be?
- *
- * Cheap by construction — a `querySelector` and a string compare in the common
- * case, since this runs on every DOM change in the page. Everything expensive
- * happens once per gallery, in `loadGallery`.
- */
-/** Draws whatever screen the lightbox is currently in */
 function onLocation(event: unknown): void {
   const path = (event as LocationEvent)?.detail?.data?.location?.pathname;
   if (typeof path !== "string") return;

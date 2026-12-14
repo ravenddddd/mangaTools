@@ -755,7 +755,7 @@ function wake(): void {
   // Nothing measured yet: the pages are still on their way, and a bar a point wide is
   // worse than no bar — least of all here, where there is no earlier width to stand
   // on. The row keeps its place so the picture does not move; what brings the bar out
-  // is the pass an image's own `load` asks for. See the load listener in takeover.ts.
+  // is the pass an image's own `load` asks for. See the load listener in takeover-render.ts.
   //
   // The column's bar is never in that position: nothing about it is measured, so
   // there is always something to draw it at.

@@ -107,10 +107,17 @@ export function galleryOf(lightbox: Element): string | null {
   return reader.pageGalleryId;
 }
 
+/**
+ * One pass over the document: is there a lightbox, and is it where it should be?
+ *
+ * Cheap by construction — a `querySelector` and a string compare in the common
+ * case, since this runs on every DOM change in the page. Everything expensive
+ * happens once per gallery, in `loadGallery`.
+ */
 export function step(): void {
   // The gallery page's own Chapters tab, which is a different surface with the same
   // chapters — and is on screen exactly when there is *no* lightbox, so it is
-  // watched before the lightbox is looked for. See chapters-tab.ts for what it does
+  // watched before the lightbox is looked for. See chapters-tab.tsx for what it does
   // and what it will not.
   syncChaptersTab();
 
@@ -662,7 +669,7 @@ export function placeOf(
  * long as it exists, which is what makes this feature safe to have on a library that
  * has chapters already: opening one changes nothing, and the plugin's own list
  * appears only for a gallery whose chapters somebody has actually imported — see
- * chapters-import.ts for the write and chapters-tab.ts for the button.
+ * chapters-import.ts for the write and chapters-tab.tsx for the button.
  *
  * Stash's numbers count in path order, so they are translated against the ids
  * fetched in that order. When the pages on screen *are* that order — every entry

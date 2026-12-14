@@ -39,7 +39,7 @@ export const SELECTOR_CAROUSEL = ".Lightbox-carousel";
  *
  * A class rather than a selector because the plugin walks up to one from a click's
  * target; the two buttons are the same component twice, so the icon inside is what
- * tells them apart — see navDirection in takeover.ts.
+ * tells them apart — see navDirection in takeover-input.ts.
  */
 export const CLASS_NAVBUTTON = "Lightbox-navbutton";
 /**
@@ -175,10 +175,7 @@ export async function galleryIdOfImage(
  * **One press, never a burst.** Stash's own key handler drops a press that arrives
  * while a page is still swapping (`isSwitchingPageRef` in its lightbox — "rapid
  * inputs are dropped", as its comment puts it), so two presses in the same tick
- * advance one page rather than two. That is intermittent, because a cached page
- * swaps fast enough for it not to happen, and it is why the reader presses, waits
- * for the header to say it landed, and presses again — see steppingTo in
- * takeover.ts.
+ * advance one page rather than two. This dispatches one press and nothing more.
  *
  * The event is dispatched on `document`, where the lightbox listens, and is
  * deliberately not `isTrusted` — which is how the reader's own key handler tells
@@ -255,7 +252,7 @@ export function pressEscape(): void {
  * **A guess, asked for only where the address bar can be right.** A gallery card's
  * preview is the gallery, which Stash itself fetches in path order whatever the list
  * is sorted by, so the caller does not come here for one at all (see gallerySource
- * in takeover.ts). Everywhere else the address bar is the sort of the list the
+ * in takeover-state.ts). Everywhere else the address bar is the sort of the list the
  * lightbox holds — and can still be describing another list entirely, which is why
  * the answer is verified against the lightbox's own slides and replaced with path
  * when they disagree (see orderAgrees). Nothing here should be trusted with the
@@ -345,7 +342,6 @@ export const GALLERY_QUERY_TEXT = [
 
 let galleryQuery: unknown = null;
 
-/** What the gallery query returns, as far as this plugin cares */
 /**
  * Where the lightbox is and which image is there, read from its carousel.
  *
@@ -541,7 +537,7 @@ export interface GalleryAnswer {
 /**
  * How many images a gallery has, and nothing else.
  *
- * Asked when a gallery's pages are already in hand — see revalidate in takeover.ts.
+ * Asked when a gallery's pages are already in hand — see revalidate in takeover-gallery.ts.
  * The one thing that can make that list stale is the gallery's membership changing,
  * and the count moves exactly when it does: an image deleted, or one added. It is
  * cheaper than the pages by orders of magnitude, and unlike the lightbox's own

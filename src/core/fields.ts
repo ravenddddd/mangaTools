@@ -100,14 +100,6 @@ export const translationGroupOf = (customFields: unknown): string =>
   pickField(customFields, TRANSLATION_GROUP_FIELD_NAME).trim();
 
 /**
- * Whether two group names are the same one, which is a question about case only.
- *
- * Trimmed and folded, because the field is typed by hand: "Aozora" and "aozora "
- * are one group. This is the only spelling of that rule — the menu asks it before
- * deciding whether to offer to create a name, and the rule below asks it to find
- * a group's galleries, and the two agreeing is the point.
- */
-/**
  * A group name reduced to the key it is stored under: trimmed, case-folded.
  *
  * The one spelling of "these two names are the same group" — sameTranslationGroup

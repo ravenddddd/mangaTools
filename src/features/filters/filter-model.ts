@@ -27,8 +27,6 @@ export {
   LANGUAGE_TYPE,
 } from "./filter-types";
 
-/** The `type` Stash's ListFilterOptions gives the custom-fields criterion */
-
 /**
  * Adds a Language criterion to Stash's list filter options, so the "edit
  * filters" dialog offers a card for it alongside its own.
@@ -201,5 +199,3 @@ function makePlaceholderCriterion(
   };
   return criterion as unknown as MangaToolsFilterCriterion;
 }
-
-/** The conditions our selection turns into */

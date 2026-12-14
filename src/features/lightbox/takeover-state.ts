@@ -14,34 +14,117 @@ export interface MangaReaderPress {
 
 export const reader = {
   settings: readSettings() as MangaReaderSettings,
+  /** The lightbox being worked in */
   root: null as Element | null,
+  /** This plugin's container inside the lightbox */
   container: null as HTMLElement | null,
+  /**
+   * Where the pages are drawn: fitted, moved, and at what scale. Reset when the
+   * lightbox closes, because the next gallery is not this one.
+   */
   view: fitView() as MangaReaderView,
+  /**
+   * The galleries whose pages are in hand, by id. Bounded; a session convenience,
+   * not a store.
+   */
   loaded: new Map<string, MangaReaderGallery>(),
+  /** The gallery being read */
   galleryId: null as string | null,
+  /**
+   * The gallery a lightbox belongs to, when the path could not say — see galleryOf.
+   * Held for the lifetime of one lightbox; `wanted()` and `step()` read it often.
+   */
   pageGalleryId: null as string | null,
+  /**
+   * The gallery the last click was inside, or null. Read from the clicked
+   * element's ancestors rather than URL-matching, since lazy-loaded thumbnails
+   * may have swapped `src`. Spent by `galleryOf`; keeps the takeover synchronous
+   * on pages the path cannot answer.
+   */
   clickedGalleryId: null as string | null,
+  /**
+   * Which answer about a lightbox's gallery was in force — see galleryOf. The order
+   * depends on where the lightbox was opened from, so this keeps that source with
+   * the id for loadGallery.
+   */
   gallerySource: null as "path" | "card" | "image" | null,
+  /**
+   * Every image whose galleries have been asked about, and what came back. Kept
+   * across lightboxes so a second visit is synchronous — see askAboutImage.
+   */
   askedAboutImage: {} as { [imageId: string]: boolean },
   galleriesOfImage: {} as { [imageId: string]: string | null },
+  /** The screen the reader has asked for */
   shownAt: -1,
+  /**
+   * Which draw the screen on the way in belongs to; an older reveal must not land
+   * on top of a newer one — see draw.
+   */
   drawGeneration: 0,
+  /**
+   * The screen whose images are still on their way, or -1 for none. `shownAt` is
+   * what was asked for; this is what is still being waited on. Kept separate so a
+   * DOM change during the wait cannot redraw the screen and reset the wait.
+   */
   awaiting: -1,
   reinsers: 0,
   logged: false,
+  /** The lightbox whose clicks this plugin is listening to, if any. See watchClicks. */
   clickRoot: null as Element | null,
+  /**
+   * The gallery whose pages are on their way, and the lightbox that asked. One
+   * fetch per opening; both id and element must match for an answer to count.
+   */
   pending: null as { id: string; lightbox: Element } | null,
+  /**
+   * The gallery whose image count is being asked for, if any. One question at a
+   * time, since passes over the document are frequent.
+   */
   counting: null as string | null,
+  /** Which re-read of a gallery's pages the answer belongs to. See refresh. */
   refreshing: 0,
+  /**
+   * The lightbox the chapters were last handed to, and the gallery they were;
+   * prevents handing twice to the same one.
+   */
   handedFor: null as { lightbox: Element; gallery: string } | null,
+  /**
+   * Where the reader is, in the pages of the gallery it is reading. -1 until the
+   * gallery is read and the lightbox says which image it is showing. A turn is
+   * arithmetic on this, not a keystroke aimed at Stash's index.
+   */
   place: -1,
+  /**
+   * The gallery the column was built for, or null when no column is up. Rebuilt
+   * only when the gallery or pages change; rebuilding would throw away the scroll
+   * position, which in this mode *is* where the reader is.
+   */
   columnFor: null as string | null,
+  /**
+   * The container the column was built into. Compared as an element so a stale
+   * container cannot be mistaken for the current one.
+   */
   columnIn: null as Element | null,
+  /** The page list the column was built from, so a revalidated one rebuilds it */
   columnPagesOf: null as MangaReaderPage[] | null,
+  /**
+   * A page the column is to be scrolled to, or null when nothing has asked. Written
+   * only by things that move the reader, never by the reader's own scrolling.
+   */
   scrollTo: null as number | null,
+  /**
+   * The reserve the column was last fitted with, or null before it has been fitted
+   * at all — see refitIfReserveChanged.
+   */
   fittedWith: null as number | null,
+  /** What the wheel has travelled since the last screen it turned */
   wheelRun: 0,
+  /** The timer that forgets it once the wheel has stopped */
   wheelRest: null as number | null,
+  /**
+   * Where a drag in the column started, and where the box was scrolled to then —
+   * the drag is a scroll.
+   */
   dragFrom: null as {
     x: number;
     y: number;
@@ -50,22 +133,38 @@ export const reader = {
     at: number;
   } | null,
   pressed: null as MangaReaderPress | null,
+  /**
+   * Whether the press that has just ended was anything but a click. Read by the
+   * click handler, which cannot tell for itself.
+   */
   held: false,
   touches: new Map<number, MangaReaderTap>(),
+  /** The first finger of this gesture, while it is the only one */
   touchDown: null as {
     x: number;
     y: number;
     at: number;
     multi: boolean;
   } | null,
+  /** Where the last move left the finger, for a pan's deltas */
   touchPan: null as { x: number; y: number } | null,
+  /** The pinch in hand: the zoom and view it began from, and the point it holds */
   pinch: null as {
     startZoom: number;
     startDistance: number;
     anchor: { x: number; y: number };
     view: MangaReaderView;
   } | null,
+  /** The last tap lifted, for the double tap's time-and-place test */
   lastTap: null as MangaReaderTap | null,
+  /**
+   * When the last touch that answered for itself ended, on the events' own clock.
+   * Tells the follow-up click apart from a mouse click; cleared as used.
+   */
   touchAnsweredAt: 0,
+  /**
+   * The page the reader is on, as Stash's own router last reported it. Null until
+   * the first report.
+   */
   seenPath: null as string | null,
 };

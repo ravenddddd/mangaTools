@@ -92,7 +92,7 @@ if (!CAN_WRITE) {
  * Stash's own Bootstrap, so it looks like the rest of the page. One question is
  * asked through it — taking the manga mark off — and this comment claimed two for
  * a long time: the reader half's "import this library's chapters over the list you
- * have" is asked and drawn in the reader half (chapters-tab.ts), and never came
+ * have" is asked and drawn in the reader half (chapters-tab.tsx), and never came
  * through here.
  */
 export function ConfirmDialog(props: {

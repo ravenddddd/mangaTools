@@ -126,9 +126,6 @@ export function ShopForm(props: {
    * `col-form-label` on the left and the control in a column on the right (see
    * Stash's `renderField`). Not the plugin's own grid, because a label drawn by
    * this plugin looks nearly — and next to Stash's rows, wrongly — like Stash's.
-   */
-  /**
-   * One row, laid out the way Stash lays out its own.
    *
    * `controlId` only where there is exactly one control to name — react-bootstrap
    * hands the id down through context, so a group holding several controls gives

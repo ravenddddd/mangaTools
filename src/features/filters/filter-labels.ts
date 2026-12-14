@@ -147,24 +147,6 @@ function modifierWord(modifier: string): string | null {
 }
 
 /**
- * One of the sentences a language filter is made of, in Stash's own words.
- *
- * Per condition rather than per selection, because that is how Stash draws them:
- * a criterion holding one condition gets one tag, and one holding several gets a
- * tag each — which a language filter with both picks and exclusions has. So
- * "Language is Japanese" and "Language is not Korean" are two sentences, and the
- * tag row shows both.
- *
- * Assembled from Stash's messages rather than written here, so a tag reads
- * exactly like one Stash draws. That means the criterion's localised name and the
- * modifier's own label, which is also why (Any) comes out as "is not null": that
- * is what the modifier it produces means.
- *
- * Null when the modifier is not one of ours, so a hand-built condition this
- * plugin does not understand keeps Stash's wording rather than being given one
- * that would say something else.
- */
-/**
  * One condition's tag sentence, for a valued field.
  *
  * Assembled from Stash's messages rather than written here, so a tag reads
@@ -228,15 +210,6 @@ function presenceConditionLabel(
   );
 }
 
-/**
- * One condition's tag sentence, for whichever of this plugin's fields it names.
- *
- * Dispatches on the field, because the three fields share one criterion and so
- * one criterion can carry conditions for all three. Null for a condition naming
- * a field this plugin does not own, or a modifier it has no wording for, so a
- * hand-built condition keeps Stash's wording rather than being given one that
- * would say something else.
- */
 /**
  * One condition's tag sentence, for whichever of this plugin's fields it names.
  *

@@ -350,16 +350,6 @@ function refresh(): Promise<unknown> {
 }
 
 /**
- * The plugin settings live in Stash's Configuration (Configuration.plugins,
- * keyed by plugin ID) and are read/written through GraphQL. The one setting
- * here, enabledLanguages, is a comma-separated list of canonical codes; an
- * empty value means "no restriction". See parseEnabledLanguages in
- * languages.ts.
- *
- * Only the `plugins` field is fetched — not the rest of Configuration, which
- * is a large object. This is the same minimal-query approach as getQuery().
- */
-/**
  * The URL this plugin's own files are served under, or "" when it cannot be found.
  *
  * A plugin cannot ask. `PluginApi` never says where its files live, and the ID is

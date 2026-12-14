@@ -664,17 +664,6 @@ export function removeChapterStartingAt(
 }
 
 /**
- * The chapter an image is in, or null when it is in none.
- *
- * Null is a real answer rather than a failure: a cover, a divider, a page nobody has
- * put in a chapter. The header says so, which is also how a page that still needs a
- * chapter becomes visible — and it is the answer Stash's own header cannot give, since
- * its chapters are ranges and a page between two of them belongs to the one before.
- *
- * Which chapter that is comes from the chapter's own list of images — not from where
- * the image sits between its neighbours.
- */
-/**
  * The characters a pasted list decorates a line with.
  *
  * Measured rather than guessed: across the 244 galleries of the user's library whose
@@ -793,6 +782,13 @@ export function addChaptersAt(
   return next;
 }
 
+/**
+ * The chapter an image is in, or null when it is in none.
+ *
+ * Comes from the chapter's own list of images, not from where the image sits
+ * between its neighbours — a page between Stash's chapter ranges is in the one
+ * before it, which is why Stash's own header cannot answer this.
+ */
 export function chapterAt(
   placed: MangaReaderPlacedChapter[],
   pageId: string

@@ -106,7 +106,7 @@ export function sync(lightbox: Element): void {
   syncFooter(lightbox, page < 0 ? null : gallery.images[page] || null);
 
   // The same position said as a fraction of the book, and the one gesture that
-  // crosses it. See progress.ts. In the third mode the bar is a column too, and it is
+  // crosses it. See progress.tsx. In the third mode the bar is a column too, and it is
   // drawn in the picture area rather than in a row of its own.
   //
   // Whether there is a bar at all is the reader's setting, and a switch can be moved
@@ -171,7 +171,7 @@ export function progressState(
     at: Math.max(pageAt(gallery, at), 0),
     total: gallery.pages.length,
     // The column's bar is a column too, and its extent is the picture area's rather
-    // than a measurement of the pages — see progress.ts.
+    // than a measurement of the pages — see progress.tsx.
     //
     // And on the pass that re-cut the pages there is no width to report either, because
     // what is in the picture area is still the *previous* layout's: the old screen's
@@ -186,7 +186,7 @@ export function progressState(
     vertical: scrolling,
     idleMs: reader.settings.progressIdleMs,
     // …and the same fact said to the bar itself, which is where the width it was holding
-    // is forgotten. See `lastWidth` in progress.ts.
+    // is forgotten. See `lastWidth` in progress.tsx.
     relaid,
     // The ticks, and only the ticks: "chapter marks" is a setting about the bar, so the
     // list the bar draws its marks from is the one that is emptied. What the drag's
@@ -358,36 +358,6 @@ export function ensureContainer(lightbox: Element): void {
   }
   lightbox.classList.add(CLASS_ACTIVE);
 }
-
-/**
- * The gallery the column was built for, or null when no column is up.
- *
- * A column is not redrawn per pass the way a screen is: its rows are every page of
- * the gallery, and rebuilding them would throw away the reader's scroll position —
- * which in this mode *is* where they are.
- */
-
-/**
- * The container that column was built into, which is not the same question.
- *
- * A lightbox that closes takes its container with it, and the next one is given a new
- * one — so a column remembered by the gallery alone would be a column this half
- * believed was already there, and a reader opening the same gallery twice would find an
- * empty picture area. That is not hypothetical: it is what happened, and switching the
- * mode back and forth inside one lightbox *hid* it, because that path goes through
- * removeColumn, which clears this. Compared as an element rather than tracked by
- * clearing it in the teardown, so that a teardown path which forgets cannot bring it
- * back.
- */
-/** The page list the column was built from, so a revalidated one rebuilds it */
-
-/**
- * A page the column is to be scrolled to, or null when nothing has asked.
- *
- * Written only by the things that *move* the reader: a turn, a chapter, the bar, and
- * the mode being entered. Never by the reader's own scrolling, because a request put
- * in by that would be this plugin undoing what they just did.
- */
 
 /**
  * The column of pages: built once per gallery, and then scrolled rather than drawn.
@@ -733,7 +703,6 @@ export function pageAt(gallery: MangaReaderGallery, at: number): number {
   return at < 0 ? -1 : gallery.screens[at].start;
 }
 
-/** The page the lightbox says it is on, 0-based, or null when it cannot be read */
 /**
  * Where the reader is on screen, as a screen index, or -1 when it is nowhere yet.
  *
@@ -808,13 +777,6 @@ export function closeLightbox(): void {
 }
 
 /**
- * Asks for a pass, for the changes that are nobody's DOM mutation.
- *
- * The pages are measured from their layout boxes, so anything that changes what they
- * are fitted to changes what the progress bar measures — and a resize or a
- * fullscreen change is not a change to the document for the observer to see.
- */
-/**
  * The column's fit, applied — with the room the progress bar stands on left free.
  *
  * Every path that re-fits the column comes through here rather than calling
@@ -823,13 +785,6 @@ export function closeLightbox(): void {
  * right-hand edge under it. The reserve is measured rather than written down, so the
  * stylesheet's own numbers stay in the stylesheet.
  */
-/**
- * The reserve the column was last fitted with, or null before it has been fitted at all.
- *
- * Kept so that a fit can be *re*-done when the number it was made from has changed — see
- * refitIfReserveChanged, which is the only reader of it.
- */
-
 export function refitColumn(next: number): void {
   if (!reader.container) return;
 
@@ -864,6 +819,13 @@ export function refitIfReserveChanged(): void {
   }
 }
 
+/**
+ * Asks for a pass, for the changes that are nobody's DOM mutation.
+ *
+ * The pages are measured from their layout boxes, so anything that changes what they
+ * are fitted to changes what the progress bar measures — and a resize or a
+ * fullscreen change is not a change to the document for the observer to see.
+ */
 export function measureAgain(): void {
   // The column's fit is a measurement of the box rather than a share of it — a page is
   // only ever as wide as one screenful is tall — so a window that changed size has
@@ -873,6 +835,18 @@ export function measureAgain(): void {
   if (reader.root) sync(reader.root);
 }
 
+/**
+ * Puts the view on the pages.
+ *
+ * The whole screen is scaled as one thing, because that is the unit this half reads
+ * in: a pair of pages zooms together, and the transform that does it is one line
+ * rather than one per image. `translate` first so the movement is in pixels of the
+ * screen rather than of the scaled pages.
+ *
+ * A transform does not clip, so the pages scaled past the edge of the picture area
+ * would paint over the header — which is exactly what Stash's own slides prevent,
+ * and what the `overflow` rule in reader.css prevents here.
+ */
 export function applyView(): void {
   if (!reader.container) return;
 
@@ -922,36 +896,7 @@ export function setOffset(gallery: MangaReaderGallery, next: boolean): void {
   step();
 }
 
-/**
- * The page the reader is on, as Stash's own router last reported it.
- *
- * `null` until the first report, which is the page as it already stands rather than
- * a move away from it — Stash dispatches on mount as well as on every change.
- */
-
 /** Stash's "stash:location" payload, which is `Event.dispatch("location", ...)` */
 export type LocationEvent = {
   detail?: { data?: { location?: { pathname?: string } } };
 };
-
-/**
- * **Leaving the page closes the lightbox.**
- *
- * Stash's lightbox is in its own state and not in the route, so a route change does
- * not take it away: a footer link, a chapter link or any other navigation would
- * leave the pages over whatever the reader landed on, and those images belong to the
- * gallery they came from. So a path change under an open lightbox is that lightbox's
- * cue to close, through the same Escape Stash's own close runs.
- *
- * **Back is no longer this one's business (0.32).** Stash now gives its lightbox a
- * history entry of its own and closes it on `popstate`; Back pops that entry without
- * changing the pathname, so this handler never sees it and the overlay goes with the
- * lightbox Stash closed. On 0.31.1 Back *did* move the page, and this was the close
- * that stopped the lightbox being left behind — it is still needed on 0.32 for
- * navigation, which Stash does not close (a router push fires no `popstate`, and the
- * provider sits above the routes).
- *
- * A change of *query* is not a move: the Images list re-sorts by writing `sortby`
- * into the URL with the lightbox open, and closing it there would be closing it for
- * a change it is already following.
- */

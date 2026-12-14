@@ -14,37 +14,6 @@ const PluginApi = requirePluginApi();
 export type HelpExample = "badge" | "mark";
 
 /**
- * The example a help panel holds: a gallery card, drawn with Stash's own markup
- * and class names so that Stash's stylesheet draws it.
- *
- * That is the whole point of it. A claim about where the badge goes has to be believed;
- * be believed; a card drawn with the plugin's own classes would be *the plugin's
- * idea of* where the badge goes, and would keep saying so after Stash moved it.
- * With `.gallery-card`, `.gallery-card-cover`, `.gallery-card-image`,
- * `.card-popovers` and the rest — every one of them a class Stash defines, and
- * `.gallery-card-image`'s height coming from the `zoom-N` class rather than from
- * anything here — the example is a card with the cover taken out.
- *
- * Three things are deliberately not Stash's:
- *
- *   the links  the cover and the title are links to a gallery on the list; here
- *              they are spans, because there is nowhere to go. Stash's rules for
- *              them are colour and text-decoration, and the title keeps both
- *              (`.card-section-title` sets its own colour).
- *   the image  there is no gallery behind this, so the cover is a div wearing
- *              `.gallery-card-image` and a caption instead of an img with a src.
- *   the badge and the mark  these are the plugin's own, and they are drawn by the
- *              code that draws them on a real card.
- *
- * The words — the caption, the title, the description — come from the message
- * catalogues, and the language on the badge is described by describe in the
- * reader's locale. Nothing here is a Chinese string in an English UI.
- *
- * `aria-hidden` because it is a picture: the setting's own description says in
- * words what this says by showing it, and the "?" that opens it is named from
- * the same catalogue entry.
- */
-/**
  * The language-table code for a Stash UI locale, or "" when the table has none.
  *
  * The two are not the same vocabulary. Stash's locales name a region — `zh-CN`,
@@ -82,6 +51,18 @@ export function sampleLanguageCode(uiLocale: string): string {
   return "";
 }
 
+/**
+ * The example a help panel holds: a gallery card drawn with Stash's own markup
+ * and class names (`.gallery-card`, `.gallery-card-cover`, `.gallery-card-image`,
+ * `.card-popovers`, …) so Stash's stylesheet draws it. That is the point: a claim
+ * about where the badge goes has to be believed, and a card drawn with the
+ * plugin's own classes would be the plugin's idea of where it goes.
+ *
+ * The links are spans (there is nowhere to go), the cover is a div with a caption
+ * rather than an img, and the badge and mark are drawn by the same code as on a
+ * real card. The words come from the message catalogues; `aria-hidden` because
+ * the setting's own description says the same in words.
+ */
 export function HelpExampleCard(props: { highlight: HelpExample }) {
   const intl = useIntl();
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};

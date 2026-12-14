@@ -26,7 +26,7 @@ import { VIEW_MAX_ZOOM, VIEW_MIN_ZOOM, VIEW_SNAP } from "./zoom";
  * What the container is, while this mode is on.
  *
  * The same container the other two modes draw a screen into — see ensureColumn in
- * takeover.ts — with the class that turns it from a centred row into a scrolling
+ * takeover-render.ts — with the class that turns it from a centred row into a scrolling
  * column. A class rather than a `display` of its own: the container is a flex box in
  * every mode, and a mode that set `display: block` would have to put the centring
  * back by hand.
@@ -58,7 +58,7 @@ export const CLASS_SCROLLING = "manga-reader-position-scrolling";
  * construction — which is the browser's own model of page zoom, and the reason the
  * drag in this mode is a drag of the scroll position rather than a pan.
  *
- * Kept here rather than in takeover.ts because the rows are here: it is the width of
+ * Kept here rather than in takeover-render.ts because the rows are here: it is the width of
  * every row, so it is this module's number.
  */
 let zoom = 1;
@@ -553,7 +553,7 @@ export function columnScrolled(into: HTMLElement): void {
  *
  * The pages and the plan belong to the column that was built: keeping them would be a
  * window drawn from a book the container is no longer showing (see removeColumn in
- * takeover.ts, which is the only caller).
+ * takeover-render.ts, which is the only caller).
  */
 export function forgetColumn(): void {
   virtual = null;

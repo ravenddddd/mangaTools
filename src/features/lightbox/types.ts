@@ -24,7 +24,6 @@ export interface MangaReaderOrder {
   direction: "ASC" | "DESC";
 }
 
-/** Just the settings the reader keeps. See settings.ts. */
 /**
  * How the pages are laid out to be read.
  *
@@ -126,7 +125,7 @@ export interface MangaReaderSettings {
    * it: 0 is "only while the pointer is on it" — under which a turn does not bring the bar
    * out at all, since there would be nobody pointing at it — and -1 is "never hide".
    * Anything between them is how long it lingers. See PROGRESS_HOLD_MS and PROGRESS_NEVER
-   * in progress.ts, which is where the bar reads it.
+   * in progress.tsx, which is where the bar reads it.
    */
   progressIdleMs: number;
   /**
@@ -179,7 +178,7 @@ export interface MangaReaderGallery {
    * The four that decide a layout, as one string, rather than a flag per setting: the
    * question the pass asks is "were these cut by what is set now", and a fifth setting
    * added to the layout has to change the answer without anyone remembering to add it
-   * here. See pairingKey in takeover.ts.
+   * here. See pairingKey in takeover-gallery.ts.
    */
   pairedWith: string;
   /**
@@ -195,7 +194,7 @@ export interface MangaReaderGallery {
    * server counted — present only when the pages are file occurrences.
    *
    * Kept so a cached gallery can be revalidated with the right question: a file
-   * count, where the deduped mode asks `image_count`. See revalidate in takeover.ts.
+   * count, where the deduped mode asks `image_count`. See revalidate in takeover-gallery.ts.
    */
   fileScope?: GalleryFileScope;
   fileTotal?: number;
