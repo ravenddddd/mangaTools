@@ -909,7 +909,7 @@
  * above it: the same 4px of paint, the same 16px of aim, the same ticks, the same
  * handle, the same bubble. What changes is which property each one is written in, and
  * the code that writes them is one pair of helpers with the axis in them (see
- * setAlong and setAlongLength in progress.ts).
+ * alongStyle and lengthStyle in progress.tsx).
  *
  * It is drawn *over* the picture area rather than in a row of its own, because that
  * is what it is as long as: the pages.
@@ -1040,7 +1040,7 @@
   touch-action: pan-y;
 }
 
-/* The bar is dragged with a finger too (progress.ts), so a touch on the line is the
+/* The bar is dragged with a finger too (progress.tsx), so a touch on the line is the
    line's and not the page's. */
 
 .manga-reader-progress-track {

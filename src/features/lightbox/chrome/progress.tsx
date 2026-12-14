@@ -31,10 +31,13 @@
  * a tick and the handle line up whenever the reader is in that chapter, and two
  * chapters beginning on one page are one tick.
  *
- * Everything above the gestures is a pure function, called by the tests directly:
- * the fractions and the snapping are where a mistake would be invisible in a DOM
- * test and obvious on a bar.
+ * The fractions, the snapping and the tick arithmetic are pure functions, called by
+ * the tests directly: a mistake there would be invisible in a DOM test and obvious
+ * on a bar.
  */
+import { React } from "@/ui/react";
+import { mountRoot } from "@/ui/react";
+import type { ReactRoot } from "@/ui/react";
 import type { MangaReaderPlacedChapter } from "@/features/chapters/chapters";
 import { chapterName } from "./chapter-name";
 
@@ -161,11 +164,17 @@ export function pageAtFraction(fraction: number, total: number): number {
  * the reader's own and outlives the images under it — and a chapter with no name
  * still gets a tick, unnamed.
  */
+export interface ProgressNode {
+  name: string;
+  at: number;
+  fraction: number;
+}
+
 export function progressNodes(
   chapters: MangaReaderPlacedChapter[],
   total: number
-): { name: string; at: number; fraction: number }[] {
-  const nodes: { name: string; at: number; fraction: number }[] = [];
+): ProgressNode[] {
+  const nodes: ProgressNode[] = [];
   const seen = new Set<number>();
 
   chapters.forEach((chapter, index) => {
@@ -205,26 +214,122 @@ const CLASS_SHOWING = "is-showing";
 /** The state the bar was last drawn from, which its gestures read */
 let latest: ProgressState | null = null;
 
-/** The elements the bar is made of, and the state its gestures read */
+/** The bar host, its React root, and the track element the gestures listen on */
 let bar: HTMLElement | null = null;
+let owner: Element | null = null;
+let root: ReactRoot | null = null;
 let track: HTMLElement | null = null;
-let read: HTMLElement | null = null;
-let thumb: HTMLElement | null = null;
-let label: HTMLElement | null = null;
-let labelPage: HTMLElement | null = null;
-let labelChapter: HTMLElement | null = null;
-let nodes: HTMLElement | null = null;
 
-/** What the last pass drew, so a pass that changes nothing writes nothing */
+interface ProgressView {
+  vertical: boolean;
+  fraction: number;
+  trackWidth: string | undefined;
+  nodes: ProgressNode[];
+  label: Bubble | null;
+}
+
+/** What the last pass saw, so the node list and the wake follow real changes */
 let drawn: { nodes: string; at: number; total: number } | null = null;
-/** How wide the label came out, measured when its words change rather than per move */
-let lastVertical: boolean | null = null;
-let labelWidth = 0;
-/** The same, down the side: the bubble is placed along whichever axis the bar runs */
-let labelHeight = 0;
+let nodeList: ProgressNode[] = [];
+let widthStyle: string | undefined;
+
+const pct = (fraction: number): string => (fraction * 100).toFixed(3) + "%";
+const alongStyle = (vertical: boolean, fraction: number) =>
+  vertical ? { top: pct(fraction) } : { left: pct(fraction) };
+const lengthStyle = (vertical: boolean, fraction: number) =>
+  vertical ? { height: pct(fraction) } : { width: pct(fraction) };
+
+const ProgressTicks = React.memo(function ProgressTicks(props: {
+  vertical: boolean;
+  nodes: ProgressNode[];
+}) {
+  return (
+    <div className={CLASS_NODES}>
+      {props.nodes.map((node) => (
+        <div
+          key={node.at}
+          className={CLASS_NODE}
+          style={alongStyle(props.vertical, node.fraction)}
+          data-name={node.name}
+          data-at={String(node.at)}
+          data-fraction={String(node.fraction)}
+        />
+      ))}
+    </div>
+  );
+});
+
+const ProgressBar = React.memo(function ProgressBar(props: ProgressView) {
+  const trackRef = React.useRef<HTMLDivElement | null>(null);
+  const labelRef = React.useRef<HTMLDivElement | null>(null);
+  const [measured, setMeasured] = React.useState({ half: 0, span: 0 });
+
+  const setTrack = React.useCallback((node: HTMLDivElement | null) => {
+    trackRef.current = node;
+    attachTrack(node);
+  }, []);
+
+  const label = props.label;
+  const hasLabel = label !== null;
+  const labelPage = label?.page ?? "";
+  const labelChapter = label?.chapter ?? "";
+
+  React.useLayoutEffect(() => {
+    if (!hasLabel || !trackRef.current || !labelRef.current) return;
+    const half =
+      (props.vertical
+        ? labelRef.current.offsetHeight
+        : labelRef.current.offsetWidth) / 2;
+    const span = props.vertical
+      ? trackRef.current.clientHeight
+      : trackRef.current.clientWidth;
+    setMeasured((prev) =>
+      prev.half === half && prev.span === span ? prev : { half, span }
+    );
+  }, [hasLabel, labelPage, labelChapter, props.vertical, props.trackWidth]);
+
+  const labelPos = label
+    ? Math.max(
+        measured.half,
+        Math.min(label.fraction * measured.span, measured.span - measured.half)
+      ).toFixed(0) + "px"
+    : "0px";
+
+  return (
+    <div
+      ref={setTrack}
+      className={CLASS_TRACK}
+      style={{ width: props.trackWidth }}
+    >
+      <div
+        className={CLASS_READ}
+        style={lengthStyle(props.vertical, props.fraction)}
+      />
+      <ProgressTicks vertical={props.vertical} nodes={props.nodes} />
+      <div
+        className={CLASS_THUMB}
+        style={alongStyle(props.vertical, props.fraction)}
+      />
+      <div
+        ref={labelRef}
+        className={CLASS_LABEL}
+        style={props.vertical ? { top: labelPos } : { left: labelPos }}
+      >
+        <div className={CLASS_PAGE_WORDS}>{label?.page ?? ""}</div>
+        <div className={CLASS_CHAPTER_WORDS}>{label?.chapter ?? ""}</div>
+      </div>
+    </div>
+  );
+});
+
+interface Bubble {
+  page: string;
+  chapter: string;
+  fraction: number;
+}
 
 /**
- * What the bubble is saying, and where it is saying it, or null when it is down.
+ * What the bubble is saying, and where it is saying it.
  *
  * Kept here rather than worked out in every pass, because those are not the same
  * question: a pass that redrew the bubble from the reader's position drew over a
@@ -232,13 +337,10 @@ let labelHeight = 0;
  *
  * A bubble that is taken down keeps the words it had while it fades: emptying it
  * first shows something else in the last tenth of a second, which is worse than
- * showing nothing.
+ * showing nothing. `showing` is the class's own up/down flag.
  */
-let bubble: {
-  page: string;
-  chapter: string;
-  fraction: number;
-} | null = null;
+let bubble: Bubble | null = null;
+let showing = false;
 
 /**
  * Where the pointer is along the bar, as a fraction, while it is down.
@@ -277,9 +379,9 @@ let owed = false;
 /**
  * Builds the bar, or updates the one on screen.
  *
- * Built on demand and updated in place, like the header: this runs on every change
- * the lightbox makes, so every write is guarded by a comparison — a write is a
- * change, and a change is another pass.
+ * Built on demand and sent to React on each pass; React reconciles the bar's inner
+ * markup and only touches what changed, so no DOM write here can feed the observer
+ * into another pass.
  */
 export function ensureProgress(
   lightbox: Element,
@@ -303,8 +405,21 @@ export function ensureProgress(
   // React owns the lightbox's children and can take this row away with them; the
   // observer puts it back, the same way the pages' container is put back.
   place(parent);
+  if (!bar) return null;
+  owner = lightbox;
 
-  if (!bar || !track || !read || !thumb || !label || !nodes) return bar;
+  if (!root) {
+    root = mountRoot(bar);
+    if (!root) {
+      bar.remove();
+      bar = null;
+      owner = null;
+      console.error(
+        "[mangaReader] ReactDOMClient is unavailable, so the progress bar cannot render"
+      );
+      return null;
+    }
+  }
 
   update(state);
 
@@ -314,9 +429,12 @@ export function ensureProgress(
 /** Takes the bar away, with the lightbox it belonged to */
 export function removeProgress(lightbox: Element): void {
   const node = lightbox.querySelector("." + CLASS_BAR);
-  if (node) node.remove();
+  if (node && node !== bar) {
+    node.remove();
+    return;
+  }
 
-  if (node !== bar) return;
+  if (!bar || owner !== lightbox) return;
 
   // A drag still in flight: the move and the release are on the *document*, so they
   // outlive the element that started them, and a bar built for the next lightbox would
@@ -333,20 +451,22 @@ export function removeProgress(lightbox: Element): void {
 
   stopTimers();
 
+  root?.unmount();
+  root = null;
+  attachTrack(null);
+  bar.remove();
   bar = null;
+  owner = null;
   track = null;
-  read = null;
-  thumb = null;
-  label = null;
-  nodes = null;
   drawn = null;
+  nodeList = [];
+  widthStyle = undefined;
   latest = null;
   bubble = null;
+  showing = false;
   pointer = null;
   pressed = false;
   onTrack = false;
-  labelWidth = 0;
-  labelHeight = 0;
   // The width remembered for the pages and the wake that was owed are both the
   // *lightbox's* rather than the session's: each is something a screen whose pictures
   // have not arrived stands on, and the screen before them was in another book — where
@@ -397,100 +517,39 @@ export function barReserve(area: { left: number; width: number }): number {
   return Math.max(0, right - box.left + air);
 }
 
-/**
- * How far along the bar something sits: a fraction, in the bar's own direction.
- *
- * The other axis is **cleared** rather than left where it was. The bar is one element
- * in both arrangements — the mode is a setting and can be turned while it is open —
- * and a reader who switched from the column back to a screen would otherwise be left
- * with a fill whose `height` the stylesheet wants and whose `width` an inline style
- * still says: an inline style wins, and the line would be the wrong length in a way
- * nothing in the drawing code could see.
- */
-function setAlong(node: HTMLElement, fraction: number): void {
-  const at = (fraction * 100).toFixed(3) + "%";
-
-  if (vertical()) {
-    if (node.style.top !== at) node.style.top = at;
-    if (node.style.left) node.style.left = "";
-  } else {
-    if (node.style.left !== at) node.style.left = at;
-    if (node.style.top) node.style.top = "";
-  }
-}
-
-/** How long the filled part of the bar is, along it */
-function setAlongLength(node: HTMLElement, fraction: number): void {
-  const at = (fraction * 100).toFixed(3) + "%";
-
-  if (vertical()) {
-    if (node.style.height !== at) node.style.height = at;
-    if (node.style.width) node.style.width = "";
-  } else {
-    if (node.style.width !== at) node.style.width = at;
-    if (node.style.height) node.style.height = "";
-  }
-}
-
-/** The elements the bar is made of, once per lightbox */
+/** The bar host, once per lightbox; the track and its parts are React's */
 function build(): void {
   bar = document.createElement("div");
   // Asleep to begin with: a lightbox that has just opened has said nothing yet, and a
   // bar that appears over the picture with it is a bar to be got rid of before the
   // picture can be read. What wakes it is the pointer reaching it, or a turn.
   bar.className = CLASS_BAR + " " + CLASS_IDLE;
+}
 
-  label = document.createElement("div");
-  label.className = CLASS_LABEL;
+const TRACK_EVENTS: [string, (event: Event) => void][] = [
+  ["mousemove", onMoveOverBar],
+  ["mouseleave", onLeaveTrack],
+  ["mousedown", onPress],
+  ["pointerdown", onPointerDown],
+  ["pointermove", onTouchOverBar],
+];
 
-  // Two lines: where the reader is, and what the chapter there is called. Neither in
-  // the same breath as the other, because they are different kinds of thing — a
-  // number that changes every screen, and a name that changes every few dozen.
-  labelPage = document.createElement("div");
-  labelPage.className = CLASS_PAGE_WORDS;
-  labelChapter = document.createElement("div");
-  labelChapter.className = CLASS_CHAPTER_WORDS;
-  label.appendChild(labelPage);
-  label.appendChild(labelChapter);
-
-  track = document.createElement("div");
-  track.className = CLASS_TRACK;
-
-  read = document.createElement("div");
-  read.className = CLASS_READ;
-
-  nodes = document.createElement("div");
-  nodes.className = CLASS_NODES;
-
-  thumb = document.createElement("div");
-  thumb.className = CLASS_THUMB;
-
-  track.appendChild(read);
-  track.appendChild(nodes);
-  track.appendChild(thumb);
-  // In the track, with it: the bubble is the width of the line it is about, so a
-  // fraction of one is a place on the other. In the row, it would be measured
-  // against whatever is positioned above that, which is the lightbox.
-  track.appendChild(label);
-  bar.appendChild(track);
-
-  // The track, not the row it sits in: what a reader sees as the bar is the line, and
-  // a strip the full width of the lightbox that answered to the pointer would keep the
-  // bar awake for every movement along the bottom of the window — including the ones
-  // that never came near it.
-  //
-  // It works while the bar is asleep because the track is a row of its own, over
-  // nothing that anybody else wants.
-  track.addEventListener("mousemove", onMoveOverBar);
-  track.addEventListener("mouseleave", onLeaveTrack);
-
-  track.addEventListener("mousedown", onPress);
-
-  // The same bar, for a finger: the press and its drag are pointer events (a mouse is
-  // filtered out), and a touch moving along the line counts as being on it — a finger
-  // never hovers, which is the one thing about the bar that is different under glass.
-  track.addEventListener("pointerdown", onPointerDown);
-  track.addEventListener("pointermove", onTouchOverBar);
+/**
+ * The track element reports itself here, so the gestures and measurements that
+ * still read it directly can find it.
+ */
+function attachTrack(node: HTMLElement | null): void {
+  if (node === track) return;
+  if (track) {
+    for (const [type, listener] of TRACK_EVENTS) {
+      track.removeEventListener(type, listener);
+    }
+  }
+  track = node;
+  if (!node) return;
+  for (const [type, listener] of TRACK_EVENTS) {
+    node.addEventListener(type, listener);
+  }
 }
 
 /** The picture area, which the column's bar is drawn over rather than beside */
@@ -526,30 +585,16 @@ function place(parent: Element): void {
   else parent.appendChild(bar);
 }
 
-/** Draws the bar from a state: the ticks, the fill, the handle, the words */
+/** Derives the bar's view from a state and hands it to React */
 function update(state: ProgressState): void {
-  if (!bar || !track || !read || !thumb || !label || !nodes) return;
+  if (!bar || !root) return;
 
-  // The bar's own arrangement, which can change while it is on screen: the mode is a
-  // setting, and the same bar is the same bar.
-  //
-  // A change of axis draws the ticks again, and *here*, above the gate that decides
-  // whether to: they are written in one property or the other, and nothing else about
-  // them changes when the bar turns — so a gate asking whether the *chapters* are the
-  // same would leave them pointing along the axis they were made for. Below that gate
-  // the invalidation would only be read by the next pass, and for a bar that has
-  // stopped changing there is no next pass.
-  if (state.vertical !== lastVertical) {
-    lastVertical = state.vertical;
-    drawn = null;
-  }
+  bar.classList.toggle(CLASS_VERTICAL, state.vertical);
 
   const key = state.chapters.map((c) => c.at + ":" + c.title).join("|");
   if (!drawn || drawn.nodes !== key || drawn.total !== state.total) {
-    drawNodes(state);
+    nodeList = progressNodes(state.chapters, state.total);
   }
-
-  bar.classList.toggle(CLASS_VERTICAL, state.vertical);
 
   // What the pages measure, remembered whenever there is a measurement to remember:
   // a screen whose pictures are still arriving measures nothing, and the width of the
@@ -568,59 +613,22 @@ function update(state: ProgressState): void {
   // would move the pages out from under the hand that was choosing them; the drag
   // takes the width it has been holding when it is let go of, and the easing above
   // carries it there.
-  if (state.vertical) {
-    // The column's bar is as long as the picture area, and the stylesheet is what says
-    // so — a width left over from the other arrangement would win over it.
-    if (track.style.width) track.style.width = "";
-  } else if (!pressed && lastWidth > 0) {
-    const wanted = Math.round(lastWidth) + "px";
-    if (track.style.width !== wanted) track.style.width = wanted;
-  } else if (!lastWidth) {
-    // Nothing to hold — the pages on show have not been measured: the first screen of a
-    // gallery, or the pass that re-cut them. The width that was written *before* goes with
-    // it, or the track would keep drawing the old length from its own inline style while
-    // the bar is waiting to be told a new one.
-    if (track.style.width) track.style.width = "";
+  if (state.vertical) widthStyle = undefined;
+  else if (!pressed) {
+    widthStyle = lastWidth > 0 ? Math.round(lastWidth) + "px" : undefined;
   }
 
   const settled = fractionOfPage(state.at, state.total);
   const fraction = pointer === null ? settled : pointer;
-
-  setAlongLength(read, fraction);
-  setAlong(thumb, fraction);
-
-  // The bubble, when there is one. What it says was decided where it was set — see
-  // setBubble — and a pass only draws it: writing it here is what let the reader's
-  // own position land on top of a chapter's name.
-  if (bubble) {
-    if (labelPage?.textContent !== bubble.page) {
-      if (labelPage) labelPage.textContent = bubble.page;
-      labelWidth = label.offsetWidth;
-      labelHeight = label.offsetHeight;
-    }
-    if (labelChapter?.textContent !== bubble.chapter) {
-      if (labelChapter) labelChapter.textContent = bubble.chapter;
-      labelWidth = label.offsetWidth;
-      labelHeight = label.offsetHeight;
-    }
-  }
-
-  // Where the bubble points is wherever it was put. With none up there is nothing to
-  // point at, and moving the label to the handle is what made it slide across the bar
-  // during the fade it was on its way out with.
-  if (bubble) {
-    const half = (vertical() ? labelHeight : labelWidth) / 2;
-    const span = vertical() ? track.clientHeight : track.clientWidth;
-    const px =
-      Math.max(
-        half,
-        Math.min(bubble.fraction * (span || 0), (span || 0) - half)
-      ).toFixed(0) + "px";
-
-    if (vertical()) {
-      if (label.style.top !== px) label.style.top = px;
-    } else if (label.style.left !== px) label.style.left = px;
-  }
+  root.render(
+    <ProgressBar
+      vertical={state.vertical}
+      fraction={fraction}
+      trackWidth={widthStyle}
+      nodes={nodeList}
+      label={bubble}
+    />
+  );
 
   // A bar with something new to say comes back: the reader who turned a page is
   // looking at the pages, and the bar is how they see where that was.
@@ -656,27 +664,6 @@ function update(state: ProgressState): void {
   if (moved) wake();
 }
 
-/** One tick per chapter, where its first page sits */
-function drawNodes(state: ProgressState): void {
-  if (!nodes) return;
-
-  nodes.textContent = "";
-
-  for (const node of progressNodes(state.chapters, state.total)) {
-    const tick = document.createElement("div");
-    tick.className = CLASS_NODE;
-    setAlong(tick, node.fraction);
-    // What this tick is, kept on it: a press on it is that chapter — on the press, as
-    // a press anywhere else on the line goes to where it landed — and the bubble says
-    // its name. Both are read back from the DOM, because a tick redrawn under a
-    // stationary pointer has no way to say that it has gone or that it is here.
-    tick.dataset.name = node.name;
-    tick.dataset.at = String(node.at);
-    tick.dataset.fraction = String(node.fraction);
-    nodes.appendChild(tick);
-  }
-}
-
 /**
  * The pointer moving over the bar: awake, and either on a tick or not.
  *
@@ -695,8 +682,7 @@ function onMoveOverBar(event: Event): void {
   // it happens to be passing over.
   if (pressed) return;
 
-  const node = event.target as HTMLElement | null;
-  const tick = node?.classList?.contains(CLASS_NODE) ? node : null;
+  const tick = tickUnder(event.target);
 
   if (!tick) {
     takeBubbleDown();
@@ -704,7 +690,7 @@ function onMoveOverBar(event: Event): void {
   }
 
   const chapter = tick.dataset?.name || "";
-  if (bubble?.chapter === chapter) return;
+  if (showing && bubble?.chapter === chapter) return;
 
   setBubble({
     page: "",
@@ -745,20 +731,17 @@ function tickUnder(target: EventTarget | null): HTMLElement | null {
 }
 
 /** Puts the bubble up, or moves it: what it says is decided by whoever calls this */
-function setBubble(next: {
-  page: string;
-  chapter: string;
-  fraction: number;
-}): void {
+function setBubble(next: Bubble): void {
   bubble = next;
+  showing = true;
   bar?.classList.add(CLASS_SHOWING);
 }
 
 /** Takes the bubble down, leaving it the words it had to fade out with */
 function takeBubbleDown(): void {
-  if (!bubble) return;
+  if (!showing) return;
 
-  bubble = null;
+  showing = false;
   bar?.classList.remove(CLASS_SHOWING);
   redraw();
 }
@@ -899,7 +882,6 @@ function pressAt(event: Event): void {
     redraw();
   } else {
     // Whatever the pointer was over, it is dragging now.
-    bubble = null;
     scrubTo(fractionAt(press));
   }
 }

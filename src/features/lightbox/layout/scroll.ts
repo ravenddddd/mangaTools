@@ -136,10 +136,10 @@ export function zoomedBy(current: number, factor: number): number {
 /**
  * One property of one row, written only when it is not already what it should be.
  *
- * A write is a change even when the value is the same, and this half is written that way
- * everywhere else — see setAlong and setAlongLength in progress.ts, which compare before
- * they set. Here there is more to it than tidiness: the rows are every page of the
- * gallery, and a fit is redone on every resize event of a drag.
+ * A write is a change even when the value is the same; React's diffing keeps the
+ * progress bar's writes to what changed, and here the same discipline is kept by hand.
+ * There is more to it than tidiness: the rows are every page of the gallery, and a fit
+ * is redone on every resize event of a drag.
  */
 function setStyle(
   node: HTMLElement,
