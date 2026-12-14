@@ -223,10 +223,6 @@
   "mangaTools.icons.markHint": "Required",
   "mangaTools.icons.noteBefore": "Icons come from the ",
   "mangaTools.icons.noteAfter": " that Stash ships. The outlined set takes a prefix, as in regular:square.",
-  "mangaPage.title": "Manga",
-  "mangaPage.empty": "Nothing here yet.",
-  "mangaPage.hint": "This page will hold the manga library view.",
-  "mangaPage.settings.open": "Open settings",
   "mangaPage.settings.title": "Settings",
   "mangaPage.settings.button": "Settings"
 }

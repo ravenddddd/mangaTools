@@ -541,17 +541,6 @@ export const fakeHistory = {
   listen: () => () => undefined,
 };
 
-/**
- * React Router v5's match rule: a path matches its own URL and anything under
- * it. The fake has no nested routing, and this is the part the plugin relies
- * on — its settings path is a prefix of its page path.
- */
-function routeMatches(path: string): boolean {
-  const here = fakeHistory.location.pathname || "/";
-  if (path === "/") return here === "/";
-  return here === path || here.startsWith(`${path}/`);
-}
-
 api.libraries = {
   ...(api.libraries as Record<string, unknown>),
   Bootstrap,
@@ -572,29 +561,6 @@ api.libraries = {
         ...props,
         href: props.to ?? props.href,
       }),
-    // Enough of the router for one registered route with two paths: Switch
-    // picks the first child whose path matches the fake location, and Route
-    // draws its component when it matches. v5 order, prefix matching and the
-    // "no path means always" default are the parts the plugin depends on.
-    Switch: (props: Props) => {
-      const children = React.Children.toArray(
-        props.children as React.ReactNode
-      ) as React.ReactElement<Props>[];
-      const match = children.find((child) => {
-        const path = child.props.path;
-        return typeof path !== "string" || routeMatches(path);
-      });
-      return match ?? null;
-    },
-    Route: (props: Props) => {
-      if (typeof props.path === "string" && !routeMatches(props.path)) {
-        return null;
-      }
-      const Component = props.component;
-      return typeof Component === "function"
-        ? React.createElement(Component as never)
-        : null;
-    },
   },
   Apollo: {
     // A document, not the text it was built from: a plugin that hands Apollo a

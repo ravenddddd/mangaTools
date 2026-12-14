@@ -795,11 +795,11 @@ somebody else's artwork, and a Font Awesome name needs no file at all.
 
 ### Settings
 
-The plugin's own page, **`/plugins/mangaTools/settings`** — opened from the Manga
-page's **Open settings** button, or from the **Settings** link Stash's plugin card
-carries in its header row (the manifest declares no settings of its own; Stash can
-only draw one plain input per setting, and this page has switches, a multiselect and
-two editors).
+The plugin's own page, **`/plugins/mangaTools/settings`** — opened from the
+**Settings** link Stash's plugin card carries in its header row (the manifest
+declares no settings of its own; Stash can only draw one plain input per setting,
+and this page has switches, a multiselect and two editors). It is the plugin's only
+page: nothing is mounted under `/plugins/mangaTools` itself.
 Everything the plugin remembers is here — including the reading half's own settings,
 as the one JSON string the lightbox writes them as (see `lightbox/settings.ts` for
 why they live with the library rather than with the browser).

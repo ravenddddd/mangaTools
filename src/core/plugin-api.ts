@@ -1248,16 +1248,8 @@ export interface IPluginApi {
     /** react-router-dom, used to push the filter URL the way Stash itself does */
     ReactRouterDOM: {
       useHistory(): MangaToolsHistory;
-      /** The router's link, for the top-bar entry's navigation. */
+      /** The router's link, for the plugin card's settings link. */
       NavLink?: ComponentType<Record<string, unknown>>;
-      /**
-       * The router's switch and route, for a plugin page with more than one
-       * path. Stash appends every registered route as a sibling and renders
-       * each one that matches — v5 matches a prefix — so a plugin's own
-       * sub-paths are matched inside its one registered route.
-       */
-      Switch?: ComponentType<Record<string, unknown>>;
-      Route?: ComponentType<Record<string, unknown>>;
     };
     /** react-select as a namespace import: the component is its default export */
     ReactSelect: { default?: unknown; Select?: unknown };

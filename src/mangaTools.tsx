@@ -33,7 +33,6 @@ import { requirePluginApi } from "./core/plugin-api";
 import { install as installReader } from "./lightbox/takeover";
 import { install as installTools } from "./manage";
 import { loadInterfaceLocale } from "./core/interface-locale";
-import { installMangaNav } from "./manga/nav";
 import { installMangaPage } from "./manga/page";
 
 // Throws if Stash has not injected its API, and that one is worth being loud
@@ -61,10 +60,9 @@ function isolate(half: string, install: () => void): void {
 
 isolate("tools half", installTools);
 isolate("reader half", installReader);
-isolate("Manga page", installMangaPage);
-isolate("Manga nav entry", installMangaNav);
-// The DOM surfaces (the studio tab and its root) read Stash's interface language
-// from here; asking early means the tab is usually drawn in the right one.
+isolate("settings page", installMangaPage);
+// The plugin card's link and the settings page read Stash's interface
+// language from here; asking early means they are drawn in the right one.
 isolate("interface language", () => {
   void loadInterfaceLocale();
 });
