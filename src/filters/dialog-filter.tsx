@@ -24,6 +24,8 @@ import {
   withModifier,
   withoutModifier,
 } from "./filter-model";
+import { ClearableInput } from "../native/components/Shared/ClearableInput";
+import { useFocus } from "../native/stash";
 import {
   LanguageRow,
   TAG_MARK,
@@ -77,6 +79,9 @@ function dialogLanguageTags(): HTMLElement[] {
 
 /** Class of the box the dialog's card is drawn in, inside Stash's editor area */
 const DIALOG_HOST_CLASS = "manga-tools-dialog-host";
+
+/** How long Apply waits for Stash to commit a changed model before merging as-is. */
+const APPLY_SETTLE_MS = 200;
 
 /**
  * The box Stash renders for our criterion's editor — and only while the card is
@@ -338,7 +343,7 @@ export function DialogLanguageFilter(props: { filter: MangaToolsFilterModel }) {
   const query = queryState[0];
   const setQuery = queryState[1];
 
-  const searchRef = React.useRef<HTMLInputElement | null>(null);
+  const searchInput = useFocus();
 
   /**
    * Set when Apply is pressed, cleared once the merge has run.
@@ -349,6 +354,37 @@ export function DialogLanguageFilter(props: { filter: MangaToolsFilterModel }) {
    * means.
    */
   const applyPending = React.useRef(false);
+  /** The bounded wait that merges a card-only edit; see the Apply click. */
+  const applyTimer = React.useRef<number | null>(null);
+  /** The latest working copy, for the timer and the render effect to read. */
+  const choiceRef = React.useRef(choice);
+  choiceRef.current = choice;
+  /** The list's model as of the last render; see the merge effect. */
+  const lastModel = React.useRef<MangaToolsFilterModel | null>(null);
+
+  /**
+   * Writes the card's selection into a filter model and back to the URL.
+   *
+   * The URL is the route in: Stash reads it on every navigation, so this is the
+   * same path the sidebar takes. Same selection as the model already holds
+   * writes nothing, so a merge that runs twice is harmless.
+   */
+  const merge = React.useCallback(
+    (model: MangaToolsFilterModel, selection: MangaToolsLanguageSelection) => {
+      if (sameSelection(selection, readLanguageFilter(model))) return;
+
+      const search = languageFilterQuery(model, selection);
+      if (search === null) {
+        console.error(
+          "[mangaTools] this list has no custom-fields criterion, so the language filter could not be applied"
+        );
+        return;
+      }
+
+      history.replace(Object.assign({}, history.location, { search: search }));
+    },
+    [history]
+  );
 
   /**
    * What this component draws depends on DOM Stash owns and React never reports:
@@ -403,22 +439,24 @@ export function DialogLanguageFilter(props: { filter: MangaToolsFilterModel }) {
       // which case it sees nothing pending and the merge never happens again.
       if (clicked.closest(".modal-footer button.btn-primary")) {
         applyPending.current = true;
+        if (applyTimer.current !== null)
+          window.clearTimeout(applyTimer.current);
 
-        // A deadline, because the wait in the merge below has no other way out,
-        // and it reports a case worth knowing about rather than a bug: Apply
-        // commits Stash's own filter, which this card's selection is not part of.
-        // Choosing a language and nothing else leaves that filter untouched, so
-        // there is nothing for the merge to wait for and the language is not
-        // applied. Changing it from the sidebar is what works.
-        window.setTimeout(() => {
+        // When Apply committed other criteria too, the list's model prop becomes
+        // the committed copy a commit later and the render effect below merges
+        // then. When only this card changed, Stash's filter did not change at all
+        // and there is no new model to wait for — so this is a bounded wait, and
+        // after it the card's selection is merged into the model as it stands.
+        // The sibling plugin's `flushApply` polls for the same settle point,
+        // bounded the same way; giving up instead left a card-only edit
+        // unapplied.
+        applyTimer.current = window.setTimeout(() => {
+          applyTimer.current = null;
           if (!applyPending.current) return;
           applyPending.current = false;
-
-          console.warn(
-            "[mangaTools] Apply changed nothing in Stash's filter, so the language " +
-              "picked in the card was not applied. Pick it in the sidebar instead."
-          );
-        }, 2000);
+          const model = lastModel.current;
+          if (model) merge(model, choiceRef.current);
+        }, APPLY_SETTLE_MS);
       }
 
       // Every way Stash itself takes the language away — the ✗ on the card, the
@@ -446,37 +484,23 @@ export function DialogLanguageFilter(props: { filter: MangaToolsFilterModel }) {
     return () => {
       document.removeEventListener("click", onClick, true);
     };
-  }, []);
+  }, [merge]);
 
   /**
-   * The merge.
+   * The merge when Apply committed other criteria too.
    *
-   * It waits for the list's filter to become what Apply committed, and only then
-   * writes.
+   * Apply commits the dialog's *copy*, and the filter this component is rendered
+   * with is the list's, which becomes that copy a commit later, when Stash's own
+   * hook re-reads the URL Apply wrote. That new model is the one to merge into,
+   * and it comes with everything else the dialog did — a criterion removed there
+   * stays removed. Merging before it arrives would write a third filter —
+   * neither the committed one nor the one in hand — and Stash's URL
+   * reconciliation cannot tell a different filter from a correction, so the URL
+   * and the filter state would go on rewriting each other.
    *
-   * That wait is the whole of it. Apply commits the dialog's *copy*, and the
-   * filter this component is rendered with is the list's, which becomes that copy
-   * a commit later, when Stash's own hook re-reads the URL Apply wrote. Merging
-   * before that writes a third filter — neither the one committed nor the one in
-   * hand — and then the URL and the filter describe different things. Stash's URL
-   * handling has no way back from that: its one reconciliation is "decode the URL,
-   * take it as the filter, and re-encode it if the string differs", which cannot
-   * tell a different filter from a correction, so the URL and the filter state go
-   * on rewriting each other until React throws.
-   *
-   * Merging *after* the wait is safe for the opposite reason: what gets written
-   * is then that same filter with only the language changed — exactly the string
-   * Stash's own encoder would produce for it, which is the one thing its
-   * reconciliation recognises as already agreeing. And it comes out right as
-   * well: by then the filter holds everything else the dialog did, so a criterion
-   * removed there stays removed.
-   *
-   * The wait is short and always ends: the model this component is handed is
-   * replaced whenever the URL changes, because the criterion carries the Language
-   * identity and so never compares equal to a freshly decoded one. If it somehow
-   * does not arrive, the timer says so rather than merging later and wrongly.
+   * If the model never changes (only this card was edited), the bounded timer
+   * set on the Apply click does the merge instead.
    */
-  const lastModel = React.useRef<MangaToolsFilterModel | null>(null);
   React.useEffect(() => {
     const model = props.filter;
     const previous = lastModel.current;
@@ -491,22 +515,19 @@ export function DialogLanguageFilter(props: { filter: MangaToolsFilterModel }) {
     if (!previous || previous === model) return;
 
     applyPending.current = false;
-    const unchanged = sameSelection(choice, readLanguageFilter(model));
-
-    if (unchanged) return;
-
-    const search = languageFilterQuery(model, choice);
-    if (search === null) {
-      console.error(
-        "[mangaTools] this list has no custom-fields criterion, so the language filter could not be applied"
-      );
-      return;
+    if (applyTimer.current !== null) {
+      window.clearTimeout(applyTimer.current);
+      applyTimer.current = null;
     }
-
-    // Stash reads the URL on every navigation, so this is the whole of it — the
-    // same route the sidebar takes.
-    history.replace(Object.assign({}, history.location, { search: search }));
+    merge(model, choiceRef.current);
   });
+
+  // A dialog closed with an Apply still settling takes its timer with it.
+  React.useEffect(() => {
+    return () => {
+      if (applyTimer.current !== null) window.clearTimeout(applyTimer.current);
+    };
+  }, []);
 
   // The dialog's tags, and what is left for the card to draw itself — see
   // manageDialogTags and ownTagLabels. The labels are the card's own, because the
@@ -612,28 +633,18 @@ export function DialogLanguageFilter(props: { filter: MangaToolsFilterModel }) {
   const list = (
     <div className="manga-tools-dialog-card">
       <div className="selectable-filter">
-        <div className="clearable-input-group">
-          <input
-            ref={searchRef}
-            className="clearable-text-field form-control"
-            value={query}
-            placeholder={message(intl, "actions.search", "Search") + "…"}
-            onChange={(e: { target: { value: string } }) => {
-              setQuery(e.target.value);
-            }}
-            onKeyDown={(e: { key?: string }) => {
-              if (e.key === "Escape") {
-                if (searchRef.current) searchRef.current.blur();
-                return;
-              }
-
-              // Enter takes the one value left, as Stash's own list does.
-              if (e.key !== "Enter" || candidates.length !== 1) return;
-              setChoice(toggleIncluded(choice, candidates[0].value));
-              setQuery("");
-            }}
-          />
-        </div>
+        <ClearableInput
+          focus={searchInput}
+          value={query}
+          setValue={setQuery}
+          placeholder={message(intl, "actions.search", "Search") + "…"}
+          onEnter={() => {
+            // Enter takes the one value left, as Stash's own list does.
+            if (candidates.length !== 1) return;
+            setChoice(toggleIncluded(choice, candidates[0].value));
+            setQuery("");
+          }}
+        />
         <ul>
           {choice.modifier ? (
             <LanguageRow

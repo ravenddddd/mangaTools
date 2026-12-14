@@ -1762,6 +1762,12 @@ mangaTools/
 │   │   │                     read and write one (pure, no DOM)
 │   │   ├── mark.ts           Whether a gallery is manga now, and the one function that writes a field
 │   │   └── patches.ts        Registering a patch, and the two once-only logs
+│   ├── native/               Stash's own filter pieces, copied at a named revision (AGPL-3.0)
+│   │   ├── stash.ts          The bridge the copied files import instead of Stash's internals
+│   │   ├── utils/keyboard.ts Enter/Space as a click, for the sidebar's rows
+│   │   └── components/
+│   │       ├── Shared/ClearableInput.tsx          The search box: clear, Escape, IME guard
+│   │       └── List/Filters/SidebarListFilter.tsx  The selected and candidate row lists
 │   ├── i18n/
 │   │   ├── index.ts          Both halves' strings, resolved per key from the catalogs beside it
 │   │   ├── en-GB.json        One catalog per Stash interface tag: en-GB / zh-CN / zh-TW
@@ -1782,7 +1788,7 @@ mangaTools/
 │   │   └── censorship.tsx    The censorship vocabulary and its icons
 │   ├── filters/              The gallery list's filters
 │   │   ├── filter-model.ts   Criterion read/write for every field (pure, no DOM)
-│   │   ├── filter-ui.tsx     The rows and tag DOM both filter surfaces share
+│   │   ├── filter-ui.tsx     The dialog's rows and the tag DOM both surfaces share
 │   │   ├── sidebar-filter.tsx  The five sidebar filter sections
 │   │   └── dialog-filter.tsx   The dialog's language card
 │   ├── icons/                The five icons this plugin draws

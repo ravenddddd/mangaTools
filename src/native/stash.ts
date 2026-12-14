@@ -1,0 +1,146 @@
+/**
+ * The bridge the copied Stash components import instead of Stash's internals.
+ *
+ * Copied files change only their import lines; this is where those imports
+ * point. Like the sibling plugin's bridge (`stashDiscoverLite`,
+ * `src/native/stash.ts`), everything is looked up through `window.PluginApi`
+ * when it is used rather than when this module loads, so a module pulled in by
+ * a test (or before Stash has assigned the API) does not fail at import.
+ *
+ * The copied files name the Stash revision they came from — all of them are
+ * `ui/v2.5` at 75b77a43143949991b9298c8727a349e92339368 (2026-12-13),
+ * AGPL-3.0. Two small helpers the copies need live here too, each saying what
+ * it was copied from: `useFocus` (Stash's `src/utils/focus.ts`) and `cx` (the
+ * `classnames` package Stash imports).
+ */
+import type { ReactElement, ReactNode, RefObject } from "react";
+import { requirePluginApi } from "../core/plugin-api";
+import type { MangaToolsIntl } from "../core/plugin-api";
+
+/** Stash's React, which is also what the classic JSX transform compiles through. */
+export const React = requirePluginApi().React;
+
+type AnyProps = Record<string, unknown>;
+type AnyComponent = (props: AnyProps) => unknown;
+
+interface Libraries {
+  Bootstrap?: {
+    Button?: AnyComponent;
+    FormControl?: AnyComponent;
+    Form?: { Control?: AnyComponent };
+  };
+  FontAwesomeSolid?: Record<string, unknown>;
+  FontAwesomeRegular?: Record<string, unknown>;
+  Intl?: { useIntl?(): MangaToolsIntl };
+}
+
+function libraries(): Libraries | undefined {
+  const api = requirePluginApi();
+  return api.libraries as unknown as Libraries | undefined;
+}
+
+/**
+ * The classnames helper Stash's copied components call, for the forms they
+ * use — strings, and objects of name -> on.
+ */
+export function cx(
+  ...parts: Array<string | false | null | undefined | Record<string, unknown>>
+): string {
+  const names: string[] = [];
+  for (const part of parts) {
+    if (!part) continue;
+    if (typeof part === "string") {
+      names.push(part);
+      continue;
+    }
+    for (const [name, on] of Object.entries(part)) {
+      if (on) names.push(name);
+    }
+  }
+  return names.join(" ");
+}
+
+/** A solid Font Awesome glyph, by the name Stash's imports use. */
+export function solidGlyph(name: string): unknown {
+  return libraries()?.FontAwesomeSolid?.[name] ?? null;
+}
+
+/** A regular Font Awesome glyph, by the name Stash's imports use. */
+export function regularGlyph(name: string): unknown {
+  return libraries()?.FontAwesomeRegular?.[name] ?? null;
+}
+
+/**
+ * Stash's `Icon` wrapper, from the components Stash has registered.
+ *
+ * Optional on an old Stash: a missing Icon draws nothing rather than taking
+ * the component down.
+ */
+export function Icon(props: AnyProps): ReactElement | null {
+  const api = requirePluginApi();
+  const Component = api.components?.Icon as AnyComponent | undefined;
+  return Component
+    ? React.createElement(Component as never, props as never)
+    : null;
+}
+
+/** react-bootstrap's `Button`. */
+export function Button(props: AnyProps): ReactElement | null {
+  const Component = libraries()?.Bootstrap?.Button;
+  return Component
+    ? React.createElement(Component as never, props as never)
+    : null;
+}
+
+/**
+ * react-bootstrap's `FormControl`, with its ref forwarded — the copied search
+ * box clears, blurs and re-focuses the input through that ref.
+ */
+export const FormControl = React.forwardRef(function FormControl(
+  props: AnyProps,
+  ref: unknown
+): ReactElement | null {
+  const Bootstrap = libraries()?.Bootstrap;
+  const Component = Bootstrap?.FormControl ?? Bootstrap?.Form?.Control;
+  return Component
+    ? React.createElement(Component as never, { ...props, ref } as never)
+    : null;
+});
+
+/** Stash's react-intl `useIntl`, with a plain fallback for an old Stash. */
+export function useIntl(): MangaToolsIntl {
+  const collection = libraries()?.Intl;
+  if (collection?.useIntl) {
+    // biome-ignore lint/correctness/useHookAtTopLevel: whether Stash exposes the library is fixed for the page's lifetime; the fallback is for an old Stash, not a condition that changes between renders.
+    return collection.useIntl();
+  }
+  return {
+    locale: "en-GB",
+    formatMessage: (descriptor) => descriptor.defaultMessage ?? descriptor.id,
+  };
+}
+
+/**
+ * Copied from Stash, ui/v2.5/src/utils/focus.ts
+ * Revision: 75b77a43143949991b9298c8727a349e92339368 (2026-12-13)
+ * Licence: AGPL-3.0.
+ *
+ * Adaptations: typed against the React namespace import rather than the
+ * plugin's untyped shim; `useFocusOnce` is not copied (nothing here uses it).
+ */
+export function useFocus(): [
+  RefObject<HTMLInputElement | null>,
+  (selectAll?: boolean) => void,
+] {
+  const htmlElRef = React.useRef<HTMLInputElement | null>(null);
+  const setFocus = React.useCallback((selectAll?: boolean) => {
+    const currentEl = htmlElRef.current;
+    if (!currentEl) return;
+    if (selectAll) currentEl.select();
+    else currentEl.focus();
+  }, []);
+  return [htmlElRef, setFocus];
+}
+
+/** The type the copied components carry their children as. */
+export type Children = ReactNode;

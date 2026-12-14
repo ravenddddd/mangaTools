@@ -183,7 +183,22 @@ const Bootstrap = {
         checked: props.checked,
         onChange: props.onChange,
       }),
-    Control: marker("x-control"),
+    // forwardRef, because a controlled input's ref is how Stash's ClearableInput
+    // clears, blurs and re-focuses it; without it React drops the ref with a
+    // warning and the tests cannot drive the field. `as` swaps the element, as
+    // react-bootstrap's Form.Control does: a plain input has to be real for a
+    // test to type into it, and anything else stays a marker (the icon editor
+    // reads its props off one).
+    Control: React.forwardRef(function Control(
+      props: Props,
+      ref: React.Ref<HTMLElement>
+    ) {
+      const { as, ...rest } = props;
+      if (as === "input" || as === "textarea" || as === "select") {
+        return React.createElement(as, { ...rest, ref } as never);
+      }
+      return React.createElement("x-control", { ...props, ref } as never);
+    }),
   },
   // A real button: Bootstrap draws one, and className/disabled then behave
   // as they do in a page (a custom element would keep them as raw attributes).
@@ -235,6 +250,7 @@ const FontAwesomeSolid = {
   faTrashCan: "faTrashCan",
   faWandMagicSparkles: "faWandMagicSparkles",
   faInfoCircle: "faInfoCircle",
+  faTimes: "faTimes",
   faCog: "faCog",
 };
 

@@ -126,6 +126,44 @@ describe("a click in the language section", () => {
     ]);
   });
 
+  it("takes a candidate on Enter and on Space from the keyboard", () => {
+    // Stash's own rows are keyboard-operable (keyboardClickHandler); a row that
+    // only answers a mouse click is a row a keyboard cannot use.
+    const viaEnter = renderWith();
+    open(viaEnter.container);
+    fireEvent.keyDown(
+      rowWith(viaEnter.container, "Japanese").querySelector("a") as Element,
+      { key: "Enter" }
+    );
+    expect(writtenConditions()).toStrictEqual([
+      { field: NS.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
+    ]);
+    cleanup();
+
+    fakeHistory.location.state = undefined;
+    const viaSpace = renderWith();
+    open(viaSpace.container);
+    fireEvent.keyDown(
+      rowWith(viaSpace.container, "Korean").querySelector("a") as Element,
+      { key: " " }
+    );
+    expect(writtenConditions()).toStrictEqual([
+      { field: NS.FIELD_NAME, modifier: "EQUALS", value: ["ko"] },
+    ]);
+  });
+
+  it("does not pick a row when the exclude button takes the keyboard press", () => {
+    const { container } = renderWith();
+    open(container);
+    const row = rowWith(container, "Korean");
+    const exclude = row.querySelector(".exclude-button") as HTMLElement;
+    fireEvent.keyDown(exclude, { key: "Enter" });
+    expect(
+      writtenConditions(),
+      "the button's own key press stays its own"
+    ).toStrictEqual([]);
+  });
+
   it("excludes through its own button, and the row's own click does not fire too", () => {
     const { container } = renderWith();
     open(container);

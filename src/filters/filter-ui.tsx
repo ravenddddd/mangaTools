@@ -14,6 +14,7 @@
 import { NS } from "../core/languages";
 import { requirePluginApi } from "../core/plugin-api";
 import { noLanguageMark } from "../fields/fields-ui";
+import { keyboardClickHandler } from "../native/utils/keyboard";
 import { message } from "./filter-model";
 import type { ReactElement } from "react";
 import type {
@@ -108,6 +109,11 @@ function Flag(props: { flag: string; className?: string }): ReactElement {
   );
 }
 
+/** The leading flag element for a sidebar row, or null when there is none. */
+export function flagElement(flag: string | null): ReactElement | null {
+  return flag ? <Flag flag={flag} className="manga-tools-row-flag" /> : null;
+}
+
 /**
  * One row of a language list.
  *
@@ -191,6 +197,7 @@ export function LanguageRow(props: {
       <a
         tabIndex={0}
         onClick={props.onClick}
+        onKeyDown={keyboardClickHandler(props.onClick)}
         onMouseEnter={setHover(true)}
         onMouseLeave={setHover(false)}
         onFocus={setHover(true)}

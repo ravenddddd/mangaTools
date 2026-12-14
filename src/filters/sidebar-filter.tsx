@@ -61,9 +61,9 @@ import {
   withoutModifier,
 } from "./filter-model";
 import {
-  LanguageRow,
   TAG_MARK,
   TAG_SELECTOR,
+  flagElement,
   flagOf,
   languageMark,
   isFieldTag,
@@ -72,6 +72,12 @@ import {
   tagText,
   visibleOptions,
 } from "./filter-ui";
+import {
+  CandidateList,
+  SelectedList,
+} from "../native/components/List/Filters/SidebarListFilter";
+import type { Option as SidebarOption } from "../native/components/List/Filters/SidebarListFilter";
+import { useFocus } from "../native/stash";
 import type { ReactElement, ReactNode } from "react";
 import type {
   MangaToolsFilterModel,
@@ -347,8 +353,8 @@ function SidebarSection(props: {
   open: boolean;
   onToggle: () => void;
   /** The rows above the fold-away list, including any modifier entry */
-  chosenItems: ReactElement[];
-  excludedItems: ReactElement[];
+  selected: ReactNode;
+  excluded?: ReactNode;
   /** The word for the Bootstrap-missing message: "language", "censorship", … */
   what: string;
   children?: ReactNode;
@@ -396,17 +402,11 @@ function SidebarSection(props: {
 
       {/* Outside the collapse, like Stash's own sections: what is selected stays
           visible even when the list of choices is folded away. */}
-      {props.chosenItems.length ? (
-        <ul className="selected-list">{props.chosenItems}</ul>
-      ) : null}
-      {props.excludedItems.length ? (
-        <ul className="selected-list excluded-list">{props.excludedItems}</ul>
-      ) : null}
+      {props.selected}
+      {props.excluded ?? null}
 
       <Bootstrap.Collapse in={props.open} mountOnEnter unmountOnExit>
-        <div>
-          <div className="queryable-candidate-list">{props.children}</div>
-        </div>
+        <div>{props.children}</div>
       </Bootstrap.Collapse>
     </div>
   );
@@ -429,6 +429,12 @@ function censorshipOptions(intl: MangaToolsIntl): MangaToolsOption[] {
     flag: null,
   }));
 }
+
+/** The option ids the modifier entries carry in the copied lists. */
+const MODIFIER_ANY = "__any";
+const MODIFIER_NONE = "__none";
+/** This plugin's marker class on every row it passes to the copied lists. */
+const ROW_CLASS = "manga-tools-row";
 
 /**
  * A section for one of the three valued fields: language, censorship, group.
@@ -489,19 +495,20 @@ type ValuedSectionProps = {
   plainCandidates?: boolean;
 };
 
-/** What a row draws before its label: a flag, or the field's own leading mark */
-function decoration(
+/** What a row draws before its label: the field's own leading mark, else its flag */
+function leadingFor(
   field: ValuedSectionProps,
   option: MangaToolsOption
-): { leading?: ReactElement | null; flag?: string | null } {
-  if (!field.leading) return { flag: flagOf(option) };
-
-  // **A leading mark that drew nothing falls back to the flag**, which is what makes
-  // a section's leading function able to speak for one value of its field and leave
-  // the rest alone: the language one returns a mark for "no linguistic content" and
-  // null for the thirteen languages, and those still want their flags.
-  const leading = field.leading(option);
-  return leading ? { leading } : { flag: flagOf(option) };
+): ReactNode {
+  if (field.leading) {
+    // **A leading mark that drew nothing falls back to the flag**, which is what
+    // makes a section's leading function able to speak for one value of its field
+    // and leave the rest alone: the language one returns a mark for "no linguistic
+    // content" and null for the thirteen languages, and those still want their flags.
+    const leading = field.leading(option);
+    if (leading) return leading;
+  }
+  return flagElement(flagOf(option));
 }
 
 function useValuedSection(props: ValuedSectionProps) {
@@ -512,7 +519,7 @@ function useValuedSection(props: ValuedSectionProps) {
   const setQuery = queryState[1];
 
   /** The search box, so focus can be put back into it after a change */
-  const searchRef = React.useRef<HTMLInputElement | null>(null);
+  const [searchRef, setSearchFocus] = useFocus();
 
   const selection = props.read(props.filter);
 
@@ -532,19 +539,13 @@ function useValuedSection(props: ValuedSectionProps) {
     if (tagLabelsFor) props.relabel(tagLabelsFor);
   });
 
-  const Solid = PluginApi.libraries.FontAwesomeSolid || {};
-  const Icon = PluginApi.components.Icon;
-  const Bootstrap = PluginApi.libraries.Bootstrap;
-
   function update(next: MangaToolsLanguageSelection) {
     props.apply(props.filter, history, next);
 
     // Every change funnels through here, which is this component's equivalent of
     // Stash's selectHook and unselectHook both ending in setInputFocus(): the
     // cursor stays in the box so a second value can be typed straight away.
-    if (!isTouchDevice() && searchRef.current) {
-      searchRef.current.focus();
-    }
+    if (!isTouchDevice()) setSearchFocus();
   }
 
   // Thin wrappers around the shared operations, which are what actually define
@@ -621,151 +622,119 @@ function useValuedSection(props: ValuedSectionProps) {
   // The section above the fold-away list: whatever is being asked for, in the same
   // "selected-object" shape as a chosen studio. The modifier entries are shown in
   // parentheses, exactly as Stash labels its own.
-  const chosenItems: ReactElement[] = [];
+  const selectedOptions: SidebarOption[] = [];
   if (selection.modifier) {
-    chosenItems.push(
-      <li className="selected-object modifier-object" key="modifier">
-        <a tabIndex={0} onClick={clearModifier}>
-          <div className="label-group">
-            <Icon className="fa-fw include-button" icon={Solid.faCheckCircle} />
-            <span className="TruncatedText inline selected-object-label">
-              {"(" +
-                message(
-                  intl,
-                  "criterion_modifier_values." + selection.modifier,
-                  selection.modifier === "any" ? "Any" : "None"
-                ) +
-                ")"}
-            </span>
-          </div>
-        </a>
-      </li>
-    );
+    selectedOptions.push({
+      id: selection.modifier === "any" ? MODIFIER_ANY : MODIFIER_NONE,
+      label:
+        "(" +
+        message(
+          intl,
+          "criterion_modifier_values." + selection.modifier,
+          selection.modifier === "any" ? "Any" : "None"
+        ) +
+        ")",
+      className: ROW_CLASS + " modifier-object",
+    });
   }
   chosen.forEach((o) => {
-    chosenItems.push(
-      <LanguageRow
-        variant="sidebar"
-        key={"in-" + o.value}
-        label={o.label}
-        {...decoration(props, o)}
-        state="included"
-        onClick={() => {
-          toggleInclude(o.value);
-        }}
-      />
-    );
+    selectedOptions.push({
+      id: o.value,
+      label: o.label,
+      className: ROW_CLASS,
+      leading: leadingFor(props, o),
+    });
   });
 
-  const excludedItems = excludedChosen.map((o) => (
-    <LanguageRow
-      variant="sidebar"
-      key={"ex-" + o.value}
-      label={o.label}
-      {...decoration(props, o)}
-      state="excluded"
-      onClick={() => {
-        toggleExclude(o.value);
-      }}
-    />
-  ));
+  const excludedOptions: SidebarOption[] = excludedChosen.map((o) => ({
+    id: o.value,
+    label: o.label,
+    className: ROW_CLASS,
+    leading: leadingFor(props, o),
+  }));
+
+  const candidateOptions: SidebarOption[] = [];
+  if (showModifiers) {
+    candidateOptions.push({
+      id: MODIFIER_ANY,
+      label: "(" + message(intl, "criterion_modifier_values.any", "Any") + ")",
+      className: ROW_CLASS + " modifier-object",
+      canExclude: false,
+    });
+    candidateOptions.push({
+      id: MODIFIER_NONE,
+      label:
+        "(" + message(intl, "criterion_modifier_values.none", "None") + ")",
+      className: ROW_CLASS + " modifier-object",
+      canExclude: false,
+    });
+  }
+  candidates.forEach((o) => {
+    candidateOptions.push({
+      id: o.value,
+      label: o.label,
+      className: ROW_CLASS,
+      leading: props.plainCandidates ? null : leadingFor(props, o),
+    });
+  });
+
+  function selectItem(item: SidebarOption, exclude: boolean): void {
+    if (item.id === MODIFIER_ANY) {
+      setQuery("");
+      setModifier("any");
+      return;
+    }
+    if (item.id === MODIFIER_NONE) {
+      setQuery("");
+      setModifier("none");
+      return;
+    }
+    if (exclude) unpick(item.id);
+    else pick(item.id);
+  }
+
+  function unselectItem(item: SidebarOption): void {
+    if (item.id === MODIFIER_ANY || item.id === MODIFIER_NONE) {
+      clearModifier();
+      return;
+    }
+    toggleInclude(item.id);
+  }
+
+  function onEnter(): void {
+    // Enter takes the one candidate the search has narrowed to, as Stash's
+    // onEnter does. Deliberately the candidates rather than the modifier entries
+    // listed above them, which is what Stash does too.
+    if (candidates.length !== 1) return;
+    pick(candidates[0].value);
+  }
 
   return (
     <SidebarSection
       heading={props.heading(intl)}
       open={open}
       onToggle={toggleOpen}
-      chosenItems={chosenItems}
-      excludedItems={excludedItems}
+      selected={
+        <SelectedList items={selectedOptions} onUnselect={unselectItem} />
+      }
+      excluded={
+        <SelectedList
+          excluded
+          items={excludedOptions}
+          onUnselect={(item) => toggleExclude(item.id)}
+        />
+      }
       what={props.what}
     >
-      {props.search ? (
-        /* Stash searches its candidates server-side and debounces the input;
-           these are already in memory, so filtering is immediate. */
-        <div className="clearable-input-group">
-          <input
-            ref={searchRef}
-            className="clearable-text-field form-control"
-            value={query}
-            placeholder={message(intl, "actions.search", "Search") + "…"}
-            onChange={(e: { target: { value: string } }) => {
-              setQuery(e.target.value);
-            }}
-            onKeyDown={(e: { key?: string }) => {
-              // Enter takes the one candidate the search has narrowed to, as
-              // Stash's onEnter does. Deliberately the candidates rather than the
-              // modifier entries listed above them, which is what Stash does too.
-              if (e.key !== "Enter" || candidates.length !== 1) return;
-              toggleInclude(candidates[0].value);
-              setQuery("");
-            }}
-          />
-          {query && Bootstrap ? (
-            <Bootstrap.Button
-              // "secondary", not the react-bootstrap default of "primary":
-              // Stash's ClearableInput asks for secondary, and the primary button
-              // paints this one with a solid blue background that Stash's own
-              // .clearable-text-field-clear does not undo.
-              variant="secondary"
-              className="clearable-text-field-clear"
-              title={message(intl, "actions.clear", "Clear")}
-              onClick={() => {
-                setQuery("");
-              }}
-            >
-              <Icon icon={Solid.faTimes} />
-            </Bootstrap.Button>
-          ) : null}
-        </div>
-      ) : null}
-      <ul>
-        {showModifiers ? (
-          <LanguageRow
-            variant="sidebar"
-            label={
-              "(" + message(intl, "criterion_modifier_values.any", "Any") + ")"
-            }
-            state="candidate"
-            modifier
-            canExclude={false}
-            onClick={() => {
-              setModifier("any");
-            }}
-          />
-        ) : null}
-        {showModifiers ? (
-          <LanguageRow
-            variant="sidebar"
-            label={
-              "(" +
-              message(intl, "criterion_modifier_values.none", "None") +
-              ")"
-            }
-            state="candidate"
-            modifier
-            canExclude={false}
-            onClick={() => {
-              setModifier("none");
-            }}
-          />
-        ) : null}
-        {candidates.map((o) => (
-          <LanguageRow
-            variant="sidebar"
-            key={o.value}
-            label={o.label}
-            {...(props.plainCandidates ? {} : decoration(props, o))}
-            state="candidate"
-            canExclude
-            onClick={() => {
-              pick(o.value);
-            }}
-            onExclude={() => {
-              unpick(o.value);
-            }}
-          />
-        ))}
-      </ul>
+      <CandidateList
+        items={candidateOptions}
+        onSelect={selectItem}
+        canExclude
+        inputFocus={props.search ? [searchRef, setSearchFocus] : undefined}
+        query={props.search ? query : undefined}
+        setQuery={props.search ? setQuery : undefined}
+        onEnter={props.search ? onEnter : undefined}
+      />
     </SidebarSection>
   );
 }
@@ -922,43 +891,36 @@ function usePresenceSection(props: PresenceSectionProps) {
   const chosen = options.filter((o) => o.value === state);
   const candidates = options.filter((o) => o.value !== state);
 
-  const chosenItems = chosen.map((o) => (
-    <LanguageRow
-      variant="sidebar"
-      key={o.value}
-      label={o.label}
-      state="included"
-      canExclude={false}
-      onClick={() => {
-        choose(o.value);
-      }}
-    />
-  ));
+  const chosenItems: SidebarOption[] = chosen.map((o) => ({
+    id: o.value,
+    label: o.label,
+    className: ROW_CLASS,
+  }));
+  const candidateItems: SidebarOption[] = candidates.map((o) => ({
+    id: o.value,
+    label: o.label,
+    className: ROW_CLASS,
+  }));
 
   return (
     <SidebarSection
       heading={props.heading(intl)}
       open={open}
       onToggle={toggleOpen}
-      chosenItems={chosenItems}
-      excludedItems={[]}
+      selected={
+        <SelectedList
+          items={chosenItems}
+          onUnselect={(item) => choose(item.id as MangaToolsMangaState)}
+        />
+      }
       what={props.what}
     >
-      <ul>
-        {candidates.map((o) => (
-          <LanguageRow
-            variant="sidebar"
-            key={o.value}
-            label={o.label}
-            state="candidate"
-            canExclude={false}
-            singleValue
-            onClick={() => {
-              choose(o.value);
-            }}
-          />
-        ))}
-      </ul>
+      <CandidateList
+        items={candidateItems}
+        onSelect={(item) => choose(item.id as MangaToolsMangaState)}
+        canExclude={false}
+        singleValue
+      />
     </SidebarSection>
   );
 }
