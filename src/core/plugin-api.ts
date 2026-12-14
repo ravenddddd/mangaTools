@@ -1032,8 +1032,12 @@ export interface MangaToolsCriterionOption {
 export interface MangaToolsFilterModel {
   criteria: MangaToolsFilterCriterion[];
   options?: { criterionOptions?: MangaToolsCriterionOption[] };
+  /** The list's own search text, when it has one */
+  searchTerm?: string;
   clone(): MangaToolsFilterModel;
   makeQueryParameters(): string;
+  /** The criteria as Stash's `findGalleries` filter input expects them */
+  makeFilter?(): Record<string, unknown>;
 }
 
 /**

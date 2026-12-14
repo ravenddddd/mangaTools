@@ -1116,6 +1116,44 @@ export function removeConditionQuery(
 }
 
 /**
+ * The list's Stash filter input with one field's conditions left out.
+ *
+ * The sidebar's linked options ask Stash which galleries match the filter
+ * without the section's own condition: a language selection should narrow the
+ * translation groups offered, but not the languages offered by the language
+ * section itself. Everything else in the filter — the other plugin fields and
+ * Stash's own criteria — stays in the scope.
+ *
+ * Null when the model cannot answer: a list from an older Stash without
+ * `makeFilter`, or a malformed model. The caller then leaves its options
+ * unfiltered rather than showing none.
+ */
+export function galleryFilterWithoutField(
+  filter: MangaToolsFilterModel,
+  fieldKey: string
+): Record<string, unknown> | null {
+  if (!filter || typeof filter.clone !== "function") return null;
+
+  const next = filter.clone();
+  const criterion = customFieldsCriterion(next);
+  if (criterion?.value) {
+    const kept = criterion.value.filter(
+      (condition) => !isConditionOf(fieldKey, condition)
+    );
+    if (kept.length) {
+      criterion.value = kept;
+    } else {
+      next.criteria = (next.criteria || []).filter((c) => c !== criterion);
+    }
+  }
+
+  const makeFilter = next.makeFilter;
+  if (typeof makeFilter !== "function") return null;
+  const result = makeFilter.call(next);
+  return result && typeof result === "object" ? result : null;
+}
+
+/**
  * Replaces the filter's query string in the current history entry.
  *
  * Stash's list hook re-reads the URL on every location change, so this is the

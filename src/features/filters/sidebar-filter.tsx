@@ -36,6 +36,7 @@ import { NS } from "../../core/languages";
 import { SlotIcon } from "../icons/icons";
 import { t } from "../../i18n";
 import { requirePluginApi } from "../../core/plugin-api";
+import { useFieldCandidates } from "./filter-candidates";
 import {
   adoptLanguageCriterion,
   applyCensorship,
@@ -509,6 +510,7 @@ function useValuedSection(props: ValuedSectionProps) {
   const [searchRef, setSearchFocus] = useFocus();
 
   const selection = props.read(props.filter);
+  const available = useFieldCandidates(props.filter, props.fieldKey, open);
 
   // This field's tags, re-worded as this plugin words them. Its own conditions
   // rather than the criterion as a whole: the fields share one criterion, so a
@@ -572,7 +574,15 @@ function useValuedSection(props: ValuedSectionProps) {
     setQuery("");
   }
 
-  const options = props.options(intl, selection);
+  const allOptions = props.options(intl, selection);
+  const options = available
+    ? allOptions.filter(
+        (o) =>
+          available.has(o.value) ||
+          selection.included.indexOf(o.value) !== -1 ||
+          selection.excluded.indexOf(o.value) !== -1
+      )
+    : allOptions;
 
   // Nothing is selectable while (Any) or (None) is set — there is no particular
   // value to pick in those states, and Stash's own useCandidates returns an empty
@@ -856,6 +866,7 @@ function usePresenceSection(props: PresenceSectionProps) {
   const { intl, history, open, toggleOpen } = useSidebarSection(props.stateKey);
 
   const state = props.read(props.filter);
+  const available = useFieldCandidates(props.filter, props.fieldKey, open);
 
   const tagLabelsFor = fieldTagLabels(intl, props.filter, props.fieldKey);
 
@@ -863,7 +874,10 @@ function usePresenceSection(props: PresenceSectionProps) {
     if (tagLabelsFor) props.relabel(tagLabelsFor);
   });
 
-  const options = presenceFilterOptions(intl);
+  const allOptions = presenceFilterOptions(intl);
+  const options = available
+    ? allOptions.filter((o) => available.has(o.value) || o.value === state)
+    : allOptions;
 
   // Choosing the chosen value clears it; choosing the other moves the filter.
   function choose(value: MangaToolsMangaState) {

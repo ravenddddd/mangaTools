@@ -61,6 +61,28 @@ export function makeFilterModel(
       encodedCriteria.push(this.criteria);
       return "ENCODED(" + JSON.stringify(this.criteria) + ")";
     },
+    makeFilter() {
+      // The shape Stash's own makeFilter produces for the parts this plugin
+      // filters on: custom-field conditions under `custom_fields`, and any
+      // other criterion under its own type.
+      const output: Record<string, unknown> = {};
+      for (const criterion of this.criteria) {
+        const type = criterion.criterionOption?.type;
+        if (!type) continue;
+        if (type === "custom_fields" || type === "language") {
+          output.custom_fields = (criterion.value || []).map((condition) =>
+            conditionOf(
+              condition.field,
+              condition.modifier,
+              condition.value === undefined ? undefined : [...condition.value]
+            )
+          );
+        } else {
+          output[type] = criterion.value;
+        }
+      }
+      return output;
+    },
   };
 }
 

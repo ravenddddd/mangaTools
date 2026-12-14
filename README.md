@@ -36,7 +36,7 @@ Adds a "language" property to galleries.
 | Where | Effect |
 |---|---|
 | Gallery list / card | A **regional flag** in the bottom-right of the cover (Japan, China, Taiwan…). Fades out on hover like the studio icon, clearing the cover |
-| Gallery list / sidebar | A **language section** listing every language, to filter the list — see [Filtering](#filtering) |
+| Gallery list / sidebar | A **language section** listing the languages the current filter matches, to filter the list — see [Filtering](#filtering) |
 | Gallery edit page | A "language" dropdown **between "studio" and "performers"**, listing "flag + localised name" — no typing codes by hand |
 | Gallery detail page | An extra `<h6>` row **below "photographer", above "details"**, showing "flag + localised name" with the same label and font as the rows around it |
 | Gallery bulk edit | Four rows **between "studio" and "performers"** — the mark, the language, censorship and the translation group with its raw button — prefilled with what the selection agrees on like the studio field, and applied by the dialog's own **Apply** — Cancel discards them like every other field |
@@ -172,9 +172,20 @@ the wording. Every one of them carries the plugin's mark beside its heading.
 - a search box over the candidates, matching both the name and the code
 - two modifier entries first — **(Any)**, galleries carrying a language at all,
   and **(None)**, galleries carrying none
-- every language below, each with an **include** button and an **exclude** one
+- the values below, each with an **include** button and an **exclude** one
 - excluded values collected in their own list, marked with a cross rather than a
   tick
+
+**The candidates follow the rest of the filter.** Each section asks Stash which
+galleries the current filter matches — with that section's own condition left
+out, so selecting a language narrows the translation groups and raw states but
+never the languages the language section itself offers — and lists only the
+values present in that scope. A closed section asks nothing; opening it runs one
+`findGalleries` over the criteria with `per_page: -1`, and sections sharing a
+scope share the request. Until an answer arrives, or on a Stash that cannot
+answer, the full list is shown rather than an empty one. A chosen value stays
+visible even if the current scope no longer contains it, so it can always be
+taken back.
 
 There are three decisions behind that worth knowing, because each rules out an
 approach that looks more obvious.
@@ -1802,6 +1813,7 @@ mangaTools/
 │       ├── filters/              The gallery list's filters
 │       │   ├── filter-model.ts   Criterion read/write for every field (pure, no DOM)
 │       │   ├── filter-ui.tsx     The dialog's rows and the tag DOM both surfaces share
+│       │   ├── filter-candidates.ts  The values present in the current filter's galleries
 │       │   ├── sidebar-filter.tsx  The five sidebar filter sections
 │       │   └── dialog-filter.tsx   The dialog's filter cards and their tags
 │       ├── icons/                The five icons this plugin draws
@@ -2115,7 +2127,8 @@ Against a real Stash:
      their cards should look exactly as they did before the plugin was enabled —
      no empty row, no gap.
 7. **Check filtering**: gallery list → the sidebar should have a **语言** section
-   with a search box, **(任意)** and **(无)** first, then every language.
+   with a search box, **(任意)** and **(无)** first, then the languages present
+   in the galleries the current filter matches.
    - **Include**: click a language → it moves above the fold-away list with a
      tick, the list narrows, a filter tag appears, and the URL changes. Click it
      again and the filter clears. Click a second one: both should be included,
