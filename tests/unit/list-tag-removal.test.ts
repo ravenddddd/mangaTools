@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 /** Writes a Stash-style tag row into the body and renders the interceptor */
-function renderRow(filter: ReturnType<typeof makeFilterModel>) {
+function renderRow(filter: ReturnType<typeof makeFilterModel>): HTMLElement[] {
   document.body.innerHTML =
     '<div class="filter-tags">' +
     '<span class="tag-item">是否已经整理是true<button>x</button></span>' +
@@ -40,10 +40,9 @@ function renderRow(filter: ReturnType<typeof makeFilterModel>) {
     '<span class="tag-item">plugin.mangaTools.translationGroup (custom field) is 4K<button>x</button></span>' +
     "</div>";
   render(React.createElement(ListTagRemoval, { filter }));
-  const buttons = Array.from(
+  return Array.from(
     document.querySelectorAll(".tag-item button")
   ) as HTMLElement[];
-  return { buttons };
 }
 
 const conditionsWithAll = () => [
@@ -52,48 +51,47 @@ const conditionsWithAll = () => [
   groupConditionsOf("EQUALS", ["4K"]),
 ];
 
+/** The conditions the plugin asked Stash to encode on the latest write */
+const encodedConditions = () =>
+  encodedCriteria[0].flatMap((criterion) => criterion.value || []);
+
 describe("a list tag's remove button", () => {
   it("removes only the translation group's condition", () => {
-    const filter = makeFilterModel([
-      customFieldsCriterion(conditionsWithAll()),
-    ]);
-    const { buttons } = renderRow(filter);
+    const buttons = renderRow(
+      makeFilterModel([customFieldsCriterion(conditionsWithAll())])
+    );
 
     fireEvent.click(buttons[2]);
 
     expect(historyReplaces.length, "the URL was rewritten once").toBe(1);
-    expect(
-      encodedCriteria[0].flatMap((criterion) => criterion.value || [])
-    ).toStrictEqual([
+    expect(encodedConditions()).toStrictEqual([
       mangaConditionsOf("NOT_NULL"),
       conditionsOf("EQUALS", ["ja"]),
     ]);
   });
 
   it("removes only the language's condition", () => {
-    const filter = makeFilterModel([
-      customFieldsCriterion(conditionsWithAll()),
-    ]);
-    const { buttons } = renderRow(filter);
+    const buttons = renderRow(
+      makeFilterModel([customFieldsCriterion(conditionsWithAll())])
+    );
 
     fireEvent.click(buttons[1]);
 
-    expect(
-      encodedCriteria[0].flatMap((criterion) => criterion.value || [])
-    ).toStrictEqual([
+    expect(encodedConditions()).toStrictEqual([
       mangaConditionsOf("NOT_NULL"),
       groupConditionsOf("EQUALS", ["4K"]),
     ]);
   });
 
   it("leaves Stash's own handler out of the click, and other tags to it", () => {
-    const filter = makeFilterModel([
-      customFieldsCriterion([
-        conditionsOf("EQUALS", ["ja"]),
-        groupConditionsOf("EQUALS", ["4K"]),
-      ]),
-    ]);
-    const { buttons } = renderRow(filter);
+    const buttons = renderRow(
+      makeFilterModel([
+        customFieldsCriterion([
+          conditionsOf("EQUALS", ["ja"]),
+          groupConditionsOf("EQUALS", ["4K"]),
+        ]),
+      ])
+    );
 
     // Stash's React handler is mounted above the target; any listener below the
     // document capture listener stands in for it here.

@@ -35,6 +35,7 @@ import {
   readLanguageFilter,
   readMangaFilter,
   readOriginalFilter,
+  replaceSearch,
   sameSelection,
   tagLabels,
   toggleExcluded,
@@ -48,13 +49,13 @@ import { useFocus } from "../../native/stash";
 import {
   LanguageRow,
   TAG_SELECTOR,
-  TAGGED_FIELDS,
   censorshipFilterOptions,
   censorshipLeading,
   isTagOf,
   languageMark,
   matchesQuery,
   selectableOptions,
+  tagPosition,
   tagText,
   taggedField,
   translationGroupOptions,
@@ -490,17 +491,15 @@ function tagRemoveTarget(
 ): { name: string; index: number } | null {
   if (!target || typeof target.closest !== "function") return null;
   if (!target.closest(".edit-filter-dialog")) return null;
-  if (!target.closest(".filter-tags .tag-item button")) return null;
 
-  const tag = target.closest(".tag-item");
+  const button = target.closest(TAG_SELECTOR + " button");
+  if (!button) return null;
+  const tag = button.closest(TAG_SELECTOR);
   if (!tag || tag.closest(".criterion-list")) return null;
   if (tag.hasAttribute(OWN_TAG_MARK)) return null;
 
-  for (const field of TAGGED_FIELDS) {
-    const index = dialogFieldTags(field.name).indexOf(tag as HTMLElement);
-    if (index !== -1) return { name: field.name, index };
-  }
-  return null;
+  const position = tagPosition(tag, dialogFieldTags);
+  return position ? { name: position.name, index: position.index } : null;
 }
 
 /** Was the ✗ of one of our tags in the dialog's row what was clicked? */
@@ -863,7 +862,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
         return;
       }
 
-      history.replace(Object.assign({}, history.location, { search: search }));
+      replaceSearch(history, search);
     },
     [history]
   );
@@ -939,7 +938,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
       // The ✗ on one of our tags in the dialog's row removes that condition
       // from Stash's copy; the card it stands for has to follow.
       if (
-        clicked.closest(".filter-tags .tag-item button") &&
+        clicked.closest(TAG_SELECTOR + " button") &&
         !clicked.closest(".criterion-list")
       ) {
         const target = tagRemoveTarget(clicked);

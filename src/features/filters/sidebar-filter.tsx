@@ -54,6 +54,7 @@ import {
   readMangaFilter,
   readOriginalFilter,
   removeConditionQuery,
+  replaceSearch,
   toggleExcluded,
   toggleIncluded,
   translationGroupHeading,
@@ -61,7 +62,6 @@ import {
   withoutModifier,
 } from "./filter-model";
 import {
-  TAGGED_FIELDS,
   TAG_MARK,
   TAG_SELECTOR,
   censorshipFilterOptions,
@@ -72,6 +72,7 @@ import {
   languageMark,
   matchesQuery,
   selectableOptions,
+  tagPosition,
   tagText,
   taggedField,
   translationGroupOptions,
@@ -228,23 +229,6 @@ function relabelOriginalTags(labels: string[]): void {
 }
 
 /**
- * The field a list tag belongs to, and its place among that field's tags.
- *
- * The tag's place is the condition's place: Stash draws these tags in the
- * criterion's own order, and the relabel passes write one label per tag in that
- * same order.
- */
-function taggedPosition(
-  tag: Element
-): { fieldKey: string; index: number } | null {
-  for (const field of TAGGED_FIELDS) {
-    const index = listTagsOf(field.name).indexOf(tag);
-    if (index !== -1) return { fieldKey: field.key, index };
-  }
-  return null;
-}
-
-/**
  * Keeps the list's tag row honest about the custom-fields criterion.
  *
  * All five fields share Stash's one custom-fields criterion, and Stash draws one
@@ -269,24 +253,24 @@ export function ListTagRemoval(props: { filter: MangaToolsFilterModel }) {
       if (!clicked || typeof clicked.closest !== "function") return;
       if (clicked.closest(".edit-filter-dialog")) return;
 
-      const button = clicked.closest(".filter-tags .tag-item button");
+      const button = clicked.closest(TAG_SELECTOR + " button");
       if (!button) return;
-      const tag = button.closest(".tag-item");
+      const tag = button.closest(TAG_SELECTOR);
       if (!tag) return;
 
-      const position = taggedPosition(tag);
+      const position = tagPosition(tag, listTagsOf);
       if (!position) return;
 
       const search = removeConditionQuery(
         filterRef.current,
-        position.fieldKey,
+        position.key,
         position.index
       );
       if (search === null) return;
 
       event.preventDefault();
       event.stopPropagation();
-      history.replace(Object.assign({}, history.location, { search: search }));
+      replaceSearch(history, search);
     }
 
     document.addEventListener("click", onClick, true);

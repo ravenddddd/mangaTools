@@ -431,6 +431,26 @@ export function isLanguageTag(tag: Element): boolean {
   return isFieldTag(tag, NS.FIELD_NAME, TAG_MARK);
 }
 
+/**
+ * The field a tag belongs to, and its place among that field's tags.
+ *
+ * The tag's place is the condition's place: Stash draws these tags in the
+ * criterion's own order, and the relabel passes write one label per tag in that
+ * same order. Shared by the list's row and the dialog's so both resolve a click
+ * the same way; the caller supplies which row's tags it is looking in.
+ */
+export function tagPosition(
+  tag: Element,
+  tagsOf: (name: string) => Element[]
+): { name: string; key: string; index: number } | null {
+  for (const field of TAGGED_FIELDS) {
+    if (!isTagOf(field.name, tag)) continue;
+    const index = tagsOf(field.name).indexOf(tag);
+    if (index !== -1) return { name: field.name, key: field.key, index };
+  }
+  return null;
+}
+
 /** The text node holding a tag's label */
 export function tagText(tag: Element): Node {
   return tag.firstChild as Node;

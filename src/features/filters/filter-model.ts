@@ -1031,26 +1031,45 @@ export function fieldConditionsQuery(
     if (adopt && options[i].type === LANGUAGE_TYPE) option = options[i];
   }
   if (!option) return null;
-  const criterionOption = option;
+
+  return withCustomFieldConditions(
+    filter,
+    (current) => {
+      const kept: MangaToolsCustomFieldCondition[] = [];
+      for (let j = 0; j < current.length; j++) {
+        let replaced = false;
+        for (let k = 0; k < updates.length; k++) {
+          if (isConditionOf(updates[k].field, current[j])) {
+            replaced = true;
+            break;
+          }
+        }
+        if (!replaced) kept.push(current[j]);
+      }
+      return kept.concat(...updates.map((update) => update.conditions));
+    },
+    option
+  );
+}
+
+/**
+ * The custom-fields criterion lifecycle shared by the query builders above and
+ * `removeConditionQuery`: clone the model, replace the criterion's conditions
+ * with what `replace` returns, create the criterion when one is needed and an
+ * option was given, drop it when it would hold nothing, and encode the result.
+ */
+function withCustomFieldConditions(
+  filter: MangaToolsFilterModel,
+  replace: (
+    current: MangaToolsCustomFieldCondition[]
+  ) => MangaToolsCustomFieldCondition[],
+  option?: MangaToolsCriterionOption | null
+): string | null {
+  if (!filter || typeof filter.clone !== "function") return null;
 
   const next = filter.clone();
   let criterion = customFieldsCriterion(next);
-
-  const kept: MangaToolsCustomFieldCondition[] = [];
-  if (criterion?.value) {
-    for (let j = 0; j < criterion.value.length; j++) {
-      let replaced = false;
-      for (let k = 0; k < updates.length; k++) {
-        if (isConditionOf(updates[k].field, criterion.value[j])) {
-          replaced = true;
-          break;
-        }
-      }
-      if (!replaced) kept.push(criterion.value[j]);
-    }
-  }
-
-  const all = kept.concat(...updates.map((update) => update.conditions));
+  const all = replace(criterion?.value || []);
 
   if (!all.length) {
     // Nothing left to say: drop the criterion rather than leave an empty one,
@@ -1058,7 +1077,8 @@ export function fieldConditionsQuery(
     next.criteria = (next.criteria || []).filter((c) => c !== criterion);
   } else {
     if (!criterion) {
-      criterion = criterionOption.makeCriterion();
+      if (!option) return null;
+      criterion = option.makeCriterion();
       next.criteria = (next.criteria || []).concat([criterion]);
     }
     criterion.value = all;
@@ -1077,25 +1097,24 @@ export function fieldConditionsQuery(
  * it. This removes the one condition the clicked tag stands for and leaves the
  * rest of the criterion, and every other criterion, alone.
  *
- * `index` is the condition's place among the conditions for `fieldName` — the
- * order Stash draws their tags in. Null when there is no such condition, which is
- * the case the caller leaves to Stash.
+ * `index` is the condition's place among the conditions for `key` — the order
+ * Stash draws their tags in. Null when there is no such condition, which is the
+ * case the caller leaves to Stash.
  */
 export function removeConditionQuery(
   filter: MangaToolsFilterModel,
-  fieldName: string,
+  key: string,
   index: number
 ): string | null {
   if (!filter || typeof filter.clone !== "function") return null;
 
-  const next = filter.clone();
-  const criterion = customFieldsCriterion(next);
-  if (!criterion?.value) return null;
+  const conditions = customFieldsCriterion(filter)?.value;
+  if (!conditions) return null;
 
   let seen = 0;
   let target = -1;
-  for (let i = 0; i < criterion.value.length; i++) {
-    if (!isConditionOf(fieldName, criterion.value[i])) continue;
+  for (let i = 0; i < conditions.length; i++) {
+    if (!isConditionOf(key, conditions[i])) continue;
     if (seen === index) {
       target = i;
       break;
@@ -1104,14 +1123,22 @@ export function removeConditionQuery(
   }
   if (target < 0) return null;
 
-  const remaining = criterion.value.filter((_, i) => i !== target);
-  if (remaining.length) {
-    criterion.value = remaining;
-  } else {
-    next.criteria = (next.criteria || []).filter((c) => c !== criterion);
-  }
+  return withCustomFieldConditions(filter, (current) =>
+    current.filter((_, i) => i !== target)
+  );
+}
 
-  return next.makeQueryParameters();
+/**
+ * Replaces the filter's query string in the current history entry.
+ *
+ * Stash's list hook re-reads the URL on every location change, so this is the
+ * one write path every filter surface takes.
+ */
+export function replaceSearch(
+  history: MangaToolsHistory,
+  search: string
+): void {
+  history.replace(Object.assign({}, history.location, { search: search }));
 }
 
 /**
@@ -1143,7 +1170,7 @@ function applyQuery(
     return;
   }
 
-  history.replace(Object.assign({}, history.location, { search: search }));
+  replaceSearch(history, search);
 }
 
 /** The query parameters for the filter with this language selection applied */
