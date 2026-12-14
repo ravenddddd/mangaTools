@@ -9,7 +9,7 @@
 import { t } from "@/i18n";
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
-import { mountRoot } from "@/ui/react";
+import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
 import {
   BULK_ID,
@@ -19,9 +19,11 @@ import {
   type ChaptersInHand,
 } from "./tab-state";
 import {
+  BULK_HOST,
   chaptersOf,
   findPanel,
   isStashButton,
+  placeBulkHost,
   stashButtonBefore,
 } from "./tab-dom";
 import { openForm } from "./tab-form";
@@ -45,7 +47,36 @@ interface Mounted {
 }
 
 let mounted: Mounted | null = null;
-let bulkButton: HTMLButtonElement | null = null;
+let bulkHost: HTMLElement | null = null;
+let bulkRoot: ReactRoot | null = null;
+
+function BulkButton(props: {
+  className: string;
+  hidden: boolean;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      id={BULK_ID}
+      className={props.className}
+      hidden={props.hidden}
+      onClick={(event) => {
+        event.preventDefault();
+        openBulk();
+      }}
+    >
+      {props.label}
+    </button>
+  );
+}
+
+function cleanupBulk(): void {
+  bulkRoot?.unmount();
+  bulkRoot = null;
+  bulkHost?.remove();
+  bulkHost = null;
+}
 
 /**
  * One pass over the document: is a Chapters tab on screen, and does it say what
@@ -71,6 +102,7 @@ export function syncChaptersTab(): void {
   const panel = findPanel();
   if (!panel) {
     cleanupRoot();
+    cleanupBulk();
     hideImport();
     tab.panelInHand = null;
     return;
@@ -198,15 +230,17 @@ function render(
   const root = ensureRoot(panel);
   tab.renderedGallery = gallery;
   if (root) {
-    root.render(
-      <ChaptersPanel
-        gallery={gallery}
-        form={tab.form}
-        formError={tab.formError}
-        formFailure={tab.formFailure}
-        bulk={tab.bulk}
-      />
-    );
+    flushSyncWork(() => {
+      root.render(
+        <ChaptersPanel
+          gallery={gallery}
+          form={tab.form}
+          formError={tab.formError}
+          formFailure={tab.formFailure}
+          bulk={tab.bulk}
+        />
+      );
+    });
   }
 
   // The import is about the list, and both editors are on top of it.
@@ -257,16 +291,27 @@ function ensureBulkButton(panel: HTMLElement): void {
   const owner = stashButtonBefore(panel);
   if (!isStashButton(owner)) return;
 
-  if (!bulkButton) {
-    bulkButton = document.createElement("button");
-    bulkButton.type = "button";
-    bulkButton.id = BULK_ID;
-    bulkButton.className = "btn btn-secondary btn-sm";
-    bulkButton.addEventListener("click", (event: Event) => {
-      event.preventDefault();
-      openBulk();
-    });
+  if (
+    !bulkHost ||
+    !bulkRoot ||
+    !bulkHost.isConnected ||
+    bulkHost.parentNode !== owner.parentNode
+  ) {
+    cleanupBulk();
+    const host = document.createElement("div");
+    host.style.display = "contents";
+    host.setAttribute(BULK_HOST, "");
+    const root = mountRoot(host);
+    if (!root) {
+      console.error(
+        "[mangaReader] ReactDOMClient is unavailable, so the bulk chapter button cannot render"
+      );
+      return;
+    }
+    bulkHost = host;
+    bulkRoot = root;
   }
+  placeBulkHost(owner, bulkHost);
 
   // **Copied off Stash's own button** rather than written out: it has to look like the
   // Create beside it, and a class list taken from the thing itself cannot drift from
@@ -277,20 +322,16 @@ function ensureBulkButton(panel: HTMLElement): void {
       .split(/\s+/)
       .filter((name) => name && name !== CLASS_EDITING)
       .join(" ") + " ml-2";
-  if (bulkButton.className !== wanted) bulkButton.className = wanted;
 
-  if (owner.nextElementSibling !== bulkButton) {
-    owner.parentNode?.insertBefore(bulkButton, owner.nextElementSibling);
-  }
-
-  // **Written only when it changes**, and that is not tidiness: this runs inside a
-  // pass over the document, and every write here is a change the observer sees and
-  // answers with another pass.
-  const wording = t("mangaReader.chaptersFromList");
-  if (bulkButton.textContent !== wording) bulkButton.textContent = wording;
-
-  const away = tab.bulk || tab.form !== null;
-  if (bulkButton.hidden !== away) bulkButton.hidden = away;
+  flushSyncWork(() => {
+    bulkRoot?.render(
+      <BulkButton
+        className={wanted}
+        hidden={tab.bulk || tab.form !== null}
+        label={t("mangaReader.chaptersFromList")}
+      />
+    );
+  });
 }
 
 /** Opens the bulk editor on an empty paste box */
@@ -358,6 +399,7 @@ watchChapters((galleryId, chapters) => {
 /** Forgets the gallery in hand, for when the page it belonged to is gone */
 export function forgetChaptersTab(): void {
   cleanupRoot();
+  cleanupBulk();
   hideImport();
   tab.inHand = null;
   tab.renderedGallery = null;

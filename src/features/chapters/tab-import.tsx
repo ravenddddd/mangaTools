@@ -2,7 +2,7 @@
 import { t } from "@/i18n";
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
-import { mountRoot } from "@/ui/react";
+import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
 import { writeChapters } from "./chapters-edit";
 import { redraw } from "./chapters-tab";
@@ -128,21 +128,23 @@ export function renderImport(
   }
 
   const state = tab.busy ? "busy" : tab.confirming ? "confirm" : "offer";
-  active.root.render(
-    <ImportControl
-      own={gallery.own}
-      state={state}
-      onAsk={() => askToImport(gallery)}
-      onReplace={() => {
-        tab.confirming = false;
-        importChapters(gallery);
-      }}
-      onCancel={() => {
-        tab.confirming = false;
-        redraw();
-      }}
-    />
-  );
+  flushSyncWork(() => {
+    active?.root.render(
+      <ImportControl
+        own={gallery.own}
+        state={state}
+        onAsk={() => askToImport(gallery)}
+        onReplace={() => {
+          tab.confirming = false;
+          importChapters(gallery);
+        }}
+        onCancel={() => {
+          tab.confirming = false;
+          redraw();
+        }}
+      />
+    );
+  });
 }
 
 /**

@@ -9,6 +9,9 @@ import {
 } from "./chapters";
 import { BULK_ID, HIDDEN, SEL_PANEL, type ChaptersInHand } from "./tab-state";
 
+/** Marks the host of the bulk entry root between Stash's button and the panel */
+export const BULK_HOST = "data-manga-reader-bulk-host";
+
 /**
  * The gallery's chapters, from this plugin's list or from Stash's own rows.
  *
@@ -79,8 +82,17 @@ export function findPanel(): HTMLElement | null {
  */
 export function stashButtonBefore(panel: HTMLElement): Element | null {
   let at = panel.previousElementSibling;
-  while (at && at.id === BULK_ID) at = at.previousElementSibling;
+  while (at && (at.id === BULK_ID || at.getAttribute(BULK_HOST) !== null)) {
+    at = at.previousElementSibling;
+  }
   return at;
+}
+
+/** Keeps the bulk entry's host immediately after Stash's Create button */
+export function placeBulkHost(owner: HTMLElement, host: HTMLElement): void {
+  if (owner.nextElementSibling !== host) {
+    owner.parentNode?.insertBefore(host, owner.nextElementSibling);
+  }
 }
 
 /**
