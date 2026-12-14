@@ -16,7 +16,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { settings } from "../../src/core/settings";
-import * as mtLanguages from "../../src/core/languages";
+import { NO_LANGUAGE } from "../../src/core/languages";
 import {
   BulkFieldsRow,
   captureSelection,
@@ -226,13 +226,13 @@ describe("removing a value across a selection", () => {
 
   it("takes the translation group with a 'no language' answer", async () => {
     await openFor(["1"], [{ id: "1", custom_fields: MANGA }]);
-    pick("manga_tools_language", mtLanguages.NO_LANGUAGE);
+    pick("manga_tools_language", NO_LANGUAGE);
 
     // A work with no language of its own was not translated, so it is the
     // original and any group goes — said as one write.
     expect(applyCustomFields()).toStrictEqual({
       partial: {
-        "plugin.mangaTools.language": mtLanguages.NO_LANGUAGE,
+        "plugin.mangaTools.language": NO_LANGUAGE,
         "plugin.mangaTools.original": "true",
       },
       remove: ["plugin.mangaTools.translationGroup"],

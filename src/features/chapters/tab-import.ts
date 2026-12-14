@@ -156,7 +156,7 @@ export function askToImport(): void {
 /**
  * Writes Stash's chapters into this plugin's own field.
  *
- * **Through `writeChapters`, not `mtMark.writeChapters`.** The former is the one that
+ * **Through `writeChapters`, the one that also announces (see chapters-edit.ts).**
  * writes *and announces* (see chapters-edit.ts), and the announcement is what
  * tells every surface drawing this gallery — the reader's own cached list
  * included, which otherwise keeps the chapters it read when the lightbox was

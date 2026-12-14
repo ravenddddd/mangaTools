@@ -63,7 +63,13 @@ import {
   writeTagLabels,
 } from "./filter-ui";
 import type { ReactElement, ReactNode } from "react";
-import * as mtFields from "@/core/fields";
+import {
+  CENSORSHIP_FIELD_NAME,
+  FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+} from "@/core/fields";
 import type {
   MangaToolsCustomFieldCondition,
   MangaToolsFilterModel,
@@ -117,13 +123,13 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "presence",
     name: "manga",
-    key: mtFields.MANGA_FIELD_NAME,
+    key: MANGA_FIELD_NAME,
     read: readMangaFilter,
   },
   {
     kind: "valued",
     name: "language",
-    key: mtFields.FIELD_NAME,
+    key: FIELD_NAME,
     read: readLanguageFilter,
     options: visibleOptions,
     rowMark: languageMark,
@@ -132,7 +138,7 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "valued",
     name: "censorship",
-    key: mtFields.CENSORSHIP_FIELD_NAME,
+    key: CENSORSHIP_FIELD_NAME,
     read: readCensorshipFilter,
     options: () => censorshipFilterOptions(),
     rowMark: (option) => ({ leading: censorshipLeading(option.value) }),
@@ -141,7 +147,7 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "valued",
     name: "translationGroup",
-    key: mtFields.TRANSLATION_GROUP_FIELD_NAME,
+    key: TRANSLATION_GROUP_FIELD_NAME,
     read: readGroupFilter,
     options: translationGroupOptions,
     rowMark: () => ({}),
@@ -150,7 +156,7 @@ const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "presence",
     name: "original",
-    key: mtFields.ORIGINAL_FIELD_NAME,
+    key: ORIGINAL_FIELD_NAME,
     read: readOriginalFilter,
   },
 ];
@@ -855,7 +861,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
       const search = fieldConditionsQuery(
         model,
         updates,
-        updates.some((update) => update.field === mtFields.FIELD_NAME)
+        updates.some((update) => update.field === FIELD_NAME)
       );
       if (search === null) {
         console.error(

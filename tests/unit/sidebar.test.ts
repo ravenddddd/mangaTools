@@ -27,7 +27,7 @@ import {
 } from "./fakes/filter-model";
 import { openSidebarSection } from "./fakes/sidebar";
 import { settings } from "../../src/core/settings";
-import * as mtFields from "../../src/core/fields";
+import { FIELD_NAME, MANGA_FIELD_NAME } from "../../src/core/fields";
 
 beforeEach(() => {
   cleanup();
@@ -120,9 +120,7 @@ describe("a click in the language section", () => {
     expect(
       writtenConditions(),
       "one EQUALS condition, holding the value Stash's field expects"
-    ).toStrictEqual([
-      { field: mtFields.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
-    ]);
+    ).toStrictEqual([{ field: FIELD_NAME, modifier: "EQUALS", value: ["ja"] }]);
   });
 
   it("takes a candidate on Enter and on Space from the keyboard", () => {
@@ -135,7 +133,7 @@ describe("a click in the language section", () => {
       { key: "Enter" }
     );
     expect(writtenConditions()).toStrictEqual([
-      { field: mtFields.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
+      { field: FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
     ]);
     cleanup();
 
@@ -147,7 +145,7 @@ describe("a click in the language section", () => {
       { key: " " }
     );
     expect(writtenConditions()).toStrictEqual([
-      { field: mtFields.FIELD_NAME, modifier: "EQUALS", value: ["ko"] },
+      { field: FIELD_NAME, modifier: "EQUALS", value: ["ko"] },
     ]);
   });
 
@@ -180,7 +178,7 @@ describe("a click in the language section", () => {
       1
     );
     expect(writtenConditions()).toStrictEqual([
-      { field: mtFields.FIELD_NAME, modifier: "NOT_EQUALS", value: ["ko"] },
+      { field: FIELD_NAME, modifier: "NOT_EQUALS", value: ["ko"] },
     ]);
   });
 
@@ -191,7 +189,7 @@ describe("a click in the language section", () => {
       rowWith(any.container, "(Any)").querySelector("a") as Element
     );
     expect(writtenConditions()).toStrictEqual([
-      { field: mtFields.FIELD_NAME, modifier: "NOT_NULL" },
+      { field: FIELD_NAME, modifier: "NOT_NULL" },
     ]);
     cleanup();
 
@@ -205,7 +203,7 @@ describe("a click in the language section", () => {
       rowWith(none.container, "(None)").querySelector("a") as Element
     );
     expect(writtenConditions()).toStrictEqual([
-      { field: mtFields.FIELD_NAME, modifier: "IS_NULL" },
+      { field: FIELD_NAME, modifier: "IS_NULL" },
     ]);
   });
 
@@ -250,7 +248,7 @@ describe("a click in the language section", () => {
     fireEvent.keyDown(search, { key: "Enter" });
 
     expect(writtenConditions()).toStrictEqual([
-      { field: mtFields.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
+      { field: FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
     ]);
     expect(
       search.value,
@@ -311,9 +309,7 @@ describe("the manga section", () => {
     expect(
       writtenConditions(),
       "choosing No asks for galleries the mark has not touched"
-    ).toStrictEqual([
-      { field: mtFields.MANGA_FIELD_NAME, modifier: "IS_NULL" },
-    ]);
+    ).toStrictEqual([{ field: MANGA_FIELD_NAME, modifier: "IS_NULL" }]);
   });
 
   it("clears the filter when the chosen value is clicked again", () => {

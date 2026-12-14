@@ -98,7 +98,13 @@ import { isMarkedNow, setEditForm, takePendingFields } from "./core/mark";
 import { registerPhysicalPagePatches } from "./features/physical/physical-grid";
 import { ShopUrlHeads } from "./features/shops/shop-urls";
 import { settings } from "./core/settings";
-import * as mtFields from "./core/fields";
+import {
+  fieldNameOf,
+  fieldShowing,
+  filterShowing,
+  ownField,
+  setField,
+} from "./core/fields";
 
 // Throws if Stash has not injected its API, the one thing that can go wrong at
 // load time. Binding the result once gives every reference below a
@@ -203,7 +209,7 @@ registerPatch("after", "GalleryCard.Overlays", (...args: unknown[]) => {
   // the language field itself is. Asked here rather than inside the badge for the
   // reason every guard on this half is asked as early as it can be: a component
   // that is not rendered cannot draw anything by accident.
-  if (!value || !settings.showCoverBadge || !mtFields.fieldShowing("language"))
+  if (!value || !settings.showCoverBadge || !fieldShowing("language"))
     return result;
 
   return (
@@ -303,7 +309,7 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
       if (pending) {
         let next = props.values ?? {};
         Object.keys(pending).forEach((name) => {
-          next = mtFields.setField(next, name, pending[name]);
+          next = setField(next, name, pending[name]);
         });
         props.onChange(next);
       }
@@ -363,14 +369,14 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
  * behind in Stash's own rows.
  */
 function takesOverFieldRow(key: unknown): boolean {
-  if (!mtFields.ownField(key)) return false;
+  if (!ownField(key)) return false;
 
   // The chapters key is the one of ours with no name — see fieldNameOf — and it is never given
   // back: its value is JSON, and the row Stash would draw for it is a blob in the edit form.
-  const name = mtFields.fieldNameOf(key);
+  const name = fieldNameOf(key);
   if (!name) return true;
 
-  return !settings.showDisabledFields || mtFields.fieldShowing(name);
+  return !settings.showDisabledFields || fieldShowing(name);
 }
 
 registerPatch("instead", "CustomFieldInput", (...args: unknown[]) => {
@@ -528,16 +534,16 @@ registerPatch("after", "FilteredGalleryList.SidebarSections", (...args) => {
           (which language, whose translation), then the two that qualify the
           edition (censorship, and whether it is the original). */}
       <SidebarMangaFilter filter={filter} />
-      {mtFields.filterShowing("language") ? (
+      {filterShowing("language") ? (
         <SidebarLanguageFilter filter={filter} />
       ) : null}
-      {mtFields.filterShowing("censorship") ? (
+      {filterShowing("censorship") ? (
         <SidebarCensorshipFilter filter={filter} />
       ) : null}
-      {mtFields.filterShowing("translationGroup") ? (
+      {filterShowing("translationGroup") ? (
         <SidebarTranslationGroupFilter filter={filter} />
       ) : null}
-      {mtFields.filterShowing("original") ? (
+      {filterShowing("original") ? (
         <SidebarOriginalFilter filter={filter} />
       ) : null}
       {result}

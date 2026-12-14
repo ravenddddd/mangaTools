@@ -21,8 +21,18 @@ import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import { censorshipOf, pickLanguage, stashClient } from "@/core/store";
 import { galleryFilterWithoutField } from "./filter-model";
 import { watchStore } from "@/core/store-bridge";
-import * as mtFields from "@/core/fields";
-import * as mtLanguages from "@/core/languages";
+import {
+  CENSORSHIP_FIELD_NAME,
+  FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+  isManga,
+  isOriginal,
+  ownField,
+  translationGroupOf,
+} from "@/core/fields";
+import { normalize } from "@/core/languages";
 import type {
   MangaToolsCustomFields,
   MangaToolsFilterModel,
@@ -136,13 +146,13 @@ function fetchCandidates(
 
 /** The canonical key of a field the sidebar draws, or "" for any other */
 function candidateKey(fieldKey: string): string {
-  const key = mtFields.ownField(fieldKey);
+  const key = ownField(fieldKey);
   if (
-    key === mtFields.FIELD_NAME ||
-    key === mtFields.CENSORSHIP_FIELD_NAME ||
-    key === mtFields.TRANSLATION_GROUP_FIELD_NAME ||
-    key === mtFields.MANGA_FIELD_NAME ||
-    key === mtFields.ORIGINAL_FIELD_NAME
+    key === FIELD_NAME ||
+    key === CENSORSHIP_FIELD_NAME ||
+    key === TRANSLATION_GROUP_FIELD_NAME ||
+    key === MANGA_FIELD_NAME ||
+    key === ORIGINAL_FIELD_NAME
   ) {
     return key;
   }
@@ -160,20 +170,18 @@ export function candidateValues(
 
   for (const gallery of galleries) {
     const fields = gallery.custom_fields;
-    if (key === mtFields.FIELD_NAME) {
-      const code = mtLanguages.normalize(pickLanguage(fields));
+    if (key === FIELD_NAME) {
+      const code = normalize(pickLanguage(fields));
       if (code) values.add(code);
-    } else if (key === mtFields.CENSORSHIP_FIELD_NAME) {
+    } else if (key === CENSORSHIP_FIELD_NAME) {
       const value = censorshipOf(fields);
       if (value) values.add(value);
-    } else if (key === mtFields.TRANSLATION_GROUP_FIELD_NAME) {
-      const group = mtFields.translationGroupOf(fields);
+    } else if (key === TRANSLATION_GROUP_FIELD_NAME) {
+      const group = translationGroupOf(fields);
       if (group) values.add(group);
     } else {
       const present =
-        key === mtFields.MANGA_FIELD_NAME
-          ? mtFields.isManga(fields)
-          : mtFields.isOriginal(fields);
+        key === MANGA_FIELD_NAME ? isManga(fields) : isOriginal(fields);
       values.add(present ? "marked" : "unmarked");
       if (values.size === 2) break;
     }

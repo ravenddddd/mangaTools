@@ -26,8 +26,14 @@ import {
 } from "../../src/features/filters/filter-candidates";
 import { galleryFilterWithoutField } from "../../src/features/filters/filter-model";
 import { settings } from "../../src/core/settings";
-import * as mtStore from "../../src/core/store";
-import * as mtFields from "../../src/core/fields";
+import { setTranslationGroupsProvider } from "../../src/core/store";
+import {
+  CENSORSHIP_FIELD_NAME,
+  FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+} from "../../src/core/fields";
 import {
   conditionsOf,
   customFieldsCriterion,
@@ -46,7 +52,7 @@ beforeEach(() => {
   settings.showFlags = true;
   settings.icons = { ...DEFAULT_ICONS };
   settings.enabledLanguages = null;
-  mtStore.setTranslationGroupsProvider(() => ["4K", "Aozora", "Other"]);
+  setTranslationGroupsProvider(() => ["4K", "Aozora", "Other"]);
   answers.galleries = [];
   answers.failQueries = false;
   queries.length = 0;
@@ -74,34 +80,34 @@ describe("the candidate values", () => {
     const galleries = [
       {
         custom_fields: {
-          [mtFields.FIELD_NAME]: "zh-Hans",
-          [mtFields.CENSORSHIP_FIELD_NAME]: "uncensored",
-          [mtFields.TRANSLATION_GROUP_FIELD_NAME]: "4K",
-          [mtFields.ORIGINAL_FIELD_NAME]: "yes",
+          [FIELD_NAME]: "zh-Hans",
+          [CENSORSHIP_FIELD_NAME]: "uncensored",
+          [TRANSLATION_GROUP_FIELD_NAME]: "4K",
+          [ORIGINAL_FIELD_NAME]: "yes",
         },
       },
       {
         custom_fields: {
-          [mtFields.FIELD_NAME]: "JA",
-          [mtFields.TRANSLATION_GROUP_FIELD_NAME]: "Aozora",
+          [FIELD_NAME]: "JA",
+          [TRANSLATION_GROUP_FIELD_NAME]: "Aozora",
         },
       },
       { custom_fields: {} },
     ];
 
-    expect(candidateValues(mtFields.FIELD_NAME, galleries)).toStrictEqual(
+    expect(candidateValues(FIELD_NAME, galleries)).toStrictEqual(
       new Set(["zh-Hans", "ja"])
     );
+    expect(candidateValues(CENSORSHIP_FIELD_NAME, galleries)).toStrictEqual(
+      new Set(["uncensored"])
+    );
     expect(
-      candidateValues(mtFields.CENSORSHIP_FIELD_NAME, galleries)
-    ).toStrictEqual(new Set(["uncensored"]));
-    expect(
-      candidateValues(mtFields.TRANSLATION_GROUP_FIELD_NAME, galleries)
+      candidateValues(TRANSLATION_GROUP_FIELD_NAME, galleries)
     ).toStrictEqual(new Set(["4K", "Aozora"]));
-    expect(
-      candidateValues(mtFields.ORIGINAL_FIELD_NAME, galleries)
-    ).toStrictEqual(new Set(["marked", "unmarked"]));
-    expect(candidateValues(mtFields.MANGA_FIELD_NAME, galleries)).toStrictEqual(
+    expect(candidateValues(ORIGINAL_FIELD_NAME, galleries)).toStrictEqual(
+      new Set(["marked", "unmarked"])
+    );
+    expect(candidateValues(MANGA_FIELD_NAME, galleries)).toStrictEqual(
       new Set(["unmarked"])
     );
   });
@@ -116,13 +122,11 @@ describe("the scope a section asks in", () => {
       ]),
     ]);
 
-    expect(
-      galleryFilterWithoutField(filter, mtFields.FIELD_NAME)
-    ).toStrictEqual({
+    expect(galleryFilterWithoutField(filter, FIELD_NAME)).toStrictEqual({
       custom_fields: [groupConditionsOf("EQUALS", ["4K"])],
     });
     expect(
-      galleryFilterWithoutField(filter, mtFields.TRANSLATION_GROUP_FIELD_NAME)
+      galleryFilterWithoutField(filter, TRANSLATION_GROUP_FIELD_NAME)
     ).toStrictEqual({
       custom_fields: [conditionsOf("EQUALS", ["ja"])],
     });
@@ -133,18 +137,14 @@ describe("the scope a section asks in", () => {
       { criterionOption: { type: "studios" }, value: [] },
       customFieldsCriterion([conditionsOf("EQUALS", ["ja"])]),
     ]);
-    expect(
-      galleryFilterWithoutField(withStudio, mtFields.FIELD_NAME)
-    ).toStrictEqual({
+    expect(galleryFilterWithoutField(withStudio, FIELD_NAME)).toStrictEqual({
       studios: [],
     });
 
     const only = makeFilterModel([
       customFieldsCriterion([conditionsOf("EQUALS", ["ja"])]),
     ]);
-    expect(galleryFilterWithoutField(only, mtFields.FIELD_NAME)).toStrictEqual(
-      {}
-    );
+    expect(galleryFilterWithoutField(only, FIELD_NAME)).toStrictEqual({});
   });
 });
 
@@ -154,15 +154,15 @@ describe("a linked sidebar section", () => {
       {
         id: "1",
         custom_fields: {
-          [mtFields.FIELD_NAME]: "zh-Hans",
-          [mtFields.TRANSLATION_GROUP_FIELD_NAME]: "4K",
+          [FIELD_NAME]: "zh-Hans",
+          [TRANSLATION_GROUP_FIELD_NAME]: "4K",
         },
       },
       {
         id: "2",
         custom_fields: {
-          [mtFields.FIELD_NAME]: "zh-Hans",
-          [mtFields.TRANSLATION_GROUP_FIELD_NAME]: "Aozora",
+          [FIELD_NAME]: "zh-Hans",
+          [TRANSLATION_GROUP_FIELD_NAME]: "Aozora",
         },
       },
     ];
@@ -204,8 +204,8 @@ describe("a linked sidebar section", () => {
       {
         id: "1",
         custom_fields: {
-          [mtFields.FIELD_NAME]: "ja",
-          [mtFields.TRANSLATION_GROUP_FIELD_NAME]: "4K",
+          [FIELD_NAME]: "ja",
+          [TRANSLATION_GROUP_FIELD_NAME]: "4K",
         },
       },
     ];
@@ -232,8 +232,8 @@ describe("a linked sidebar section", () => {
 
   it("narrows a presence section to the states present in the scope", async () => {
     answers.galleries = [
-      { id: "1", custom_fields: { [mtFields.FIELD_NAME]: "ja" } },
-      { id: "2", custom_fields: { [mtFields.FIELD_NAME]: "ja" } },
+      { id: "1", custom_fields: { [FIELD_NAME]: "ja" } },
+      { id: "2", custom_fields: { [FIELD_NAME]: "ja" } },
     ];
     const filter = makeFilterModel([
       customFieldsCriterion([conditionsOf("EQUALS", ["ja"])]),
@@ -254,9 +254,7 @@ describe("the candidate query itself", () => {
     );
 
   it("forwards the list's search term", async () => {
-    answers.galleries = [
-      { id: "1", custom_fields: { [mtFields.FIELD_NAME]: "ja" } },
-    ];
+    answers.galleries = [{ id: "1", custom_fields: { [FIELD_NAME]: "ja" } }];
     const filter = makeFilterModel();
     filter.searchTerm = "abc";
     mount(SidebarLanguageFilter, filter);
@@ -271,9 +269,7 @@ describe("the candidate query itself", () => {
   });
 
   it("shares one request between sections with the same scope", async () => {
-    answers.galleries = [
-      { id: "1", custom_fields: { [mtFields.FIELD_NAME]: "ja" } },
-    ];
+    answers.galleries = [{ id: "1", custom_fields: { [FIELD_NAME]: "ja" } }];
     const filter = makeFilterModel();
     const language = render(
       React.createElement(SidebarLanguageFilter, { filter })

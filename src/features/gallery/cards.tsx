@@ -31,7 +31,7 @@ import {
 import { languageChip } from "@/features/fields/fields-ui";
 import { MangaIcon } from "@/features/icons/icons";
 import { settings } from "@/core/settings";
-import * as mtLanguages from "@/core/languages";
+import { describe } from "@/core/languages";
 
 const PluginApi = requirePluginApi();
 
@@ -45,7 +45,7 @@ export function LanguageBadge(props: { galleryId: string }) {
   useGlobalVersion();
   const locale = useI18nLocale();
 
-  const info = mtLanguages.describe(
+  const info = describe(
     pickLanguage(store?.get(String(props.galleryId))),
     locale
   );

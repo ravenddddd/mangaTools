@@ -19,10 +19,19 @@ import { getLocale, tn } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import type { ReactElement } from "react";
 import { settings } from "@/core/settings";
-import * as mtLanguages from "@/core/languages";
-import * as mtStore from "@/core/store";
-import * as mtFields from "@/core/fields";
-import * as mtCensorship from "@/features/fields/censorship";
+import { languageOptions } from "@/core/languages";
+import { translationGroups } from "@/core/store";
+import {
+  CENSORSHIP_FIELD_NAME,
+  FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+} from "@/core/fields";
+import {
+  CENSORSHIP_VALUES,
+  censorshipLabel,
+} from "@/features/fields/censorship";
 import type {
   MangaToolsLanguageSelection,
   MangaToolsMangaState,
@@ -49,14 +58,12 @@ const React = PluginApi.React;
 export function visibleOptions(
   selection: MangaToolsLanguageSelection
 ): MangaToolsOption[] {
-  return mtLanguages
-    .languageOptions(getLocale())
-    .filter(
-      (o) =>
-        !settings.enabledLanguages ||
-        settings.enabledLanguages.has(o.value) ||
-        isChosen(selection, o.value)
-    );
+  return languageOptions(getLocale()).filter(
+    (o) =>
+      !settings.enabledLanguages ||
+      settings.enabledLanguages.has(o.value) ||
+      isChosen(selection, o.value)
+  );
 }
 
 /** Whether a selection already carries this value, included or excluded */
@@ -132,9 +139,9 @@ export function languageMark(option: MangaToolsOption): {
 
 /** The censorship field's two values as options, in the order censorship.tsx lists them */
 export function censorshipFilterOptions(): MangaToolsOption[] {
-  return mtCensorship.CENSORSHIP_VALUES.map((value) => ({
+  return CENSORSHIP_VALUES.map((value) => ({
     value,
-    label: mtCensorship.censorshipLabel(value),
+    label: censorshipLabel(value),
     // No flag: the row draws a chess piece instead, via censorshipLeading.
     flag: null,
   }));
@@ -165,13 +172,13 @@ export function translationGroupOptions(
   // Name order, in the reader's collation — the same order the bulk row uses. The
   // edit form can be ordered by use instead (`settings.groupOrder`); a filter is a list to
   // scan and search, so it stays where the last look left it.
-  const options: MangaToolsOption[] = mtStore
-    .translationGroups(getLocale())
-    .map((name) => ({
+  const options: MangaToolsOption[] = translationGroups(getLocale()).map(
+    (name) => ({
       value: name,
       label: name,
       flag: null,
-    }));
+    })
+  );
 
   const known: { [value: string]: true } = {};
   options.forEach((o) => {
@@ -427,25 +434,25 @@ export function isFieldTag(
  * loop.
  */
 export const TAGGED_FIELDS: { name: string; key: string; mark: string }[] = [
-  { name: "language", key: mtFields.FIELD_NAME, mark: TAG_MARK },
+  { name: "language", key: FIELD_NAME, mark: TAG_MARK },
   {
     name: "censorship",
-    key: mtFields.CENSORSHIP_FIELD_NAME,
+    key: CENSORSHIP_FIELD_NAME,
     mark: "data-manga-tools-censorship",
   },
   {
     name: "manga",
-    key: mtFields.MANGA_FIELD_NAME,
+    key: MANGA_FIELD_NAME,
     mark: "data-manga-tools-manga",
   },
   {
     name: "translationGroup",
-    key: mtFields.TRANSLATION_GROUP_FIELD_NAME,
+    key: TRANSLATION_GROUP_FIELD_NAME,
     mark: "data-manga-tools-group",
   },
   {
     name: "original",
-    key: mtFields.ORIGINAL_FIELD_NAME,
+    key: ORIGINAL_FIELD_NAME,
     mark: "data-manga-tools-original",
   },
 ];

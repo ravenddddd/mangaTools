@@ -13,7 +13,7 @@ import "./fakes/intl";
 import "../../src/features/shops/shop-editor";
 import { shopLetter } from "../../src/features/shops/shops";
 import type { Shop } from "../../src/features/shops/shop-model";
-import * as mtShopEditor from "../../src/features/shops/shop-editor";
+import { issuesOf } from "../../src/features/shops/shop-editor";
 
 const shop = (name: string, icon = ""): Shop => ({
   name,
@@ -49,8 +49,7 @@ describe("a shop without an icon", () => {
 });
 
 describe("a row's issues", () => {
-  const issues = (shops: Shop[], index: number) =>
-    mtShopEditor.issuesOf(shops, index, "en");
+  const issues = (shops: Shop[], index: number) => issuesOf(shops, index, "en");
 
   it("names a missing name, no domains and a pattern that will not compile", () => {
     const broken = [

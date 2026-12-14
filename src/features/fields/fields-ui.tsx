@@ -18,7 +18,7 @@ import type {
 } from "@/core/plugin-api";
 import type { ReactElement } from "react";
 import { settings } from "@/core/settings";
-import * as mtLanguages from "@/core/languages";
+import { isNoLanguage } from "@/core/languages";
 
 const PluginApi = requirePluginApi();
 
@@ -73,7 +73,7 @@ export function noLanguageMark(
   code: string,
   className?: string
 ): ReactElement | null {
-  if (!settings.showFlags || !mtLanguages.isNoLanguage(code)) return null;
+  if (!settings.showFlags || !isNoLanguage(code)) return null;
 
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};
   const Icon = PluginApi.components.Icon;

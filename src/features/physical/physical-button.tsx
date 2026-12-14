@@ -31,7 +31,7 @@ import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
 import { currentGalleryId } from "@/core/store";
-import * as mtFields from "@/core/fields";
+import { physicalPageMode } from "@/core/fields";
 
 const PluginApi = requirePluginApi();
 
@@ -168,7 +168,7 @@ export function PhysicalPagesButton(props: {
   const bumped = React.useState(0);
   const bump = bumped[1];
 
-  const shown = mtFields.physicalPageMode() && currentGalleryId() !== "";
+  const shown = physicalPageMode() && currentGalleryId() !== "";
 
   // Created here rather than only in the effect: the toolbar of a tab that is
   // already on screen is in the document, and making the host during the same

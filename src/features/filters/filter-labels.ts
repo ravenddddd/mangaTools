@@ -1,8 +1,15 @@
 /** The filter model's field tables and localised tag wording. */
 import { getLocale, t, tn } from "@/i18n";
-import * as mtFields from "@/core/fields";
-import * as mtLanguages from "@/core/languages";
-import * as mtCensorship from "@/features/fields/censorship";
+import {
+  CENSORSHIP_FIELD_NAME,
+  FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+  ownField,
+} from "@/core/fields";
+import { name as languageName } from "@/core/languages";
+import { censorshipLabel } from "@/features/fields/censorship";
 import type {
   MangaToolsCustomFieldCondition,
   MangaToolsFilterCriterion,
@@ -37,7 +44,7 @@ import { conditionValues, customFieldsCriterion } from "./filter-types";
 
 /** A field whose filter is a list of values with (Any)/(None) over it */
 type ValuedField = {
-  /** The key its values are stored under — see mtFields.ownField, which canonicalises it */
+  /** The key its values are stored under — see ownField, which canonicalises it */
   key: string;
   /** What a tag calls the field itself */
   heading: () => string;
@@ -62,20 +69,20 @@ type PresenceField = {
 
 const VALUED_FIELDS: { [name: string]: ValuedField } = {
   language: {
-    key: mtFields.FIELD_NAME,
+    key: FIELD_NAME,
     // Stash's own word for it, out of its locale files — see fieldLabel
     heading: fieldLabel,
-    valueName: (code) => mtLanguages.name(code, getLocale()),
+    valueName: (code) => languageName(code, getLocale()),
   },
   censorship: {
-    key: mtFields.CENSORSHIP_FIELD_NAME,
+    key: CENSORSHIP_FIELD_NAME,
     heading: censorshipHeading,
     // Called through the namespace import on every use rather than captured: the module that
     // publishes it is loaded after this one in some import orders.
-    valueName: (value) => mtCensorship.censorshipLabel(value),
+    valueName: (value) => censorshipLabel(value),
   },
   translationGroup: {
-    key: mtFields.TRANSLATION_GROUP_FIELD_NAME,
+    key: TRANSLATION_GROUP_FIELD_NAME,
     heading: translationGroupHeading,
     valueName: (value) => value,
   },
@@ -83,7 +90,7 @@ const VALUED_FIELDS: { [name: string]: ValuedField } = {
 
 const PRESENCE_FIELDS: { [name: string]: PresenceField } = {
   manga: {
-    key: mtFields.MANGA_FIELD_NAME,
+    key: MANGA_FIELD_NAME,
     // The mark's own name rather than the verb: "Manga is Marked" is the
     // sentence a reader filtering a shelf is looking for.
     heading: () => t("mangaTools.manga.marked"),
@@ -91,7 +98,7 @@ const PRESENCE_FIELDS: { [name: string]: PresenceField } = {
     off: () => t("mangaTools.filter.manga.unmarked"),
   },
   original: {
-    key: mtFields.ORIGINAL_FIELD_NAME,
+    key: ORIGINAL_FIELD_NAME,
     // Not the field's own name — see originalHeading, which says why
     heading: originalHeading,
     on: () => t("mangaTools.filter.original.raw"),
@@ -242,7 +249,7 @@ function presenceConditionLabel(
 export function conditionLabel(
   condition: MangaToolsCustomFieldCondition
 ): string | null {
-  const key = mtFields.ownField(condition.field);
+  const key = ownField(condition.field);
 
   const valued = valuedFieldOf(key);
   if (valued) return valuedConditionLabel(condition, valued);
@@ -296,7 +303,7 @@ export function fieldTagLabels(
   const labels: string[] = [];
 
   for (let i = 0; i < conditions.length; i++) {
-    if (mtFields.ownField(conditions[i].field) !== fieldName) continue;
+    if (ownField(conditions[i].field) !== fieldName) continue;
 
     const label = conditionLabel(conditions[i]);
     if (label === null) return null;

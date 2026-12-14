@@ -12,7 +12,7 @@ import { writeChapters } from "./chapters-edit";
 import { pagePreview } from "./tab-dom";
 import { redraw } from "./chapters-tab";
 import { tab, type ChaptersInHand } from "./tab-state";
-import * as mtTakeover from "@/features/lightbox/takeover";
+import { readingPageIdNow } from "@/features/lightbox/takeover";
 
 /**
  * The form, in place of the rows.
@@ -383,7 +383,7 @@ export function openForm(chapter: MangaReaderPlacedChapter | null): void {
 export function indexOfReadingPage(gallery: ChaptersInHand): number {
   // Asked of the reading half rather than read from the page: the lightbox's own
   // counter is Stash's, and counts in whatever order the lightbox was opened with.
-  const id = mtTakeover.readingPageIdNow?.(gallery.id);
+  const id = readingPageIdNow?.(gallery.id);
   if (!id) return 1;
 
   const at = gallery.pages.findIndex((page) => page.id === id);

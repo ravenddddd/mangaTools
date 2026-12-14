@@ -34,7 +34,7 @@ import {
 import { watchChapters } from "./chapters-edit";
 import { settings } from "@/core/settings";
 import { markedInStore } from "@/core/store-bridge";
-import * as mtFields from "@/core/fields";
+import { physicalPageMode } from "@/core/fields";
 import {
   fetchGallery,
   galleryIdFromPath,
@@ -111,7 +111,7 @@ export function syncChaptersTab(): void {
           // is showing for a gallery that has no list of this plugin's own.
           // Computed from the rows rather than from what is on screen: it is what
           // would be *written*, so it cannot depend on how the screen is ordered.
-          importable: mtFields.physicalPageMode()
+          importable: physicalPageMode()
             ? toFileChapters(inherited, answer.pages)
             : inherited,
           own: own.own,

@@ -1,5 +1,11 @@
 /** Reading, writing and querying the plugin's conditions in Stash's filter. */
-import * as mtFields from "@/core/fields";
+import {
+  CENSORSHIP_FIELD_NAME,
+  FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+} from "@/core/fields";
 import type {
   MangaToolsCriterionOption,
   MangaToolsCustomFieldCondition,
@@ -37,7 +43,7 @@ function isLanguageCriterion(
   if (!conditions.length) return false;
 
   for (let i = 0; i < conditions.length; i++) {
-    if (!isConditionOf(mtFields.FIELD_NAME, conditions[i])) return false;
+    if (!isConditionOf(FIELD_NAME, conditions[i])) return false;
   }
 
   return true;
@@ -140,8 +146,8 @@ function readValued(
  * Reads one presence field's state, ignoring whatever else the filter holds.
  *
  * A presence carries one value and means one thing by being there, so "the key
- * is there" is the whole of the question — the same one mtFields.isOriginal asks of
- * the raw mark and mtFields.isManga of the mark. `mtFields.setField` deletes a key written
+ * is there" is the whole of the question — the same one isOriginal asks of
+ * the raw mark and isManga of the mark. `setField` deletes a key written
  * empty, so a gallery that stopped being the original has no key at all rather
  * than an empty one, which is what keeps the two the same question.
  */
@@ -167,35 +173,35 @@ function readPresence(
 export function readLanguageFilter(
   filter: MangaToolsFilterModel
 ): MangaToolsLanguageSelection {
-  return readValued(filter, mtFields.FIELD_NAME);
+  return readValued(filter, FIELD_NAME);
 }
 
 /** Reads the censorship part of the filter. See readValued */
 export function readCensorshipFilter(
   filter: MangaToolsFilterModel
 ): MangaToolsLanguageSelection {
-  return readValued(filter, mtFields.CENSORSHIP_FIELD_NAME);
+  return readValued(filter, CENSORSHIP_FIELD_NAME);
 }
 
 /** Reads the translation group selection from the filter. See readValued */
 export function readGroupFilter(
   filter: MangaToolsFilterModel
 ): MangaToolsLanguageSelection {
-  return readValued(filter, mtFields.TRANSLATION_GROUP_FIELD_NAME);
+  return readValued(filter, TRANSLATION_GROUP_FIELD_NAME);
 }
 
 /** Reads the manga mark's state from the filter. See readPresence */
 export function readMangaFilter(
   filter: MangaToolsFilterModel
 ): MangaToolsMangaState {
-  return readPresence(filter, mtFields.MANGA_FIELD_NAME);
+  return readPresence(filter, MANGA_FIELD_NAME);
 }
 
 /** Reads the raw state from the filter. See readPresence */
 export function readOriginalFilter(
   filter: MangaToolsFilterModel
 ): MangaToolsMangaState {
-  return readPresence(filter, mtFields.ORIGINAL_FIELD_NAME);
+  return readPresence(filter, ORIGINAL_FIELD_NAME);
 }
 
 /**
@@ -354,7 +360,7 @@ export function presenceConditions(
 export function selectionConditions(
   selection: MangaToolsLanguageSelection
 ): MangaToolsCustomFieldCondition[] {
-  return valuedConditions(mtFields.FIELD_NAME, selection);
+  return valuedConditions(FIELD_NAME, selection);
 }
 
 /**
@@ -621,8 +627,8 @@ export function languageFilterQuery(
 ): string | null {
   return queryFor(
     filter,
-    mtFields.FIELD_NAME,
-    valuedConditions(mtFields.FIELD_NAME, selection),
+    FIELD_NAME,
+    valuedConditions(FIELD_NAME, selection),
     true
   );
 }
@@ -643,8 +649,8 @@ export function censorshipFilterQuery(
 ): string | null {
   return queryFor(
     filter,
-    mtFields.CENSORSHIP_FIELD_NAME,
-    valuedConditions(mtFields.CENSORSHIP_FIELD_NAME, selection),
+    CENSORSHIP_FIELD_NAME,
+    valuedConditions(CENSORSHIP_FIELD_NAME, selection),
     false
   );
 }
@@ -665,8 +671,8 @@ export function groupFilterQuery(
 ): string | null {
   return queryFor(
     filter,
-    mtFields.TRANSLATION_GROUP_FIELD_NAME,
-    valuedConditions(mtFields.TRANSLATION_GROUP_FIELD_NAME, selection),
+    TRANSLATION_GROUP_FIELD_NAME,
+    valuedConditions(TRANSLATION_GROUP_FIELD_NAME, selection),
     false
   );
 }
@@ -687,8 +693,8 @@ export function mangaFilterQuery(
 ): string | null {
   return queryFor(
     filter,
-    mtFields.MANGA_FIELD_NAME,
-    presenceConditions(mtFields.MANGA_FIELD_NAME, state),
+    MANGA_FIELD_NAME,
+    presenceConditions(MANGA_FIELD_NAME, state),
     false
   );
 }
@@ -709,8 +715,8 @@ export function originalFilterQuery(
 ): string | null {
   return queryFor(
     filter,
-    mtFields.ORIGINAL_FIELD_NAME,
-    presenceConditions(mtFields.ORIGINAL_FIELD_NAME, state),
+    ORIGINAL_FIELD_NAME,
+    presenceConditions(ORIGINAL_FIELD_NAME, state),
     false
   );
 }

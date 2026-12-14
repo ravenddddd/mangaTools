@@ -6,14 +6,14 @@
  * *format* — what a chapter list is, what it means, and the arithmetic of changing
  * one — while this is what happens to a library when that list changes.
  *
- * The write itself is the tools half's (`mtMark.writeChapters`). The format is this
+ * The write itself is the tools half's (`writeMarkChapters`). The format is this
  * half's, so this half hands over a *string*, and the half that owns the mutation
  * never has to know what a chapter is.
  */
 import { type MangaReaderChapter, serializeChapters } from "./chapters";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
-import * as mtMark from "@/core/mark";
-import * as mtFields from "@/core/fields";
+import { writeChapters as writeMarkChapters } from "@/core/mark";
+import { physicalPageMode } from "@/core/fields";
 
 /** Who wants to hear that a gallery's chapters have changed, and what to */
 const listeners: ((
@@ -67,7 +67,7 @@ function write(
   chapters: MangaReaderChapter[],
   pages: MangaReaderPage[]
 ): Promise<void> {
-  const write = mtMark.writeChapters;
+  const write = writeMarkChapters;
   if (typeof write !== "function") {
     return Promise.reject(
       new Error(
@@ -81,7 +81,7 @@ function write(
   // write does not change the setting.
   return write(
     galleryId,
-    serializeChapters(chapters, mtFields.physicalPageMode(), pages)
+    serializeChapters(chapters, physicalPageMode(), pages)
   );
 }
 

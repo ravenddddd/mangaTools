@@ -42,7 +42,7 @@ import { useIntl } from "@/native/stash";
 import { currentGalleryId, setPhysicalGridForgetter } from "@/core/store";
 import { noteFired, registerPatch } from "@/core/patches";
 import { PhysicalPagesButton } from "./physical-button";
-import * as mtFields from "@/core/fields";
+import { physicalPageMode } from "@/core/fields";
 
 const PluginApi = requirePluginApi();
 const React = PluginApi.React;
@@ -540,7 +540,7 @@ function registerListPatch(): void {
     // The route's gallery whether or not the expansion is in force: a mode turned
     // off while the tab is open still has to hand the count line back.
     const routeGalleryId = currentGalleryId();
-    const galleryId = mtFields.physicalPageMode() ? routeGalleryId : "";
+    const galleryId = physicalPageMode() ? routeGalleryId : "";
     const [, bump] = React.useState(0);
     // A value to re-run the load effect, not one the render reads: an
     // invalidation (an image deletion) has to fetch the file list again, and the
@@ -606,7 +606,7 @@ function registerListPatch(): void {
 
     const expanded = React.useMemo(
       () =>
-        mtFields.physicalPageMode() && grid
+        physicalPageMode() && grid
           ? expandPhysicalPage({ ...props, onSelectChange: change }, grid)
           : null,
       [

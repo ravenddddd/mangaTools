@@ -48,8 +48,19 @@ import type { CustomFieldsMap } from "@/core/store";
 import type { MangaToolsGroupOption } from "@/features/fields/fields-ui";
 import type { MangaToolsOption } from "@/core/plugin-api";
 import { settings } from "@/core/settings";
-import * as mtFields from "@/core/fields";
-import * as mtLanguages from "@/core/languages";
+import {
+  ORIGINAL_VALUE,
+  anyFieldShowing,
+  fieldShowing,
+  groupKey,
+  isRaw,
+  pickField,
+  sameTranslationGroup,
+  setField,
+  translationGroupOf,
+  usualLanguagesOf,
+} from "@/core/fields";
+import { describe, isNoLanguage, languageOptions } from "@/core/languages";
 
 const PluginApi = requirePluginApi();
 
@@ -124,7 +135,7 @@ export function MangaFieldBlock(props: {
   if (host) {
     host.classList.toggle(
       "hide-performers",
-      settings.hidePerformers && mtFields.anyFieldShowing()
+      settings.hidePerformers && anyFieldShowing()
     );
   }
 
@@ -151,7 +162,7 @@ export function MangaFieldBlock(props: {
   // No fields drawn means no block. An empty fold whose heading opens onto nothing
   // is worse than no fold at all, and the edit page is then Stash's own — which is
   // exactly what a reader who turned all four off asked for.
-  if (!isGalleryContext() || !Select || !host || !mtFields.anyFieldShowing()) {
+  if (!isGalleryContext() || !Select || !host || !anyFieldShowing()) {
     return null;
   }
 
@@ -160,7 +171,7 @@ export function MangaFieldBlock(props: {
   // Save persist the language and the mark together, and Cancel discard both.
   const write = (name: string, value: string) => {
     if (props.onChange) {
-      props.onChange(mtFields.setField(props.values, name, value));
+      props.onChange(setField(props.values, name, value));
     }
   };
 
@@ -169,12 +180,8 @@ export function MangaFieldBlock(props: {
   // the same question. Two calls to write would each be computed from the props
   // the other has just made stale, so the map is folded once and handed over.
   const writeGroup = (value: string) => {
-    let next = mtFields.setField(
-      props.values,
-      TRANSLATION_GROUP_FIELD_NAME,
-      value
-    );
-    if (value) next = mtFields.setField(next, ORIGINAL_FIELD_NAME, "");
+    let next = setField(props.values, TRANSLATION_GROUP_FIELD_NAME, value);
+    if (value) next = setField(next, ORIGINAL_FIELD_NAME, "");
     if (props.onChange) props.onChange(next);
   };
 
@@ -190,10 +197,10 @@ export function MangaFieldBlock(props: {
   // form's own values rather than from the stored field, which is what lets the rows
   // below react to the dropdown the moment it is used — the same way Cancel discards
   // both.
-  const noLanguage = mtLanguages.isNoLanguage(pickLanguage(props.values));
+  const noLanguage = isNoLanguage(pickLanguage(props.values));
 
-  // The raw mark, which a language that is not one implies — see mtFields.isRaw.
-  const isOriginal = mtFields.isRaw(props.values);
+  // The raw mark, which a language that is not one implies — see isRaw.
+  const isOriginal = isRaw(props.values);
   const toggleOriginal = () => {
     // Disabled below, and said again here: "no language" is the one state in which
     // this is not a question, and a control that cannot be reached is still worth
@@ -209,25 +216,17 @@ export function MangaFieldBlock(props: {
       // something else's.
       const taken = originalGroupTaken;
       originalGroupTaken = null;
-      next = mtFields.setField(next, ORIGINAL_FIELD_NAME, "");
+      next = setField(next, ORIGINAL_FIELD_NAME, "");
       if (taken && taken.galleryId === galleryId && taken.group) {
-        next = mtFields.setField(
-          next,
-          TRANSLATION_GROUP_FIELD_NAME,
-          taken.group
-        );
+        next = setField(next, TRANSLATION_GROUP_FIELD_NAME, taken.group);
       }
     } else {
-      const group = mtFields.translationGroupOf(props.values);
+      const group = translationGroupOf(props.values);
       originalGroupTaken = group
         ? { galleryId: galleryId, group: group }
         : null;
-      next = mtFields.setField(
-        next,
-        ORIGINAL_FIELD_NAME,
-        mtFields.ORIGINAL_VALUE
-      );
-      next = mtFields.setField(next, TRANSLATION_GROUP_FIELD_NAME, "");
+      next = setField(next, ORIGINAL_FIELD_NAME, ORIGINAL_VALUE);
+      next = setField(next, TRANSLATION_GROUP_FIELD_NAME, "");
     }
 
     if (props.onChange) props.onChange(next);
@@ -238,14 +237,10 @@ export function MangaFieldBlock(props: {
   // declared the original and any group goes. One onChange, or the two calls would
   // each be computed from props the other has just made stale.
   const writeLanguage = (value: string) => {
-    let next = mtFields.setField(props.values, FIELD_NAME, value);
-    if (mtLanguages.isNoLanguage(value)) {
-      next = mtFields.setField(
-        next,
-        ORIGINAL_FIELD_NAME,
-        mtFields.ORIGINAL_VALUE
-      );
-      next = mtFields.setField(next, TRANSLATION_GROUP_FIELD_NAME, "");
+    let next = setField(props.values, FIELD_NAME, value);
+    if (isNoLanguage(value)) {
+      next = setField(next, ORIGINAL_FIELD_NAME, ORIGINAL_VALUE);
+      next = setField(next, TRANSLATION_GROUP_FIELD_NAME, "");
     }
     if (props.onChange) props.onChange(next);
   };
@@ -257,17 +252,13 @@ export function MangaFieldBlock(props: {
     originalGroupTaken.galleryId === currentGalleryId() &&
     !!originalGroupTaken.group;
 
-  const current = mtLanguages.describe(pickLanguage(props.values), intl.locale);
-  let options: MangaToolsOption[] = mtLanguages
-    .languageOptions(intl.locale)
-    .filter((o) => {
-      // settings.enabledLanguages is null for "no restriction", otherwise the
-      // dropdown is limited to exactly these codes. Display (badge / detail
-      // row) is not affected — it always uses the full table via describe().
-      return (
-        !settings.enabledLanguages || settings.enabledLanguages.has(o.value)
-      );
-    });
+  const current = describe(pickLanguage(props.values), intl.locale);
+  let options: MangaToolsOption[] = languageOptions(intl.locale).filter((o) => {
+    // settings.enabledLanguages is null for "no restriction", otherwise the
+    // dropdown is limited to exactly these codes. Display (badge / detail
+    // row) is not affected — it always uses the full table via describe().
+    return !settings.enabledLanguages || settings.enabledLanguages.has(o.value);
+  });
 
   // Keep an unrecognised current value in the list, otherwise picking
   // something else would make it unreachable.
@@ -287,16 +278,13 @@ export function MangaFieldBlock(props: {
   // The language every group's galleries usually carry, in one walk of the store
   // — the group menu below has two dozen names to ask about, and asking per name
   // would walk a few thousand galleries two dozen times, once per keystroke in the
-  // field. What it can and cannot answer is mtFields.usualLanguagesOf's business.
+  // field. What it can and cannot answer is usualLanguagesOf's business.
   //
   // Read here rather than beside the group row below because the language row,
   // which is drawn first, is where the button goes. The group name is
-  // mtFields.translationGroupOf's either way, not a second opinion about the field.
-  const usualLanguages = mtFields.usualLanguagesOf(store);
-  const usual =
-    usualLanguages[
-      mtFields.groupKey(mtFields.translationGroupOf(props.values))
-    ];
+  // translationGroupOf's either way, not a second opinion about the field.
+  const usualLanguages = usualLanguagesOf(store);
+  const usual = usualLanguages[groupKey(translationGroupOf(props.values))];
 
   // What the rule cannot know, and this row can:
   //
@@ -312,9 +300,7 @@ export function MangaFieldBlock(props: {
     (!current || current.code !== usual.code)
       ? usual
       : null;
-  const offeredInfo = offered
-    ? mtLanguages.describe(offered.code, intl.locale)
-    : null;
+  const offeredInfo = offered ? describe(offered.code, intl.locale) : null;
 
   // Stash's own furniture for a small button that belongs to the field beside it:
   // the same secondary button the date field carries, with one glyph as its whole
@@ -488,11 +474,8 @@ export function MangaFieldBlock(props: {
   //     the menu — and its text is then the option's label or nothing at all.
   //     Taking it would put the search text back over the value just chosen, or
   //     clear the field as the menu closed. Only "input-change" is written.
-  const groupRaw = mtFields.pickField(
-    props.values,
-    TRANSLATION_GROUP_FIELD_NAME
-  );
-  const groupName = mtFields.translationGroupOf(props.values);
+  const groupRaw = pickField(props.values, TRANSLATION_GROUP_FIELD_NAME);
+  const groupName = translationGroupOf(props.values);
 
   // **The order the list is offered in, and the one place the setting applies.**
   // By name is what every list has always used; by use puts the groups this library
@@ -507,8 +490,7 @@ export function MangaFieldBlock(props: {
   // Offered only when the text is not a group this Stash knows: otherwise the menu
   // would spell the same name twice, in whatever case it was typed.
   const namesANewGroup =
-    !!groupName &&
-    !known.some((name) => mtFields.sameTranslationGroup(name, groupName));
+    !!groupName && !known.some((name) => sameTranslationGroup(name, groupName));
 
   // The groups whose usual language is this gallery's come first, and the rest
   // keep their name order behind them. Sorted rather than filtered: the others are
@@ -518,7 +500,7 @@ export function MangaFieldBlock(props: {
   // Nothing moves until the language is set — with no language there is nothing to
   // match against, and a list that reordered itself for no visible reason would be
   // worse than one that did not.
-  const usualOf = (name: string) => usualLanguages[mtFields.groupKey(name)];
+  const usualOf = (name: string) => usualLanguages[groupKey(name)];
   const matchesNow = (name: string) => {
     const usualHere = usualOf(name);
     return !!current && !!usualHere && usualHere.code === current.code;
@@ -548,7 +530,7 @@ export function MangaFieldBlock(props: {
       // formatGroupOption runs inside react-select's render and cannot use a hook,
       // which is also why the create entry's wording is composed up here.
       const described = usualHere
-        ? mtLanguages.describe(usualHere.code, intl.locale)
+        ? describe(usualHere.code, intl.locale)
         : null;
       const hint = described
         ? { flag: described.flag, name: described.name }
@@ -576,8 +558,8 @@ export function MangaFieldBlock(props: {
   // own — and that is only true while both are drawn. With the group turned off,
   // raw is a field like any other and gets what every other field on this form
   // has: a switch, on a row of its own.
-  const showGroup = mtFields.fieldShowing("translationGroup");
-  const showOriginal = mtFields.fieldShowing("original");
+  const showGroup = fieldShowing("translationGroup");
+  const showOriginal = fieldShowing("original");
 
   // Whether the *group row* is disabled by the raw mark, which is a different
   // question from whether the gallery is raw: with the raw field turned off there is
@@ -740,8 +722,8 @@ export function MangaFieldBlock(props: {
           </div>
         </div>
       </div>
-      {open && mtFields.fieldShowing("censorship") ? markField : null}
-      {open && mtFields.fieldShowing("language") ? languageField : null}
+      {open && fieldShowing("censorship") ? markField : null}
+      {open && fieldShowing("language") ? languageField : null}
       {open && showGroup ? groupField : null}
       {/* Raw, as a row of its own, only where the group's row is not there to
           carry the chip. With both drawn the chip above is the whole of it, and

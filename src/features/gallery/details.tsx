@@ -36,9 +36,9 @@ import { requirePluginApi } from "@/core/plugin-api";
 import { useIntl } from "@/native/stash";
 import type { ReactNode } from "react";
 import { settings } from "@/core/settings";
-import * as mtFields from "@/core/fields";
-import * as mtLanguages from "@/core/languages";
-import * as mtCensorship from "@/features/fields/censorship";
+import { fieldShowing, isRaw, translationGroupOf } from "@/core/fields";
+import { describe, isNoLanguage } from "@/core/languages";
+import { censorshipLabel } from "@/features/fields/censorship";
 
 const PluginApi = requirePluginApi();
 
@@ -130,17 +130,14 @@ export function MangaDetailsPanel(props: {
   // the gallery is exactly what "turned off" has to hide. What it does not do is
   // touch the gallery: the values stay where they are, and turning the field back
   // on brings them back.
-  const language = mtFields.fieldShowing("language")
-    ? mtLanguages.describe(pickLanguage(props.values), intl.locale)
+  const language = fieldShowing("language")
+    ? describe(pickLanguage(props.values), intl.locale)
     : null;
-  const mark = mtFields.fieldShowing("censorship")
-    ? censorshipOf(props.values)
+  const mark = fieldShowing("censorship") ? censorshipOf(props.values) : "";
+  const group = fieldShowing("translationGroup")
+    ? translationGroupOf(props.values)
     : "";
-  const group = mtFields.fieldShowing("translationGroup")
-    ? mtFields.translationGroupOf(props.values)
-    : "";
-  const original =
-    mtFields.fieldShowing("original") && mtFields.isRaw(props.values);
+  const original = fieldShowing("original") && isRaw(props.values);
   // Read from Stash's own links through the store — nothing of the plugin's is
   // stored for this, so a link added or removed on the edit form shows up at the
   // store's next refresh (the same poll the mark and the fields ride on).
@@ -171,7 +168,7 @@ export function MangaDetailsPanel(props: {
   const showFlag =
     settings.showFlags &&
     !!language &&
-    (!!language.flag || mtLanguages.isNoLanguage(language.code));
+    (!!language.flag || isNoLanguage(language.code));
 
   // Two <h6>s, exactly as the rows above and below are drawn — the pieces are
   // separate children rather than a label and a value in a wrapper, so the text
@@ -189,7 +186,7 @@ export function MangaDetailsPanel(props: {
           {t("mangaTools.censorship.heading") + ": "}
           <CensorshipIcon value={mark} />
           {mark ? " " : null}
-          {mtCensorship.censorshipLabel(mark)}
+          {censorshipLabel(mark)}
         </h6>
       ) : null}
       {language ? (
@@ -217,7 +214,7 @@ export function MangaDetailsPanel(props: {
             one value by definition (see isRaw), so the bracket only ever repeated
             what the name had just said.
           */}
-          {original && !mtLanguages.isNoLanguage(language.code)
+          {original && !isNoLanguage(language.code)
             ? t("mangaTools.translationGroup.originalInline")
             : null}
         </h6>

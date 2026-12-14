@@ -16,14 +16,20 @@
  * written, and none for the rest.
  *
  * Nothing here writes anything by itself: every gallery goes through the tools
- * half's `mtMark.writeChapters`, which is the same call the tab's button makes — and the
+ * mark module's `writeChapters`, which is the same call the tab's button makes — and the
  * there is one write path and one place that reports a failed one.
  */
 import { requirePluginApi, gqlDoc } from "@/core/plugin-api";
 import { chaptersFromStash, parseChapters, toFileChapters } from "./chapters";
 import { writeChapters } from "./chapters-edit";
 import { fetchGallery } from "@/features/lightbox/stash/stash-lightbox";
-import * as mtFields from "@/core/fields";
+import {
+  CHAPTER_FIELD_NAME,
+  MANGA_FIELD_NAME,
+  MANGA_VALUE,
+  physicalPageMode,
+  pickField,
+} from "@/core/fields";
 
 /**
  * Every marked gallery, with its own chapters and this plugin's field.
@@ -128,8 +134,8 @@ export async function planChapterImports(): Promise<ChapterImportPlan> {
     .query({
       query,
       variables: {
-        field: mtFields.MANGA_FIELD_NAME,
-        mark: mtFields.MANGA_VALUE,
+        field: MANGA_FIELD_NAME,
+        mark: MANGA_VALUE,
         perPage: -1,
       },
       fetchPolicy: "no-cache",
@@ -148,8 +154,7 @@ export async function planChapterImports(): Promise<ChapterImportPlan> {
     if (!(gallery.chapters || []).length) continue;
 
     const own = parseChapters(
-      mtFields.pickField(gallery.custom_fields, mtFields.CHAPTER_FIELD_NAME) ||
-        null
+      pickField(gallery.custom_fields, CHAPTER_FIELD_NAME) || null
     );
     (own ? plan.owned : plan.toImport).push(id);
   }
@@ -196,7 +201,7 @@ export async function runChapterImports(
         answer.stashChapters,
         answer.pathIds || answer.pages.map((page) => page.imageId || page.id)
       );
-      const chapters = mtFields.physicalPageMode()
+      const chapters = physicalPageMode()
         ? toFileChapters(translated, answer.pages)
         : translated;
 

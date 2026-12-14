@@ -10,9 +10,17 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { settings } from "../../src/core/settings";
-import * as mtLanguages from "../../src/core/languages";
-import * as mtFields from "../../src/core/fields";
-import * as mtSettings from "../../src/core/settings";
+import {
+  parseEnabledLanguages,
+  serializeEnabledLanguages,
+} from "../../src/core/languages";
+import {
+  FIELD_NAME,
+  anyFieldShowing,
+  fieldShowing,
+  ownField,
+} from "../../src/core/fields";
+import { parseFlag } from "../../src/core/settings";
 
 beforeEach(() => {
   settings.fields = true;
@@ -24,69 +32,66 @@ beforeEach(() => {
 
 describe("the enabled-languages setting", () => {
   it("reads an empty value as no restriction", () => {
-    expect(mtLanguages.parseEnabledLanguages(null)).toBeNull();
-    expect(mtLanguages.parseEnabledLanguages(undefined)).toBeNull();
-    expect(mtLanguages.parseEnabledLanguages("")).toBeNull();
-    expect(mtLanguages.parseEnabledLanguages("   ")).toBeNull();
+    expect(parseEnabledLanguages(null)).toBeNull();
+    expect(parseEnabledLanguages(undefined)).toBeNull();
+    expect(parseEnabledLanguages("")).toBeNull();
+    expect(parseEnabledLanguages("   ")).toBeNull();
   });
 
   it("splits on commas, canonicalises case, drops what it does not know", () => {
     expect(
-      [...(mtLanguages.parseEnabledLanguages("ja,en,zh-Hans") || [])].sort()
+      [...(parseEnabledLanguages("ja,en,zh-Hans") || [])].sort()
     ).toStrictEqual(["en", "ja", "zh-Hans"]);
     expect(
-      [
-        ...(mtLanguages.parseEnabledLanguages("ja, JA, klingon, zh-Hans ") ||
-          []),
-      ].sort()
+      [...(parseEnabledLanguages("ja, JA, klingon, zh-Hans ") || [])].sort()
     ).toStrictEqual(["ja", "zh-Hans"]);
     expect(
-      mtLanguages.parseEnabledLanguages("klingon"),
+      parseEnabledLanguages("klingon"),
       "only unknown codes is no restriction, not an empty one"
     ).toBeNull();
   });
 
   it("writes by code, so the same selection is the same string", () => {
-    expect(mtLanguages.serializeEnabledLanguages(["ja", "en"])).toBe("en,ja");
-    expect(
-      mtLanguages.serializeEnabledLanguages(new Set(["zh-Hans", "ja"]))
-    ).toBe("ja,zh-Hans");
-    expect(mtLanguages.serializeEnabledLanguages(["en", "ja"])).toBe(
-      mtLanguages.serializeEnabledLanguages(["ja", "en"])
+    expect(serializeEnabledLanguages(["ja", "en"])).toBe("en,ja");
+    expect(serializeEnabledLanguages(new Set(["zh-Hans", "ja"]))).toBe(
+      "ja,zh-Hans"
     );
-    expect(mtLanguages.serializeEnabledLanguages([])).toBe("");
+    expect(serializeEnabledLanguages(["en", "ja"])).toBe(
+      serializeEnabledLanguages(["ja", "en"])
+    );
+    expect(serializeEnabledLanguages([])).toBe("");
   });
 });
 
 describe("a boolean setting", () => {
   it("reads an absent value as its default", () => {
-    expect(mtSettings.parseFlag(null, true)).toBe(true);
-    expect(mtSettings.parseFlag(undefined, true)).toBe(true);
-    expect(mtSettings.parseFlag("", true)).toBe(true);
+    expect(parseFlag(null, true)).toBe(true);
+    expect(parseFlag(undefined, true)).toBe(true);
+    expect(parseFlag("", true)).toBe(true);
   });
 
   it("reads a real boolean, and a hand-edited string", () => {
-    expect(mtSettings.parseFlag(true, false)).toBe(true);
-    expect(mtSettings.parseFlag(false, true)).toBe(false);
-    expect(mtSettings.parseFlag("false", true)).toBe(false);
-    expect(mtSettings.parseFlag("0", true)).toBe(false);
-    expect(mtSettings.parseFlag(" TRUE ", false)).toBe(true);
+    expect(parseFlag(true, false)).toBe(true);
+    expect(parseFlag(false, true)).toBe(false);
+    expect(parseFlag("false", true)).toBe(false);
+    expect(parseFlag("0", true)).toBe(false);
+    expect(parseFlag(" TRUE ", false)).toBe(true);
   });
 
   it("falls back to the default on something it cannot read", () => {
-    expect(mtSettings.parseFlag("nonsense", true)).toBe(true);
+    expect(parseFlag("nonsense", true)).toBe(true);
   });
 });
 
 describe("which fields are drawn", () => {
   it("a field's own switch is enough, and reaches only that field", () => {
-    expect(mtFields.fieldShowing("language")).toBe(true);
-    expect(mtFields.anyFieldShowing()).toBe(true);
+    expect(fieldShowing("language")).toBe(true);
+    expect(anyFieldShowing()).toBe(true);
 
     settings.fieldLanguage = false;
-    expect(mtFields.fieldShowing("language")).toBe(false);
-    expect(mtFields.fieldShowing("censorship")).toBe(true);
-    expect(mtFields.anyFieldShowing()).toBe(true);
+    expect(fieldShowing("language")).toBe(false);
+    expect(fieldShowing("censorship")).toBe(true);
+    expect(anyFieldShowing()).toBe(true);
   });
 
   it("the master switch covers all four", () => {
@@ -94,24 +99,22 @@ describe("which fields are drawn", () => {
     settings.fieldCensorship = false;
     settings.fieldTranslationGroup = false;
     settings.fieldOriginal = false;
-    expect(mtFields.anyFieldShowing()).toBe(false);
+    expect(anyFieldShowing()).toBe(false);
 
     settings.fieldLanguage = true;
     settings.fields = false;
-    expect(mtFields.fieldShowing("language")).toBe(false);
-    expect(mtFields.anyFieldShowing()).toBe(false);
+    expect(fieldShowing("language")).toBe(false);
+    expect(anyFieldShowing()).toBe(false);
 
     // Hiding is not writing: turning it back on gives the field back.
     settings.fields = true;
-    expect(mtFields.fieldShowing("language")).toBe(true);
+    expect(fieldShowing("language")).toBe(true);
   });
 
   it("a hidden field is still this plugin's", () => {
     // Owned and drawn are different questions: a field nobody is showing still
     // has to be recognised, or a gallery's JSON would read as somebody else's.
     settings.fieldLanguage = false;
-    expect(mtFields.ownField("plugin.mangaTools.language")).toBe(
-      mtFields.FIELD_NAME
-    );
+    expect(ownField("plugin.mangaTools.language")).toBe(FIELD_NAME);
   });
 });

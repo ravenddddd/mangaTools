@@ -7,7 +7,7 @@
  * filter-types.ts; callers keep importing this file.
  */
 import { t } from "@/i18n";
-import * as mtFields from "@/core/fields";
+import { fieldShowing } from "@/core/fields";
 import type {
   MangaToolsCriterionOption,
   MangaToolsFilterCriterion,
@@ -136,8 +136,7 @@ export function registerDialogCriterionOptions(
   const options = filter?.options?.criterionOptions;
   if (!options) return;
 
-  if (mtFields.fieldShowing("language"))
-    registerLanguageCriterionOption(filter);
+  if (fieldShowing("language")) registerLanguageCriterionOption(filter);
 
   const cards: (
     | {
@@ -161,7 +160,7 @@ export function registerDialogCriterionOptions(
   ];
 
   for (const card of cards) {
-    if (!card.always && !mtFields.fieldShowing(card.field)) continue;
+    if (!card.always && !fieldShowing(card.field)) continue;
     const type = FIELD_CARD_TYPES[card.field];
     const title = t(card.titleKey, undefined, locale);
     const existing = options.find((candidate) => candidate.type === type);

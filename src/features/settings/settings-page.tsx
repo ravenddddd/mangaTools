@@ -29,8 +29,20 @@ import { requirePluginApi } from "@/core/plugin-api";
 import { useIntl } from "@/native/stash";
 import type { ReactNode } from "react";
 import { settings } from "@/core/settings";
-import * as mtFields from "@/core/fields";
-import * as mtLanguages from "@/core/languages";
+import {
+  SIDEBAR_FILTERS,
+  anyFieldShowing,
+  fieldShowing,
+  parseSidebarFilters,
+  serializeSidebarFilters,
+} from "@/core/fields";
+import {
+  describe,
+  findCanonical,
+  languageOptions,
+  parseEnabledLanguages,
+  serializeEnabledLanguages,
+} from "@/core/languages";
 import type {
   MangaToolsFieldName,
   MangaToolsGroupOrder,
@@ -101,10 +113,10 @@ function SidebarFiltersSetting(props: { persist: () => void }) {
   // filter to be about, and an empty list of nothing to choose from is worse than
   // no row. The setting itself is not forgotten — it is read again the moment a
   // field is back on.
-  if (!mtFields.anyFieldShowing()) return null;
+  if (!anyFieldShowing()) return null;
 
-  const available = mtFields.SIDEBAR_FILTERS.filter((name) =>
-    mtFields.fieldShowing(name as MangaToolsFieldName)
+  const available = SIDEBAR_FILTERS.filter((name) =>
+    fieldShowing(name as MangaToolsFieldName)
   );
 
   const labelOf = (name: string): string => {
@@ -149,13 +161,13 @@ function SidebarFiltersSetting(props: { persist: () => void }) {
             onChange={(selected: MangaToolsOption[] | null) => {
               const ticked = (selected || []).map((o) => o.value);
               // The hidden ones are written back as on: see the note above.
-              const hidden = mtFields.SIDEBAR_FILTERS.filter(
+              const hidden = SIDEBAR_FILTERS.filter(
                 (name) => available.indexOf(name as MangaToolsFieldName) === -1
               );
               const all = ticked.concat(hidden as string[]);
 
-              settings.sidebarFilters = mtFields.parseSidebarFilters(
-                mtFields.serializeSidebarFilters(all)
+              settings.sidebarFilters = parseSidebarFilters(
+                serializeSidebarFilters(all)
               );
               emit();
               persist();
@@ -194,7 +206,7 @@ type HelpExample = "badge" | "mark";
  *              code that draws them on a real card.
  *
  * The words — the caption, the title, the description — come from the message
- * catalogues, and the language on the badge is described by mtLanguages.describe in the
+ * catalogues, and the language on the badge is described by describe in the
  * reader's locale. Nothing here is a Chinese string in an English UI.
  *
  * `aria-hidden` because it is a picture: the setting's own description says in
@@ -225,7 +237,7 @@ function sampleLanguageCode(uiLocale: string): string {
   const parts = String(uiLocale || "").split(/[-_]/);
 
   for (let n = parts.length; n > 0; n--) {
-    const canonical = mtLanguages.findCanonical(parts.slice(0, n).join("-"));
+    const canonical = findCanonical(parts.slice(0, n).join("-"));
     if (canonical) return canonical;
   }
 
@@ -252,8 +264,8 @@ function HelpExampleCard(props: { highlight: HelpExample }) {
   const locale = intl.locale;
   const code = sampleLanguageCode(locale);
   const sample =
-    (code ? mtLanguages.describe(code, locale) : null) ||
-    mtLanguages.describe("en", locale) ||
+    (code ? describe(code, locale) : null) ||
+    describe("en", locale) ||
     undefined;
 
   // The badge and the mark are ringed, not spotlit: the card around them stays
@@ -644,7 +656,7 @@ export function MangaToolsSettings() {
     };
   }
 
-  const options: MangaToolsOption[] = mtLanguages.languageOptions(intl.locale);
+  const options: MangaToolsOption[] = languageOptions(intl.locale);
   const enabled = settings.enabledLanguages;
   // null (no restriction) renders an empty box whose placeholder reads
   // "All languages", rather than filling the box with every tag. A non-empty
@@ -806,10 +818,9 @@ export function MangaToolsSettings() {
 
                       // Reflect the change immediately (the dropdown and this UI
                       // both read settings.enabledLanguages), then persist it.
-                      settings.enabledLanguages =
-                        mtLanguages.parseEnabledLanguages(
-                          mtLanguages.serializeEnabledLanguages(codes)
-                        );
+                      settings.enabledLanguages = parseEnabledLanguages(
+                        serializeEnabledLanguages(codes)
+                      );
                       emit();
                       persist();
                     }}

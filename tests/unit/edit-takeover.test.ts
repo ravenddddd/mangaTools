@@ -21,7 +21,7 @@ import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
 import "../../src/manage";
 import { settings } from "../../src/core/settings";
-import * as mtFields from "../../src/core/fields";
+import { CHAPTER_FIELD_NAME } from "../../src/core/fields";
 
 /** The registered patch for a target */
 function patchFor(target: string) {
@@ -125,7 +125,7 @@ describe("the edit form's rows", () => {
     settings.fieldLanguage = false;
     settings.fieldOriginal = false;
     expect(
-      rowOf({ field: mtFields.CHAPTER_FIELD_NAME, value: "{}" }),
+      rowOf({ field: CHAPTER_FIELD_NAME, value: "{}" }),
       "its value is JSON, and a raw row for it is a blob in the form"
     ).toBe(null);
   });

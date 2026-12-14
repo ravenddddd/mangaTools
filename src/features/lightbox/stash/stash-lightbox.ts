@@ -18,7 +18,7 @@ import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import type { MangaReaderOrder } from "@/features/lightbox/types";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 import { markedInStore } from "@/core/store-bridge";
-import * as mtFields from "@/core/fields";
+import { physicalPageMode } from "@/core/fields";
 
 /**
  * The selectors, spelled once so a page of Stash's markup is read the same way
@@ -749,7 +749,7 @@ export async function fetchGallery(
   // numbers count in. Any other sort keeps the deduped list, which is the list the
   // lightbox's carousel is showing.
   if (
-    mtFields.physicalPageMode() &&
+    physicalPageMode() &&
     order.sort === "path" &&
     order.direction === "ASC"
   ) {

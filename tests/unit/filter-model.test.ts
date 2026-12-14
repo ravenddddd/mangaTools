@@ -8,7 +8,7 @@
  * instead of at a bundle offset.
  */
 import { describe, expect, it } from "vitest";
-import * as mtFields from "../../src/core/fields";
+import { CENSORSHIP_FIELD_NAME, FIELD_NAME } from "../../src/core/fields";
 import type {
   MangaToolsCustomFieldCondition,
   MangaToolsFilterCriterion,
@@ -575,7 +575,7 @@ describe("removing one condition", () => {
     expect(
       conditionsIn(
         written(
-          (model) => removeConditionQuery(model, mtFields.FIELD_NAME, 0),
+          (model) => removeConditionQuery(model, FIELD_NAME, 0),
           [
             conditionsOf("EQUALS", ["ja"]),
             groupConditionsOf("EQUALS", ["4K"]),
@@ -616,7 +616,7 @@ describe("removing one condition", () => {
     expect(
       conditionsIn(
         written(
-          (model) => removeConditionQuery(model, mtFields.FIELD_NAME, 1),
+          (model) => removeConditionQuery(model, FIELD_NAME, 1),
           [
             groupConditionsOf("EQUALS", ["4K"]),
             conditionsOf("EQUALS", ["ja"]),
@@ -634,7 +634,7 @@ describe("removing one condition", () => {
   it("drops the criterion when its last condition goes", () => {
     expect(
       written(
-        (model) => removeConditionQuery(model, mtFields.FIELD_NAME, 0),
+        (model) => removeConditionQuery(model, FIELD_NAME, 0),
         [conditionsOf("EQUALS", ["ja"])]
       ).criteria
     ).toStrictEqual([]);
@@ -644,12 +644,8 @@ describe("removing one condition", () => {
     const model = makeFilterModel([
       customFieldsCriterion([conditionsOf("EQUALS", ["ja"])]),
     ]);
-    expect(removeConditionQuery(model, mtFields.FIELD_NAME, 1)).toBeNull();
-    expect(
-      removeConditionQuery(model, mtFields.CENSORSHIP_FIELD_NAME, 0)
-    ).toBeNull();
-    expect(
-      removeConditionQuery(makeFilterModel(), mtFields.FIELD_NAME, 0)
-    ).toBeNull();
+    expect(removeConditionQuery(model, FIELD_NAME, 1)).toBeNull();
+    expect(removeConditionQuery(model, CENSORSHIP_FIELD_NAME, 0)).toBeNull();
+    expect(removeConditionQuery(makeFilterModel(), FIELD_NAME, 0)).toBeNull();
   });
 });

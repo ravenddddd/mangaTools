@@ -13,7 +13,7 @@ import {
   registerLanguageCriterionOption,
 } from "../../src/features/filters/filter-model";
 import { customFieldsCriterion, makeFilterModel } from "./fakes/filter-model";
-import * as mtFields from "../../src/core/fields";
+import { FIELD_NAME } from "../../src/core/fields";
 
 const withLanguageOption = () => {
   const model = makeFilterModel();
@@ -110,7 +110,7 @@ function adoptable(
   return model;
 }
 
-const language = (field = mtFields.FIELD_NAME) => [
+const language = (field = FIELD_NAME) => [
   { field, modifier: "EQUALS", value: ["ja"] },
 ];
 
@@ -185,7 +185,7 @@ describe("handing our criterion to Stash's Language card", () => {
     for (const conditions of [
       [{ field: "artist", modifier: "EQUALS", value: ["x"] }],
       [
-        { field: mtFields.FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
+        { field: FIELD_NAME, modifier: "EQUALS", value: ["ja"] },
         { field: "artist", modifier: "EQUALS", value: ["x"] },
       ],
       [],

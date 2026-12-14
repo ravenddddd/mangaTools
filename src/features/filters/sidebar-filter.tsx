@@ -87,7 +87,13 @@ import {
 import type { Option as SidebarOption } from "@/native/components/List/Filters/SidebarListFilter";
 import { useFocus } from "@/native/stash";
 import type { ReactElement, ReactNode } from "react";
-import * as mtFields from "@/core/fields";
+import {
+  CENSORSHIP_FIELD_NAME,
+  FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+} from "@/core/fields";
 import type {
   MangaToolsFilterModel,
   MangaToolsHistory,
@@ -733,7 +739,7 @@ function useValuedSection(props: ValuedSectionProps) {
 const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
   {
     language: {
-      fieldKey: mtFields.FIELD_NAME,
+      fieldKey: FIELD_NAME,
       stateKey: SECTION_STATE_KEY,
       heading: fieldLabel,
       what: "language",
@@ -748,7 +754,7 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       leading: (o) => languageMark(o).leading ?? null,
     },
     censorship: {
-      fieldKey: mtFields.CENSORSHIP_FIELD_NAME,
+      fieldKey: CENSORSHIP_FIELD_NAME,
       stateKey: CENSORSHIP_SECTION_STATE_KEY,
       heading: censorshipHeading,
       what: "censorship",
@@ -759,7 +765,7 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       leading: (o) => censorshipLeading(o.value),
     },
     translationGroup: {
-      fieldKey: mtFields.TRANSLATION_GROUP_FIELD_NAME,
+      fieldKey: TRANSLATION_GROUP_FIELD_NAME,
       stateKey: GROUP_SECTION_STATE_KEY,
       heading: translationGroupHeading,
       what: "translation group",
@@ -922,7 +928,7 @@ const PRESENCE_SECTIONS: {
   [name: string]: Omit<PresenceSectionProps, "filter">;
 } = {
   manga: {
-    fieldKey: mtFields.MANGA_FIELD_NAME,
+    fieldKey: MANGA_FIELD_NAME,
     stateKey: MANGA_SECTION_STATE_KEY,
     heading: () => t("mangaTools.manga.isManga"),
     what: "manga",
@@ -931,7 +937,7 @@ const PRESENCE_SECTIONS: {
     relabel: relabelMangaTags,
   },
   original: {
-    fieldKey: mtFields.ORIGINAL_FIELD_NAME,
+    fieldKey: ORIGINAL_FIELD_NAME,
     stateKey: ORIGINAL_SECTION_STATE_KEY,
     heading: () => t("mangaTools.filter.original.isOriginal"),
     what: "raw",

@@ -4,7 +4,7 @@
  * Kept apart from the two halves that use them — labels and query writing — so
  * neither has to import the other.
  */
-import * as mtFields from "@/core/fields";
+import { ownField } from "@/core/fields";
 import type {
   MangaToolsCustomFieldCondition,
   MangaToolsFilterCriterion,
@@ -76,13 +76,13 @@ export function customFieldsCriterion(
  * Is this condition about the field stored under `key`?
  *
  * Field names match case-insensitively, which is why the answer comes from
- * mtFields.ownField rather than from the string the condition carries.
+ * ownField rather than from the string the condition carries.
  */
 export function isConditionOf(
   key: string,
   condition: MangaToolsCustomFieldCondition
 ): boolean {
-  return !!condition && mtFields.ownField(condition.field) === key;
+  return !!condition && ownField(condition.field) === key;
 }
 
 /** The values of a condition, as codes */

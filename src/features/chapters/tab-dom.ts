@@ -4,7 +4,7 @@ import { drawIcon } from "@/features/lightbox/chrome/chrome";
 import { takeOver } from "@/features/lightbox/stash/bridge";
 import { pageUrl } from "@/features/lightbox/layout/spreads";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
-import * as mtFields from "@/core/fields";
+import { CHAPTER_FIELD_NAME, physicalPageMode, pickField } from "@/core/fields";
 import {
   type MangaReaderChapter,
   chaptersFromStash,
@@ -29,10 +29,9 @@ export function chaptersOf(answer: {
   // readChapters is the one place that converts a v1 field to file ids when
   // physical pages are on; a v2 field already holds the right identity.
   const own = readChapters(
-    mtFields.pickField(answer.customFields, mtFields.CHAPTER_FIELD_NAME) ||
-      null,
+    pickField(answer.customFields, CHAPTER_FIELD_NAME) || null,
     answer.pages,
-    mtFields.physicalPageMode()
+    physicalPageMode()
   );
 
   // A list this plugin wrote may be empty on purpose — an empty array is a gallery
@@ -50,7 +49,7 @@ export function chaptersOf(answer: {
   );
 
   return {
-    chapters: mtFields.physicalPageMode()
+    chapters: physicalPageMode()
       ? toFileChapters(translated, answer.pages)
       : translated,
     own: false,

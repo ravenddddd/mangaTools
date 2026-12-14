@@ -23,7 +23,7 @@ import {
 } from "../../src/features/filters/filter-model";
 import { installDialogDom } from "./fakes/dialog";
 import { settings } from "../../src/core/settings";
-import * as mtStore from "../../src/core/store";
+import { setTranslationGroupsProvider } from "../../src/core/store";
 import {
   censorshipConditionsOf,
   conditionsOf,
@@ -47,7 +47,7 @@ beforeEach(() => {
   settings.showFlags = true;
   settings.enabledLanguages = null;
   settings.icons = { ...DEFAULT_ICONS };
-  mtStore.setTranslationGroupsProvider(() => ["Aozora", "4K"]);
+  setTranslationGroupsProvider(() => ["Aozora", "4K"]);
   historyReplaces.length = 0;
   encodedCriteria.length = 0;
 });

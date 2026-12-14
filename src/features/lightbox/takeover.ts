@@ -101,7 +101,7 @@ import {
   watchStore,
   watchReaderSettings,
 } from "@/core/store-bridge";
-import * as mtFields from "@/core/fields";
+import { CHAPTER_FIELD_NAME, pickField } from "@/core/fields";
 import {
   CLASS_NAVBUTTON,
   SELECTOR_DISPLAY,
@@ -982,8 +982,7 @@ function chaptersOf(answer: GalleryAnswer): MangaReaderChapter[] {
   // readChapters converts a v1 field to file ids when the pages are file
   // occurrences; a v2 field read against deduplicated pages uses `images`.
   const own = readChapters(
-    mtFields.pickField(answer.customFields, mtFields.CHAPTER_FIELD_NAME) ||
-      null,
+    pickField(answer.customFields, CHAPTER_FIELD_NAME) || null,
     answer.pages,
     physicalPages
   );
