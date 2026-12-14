@@ -5,7 +5,9 @@
  * StringListInput carry no PatchComponent), so this is DOM work: a hidden node
  * mounted inside the form, from which the effect finds the form and decorates
  * its `.input-group` rows. Rows are identified by Stash's scrape button — the
- * one thing a URL row has that a plain text row does not.
+ * one thing a URL row has that a plain text row does not. Each head is rendered
+ * by a small React root into a host inserted at the front of its row; the
+ * controller still finds the rows and their inputs around Stash's markup.
  *
  * Two events matter and they are different:
  *   - rows are added and removed by React (the add-link button), which is a DOM
@@ -20,13 +22,28 @@
  * The head is **always the favicon** (a 38px square slot); the icon-style setting
  * is about the badges in the manga info block, where a wordmark fits.
  */
-import { React } from "@/ui/react";
-import { shopLetter, shopOf, shopIconUrl, type ShopLetter } from "./shops";
+import { flushSyncWork, mountRoot, React, type ReactRoot } from "@/ui/react";
+import { ShopIcon } from "./shop-icons";
+import type { Shop } from "./shop-model";
+import { shopOf } from "./shops";
 import { settings } from "@/core/settings";
 
 const PREFIX = "manga-tools-shop-prefix";
 
-/** The prefix that is this group's own direct child, if there is one. */
+interface ShopHead {
+  key: string;
+  shop: Shop;
+  title: string;
+}
+
+interface HeadEntry {
+  root: ReactRoot;
+  head?: ShopHead;
+}
+
+const roots = new Map<HTMLElement, HeadEntry>();
+
+/** The prefix host that is this group's own direct child, if there is one. */
 function ownPrefix(group: HTMLElement): HTMLElement | null {
   for (let i = 0; i < group.children.length; i++) {
     const child = group.children[i] as HTMLElement;
@@ -36,13 +53,7 @@ function ownPrefix(group: HTMLElement): HTMLElement | null {
 }
 
 /** The head, as it should be for one row, or null when there should be none. */
-function headFor(input: HTMLInputElement): {
-  key: string;
-  src: string;
-  /** The fallback when there is no image: first letter, and its colour */
-  letter: ShopLetter | null;
-  title: string;
-} | null {
+function headFor(input: HTMLInputElement): ShopHead | null {
   const found = shopOf(input.value || "");
   if (!found) return null;
 
@@ -51,10 +62,41 @@ function headFor(input: HTMLInputElement): {
     // "already the right head" from "a different shop", so a rename simply
     // rewrites the attribute on the next pass.
     key: found.shop.name,
-    src: shopIconUrl(found.shop),
-    letter: shopLetter(found.shop),
+    shop: found.shop,
     title: found.shop.name + (found.code ? " · " + found.code : ""),
   };
+}
+
+function sameHead(a: ShopHead | undefined, b: ShopHead): boolean {
+  return (
+    a !== undefined &&
+    a.key === b.key &&
+    a.title === b.title &&
+    a.shop === b.shop
+  );
+}
+
+function ShopHeadView(props: { head: ShopHead }) {
+  const { head } = props;
+  return (
+    <span className="input-group-text" title={head.title}>
+      <ShopIcon shop={head.shop} alt={head.title} />
+    </span>
+  );
+}
+
+function removeHead(host: HTMLElement): void {
+  const entry = roots.get(host);
+  roots.delete(host);
+  host.remove();
+  entry?.root.unmount();
+}
+
+function pruneRoots(): void {
+  if (roots.size === 0) return;
+  for (const host of roots.keys()) {
+    if (!host.isConnected) removeHead(host);
+  }
 }
 
 /**
@@ -63,8 +105,9 @@ function headFor(input: HTMLInputElement): {
  *
  * Exported for the unit tests, which drive it against the DOM stub.
  */
-export function decorateShopUrls(form: Element): void {
-  if (!settings.shopLinks) return;
+export function decorateShopUrls(form: Element, sync = true): void {
+  pruneRoots();
+  if (!form.isConnected || !settings.shopLinks) return;
 
   const groups = form.querySelectorAll(".input-group");
   for (let i = 0; i < groups.length; i++) {
@@ -78,94 +121,45 @@ export function decorateShopUrls(form: Element): void {
     const current = ownPrefix(group);
 
     if (!want) {
-      if (current) current.remove();
+      if (current) removeHead(current);
       continue;
     }
 
-    if (current) {
-      // **The whole head's state is compared, not the shop alone.** The title
-      // carries the product code, so a link changed to another product of the
-      // same shop changes nothing in `data-shop` and everything the reader sees
-      // on hover. The early `continue` this replaced left that code stale.
-      current.setAttribute("data-shop", want.key);
-      const text = current.querySelector(".input-group-text");
-      if (text && text.getAttribute("title") !== want.title) {
-        text.setAttribute("title", want.title);
+    let host = current;
+    let entry = host ? roots.get(host) : undefined;
+    if (host && !entry) {
+      removeHead(host);
+      host = null;
+    }
+    if (!host) {
+      host = document.createElement("div");
+      host.className = "input-group-prepend " + PREFIX;
+      const root = mountRoot(host);
+      if (!root) {
+        console.error(
+          "[mangaTools] ReactDOMClient is unavailable, so the shop link head cannot render"
+        );
+        continue;
       }
-
-      let img = current.querySelector("img") as HTMLImageElement | null;
-      let mark = current.querySelector(
-        ".manga-tools-shop-letter"
-      ) as HTMLElement | null;
-      if (want.src) {
-        if (mark) {
-          mark.remove();
-          mark = null;
-        }
-        if (!img) {
-          img = iconFor(want.src, want.title);
-          text?.appendChild(img);
-        } else {
-          if (img.getAttribute("src") !== want.src) img.src = want.src;
-          if (img.alt !== want.title) img.alt = want.title;
-        }
-      } else if (want.letter) {
-        if (img) {
-          img.remove();
-          img = null;
-        }
-        if (!mark) {
-          mark = letterFor(want.letter);
-          text?.appendChild(mark);
-        } else {
-          if (mark.textContent !== want.letter.letter) {
-            mark.textContent = want.letter.letter;
-          }
-          if (mark.style.backgroundColor !== want.letter.color) {
-            mark.style.backgroundColor = want.letter.color;
-          }
-        }
-      } else {
-        // No image and no name to stand in: `shopIconUrl`'s contract is no image
-        // rather than a broken one, and `src=""` resolves to the document itself.
-        if (img) img.remove();
-        if (mark) mark.remove();
-      }
-      continue;
+      entry = { root };
+      roots.set(host, entry);
+      group.insertBefore(host, group.children[0] || null);
     }
 
-    const prepend = document.createElement("div");
-    prepend.className = "input-group-prepend " + PREFIX;
-    prepend.setAttribute("data-shop", want.key);
-
-    const text = document.createElement("span");
-    text.className = "input-group-text";
-    text.setAttribute("title", want.title);
-    // Only when there is somewhere to point it: an empty `src` is an image
-    // pointing at the page, which is a broken icon rather than no icon.
-    if (want.src) text.appendChild(iconFor(want.src, want.title));
-    else if (want.letter) text.appendChild(letterFor(want.letter));
-    prepend.appendChild(text);
-    group.insertBefore(prepend, group.children[0] || null);
+    if (!entry) continue;
+    if (sameHead(entry.head, want)) continue;
+    // **The whole head's state is compared, not the shop alone.** The title
+    // carries the product code, so a link changed to another product of the
+    // same shop changes nothing in `data-shop` and everything the reader sees
+    // on hover.
+    entry.head = want;
+    if (host.getAttribute("data-shop") !== want.key) {
+      host.setAttribute("data-shop", want.key);
+    }
+    const draw = () => entry?.root.render(<ShopHeadView head={want} />);
+    if (sync) flushSyncWork(draw);
+    else draw();
   }
-}
-
-/** A shop with no image: its first letter, on the colour its name gives it. */
-function letterFor(letter: ShopLetter): HTMLElement {
-  const mark = document.createElement("span");
-  mark.className = "manga-tools-shop-letter";
-  mark.setAttribute("aria-hidden", "true");
-  mark.style.backgroundColor = letter.color;
-  mark.textContent = letter.letter;
-  return mark;
-}
-
-/** The head's icon, with the shop and code as its alternative text */
-function iconFor(src: string, title: string): HTMLImageElement {
-  const img = document.createElement("img");
-  img.src = src;
-  img.alt = title;
-  return img;
 }
 
 /**
@@ -213,7 +207,7 @@ export function ShopUrlHeads() {
     const form = ref.current.closest("form");
     if (!form) return;
 
-    const run = () => decorateShopUrls(form);
+    const run = () => decorateShopUrls(form, false);
     run();
 
     const stop = watchShopUrls(form, run);
@@ -223,7 +217,9 @@ export function ShopUrlHeads() {
       // The form is going away with us; taking our heads out keeps a form that
       // somehow outlives the block from carrying stale icons.
       const heads = form.querySelectorAll("." + PREFIX);
-      for (let i = 0; i < heads.length; i++) heads[i].remove();
+      for (let i = 0; i < heads.length; i++) {
+        removeHead(heads[i] as HTMLElement);
+      }
     };
   }, []);
 

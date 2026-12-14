@@ -62,14 +62,14 @@ export function pickIcon(done: (icon: string) => void): void {
  * A shop's icon, or the first letter of its name on the colour that name gives
  * it — the same block the badges and the link-row heads draw.
  */
-export function ShopIcon(props: { shop: Shop }) {
+export function ShopIcon(props: { shop: Shop; alt?: string }) {
   const src = shopIconUrl(props.shop);
   if (src) {
     return (
       <img
         className="manga-tools-shop-icon"
         src={src}
-        alt=""
+        alt={props.alt ?? ""}
         draggable={false}
       />
     );
