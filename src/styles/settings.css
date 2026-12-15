@@ -128,14 +128,9 @@
 /*
  * The "?" beside a heading, and the example it opens.
  *
- * The icon and the panel are two children of one wrapper rather than one inside
- * the other: the panel holds a card, and a card inside a <button> is not a thing
- * a browser is required to lay out. The wrapper is also what the panel is
- * measured from, which is what makes `left: 100%` mean "beside the icon".
- *
- * Opening is the stylesheet's job, and it is hover — nothing is stateful, and the
- * panel is in the page whether it is shown or not. That is also what the unit
- * tests can see of it, since their React stub's state setters do nothing.
+ * The panel is a Bootstrap popover inside an Overlay portalled to
+ * `document.body` (see HelpIcon), so a card or row cannot clip it and Popper
+ * keeps it inside the viewport. The wrapper below is still the Overlay's target.
  *
  * The glyph is left as it was drawn before any of this existed: muted, at the size
  * of the text it sits in, with no box of its own. A button only because it has to
@@ -149,7 +144,6 @@
  */
 
 .manga-tools-help {
-  position: relative;
   display: inline-flex;
   vertical-align: middle;
   margin-left: 0.4rem;
@@ -172,30 +166,22 @@
 }
 
 /*
- * The panel, which is a card's worth of space over whatever it covers. It opens
- * to the right of the icon: the "?" sits just after a heading, so the left is the
- * heading and the right is the rest of the row.
+ * Bootstrap's popover shell owns only the positioning now: the card inside
+ * carries the frame, background and shadow, so the shell is stripped back and
+ * its arrow hidden. Bootstrap's 276px max-width would otherwise cap the card.
  */
 
 .manga-tools-help-panel {
-  display: none;
-  position: absolute;
-  z-index: 30;
-  left: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  margin-left: 0.5rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  max-width: none;
+  padding: 0;
 }
 
-/*
- * Hover, and `:focus-visible` — the second is what a keyboard gets and a mouse
- * never sees: it does not match when a button is focused *by being clicked*, so
- * nothing about this panel is kept open by a click.
- */
-
-.manga-tools-help:hover .manga-tools-help-panel,
-.manga-tools-help-button:focus-visible + .manga-tools-help-panel {
-  display: block;
+.manga-tools-help-panel > .arrow {
+  display: none;
 }
 
 /*

@@ -16,6 +16,7 @@
  * file's import order decides nothing.
  */
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { setLocale, setNativeFormatter } from "../../../src/i18n";
 
 type Props = Record<string, unknown>;
@@ -244,7 +245,18 @@ const Bootstrap = {
   FormGroup: marker("x-form-group"),
   Row: marker("x-row"),
   Col: marker("x-col"),
-  Overlay: wrapper("x-overlay"),
+  // A container prop is a portal target, as react-bootstrap's Overlay does.
+  Overlay: (props: Props): React.ReactElement => {
+    const { children, container, ...rest } = props;
+    const overlay = React.createElement(
+      "x-overlay",
+      rest,
+      children as React.ReactNode
+    );
+    return container instanceof Element
+      ? (createPortal(overlay, container) as React.ReactElement)
+      : overlay;
+  },
   Popover: wrapper("x-popover"),
 };
 

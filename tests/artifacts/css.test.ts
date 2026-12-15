@@ -47,17 +47,16 @@ const TOOLS_RULES: [RegExp, string][] = [
     "every row is its own row: Stash's line under it and no indent in front of it",
   ],
   [
-    /\.manga-tools-help:hover\s+\.manga-tools-help-panel[^{]*\{[^}]*display:\s*block/,
-    "the help panel should open on hover",
+    /\.manga-tools-help-panel\s*\{[^}]*background:\s*transparent/,
+    "the portalled help panel hides Bootstrap's popover shell behind the example card",
   ],
   [
-    /\.manga-tools-help-button:focus-visible\s*\+\s*\.manga-tools-help-panel/,
-    "a keyboard should reach the panel too, through :focus-visible rather than " +
-      ":focus-within — a click focuses the button and the panel is not meant to stay",
+    /\.manga-tools-help-panel\s*\{[^}]*max-width:\s*none/,
+    "Bootstrap's 276px popover cap would clip the example card",
   ],
   [
-    /\.manga-tools-help-panel\s*\{[^}]*display:\s*none/,
-    "the help panel should start hidden, or every ? on the page shows its card at once",
+    /\.manga-tools-help-panel\s*>\s*\.arrow\s*\{[^}]*display:\s*none/,
+    "the example card carries its own frame, so the popover arrow is hidden",
   ],
   [
     /\.manga-tools-help-lit\s*\{[^}]*outline:\s*2px/,

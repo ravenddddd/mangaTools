@@ -1,5 +1,4 @@
 /** Help popovers and the sample gallery card they open. */
-// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { describe, findCanonical } from "@/core/languages";
@@ -155,40 +154,109 @@ export function HelpExampleCard(props: { highlight: HelpExample }) {
   );
 }
 
+/** How long the pointer rests before the panel opens or closes. */
+const HOVER_DELAY = 200;
+
 /**
  * A "?" beside a setting's heading, holding an example of what the setting is
  * about.
  *
- * The panel is opened by CSS — hover, or focus for a keyboard and a finger — so
- * nothing here is stateful: the question mark is a real <button> so that it can
- * be tabbed to and tapped, and everything else is in the stylesheet. That is
- * also what makes it testable, since the unit tests' React stub has state
- * setters that do nothing.
- *
- * The wording is not gone, it is off the screen: it is the button's own name,
- * read out to anyone who cannot see the picture. The icon gets a wrapping
- * <button aria-label> rather than a title on the glyph, because Icon spreads what
- * it is given onto an <svg> and a title on an SVG is shown by some browsers and
- * not others. With no glyph to draw the "?" is written as text, so the panel is
- * never unreachable — the same reasoning as the wand button in MangaFieldBlock.
+ * The panel is a Bootstrap popover merged into an Overlay portalled to
+ * `document.body`, so no card or row can clip it. Pointer enter and leave use a
+ * short delay, as Stash's own HoverPopover does: the panel has to be reachable
+ * from the button across the gap, and a quick pass over the icon should not
+ * flash it. The wording is the button's own name; the example is `aria-hidden`.
  */
 export function HelpIcon(props: { text: string; example: HelpExample }) {
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};
   const Icon = PluginApi.components.Icon;
   const icon = Solid.faQuestionCircle || null;
+  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const Overlay = Bootstrap ? Bootstrap.Overlay : null;
+  const Popover = Bootstrap ? Bootstrap.Popover : null;
+
+  const [show, setShow] = React.useState(false);
+  const popoverId = React.useId();
+  const trigger = React.useRef<HTMLSpanElement | null>(null);
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hovering = React.useRef(false);
+
+  const clearTimer = () => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+  };
+  const showLater = (next: boolean) => {
+    clearTimer();
+    if (next === show) return;
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setShow(next);
+    }, HOVER_DELAY);
+  };
+  const enter = () => {
+    hovering.current = true;
+    showLater(true);
+  };
+  const leave = () => {
+    hovering.current = false;
+    showLater(false);
+  };
+  const settle = (next: boolean) => {
+    clearTimer();
+    setShow(next);
+  };
+
+  React.useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    []
+  );
 
   return (
-    <span className="manga-tools-help">
+    <span
+      className="manga-tools-help"
+      ref={trigger}
+      onMouseEnter={enter}
+      onMouseLeave={leave}
+    >
       <button
         type="button"
         className="manga-tools-help-button"
         aria-label={props.text}
+        onFocus={(event: React.FocusEvent<HTMLButtonElement>) => {
+          try {
+            if (event.currentTarget.matches(":focus-visible")) settle(true);
+          } catch {
+            settle(true);
+          }
+        }}
+        onBlur={() => {
+          if (!hovering.current) settle(false);
+        }}
       >
         {icon ? <Icon icon={icon} /> : "?"}
       </button>
-      <span className="manga-tools-help-panel">
-        <HelpExampleCard highlight={props.example} />
-      </span>
+      {show && trigger.current && Overlay && Popover ? (
+        <Overlay
+          show
+          placement="right"
+          target={trigger.current}
+          container={document.body}
+          transition={false}
+        >
+          <Popover
+            id={"manga-tools-help-" + popoverId}
+            className="manga-tools-help-panel"
+            onMouseEnter={enter}
+            onMouseLeave={leave}
+          >
+            <HelpExampleCard highlight={props.example} />
+          </Popover>
+        </Overlay>
+      ) : null}
     </span>
   );
 }
