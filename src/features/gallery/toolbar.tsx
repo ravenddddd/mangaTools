@@ -51,7 +51,8 @@ import {
   writeQuietly,
 } from "@/core/mark";
 import { MangaIcon } from "@/features/icons/icons";
-import { ensureToolbarHost, useAfterMount } from "./hosts";
+import { useHost } from "@/ui/use-host";
+import { ensureToolbarHost } from "./hosts";
 import { settings } from "@/core/settings";
 import {
   MANGA_VALUE,
@@ -168,7 +169,6 @@ export function GalleryToolbar(props: {
   values: CustomFieldsMap;
 }) {
   useGlobalVersion();
-  useAfterMount();
 
   useLocale();
   const busyState = React.useState(false);
@@ -178,7 +178,7 @@ export function GalleryToolbar(props: {
   const confirming = confirmState[0];
   const setConfirming = confirmState[1];
 
-  const host = ensureToolbarHost();
+  const host = useHost(ensureToolbarHost);
   if (!host) return null;
 
   // What the switch says comes from isMarkedNow: this plugin's store once it has

@@ -22,6 +22,7 @@
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
+import { useHost } from "@/ui/use-host";
 import { CensorshipIcon } from "@/features/fields/censorship";
 import { Flag, noLanguageMark } from "@/features/fields/fields-ui";
 import { fieldLabel } from "@/features/filters/filter-model";
@@ -147,13 +148,13 @@ export function MangaDetailsPanel(props: {
   // is dropped, rather than left as an empty fold with only its heading. The same
   // test answers "are there any fields at all": with every one of them turned off
   // none of the four can be set, so the panel drops without a second question.
-  if (!language && !mark && !group && !original && shops.length === 0) {
-    return null;
-  }
+  const hasDetails =
+    !!language || !!mark || !!group || !!original || shops.length > 0;
+  const host = useHost(ensureDetailHost, hasDetails);
+  if (!hasDetails) return null;
 
   // The same mount point the plain language row used: the end of .gallery-details,
   // which lands after "photographer" and before "details".
-  const host = ensureDetailHost();
   if (!host) return null;
 
   // The mark and the space before the name are conditional, and both for the same

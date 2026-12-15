@@ -24,6 +24,7 @@
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
+import { useHost } from "@/ui/use-host";
 import { formatCensorshipOption } from "@/features/fields/censorship";
 import {
   formatGroupOption,
@@ -101,22 +102,14 @@ export function BulkFieldsRow() {
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};
   const Icon = PluginApi.components.Icon;
 
-  const host = isGalleryContext() ? ensureBulkFieldHost() : null;
-  const bump = React.useState(0)[1];
-
-  // Same first-render problem as LanguageRow: the dialog mounts this component
-  // from its rating row, which renders **before** the studio row it has to
-  // anchor on has been committed to the DOM. The effect runs after the commit,
-  // and one extra render is all it takes.
-  // As in LanguageRow: before paint, so this pass adds no step of its own.
-  React.useLayoutEffect(() => {
-    if (!isGalleryContext()) return;
+  const galleryPage = isGalleryContext();
+  const host = useHost(() => {
+    if (!galleryPage) return null;
 
     installBulkLink();
 
-    if (ensureBulkFieldHost() !== host) {
-      bump((v) => v + 1);
-    } else if (!host && bulkDialogUp()) {
+    const current = ensureBulkFieldHost();
+    if (!current && bulkDialogUp()) {
       // **After the commit, and only when there is a dialog to place rows in.**
       // Both readings have settled by now: the dialog's rows are in the DOM, and
       // the anchor has either been found or has not. A mount point that cannot be
@@ -134,7 +127,9 @@ export function BulkFieldsRow() {
           " was not found inside the dialog's own form."
       );
     }
-  });
+
+    return current;
+  }, galleryPage);
 
   // Losing the row means the dialog closed, so the pending values are no longer
   // wanted. Checked against the DOM rather than unconditionally, so an
@@ -164,15 +159,15 @@ export function BulkFieldsRow() {
   //     here would cry wolf on every one of them.
   //   - "the mount point could not be placed" is only answerable *after* the commit:
   //     the dialog's studio row is not in the DOM yet on this first render, by
-  //     design (see the layout effect above). Reported from here it would fire once
-  //     on every dialog that opens perfectly well. It is reported from the effect,
-  //     which is the first moment the question has a true answer — and where the
-  //     bug it exists for would still be caught, because a mount point that cannot
-  //     be placed cannot be placed then either.
+  //     design (see the host effect in useHost). Reported from here it would fire
+  //     once on every dialog that opens perfectly well. It is reported from that
+  //     effect, which is the first moment the question has a true answer — and
+  //     where the bug it exists for would still be caught, because a mount point
+  //     that cannot be placed cannot be placed then either.
   //
   // So this guard is quiet, and the two lines that were here are gone: one cried
   // wolf, one was said twice (resolveSelect already names a missing react-select).
-  if (!isGalleryContext() || !Select || !host) {
+  if (!galleryPage || !Select || !host) {
     return null;
   }
 

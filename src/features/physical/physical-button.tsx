@@ -21,15 +21,15 @@
  * invented rules in it.
  *
  * The mount point is the end of the list's toolbar, after the zoom slider — the
- * same place Stash's own list-level controls end. It is found (and made) in the
- * render body, the way the dialog's language card finds its own box: the toolbar
- * is rendered by the component this patch wraps, so on the first pass of a fresh
- * tab it is not in the document yet, and the layout effect below asks once more
- * after the commit.
+ * same place Stash's own list-level controls end. The toolbar is rendered by the
+ * component this patch wraps, so its lookup waits for the commit through
+ * `useHost`; on a fresh tab the toolbar is in the document by then.
  */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
+import { useHost } from "@/ui/use-host";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
 import { currentGalleryId } from "@/core/store";
@@ -163,26 +163,13 @@ export function PhysicalPagesButton(props: {
 }) {
   useLocale();
   const history = PluginApi.libraries.ReactRouterDOM.useHistory();
-  const bumped = React.useState(0);
-  const bump = bumped[1];
 
   const shown = physicalPageMode() && currentGalleryId() !== "";
 
-  // Created here rather than only in the effect: the toolbar of a tab that is
-  // already on screen is in the document, and making the host during the same
-  // pass keeps the first paint of a page turn from flickering a button in.
-  const host = shown ? ensureHost() : null;
-
-  React.useLayoutEffect(() => {
-    // The first pass of a freshly opened tab has no toolbar yet — it is rendered
-    // by the component this patch wraps, in the commit that this render is part
-    // of. Asking once after that commit is enough: either it is there now, and a
-    // re-render puts the button in, or the tab is not an image list at all.
-    if (!shown || host) return;
-    if (!ensureHost()) return;
-    bump((n: number) => n + 1);
-  });
-
+  // The host sits inside the toolbar rendered by the component this patch wraps.
+  // Its lookup runs after the commit through useHost, so a fresh tab has the
+  // toolbar in the document before the mount point is asked for.
+  const host = useHost(ensureHost, shown);
   if (!shown || !host) return null;
 
   const Bootstrap = PluginApi.libraries.Bootstrap;

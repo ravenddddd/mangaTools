@@ -18,6 +18,7 @@
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
+import { useHost } from "@/ui/use-host";
 import {
   Flag,
   formatGroupOption,
@@ -112,26 +113,13 @@ export function MangaFieldBlock(props: {
   const Icon = PluginApi.components.Icon;
   const Button = PluginApi.libraries.Bootstrap?.Button;
 
-  // The mount point is read during render (same approach as the detail page).
-  // ensureFieldHost is idempotent and returns null when the anchor is absent.
-  const host = isGalleryContext() ? ensureFieldHost() : null;
-
-  const bump = React.useState(0)[1];
-
-  // On first mount the studio row **has not been committed to the DOM yet**:
-  // CustomFieldsInput sits at the very end of the edit form, so when it renders
-  // React has only just built the elements and has not written them out. This
-  // pass therefore cannot find the anchor. The effect runs after the commit,
-  // when it can, and one extra render is all it takes.
-  //
-  // It only bumps when the mount point differs from the one used for this
-  // render, so once things settle the condition is never true again and there
-  // is no render loop.
-  // A layout effect, so the extra pass is flushed after React writes the DOM but
-  // before the browser paints, and this correction adds no visible step of its
-  // own.
-  React.useLayoutEffect(() => {
-    const current = isGalleryContext() ? ensureFieldHost() : null;
+  // The mount point is found and placed after React has committed the form:
+  // CustomFieldsInput sits at the end of the edit form, so on first mount its
+  // anchor has not reached the DOM during render.
+  const galleryPage = isGalleryContext();
+  const host = useHost(() => {
+    if (!galleryPage) return null;
+    const current = ensureFieldHost();
 
     // A manga gallery rarely has performers, so the row Stash draws for them
     // steps aside when the setting asks it to — see .hide-performers in
@@ -153,15 +141,13 @@ export function MangaFieldBlock(props: {
       );
     }
 
-    if (current !== host) {
-      bump((v) => v + 1);
-    }
-  });
+    return current;
+  }, galleryPage);
 
   // No fields drawn means no block. An empty fold whose heading opens onto nothing
   // is worse than no fold at all, and the edit page is then Stash's own — which is
   // exactly what a reader who turned all four off asked for.
-  if (!isGalleryContext() || !Select || !host || !anyFieldShowing()) {
+  if (!galleryPage || !Select || !host || !anyFieldShowing()) {
     return null;
   }
 
