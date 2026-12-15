@@ -116,25 +116,6 @@ export function MangaFieldBlock(props: {
   // ensureFieldHost is idempotent and returns null when the anchor is absent.
   const host = isGalleryContext() ? ensureFieldHost() : null;
 
-  // A manga gallery rarely has performers, so the row Stash draws for them steps
-  // aside when the setting asks it to — see .hide-performers in mangaTools.css.
-  // Hidden rather than not rendered, because the row is Stash's: its value stays
-  // in Stash's form, so a gallery that does have performers keeps them on save,
-  // and nothing here can lose data. The class goes on this plugin's own node,
-  // which React does not manage, so a re-render of Stash's form cannot undo it.
-  //
-  // Asked together with whether any field is drawn, because the two are the same
-  // question: with all four fields turned off this block does not exist, and a page
-  // the plugin draws nothing on is a page whose fields it should not be hiding
-  // either. The setting itself is not forgotten — it is read again the moment one
-  // field is back on.
-  if (host) {
-    host.classList.toggle(
-      "hide-performers",
-      settings.hidePerformers && anyFieldShowing()
-    );
-  }
-
   const bump = React.useState(0)[1];
 
   // On first mount the studio row **has not been committed to the DOM yet**:
@@ -150,7 +131,29 @@ export function MangaFieldBlock(props: {
   // before the browser paints, and this correction adds no visible step of its
   // own.
   React.useLayoutEffect(() => {
-    if (isGalleryContext() && ensureFieldHost() !== host) {
+    const current = isGalleryContext() ? ensureFieldHost() : null;
+
+    // A manga gallery rarely has performers, so the row Stash draws for them
+    // steps aside when the setting asks it to — see .hide-performers in
+    // mangaTools.css. Hidden rather than not rendered, because the row is
+    // Stash's: its value stays in Stash's form, so a gallery that does have
+    // performers keeps them on save, and nothing here can lose data. The class
+    // goes on this plugin's own node, which React does not manage, so a
+    // re-render of Stash's form cannot undo it.
+    //
+    // Asked together with whether any field is drawn, because the two are the
+    // same question: with all four fields turned off this block does not exist,
+    // and a page the plugin draws nothing on is a page whose fields it should
+    // not be hiding either. The setting itself is not forgotten — it is read
+    // again the moment one field is back on.
+    if (current) {
+      current.classList.toggle(
+        "hide-performers",
+        settings.hidePerformers && anyFieldShowing()
+      );
+    }
+
+    if (current !== host) {
       bump((v) => v + 1);
     }
   });

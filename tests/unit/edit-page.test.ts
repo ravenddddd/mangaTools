@@ -118,6 +118,10 @@ describe("the edit form's manga block", () => {
       host?.innerHTML,
       "the mount point stays, but nothing is drawn into it"
     ).toBe("");
+    expect(
+      host?.classList.contains("hide-performers"),
+      "and it does not hide Stash's performers row either"
+    ).toBe(false);
   });
 
   it("steps the performers row aside when the setting asks", () => {
