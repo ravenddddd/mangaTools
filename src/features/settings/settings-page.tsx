@@ -290,61 +290,60 @@ export function MangaToolsSettings() {
             t("mangaTools.original.heading"),
             "fieldOriginal"
           )}
-
-          {/* Four rows that are not fields: they decide how the manga blocks are
-            shown — and, for the last of them, what happens to a field that is off — so
-            they belong to the feature rather than to any one field, and they get a
-            heading instead of a switch to say so — the same kind of group as the
-            mark's.
-
-            The first two have no description, which is not an oversight: the heading
-            already says what the switch does ("start expanded", "start expanded"), and
-            a sentence restating it was a line of grey prose under every row. The
-            wording that *was* there — that this decides the state a block opens in and
-            not whether it can be opened — is in the README, where a reader who wants
-            to know it will look. */}
-          <SettingsGroup heading={t("mangaTools.settings.display.heading")}>
-            <BooleanSetting
-              id="mangaTools-openDetailsBlock"
-              heading={t("mangaTools.settings.openDetailsBlock.heading")}
-              checked={settings.openDetailsBlock}
-              onChange={writeFlag("openDetailsBlock")}
-            />
-            <BooleanSetting
-              id="mangaTools-openEditBlock"
-              heading={t("mangaTools.settings.openEditBlock.heading")}
-              checked={settings.openEditBlock}
-              onChange={writeFlag("openEditBlock")}
-            />
-            <BooleanSetting
-              id="mangaTools-hidePerformers"
-              heading={t("mangaTools.settings.hidePerformers.heading")}
-              subHeading={t("mangaTools.settings.hidePerformers.description")}
-              checked={settings.hidePerformers}
-              onChange={writeFlag("hidePerformers")}
-            />
-            {/* The one row here whose subject is a field that is *off* — see
-              showDisabledFields in plugin-api.ts, and the two patches where it decides
-              whether a key is lifted out of Stash's own rows. Its note is the second
-              half of that: this is about the disabled ones and nothing else. */}
-            <BooleanSetting
-              id="mangaTools-showDisabledFields"
-              heading={t("mangaTools.settings.showDisabledFields.heading")}
-              subHeading={
-                <>
-                  {t("mangaTools.settings.showDisabledFields.description")}
-                  <SettingsNote>
-                    {t("mangaTools.settings.showDisabledFields.note")}
-                  </SettingsNote>
-                </>
-              }
-              checked={settings.showDisabledFields}
-              onChange={writeFlag("showDisabledFields")}
-            />
-
-            <SidebarFiltersSetting persist={persist} />
-          </SettingsGroup>
         </SettingSwitch>
+      </SettingsSection>
+
+      <SettingsSection heading={t("mangaTools.settings.display.heading")}>
+        {/* How the manga info blocks look and behave, rather than which custom
+          fields exist. Its own section so turning the custom fields off does
+          not hide it; the sidebar filter row still hides itself when no field
+          is showing.
+
+          The first two have no description, which is not an oversight: the
+          heading already says what the switch does ("start expanded", "start
+          expanded"), and a sentence restating it was a line of grey prose
+          under every row. The wording that *was* there — that this decides the
+          state a block opens in and not whether it can be opened — is in the
+          README, where a reader who wants to know it will look. */}
+        <BooleanSetting
+          id="mangaTools-openDetailsBlock"
+          heading={t("mangaTools.settings.openDetailsBlock.heading")}
+          checked={settings.openDetailsBlock}
+          onChange={writeFlag("openDetailsBlock")}
+        />
+        <BooleanSetting
+          id="mangaTools-openEditBlock"
+          heading={t("mangaTools.settings.openEditBlock.heading")}
+          checked={settings.openEditBlock}
+          onChange={writeFlag("openEditBlock")}
+        />
+        <BooleanSetting
+          id="mangaTools-hidePerformers"
+          heading={t("mangaTools.settings.hidePerformers.heading")}
+          subHeading={t("mangaTools.settings.hidePerformers.description")}
+          checked={settings.hidePerformers}
+          onChange={writeFlag("hidePerformers")}
+        />
+        {/* The one row here whose subject is a field that is *off* — see
+          showDisabledFields in plugin-api.ts, and the two patches where it chooses
+          whether a key is lifted out of Stash's own rows. Its note is the second
+          half of that: this is about the disabled ones and nothing else. */}
+        <BooleanSetting
+          id="mangaTools-showDisabledFields"
+          heading={t("mangaTools.settings.showDisabledFields.heading")}
+          subHeading={
+            <>
+              {t("mangaTools.settings.showDisabledFields.description")}
+              <SettingsNote>
+                {t("mangaTools.settings.showDisabledFields.note")}
+              </SettingsNote>
+            </>
+          }
+          checked={settings.showDisabledFields}
+          onChange={writeFlag("showDisabledFields")}
+        />
+
+        <SidebarFiltersSetting persist={persist} />
       </SettingsSection>
 
       <SettingsSection heading={t("mangaTools.settings.sections.mark")}>

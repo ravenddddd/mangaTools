@@ -72,6 +72,7 @@ describe("the settings page", () => {
       "Chapters",
       "Shops",
       "Fields",
+      "How the manga info is shown",
       "Mark and icons",
       "Maintenance",
     ]);
