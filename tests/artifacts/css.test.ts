@@ -47,11 +47,15 @@ const TOOLS_RULES: [RegExp, string][] = [
     "every row is its own row: Stash's line under it and no indent in front of it",
   ],
   [
-    /\.manga-tools-help-panel\s*\{[^}]*background:\s*transparent/,
+    /\.popover\.manga-tools-help-panel\s*\{[^}]*background:\s*transparent/,
     "the portalled help panel hides Bootstrap's popover shell behind the example card",
   ],
   [
-    /\.manga-tools-help-panel\s*\{[^}]*max-width:\s*none/,
+    /\.popover\.manga-tools-help-panel\s*\{[^}]*font-family:\s*inherit/,
+    "the card inside should inherit the page's theme font, not Bootstrap's popover font",
+  ],
+  [
+    /\.popover\.manga-tools-help-panel\s*\{[^}]*max-width:\s*none/,
     "Bootstrap's 276px popover cap would clip the example card",
   ],
   [
@@ -75,6 +79,10 @@ const TOOLS_RULES: [RegExp, string][] = [
     /\.manga-tools-help-card\s+\.gallery-card\.card\s*\{[^}]*overflow:\s*visible/,
     "the card inside the frame must stop clipping, or the ring around the mark — at " +
       "the card's bottom edge — is cut off",
+  ],
+  [
+    /\.manga-tools-help-card\s+\.grid-card\s*\{[^}]*pointer-events:\s*none/,
+    "the example card is a picture: its links must not react to the pointer",
   ],
   [
     /\.manga-tools-settings-note\s+\.fa-icon\s*\{[^}]*margin:\s*0/,
@@ -466,14 +474,14 @@ describe("rules that must not be written", () => {
     ).toBe(false);
   });
 
-  it("draws the example at 80% by zooming rather than scaling", () => {
+  it("scales the native example card without overriding its theme styles", () => {
     const example = withoutComments(
       /\.manga-tools-help-card\s*\{([^}]*)\}/.exec(styles())?.[1] ?? ""
     );
-    expect(example, "the example needs a frame of its own").toBeTruthy();
+    expect(example, "the example needs a clipping wrapper").toBeTruthy();
     expect(
       /overflow:\s*hidden/.test(example),
-      "the frame clips the spotlight"
+      "the wrapper clips the spotlight"
     ).toBe(true);
     expect(/zoom:\s*0\.8/.test(example)).toBe(true);
     expect(
@@ -481,11 +489,9 @@ describe("rules that must not be written", () => {
       "a transform leaves the box it is drawn in at full size"
     ).toBe(false);
     expect(
-      /font-weight:\s*normal/.test(example) &&
-        /line-height:\s*1\.5/.test(example) &&
-        /font-size:\s*1rem/.test(example),
-      "the example must not inherit the heading it sits in"
-    ).toBe(true);
+      /background|border|font-size|font-weight|line-height/.test(example),
+      "the wrapper must let the themed native card carry its own colours and type"
+    ).toBe(false);
   });
 
   it("puts the mark's spotlight above the badge's z-index", () => {

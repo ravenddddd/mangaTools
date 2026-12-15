@@ -43,7 +43,13 @@ describe("the help panel", () => {
       container.querySelector("x-popover"),
       "not inside the setting row"
     ).toBeNull();
-    expect(document.body.querySelector(".manga-tools-help-card")).toBeTruthy();
+    const card = document.body.querySelector(".manga-tools-help-card");
+    expect(card).toBeTruthy();
+    expect(
+      card?.querySelector(".grid-card"),
+      "the example is drawn by Stash\x27s native GridCard"
+    ).toBeTruthy();
+    expect(card?.getAttribute("inert")).toBe("");
 
     fireEvent.mouseLeave(trigger);
     act(() => {

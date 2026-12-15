@@ -50,28 +50,68 @@ export function sampleLanguageCode(uiLocale: string): string {
   return "";
 }
 
+/** A gradient placeholder cover, as an image so the card's own styles apply. */
+function placeholderCover(label: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#66757f"/><stop offset=".55" stop-color="#45535e"/><stop offset="1" stop-color="#38434c"/></linearGradient></defs><rect width="240" height="240" fill="url(#g)"/><text x="120" y="124" text-anchor="middle" dominant-baseline="middle" fill="rgba(255,255,255,0.35)" font-family="sans-serif" font-size="26" letter-spacing="5">${label}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+/** Keeps the example out of the tab order and from navigating like a real card. */
+function inertCard(node: HTMLDivElement | null): void {
+  if (node) node.setAttribute("inert", "");
+}
+
+let gridCardLoad: Promise<void> | null = null;
+
 /**
- * The example a help panel holds: a gallery card drawn with Stash's own markup
- * and class names (`.gallery-card`, `.gallery-card-cover`, `.gallery-card-image`,
- * `.card-popovers`, …) so Stash's stylesheet draws it. That is the point: a claim
- * about where the badge goes has to be believed, and a card drawn with the
- * plugin's own classes would be the plugin's idea of where it goes.
- *
- * The links are spans (there is nowhere to go), the cover is a div with a caption
- * rather than an img, and the badge and mark are drawn by the same code as on a
- * real card. The words come from the message catalogues; `aria-hidden` because
- * the setting's own description says the same in words.
+ * Loads the Galleries route chunk, which registers Stash's native GridCard.
+ * One shared promise, since several help icons can ask for it.
+ */
+function loadGridCard(): Promise<void> {
+  if (PluginApi.components.GridCard) return Promise.resolve();
+  const galleries = PluginApi.loadableComponents?.Galleries;
+  const loadComponents = PluginApi.utils?.loadComponents;
+  if (!galleries || !loadComponents) return Promise.resolve();
+  if (!gridCardLoad) {
+    gridCardLoad = loadComponents([galleries]).catch((e: unknown) => {
+      gridCardLoad = null;
+      console.error(
+        "[mangaTools] could not load Stash's card component for the help example:",
+        e
+      );
+    });
+  }
+  return gridCardLoad;
+}
+
+/**
+ * The example a help panel holds: Stash's native GridCard, with our badge and
+ * mark in the places a real card puts them. The component lives in a lazy
+ * Galleries chunk, so the lightweight card below stands in until it loads.
  */
 export function HelpExampleCard(props: { highlight: HelpExample }) {
   const intl = useIntl();
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};
   const Icon = PluginApi.components.Icon;
 
+  const [ready, setReady] = React.useState(
+    () => typeof PluginApi.components.GridCard === "function"
+  );
+
+  React.useEffect(() => {
+    if (ready) return;
+    let live = true;
+    void loadGridCard().then(() => {
+      if (live && PluginApi.components.GridCard) setReady(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [ready]);
+
   // The sample gallery is the reader's own language when the language table has
   // it — a flag and a name they recognise rather than a stranger's — and English
-  // when it does not. `known` is the whole point of the check: an unknown value
-  // describes itself as the raw code, so a UI in a language this plugin has no
-  // entry for would draw its badge as `de-DE`, which is the chip for *bad data*.
+  // when it does not.
   const locale = intl.locale;
   const code = sampleLanguageCode(locale);
   const sample =
@@ -79,17 +119,9 @@ export function HelpExampleCard(props: { highlight: HelpExample }) {
     describe("en", locale) ||
     undefined;
 
-  // The badge and the mark are ringed, not spotlit: the card around them stays
-  // readable, and "which of these two is it" is the question the panel answers.
-  // No `position` in this: the badge is absolutely positioned in the cover's
-  // corner, and saying otherwise would drop it into the flow.
   const lit = (which: HelpExample) =>
     props.highlight === which ? " manga-tools-help-lit" : "";
 
-  // The counting buttons, with the box Stash wraps them in. `tabIndex={-1}`
-  // because these are a picture of a row of buttons: they are inside an
-  // `aria-hidden` box, and something focusable in there is a tab stop that leads
-  // nowhere.
   const count = (cls: string, icon: unknown, n: number) => (
     <span className={cls}>
       <button type="button" tabIndex={-1} className="minimal btn btn-primary">
@@ -99,57 +131,78 @@ export function HelpExampleCard(props: { highlight: HelpExample }) {
     </span>
   );
 
-  return (
-    <div className="manga-tools-help-card" aria-hidden="true">
-      {/* The zoom class still gives the cover its height — that is Stash's own
-          `zoom-1`, 240px — and the width is that same number, so the cover is
-          square and the card is not stretched by a portrait one. The list's own
-          zoom-1 card is wider than this (340) and therefore wider than it is
-          tall; the example is deliberately the compact version of the same card,
-          at the same cover height. */}
-      <div
-        className="gallery-card card grid-card zoom-1"
-        style={{ width: 240 }}
-      >
-        <div className="thumbnail-section">
-          <span className="gallery-card-header">
-            <div className="gallery-card-cover">
-              <div className="gallery-card-image manga-tools-help-cover">
-                {t("mangaTools.settings.help.cover")}
-              </div>
-            </div>
-          </span>
-          {sample ? languageChip(sample, lit("badge").trim()) : null}
-        </div>
-        <div className="card-section">
-          <h5 className="card-section-title flex-aligned">
-            <div className="TruncatedText" style={{ WebkitLineClamp: 2 }}>
-              {t("mangaTools.settings.help.card.title")}
-            </div>
-          </h5>
-          {/* The date alone: a card whose gallery has no description draws
-              exactly this, so leaving it out is not leaving anything out. */}
-          <div className="gallery-card__details">
-            <span className="gallery-card__date">
-              {t("mangaTools.settings.help.card.date")}
-            </span>
-          </div>
-        </div>
-        <hr />
-        <div role="group" className="card-popovers btn-group">
-          {count("image-count", Solid.faImage || null, 32)}
-          {count("tag-count", Solid.faTag || null, 11)}
-          <span className={"manga-tools-popover-slot" + lit("mark")}>
-            <button
-              type="button"
-              tabIndex={-1}
-              className="minimal btn btn-primary manga-tools-mark"
-            >
-              <MangaIcon />
-            </button>
-          </span>
-        </div>
+  const title = t("mangaTools.settings.help.card.title");
+  const cover = (
+    <img
+      loading="lazy"
+      className="gallery-card-image"
+      alt=""
+      src={placeholderCover(t("mangaTools.settings.help.cover"))}
+    />
+  );
+  const badge = sample ? languageChip(sample, lit("badge").trim()) : null;
+  const details = (
+    <div className="gallery-card__details">
+      <span className="gallery-card__date">
+        {t("mangaTools.settings.help.card.date")}
+      </span>
+    </div>
+  );
+  const popovers = (
+    <>
+      <hr />
+      <div role="group" className="btn-group card-popovers">
+        {count("image-count", Solid.faImage || null, 32)}
+        {count("tag-count", Solid.faTag || null, 11)}
+        <span className={"manga-tools-popover-slot" + lit("mark")}>
+          <button
+            type="button"
+            tabIndex={-1}
+            className="minimal btn btn-primary manga-tools-mark"
+          >
+            <MangaIcon />
+          </button>
+        </span>
       </div>
+    </>
+  );
+
+  const GridCard = ready ? PluginApi.components.GridCard : undefined;
+  const card = GridCard ? (
+    <GridCard
+      className="gallery-card zoom-1"
+      url="#"
+      width={240}
+      title={title}
+      linkClassName="gallery-card-header"
+      image={<div className="gallery-card-cover">{cover}</div>}
+      overlays={badge}
+      details={details}
+      popovers={popovers}
+    />
+  ) : (
+    <div className="gallery-card card grid-card zoom-1" style={{ width: 240 }}>
+      <div className="thumbnail-section">
+        <span className="gallery-card-header">
+          <div className="gallery-card-cover">{cover}</div>
+        </span>
+        {badge}
+      </div>
+      <div className="card-section">
+        <h5 className="card-section-title flex-aligned">
+          <div className="TruncatedText" style={{ WebkitLineClamp: 2 }}>
+            {title}
+          </div>
+        </h5>
+        {details}
+      </div>
+      {popovers}
+    </div>
+  );
+
+  return (
+    <div className="manga-tools-help-card" aria-hidden="true" ref={inertCard}>
+      {card}
     </div>
   );
 }
@@ -197,6 +250,7 @@ export function HelpIcon(props: { text: string; example: HelpExample }) {
   };
   const enter = () => {
     hovering.current = true;
+    void loadGridCard();
     showLater(true);
   };
   const leave = () => {
@@ -205,6 +259,7 @@ export function HelpIcon(props: { text: string; example: HelpExample }) {
   };
   const settle = (next: boolean) => {
     clearTimer();
+    if (next) void loadGridCard();
     setShow(next);
   };
 

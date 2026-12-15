@@ -382,7 +382,11 @@ export interface IPluginApi {
    * `Icon` is the one used here: the sidebar section's chevron, check and plus
    * marks go through Stash's own wrapper so they match its sizing and classes.
    */
-  components: { Icon: ComponentType<Record<string, unknown>> };
+  components: {
+    Icon: ComponentType<Record<string, unknown>>;
+    /** Native grid card, registered when the lazy Galleries chunk loads. */
+    GridCard?: ComponentType<Record<string, unknown>>;
+  };
 
   /**
    * Stash's route registry: one page of the plugin's own, mounted in the app's
@@ -394,6 +398,11 @@ export interface IPluginApi {
       path: string,
       component: ComponentType<Record<string, unknown>>
     ): void;
+  };
+
+  /** Lazy route chunks, for loading components they register. */
+  loadableComponents?: {
+    Galleries?: () => Promise<unknown>;
   };
 
   ReactDOM: {
@@ -506,6 +515,8 @@ export interface IPluginApi {
   };
 
   utils: {
+    /** Loads lazy route chunks so their registered components exist. */
+    loadComponents?(components: Array<() => Promise<unknown>>): Promise<void>;
     StashService: {
       getClient(): MangaToolsApolloClient;
       useConfigurePlugin(): [MangaToolsConfigurePluginFn];

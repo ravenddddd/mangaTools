@@ -554,6 +554,28 @@ export const client = {
 api.components = {
   ...(api.components as Record<string, unknown>),
   Icon: marker("x-icon"),
+  GridCard: (props: Props): React.ReactElement =>
+    React.createElement(
+      "div",
+      { className: String(props.className ?? "") + " grid-card" },
+      React.createElement(
+        "div",
+        { className: "thumbnail-section" },
+        props.image as React.ReactNode,
+        props.overlays as React.ReactNode
+      ),
+      React.createElement(
+        "div",
+        { className: "card-section" },
+        React.createElement(
+          "h5",
+          { className: "card-section-title flex-aligned" },
+          props.title as React.ReactNode
+        ),
+        props.details as React.ReactNode
+      ),
+      props.popovers as React.ReactNode
+    ),
 };
 
 /** The router's history, as the filter writes through it */

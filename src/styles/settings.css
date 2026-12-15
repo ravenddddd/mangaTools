@@ -169,13 +169,21 @@
  * Bootstrap's popover shell owns only the positioning now: the card inside
  * carries the frame, background and shadow, so the shell is stripped back and
  * its arrow hidden. Bootstrap's 276px max-width would otherwise cap the card.
+ *
+ * `popover` is named with it because theme plugins style that class too, and
+ * their stylesheet loads after ours: one class would let the theme paint its
+ * own panel background and rounded box behind the card, and let Bootstrap's
+ * popover typography replace the font the card inherits from the page.
  */
 
-.manga-tools-help-panel {
+.popover.manga-tools-help-panel {
   background: transparent;
   border: 0;
   border-radius: 0;
   box-shadow: none;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
   max-width: none;
   padding: 0;
 }
@@ -185,82 +193,28 @@
 }
 
 /*
- * The example inside it. The card wears Stash's own classes — see HelpExampleCard
- * — so what is here is the frame around it, plus the two things Stash has no
- * class for: a cover with no image behind it, and the ring that says which part
- * of the card the setting is about.
+ * The wrapper around the native example card: it clips the spotlight and scales
+ * the card to 80% with zoom rather than transform:scale (a transform keeps the
+ * box at full size, leaving the popover wider than it shows). It carries no
+ * colours or typography of its own, so the active theme paints the native card.
  */
 
 .manga-tools-help-card {
-  padding: 10px;
-  background: #202b33;
-  border: 1px solid rgba(0, 0, 0, 0.6);
-  border-radius: 3px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-  /*
-   * The type Stash's card expects, put back. The panel hangs off the "?" inside
-   * the setting's own `<h3>`, and an h3 is a heading: its weight (Bootstrap's
-   * 500) and its line-height (1.2) are inherited by everything in here — so the
-   * date and the language on the badge came out heavier and tighter than they are
-   * on a real card, which is what "the font looks a bit off" was. The size is
-   * reset for the same reason: this page's headings are 1.25rem at the top level
-   * and 1rem under a group, and the card should not follow either.
-   */
-  font-size: 1rem;
-  font-weight: normal;
-  line-height: 1.5;
-  /*
-   * The example at 80% — the card, its type, and the frame around it together. `zoom`
-   * and not `transform: scale()`: a transform draws the same thing in a box that stays
-   * its full size, and this is a panel whose size *is* its content, so the popover
-   * would sit in an invisible box a fifth wider than what it shows. (The name is a
-   * coincidence: `zoom-1` on the card inside is Stash's own class for a cover height,
-   * nothing to do with this property.)
-   */
-  zoom: 0.8;
-  /*
-   * The spotlight's clipping box, done here rather than by Stash's card.
-   * `.gallery-card.card` is `overflow: hidden`, which is what keeps a 9999px
-   * shadow from painting the page — but the mark sits at the card's own bottom
-   * edge, and that box cuts the ring around it off. One box further out, the ring
-   * has this frame's padding to live in and the dim still stops at an edge.
-   */
   overflow: hidden;
+  zoom: 0.8;
 }
 
-/* …which is why the card itself must stop clipping. Ours only: a real card is
-   untouched by this, which is the whole reason the class is on the example. */
+.manga-tools-help-card .grid-card {
+  /* A picture, not a link: the wrapper is inert, and hover states from the theme
+     should not fire while the pointer is over the example. */
+  pointer-events: none;
+}
+
+/* Stash's card clips its own overflow, which cuts the ring around the mark at
+   its bottom edge; this wrapper's overflow is the spotlight's clip instead. */
 
 .manga-tools-help-card .gallery-card.card {
   overflow: visible;
-  /*
-   * Not `pointer-events: none`, which is the obvious way to say "this is a
-   * picture". Two things are worse with it: the panel stops being part of what
-   * the pointer is hovering, so it closes the moment the mouse leaves the "?" —
-   * and it lets a click through to whatever is underneath, which on this page is
-   * a switch. Everything inside it is inert instead: the buttons in the example
-   * are `tabIndex={-1}` and carry no handler, so a click on one does nothing.
-   */
-}
-
-/*
- * The cover. It carries `.gallery-card-image`, so its height is the `zoom-1`
- * height Stash gives a real cover — and what is left is the surface, which is
- * standing in for an image the settings page has no gallery to borrow.
- */
-
-.manga-tools-help-cover {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(150deg, #66757f 0%, #45535e 55%, #38434c 100%);
-  border-radius: 2px;
-  color: rgba(255, 255, 255, 0.35);
-  /* The card's title size, not the small print the other labels are in: Bootstrap
-     gives an h5 1.25rem and that is what `.card-section-title` is, and this word is
-     standing in for the cover itself rather than labelling a detail of it. */
-  font-size: 1.25rem;
-  letter-spacing: 0.2em;
 }
 
 /*
