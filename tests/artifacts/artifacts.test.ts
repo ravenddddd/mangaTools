@@ -238,9 +238,11 @@ describe("the managing half's stylesheet", () => {
   });
 
   it("gives the badge a positioning context", () => {
-    // Without it the badge lands below the title rather than on the cover.
+    // Without it the badge lands below the title rather than on the cover. The
+    // :has scopes the rule to cards this plugin put a badge on, leaving every
+    // other native gallery card untouched.
     expect(
-      /\.gallery-card\s+\.thumbnail-section\s*\{[^}]*position:\s*relative/.test(
+      /\.gallery-card\s+\.thumbnail-section:has\(>\s*\.manga-tools-badge\)\s*\{[^}]*position:\s*relative/.test(
         css()
       )
     ).toBe(true);

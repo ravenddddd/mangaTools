@@ -183,11 +183,11 @@ const READER_RULES: [RegExp, string][] = [
     "…and the home indicator's inset under the footer",
   ],
   [
-    /@media \(pointer: coarse\)\s*\{[\s\S]*\.Lightbox-footer\s*\{[^}]*height:\s*auto/,
+    /@media \(pointer: coarse\)\s*\{[\s\S]*\.Lightbox\.manga-reader-takeover\s+\.Lightbox-footer\s*\{[^}]*height:\s*auto/,
     "a phone's footer grows with its lines instead of clipping a long title",
   ],
   [
-    /@media \(pointer: coarse\)\s*\{[\s\S]*\.image-gallery-link\s*\{[^}]*text-overflow:\s*ellipsis/,
+    /@media \(pointer: coarse\)\s*\{[\s\S]*\.Lightbox\.manga-reader-takeover\s+\.Lightbox-footer-center\s+\.image-gallery-link\s*\{[^}]*text-overflow:\s*ellipsis/,
     "…with the gallery title on one line and an ellipsis",
   ],
   [

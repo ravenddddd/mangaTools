@@ -1,4 +1,4 @@
-.gallery-card .thumbnail-section {
+.gallery-card .thumbnail-section:has(> .manga-tools-badge) {
   position: relative;
 }
 

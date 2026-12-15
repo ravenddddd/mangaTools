@@ -23,11 +23,9 @@
  *
  * Copied from that stylesheet through the sibling plugin's copy
  * (`stashDiscoverLite`, `src/styles/index.css`), with the same classes and the
- * same values, and left unscoped on purpose: one of the dialogs these rows
- * draw — the clear-fields confirmation — is a Bootstrap Modal, which portals to
- * `document.body` and so is outside the page's own wrapper. The copied rules
- * are what Stash itself applies wherever this markup already exists, so a page
- * that is not ours sees no change.
+ * same values. Scoped to the plugin's own page wrapper and to the clear-fields
+ * dialog, which portals to `document.body` outside the page wrapper, so Stash's
+ * native settings page keeps its own stylesheet untouched.
  *
  * The `border-bottom` rule is copied too, and that is the point: every row is
  * its own row, with one line under it and the next row starting at the same
@@ -48,24 +46,27 @@
   padding-bottom: 2rem;
 }
 
-.setting-section:not(:first-child) {
+:is(.mk-settings-page, .manga-tools-clear-fields)
+  .setting-section:not(:first-child) {
   margin-top: 1.5em;
 }
 
-.setting-section .card {
+:is(.mk-settings-page, .manga-tools-clear-fields) .setting-section .card {
   padding: 0;
 }
 
-.setting-section h1 {
+:is(.mk-settings-page, .manga-tools-clear-fields) .setting-section h1 {
   font-size: 2rem;
 }
 
-.setting-section .sub-heading {
+:is(.mk-settings-page, .manga-tools-clear-fields)
+  .setting-section
+  .sub-heading {
   font-size: 0.8rem;
   margin-top: 0.5rem;
 }
 
-.setting-section .setting {
+:is(.mk-settings-page, .manga-tools-clear-fields) .setting-section .setting {
   align-items: center;
   display: flex;
   justify-content: space-between;
@@ -73,21 +74,31 @@
   width: 100%;
 }
 
-.setting-section .setting h3 {
+:is(.mk-settings-page, .manga-tools-clear-fields) .setting-section .setting h3 {
   font-size: 1.25rem;
   margin-bottom: 0;
 }
 
-.setting-section .setting > div:first-child {
+:is(.mk-settings-page, .manga-tools-clear-fields)
+  .setting-section
+  .setting
+  > div:first-child {
   flex-grow: 0;
 }
 
-.setting-section .setting > div:last-child {
+:is(.mk-settings-page, .manga-tools-clear-fields)
+  .setting-section
+  .setting
+  > div:last-child {
   min-width: 100px;
   text-align: right;
 }
 
-.setting-section .setting > div:last-child .btn {
+:is(.mk-settings-page, .manga-tools-clear-fields)
+  .setting-section
+  .setting
+  > div:last-child
+  .btn {
   margin: 0.25rem;
 }
 
@@ -145,7 +156,11 @@
 
 /* Copied from Stash's settings stylesheet: the fold caret beside a setting's
  * switch, in the same minimal button shape as the native collapsible group. */
-.setting-section .setting > div:last-child .setting-group-collapse-button {
+:is(.mk-settings-page, .manga-tools-clear-fields)
+  .setting-section
+  .setting
+  > div:last-child
+  .setting-group-collapse-button {
   color: #bfccd6;
   font-size: 1.5rem;
   margin: 0;
@@ -153,7 +168,7 @@
 }
 
 /* One line under every row: the rows are a flat list. */
-.setting-section .setting {
+:is(.mk-settings-page, .manga-tools-clear-fields) .setting-section .setting {
   border-bottom: 1px solid #000;
 }
 

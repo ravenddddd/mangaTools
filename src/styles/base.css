@@ -1,8 +1,8 @@
 /*
  * Manga Tools — styles
  *
- * Only adds its own class names; it never overrides Stash's (the single
- * exception is .thumbnail-section below).
+ * Only adds its own class names; it never overrides Stash's. The one exception
+ * is the positioning context the badge needs on the cards it is drawn on.
  *
  * Flags use flag-icons' `.fi` / `.fi-<country>`. That stylesheet is loaded
  * globally by Stash (index.scss imports `flag-icons/css/flag-icons.min.css`),

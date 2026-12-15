@@ -346,26 +346,28 @@ export function ClearFieldsSetting() {
               <b>{t("mangaTools.clearFields.total", { n: totals.total })}</b>
             </p>
           ) : null}
-          <div className="setting-section">
-            <div className="card">
-              {CLEARABLE_FIELDS.map((field) => (
+          <div className="manga-tools-clear-fields">
+            <div className="setting-section">
+              <div className="card">
+                {CLEARABLE_FIELDS.map((field) => (
+                  <SwitchRow
+                    key={field}
+                    id={"mangaTools-clear-" + field.split(".").pop()}
+                    label={
+                      t(LABEL_OF[field]) +
+                      (totals ? " (" + totals.counts[field] + ")" : "")
+                    }
+                    checked={chosen.indexOf(field) !== -1}
+                    onChange={(next) => toggle(field, next)}
+                  />
+                ))}
                 <SwitchRow
-                  key={field}
-                  id={"mangaTools-clear-" + field.split(".").pop()}
-                  label={
-                    t(LABEL_OF[field]) +
-                    (totals ? " (" + totals.counts[field] + ")" : "")
-                  }
-                  checked={chosen.indexOf(field) !== -1}
-                  onChange={(next) => toggle(field, next)}
+                  id="mangaTools-clear-dryRun"
+                  label={t("mangaTools.clearFields.dryRun")}
+                  checked={dryRun}
+                  onChange={setDryRun}
                 />
-              ))}
-              <SwitchRow
-                id="mangaTools-clear-dryRun"
-                label={t("mangaTools.clearFields.dryRun")}
-                checked={dryRun}
-                onChange={setDryRun}
-              />
+              </div>
             </div>
           </div>
         </div>

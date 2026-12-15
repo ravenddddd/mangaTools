@@ -124,24 +124,24 @@
      lines are each clamped to one with an ellipsis, and the row grows with them (the
      picture area gives the height up). */
 
-  .Lightbox-footer {
+  .Lightbox.manga-reader-takeover .Lightbox-footer {
     height: auto;
     min-height: 3.25rem;
     padding-bottom: env(safe-area-inset-bottom);
   }
 
-  .Lightbox-footer-center {
+  .Lightbox.manga-reader-takeover .Lightbox-footer-center {
     min-width: 0;
     padding-left: 0.5rem;
   }
 
-  .Lightbox-footer-center > div {
+  .Lightbox.manga-reader-takeover .Lightbox-footer-center > div {
     max-width: 100%;
     min-width: 0;
   }
 
-  .Lightbox-footer-center .image-link,
-  .Lightbox-footer-center .image-gallery-link {
+  .Lightbox.manga-reader-takeover .Lightbox-footer-center .image-link,
+  .Lightbox.manga-reader-takeover .Lightbox-footer-center .image-gallery-link {
     display: block;
     font-size: 0.8rem;
     max-width: 100%;
