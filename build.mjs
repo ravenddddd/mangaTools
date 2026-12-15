@@ -41,9 +41,9 @@ const MANIFEST = "mangaTools.yml";
 const FILES = [
   MANIFEST,
   "README.md",
-  // The manifest's `exec`: the plugin's server-side task, run by Stash itself
-  // rather than loaded into the page, so it is copied as it is and not bundled.
-  "mangaToolsTasks.js",
+  // The manifest's `exec`: the Python process Stash runs for the plugin's tasks.
+  // Copied as it is, like the package beside it.
+  "mangaTools.py",
 ];
 
 /**
@@ -67,6 +67,28 @@ const STYLE_ORDER = [
 
 /** Copied whole: the directory the manifest maps at `ui.assets` */
 const DIRECTORIES = ["assets"];
+
+/**
+ * The Python package, `.py` only: bytecode and `__pycache__` never ship.
+ *
+ * A directory copy would do except for those two, and a stale `.pyc` from a
+ * different interpreter is a failure that looks like a code bug.
+ */
+const PYTHON_PACKAGE = "backend";
+
+function copyPython(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    if (entry.name === "__pycache__" || entry.name.startsWith(".")) continue;
+    const source = path.join(from, entry.name);
+    const target = path.join(to, entry.name);
+    if (entry.isDirectory()) {
+      copyPython(source, target);
+    } else if (entry.name.endsWith(".py")) {
+      fs.copyFileSync(source, target);
+    }
+  }
+}
 
 const entry = ["tsx", "ts"]
   .map((extension) => path.join(SRC, `${ID}.${extension}`))
@@ -182,5 +204,7 @@ for (const directory of DIRECTORIES) {
     recursive: true,
   });
 }
+
+copyPython(path.join(ROOT, PYTHON_PACKAGE), path.join(DIST, PYTHON_PACKAGE));
 
 console.log(`built dist/${ID}.js and copied ${FILES.join(", ")} and ${STYLES}`);

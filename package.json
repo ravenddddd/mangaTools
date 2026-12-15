@@ -13,13 +13,16 @@
     "format:check": "node tools/message-catalogs.mjs --check && biome format && node tools/sort-messages.mjs --check",
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm build && pnpm test:unit",
+    "test": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm build && pnpm test:unit && pnpm lint:py && pnpm typecheck:py && pnpm test:py",
     "dev:install": "node tools/dev-install.mjs",
     "dev:serve": "node tools/dev-install.mjs --serve-only",
     "dev:uninstall": "node tools/dev-install.mjs --uninstall",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "lint:py": "python -m ruff check mangaTools.py backend tests/python",
+    "typecheck:py": "python -m mypy",
+    "test:py": "python -m unittest discover -s tests/python -t ."
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.0",

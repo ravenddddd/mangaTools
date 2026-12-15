@@ -39,26 +39,26 @@ ui:
   assets:
     /: assets
 
-# The plugin's own backend task, run from Stash's task queue rather than the page.
+# The plugin's own backend: a Python process Stash runs for its tasks.
 #
-# Stash reads `exec` as a script it runs in its own JavaScript engine, with a
-# GraphQL client bound to the server (`gql`), a logger that feeds the job's log and
-# its progress bar (`log`), and the operation's arguments (`input.Args`). A task
-# rather than a loop in the settings page because a library-wide write of hundreds
-# of galleries has to outlive the tab that started it, needs to be cancellable,
-# and should leave a log behind. See mangaToolsTasks.js and the settings page's
-# "Remove the plugin's fields" row, which is the only caller with arguments.
+# A task (`mode: task`) runs in Stash's job queue, so a library-wide write of
+# hundreds of galleries outlives the tab that started it, can be cancelled from
+# the Tasks page and leaves a log behind — see backend/ops/tasks.py.
 #
-# The defaults are what a run started from Settings → Tasks gets: every field, and
-# a dry run — a task with no dialog in front of it must not clear a library the
-# first time somebody presses its button. The plugin's own dialog passes its own
-# arguments and is not bound by these.
-interface: js
+# The defaults are what a run started from Settings → Tasks gets: the mode the
+# plugin dispatches on (Stash adds none of its own to a raw task's arguments),
+# every field, and a dry run — a task with no dialog in front of it must not clear
+# a library the first time somebody presses its button. The plugin's own dialog
+# passes its own arguments and is not bound by these.
+interface: raw
 exec:
-  - mangaToolsTasks.js
+  - python
+  - "{pluginDir}/mangaTools.py"
 tasks:
   - name: Survey the plugin's fields
     description: Counts the galleries carrying each of this plugin's fields. Running it from here removes nothing.
     defaultArgs:
+      mode: task
+      action: clear
       fields: all
       dryRun: "true"

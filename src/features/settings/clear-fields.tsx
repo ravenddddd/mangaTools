@@ -5,8 +5,9 @@
  * a library is hundreds of mutations, and a page that ran them itself would have to
  * stay open for the whole job, hold it in memory, and lose it if the tab closed.
  * Stash has a queue for exactly this: the plugin declares a task in its manifest
- * (`mangaToolsTasks.js`), and this row only asks the two questions — which fields,
- * and whether to rehearse it — then hands the answers over with `runPluginTask`.
+ * (a Python task, `backend/ops/tasks.py`), and this row only asks the two questions
+ * — which fields, and whether to rehearse it — then hands the answers over with
+ * `runPluginTask`.
  * The progress bar and the log then live where every other job's do, in Settings →
  * Tasks, and the work goes on after this page is closed.
  *
@@ -43,9 +44,9 @@ export const CLEAR_FIELDS_TASK = "Survey the plugin's fields";
 /**
  * The fields the dialog offers, in the order it lists them.
  *
- * The same six keys `mangaToolsTasks.js` knows, in the order the task's own list is
- * in — a key missing here is a key a run handed `all` would still clear, which is
- * why `all` is the manifest's default rather than this list being the whole truth.
+ * The same six keys `backend/ops/tasks.py` knows, in the order the task's own list
+ * is in — a key missing here is a key a run handed `all` would still clear, which
+ * is why `all` is the manifest's default rather than this list being the whole truth.
  */
 export const CLEARABLE_FIELDS = [
   "plugin.mangaTools.manga",
@@ -64,12 +65,18 @@ export const CLEARABLE_FIELDS = [
  * chosen), and `dryRun` is `"true"` or `"false"` rather than a boolean, so a run
  * started from Stash's own Tasks page and one started here are read by the same
  * code.
+ *
+ * `mode` is here because Stash does not add it: a raw plugin is handed exactly
+ * the arguments it is given, and the plugin's own dispatch reads `mode` to know
+ * which kind of call it is answering. The manifest's defaults carry it as well,
+ * for a run started from the Tasks page.
  */
 export function clearTaskArgs(
   fields: string[],
   dryRun: boolean
 ): Record<string, string> {
   return {
+    mode: "task",
     fields:
       fields.length === CLEARABLE_FIELDS.length ? "all" : fields.join(","),
     dryRun: dryRun ? "true" : "false",

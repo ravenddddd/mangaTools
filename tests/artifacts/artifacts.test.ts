@@ -29,8 +29,8 @@ describe("the bundle", () => {
     const files = fs.readdirSync(DIST).filter((f) => f.endsWith(".js"));
     expect(
       files.sort(),
-      "the bundle, and the manifest's task script beside it"
-    ).toStrictEqual(["mangaTools.js", "mangaToolsTasks.js"]);
+      "the bundle, and nothing else: the server task is Python now"
+    ).toStrictEqual(["mangaTools.js"]);
 
     const bundle = read("mangaTools.js");
     expect(
@@ -95,32 +95,54 @@ describe("the manifest", () => {
   });
 
   it("names the task script Stash runs, and the package carries it", () => {
-    expect(manifest.interface).toBe("js");
-    expect(manifest.exec.length).toBe(1);
-    for (const file of manifest.exec) {
-      expect(exists(file), file).toBe(true);
+    // A Python process: `python` plus the script, and the raw interface that
+    // spawns it. The `{pluginDir}/` prefix is Stash's, not a dist path.
+    expect(manifest.interface).toBe("raw");
+    expect(manifest.exec.length).toBe(2);
+    expect(manifest.exec[0]).toBe("python");
+    const script = manifest.exec[1].replace("{pluginDir}/", "");
+    expect(exists(script), script).toBe(true);
+  });
+
+  it("declares the tasks the plugin sends, by their names", () => {
+    // Stash looks a task up by this string; a mismatch queues nothing.
+    const names = manifest.tasks.map((task) => task.name);
+    expect(names).toContain(CLEAR_FIELDS_TASK);
+
+    const clear = manifest.tasks.find(
+      (task) => task.name === CLEAR_FIELDS_TASK
+    );
+    expect(clear?.description.trim()).toBeTruthy();
+    expect(
+      clear?.description,
+      "the Tasks page's own button removes nothing"
+    ).toMatch(/removes nothing/);
+    expect(clear?.defaultArgs).toStrictEqual({
+      mode: "task",
+      action: "clear",
+      fields: "all",
+      dryRun: "true",
+    });
+  });
+
+  it("has a task module that knows every clearable field", () => {
+    // A key missing there is a field the dialog promises to clear and a run
+    // handed `all` silently leaves behind.
+    const tasks = read(path.join("backend", "ops", "tasks.py"));
+    for (const field of CLEARABLE_FIELDS) {
+      expect(tasks.includes(field), field).toBe(true);
     }
   });
 
-  it("declares one task, named what the settings page sends", () => {
-    expect(manifest.tasks.length).toBe(1);
-    const task = manifest.tasks[0];
-    // Stash looks a task up by this string; a mismatch queues nothing.
-    expect(task.name).toBe(CLEAR_FIELDS_TASK);
-    expect(task.description.trim()).toBeTruthy();
-    expect(
-      task.description,
-      "the Tasks page's own button removes nothing"
-    ).toMatch(/removes nothing/);
-    expect(task.defaultArgs).toStrictEqual({ fields: "all", dryRun: "true" });
-  });
-
-  it("has a task script that knows every clearable field", () => {
-    // A key missing there is a field the dialog promises to clear and a run
-    // handed `all` silently leaves behind.
-    const tasks = read("mangaToolsTasks.js");
-    for (const field of CLEARABLE_FIELDS) {
-      expect(tasks.includes(field), field).toBe(true);
+  it("ships the Python process the manifest runs", () => {
+    for (const name of [
+      "mangaTools.py",
+      "backend/entry/main.py",
+      "backend/ops/tasks.py",
+    ]) {
+      expect(exists(name), `${name} is named by exec or imported by it`).toBe(
+        true
+      );
     }
   });
 

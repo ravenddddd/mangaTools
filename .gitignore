@@ -14,3 +14,9 @@ _site/
 # Playwright's output. E2E runs against a real Stash, not this tree.
 test-results/
 playwright-report/
+
+# The Python half's bytecode, caches and type-checker state.
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
