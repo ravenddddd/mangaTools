@@ -1,4 +1,4 @@
-/** Shop icons: uploaded images, presets, and the file picker. */
+/** Shop icons: uploaded images, presets, and file reading. */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { shopIconUrl, shopLetter } from "./shops";
@@ -43,19 +43,6 @@ export function iconFromFile(file: File, done: (icon: string) => void): void {
   };
   reader.onerror = () => done("");
   reader.readAsDataURL(file);
-}
-
-/** Opens the file picker; answers nothing when the picker is cancelled. */
-export function pickIcon(done: (icon: string) => void): void {
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = "image/*";
-  input.onchange = () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    iconFromFile(file, done);
-  };
-  input.click();
 }
 
 /**

@@ -9,9 +9,9 @@
  * Testing Library is the renderer; the assertions are about what the dialog
  * draws, which is what the old ones were about too.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { settings } from "../../src/core/settings";
@@ -67,5 +67,27 @@ describe("the dialog", () => {
       clears.filter((clear) => clear.getAttribute("disabled") !== null).length,
       "the mark cannot be empty"
     ).toBe(1);
+  });
+
+  it("opens a hidden React file input from each slot's upload button", () => {
+    const container = dialog();
+    const inputs = [...container.querySelectorAll('input[type="file"]')];
+    expect(inputs.length, "one hidden SVG picker per slot").toBe(5);
+    for (const input of inputs) {
+      expect(input.getAttribute("accept")).toBe(".svg,image/svg+xml");
+      expect(input.hasAttribute("hidden")).toBe(true);
+    }
+
+    const click = vi
+      .spyOn(HTMLInputElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    try {
+      fireEvent.click(
+        container.querySelector(".manga-tools-icon-upload") as HTMLElement
+      );
+      expect(click).toHaveBeenCalledTimes(1);
+    } finally {
+      click.mockRestore();
+    }
   });
 });

@@ -97,18 +97,6 @@ function svgDataUri(
 }
 
 /** Opens the file picker for one slot. */
-function pickSvg(
-  done: (value: string | null, tooLarge: boolean) => void
-): void {
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = ".svg,image/svg+xml";
-  input.onchange = () => {
-    const file = input.files?.[0];
-    if (file) svgDataUri(file, done);
-  };
-  input.click();
-}
 
 /** One row: preview, name, upload, suggestions and the clear button. */
 function IconLine(props: {
@@ -130,6 +118,7 @@ function IconLine(props: {
   const setOpen = openState[1];
 
   const button = React.useRef<HTMLElement | null>(null);
+  const fileInput = React.useRef<HTMLInputElement | null>(null);
   const Overlay = Bootstrap ? Bootstrap.Overlay : null;
   const Popover = Bootstrap ? Bootstrap.Popover : null;
   const Content = Popover ? Popover.Content : null;
@@ -192,25 +181,39 @@ function IconLine(props: {
           />
         ) : null}
         {Bootstrap?.Button ? (
-          <Bootstrap.Button
-            variant="secondary"
-            onClick={() =>
-              pickSvg((value, tooLarge) => {
-                if (value) {
-                  props.onProblem("");
-                  props.onChange(value);
-                  return;
-                }
-                props.onProblem(
-                  tooLarge
-                    ? t("mangaTools.icons.tooLarge")
-                    : t("mangaTools.icons.notSvg")
-                );
-              })
-            }
-          >
-            {t("mangaTools.icons.upload")}
-          </Bootstrap.Button>
+          <>
+            <Bootstrap.Button
+              className="manga-tools-icon-upload"
+              variant="secondary"
+              onClick={() => fileInput.current?.click()}
+            >
+              {t("mangaTools.icons.upload")}
+            </Bootstrap.Button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".svg,image/svg+xml"
+              hidden
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                const input = e.currentTarget;
+                const file = input.files?.[0];
+                input.value = "";
+                if (!file) return;
+                svgDataUri(file, (value, tooLarge) => {
+                  if (value) {
+                    props.onProblem("");
+                    props.onChange(value);
+                    return;
+                  }
+                  props.onProblem(
+                    tooLarge
+                      ? t("mangaTools.icons.tooLarge")
+                      : t("mangaTools.icons.notSvg")
+                  );
+                });
+              }}
+            />
+          </>
         ) : null}
         {suggestions && Button ? (
           <>

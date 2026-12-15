@@ -6,7 +6,7 @@ import { requirePluginApi } from "@/core/plugin-api";
 import { BUILTIN_SHOPS, type Shop } from "./shop-model";
 import { shopIconUrl } from "./shops";
 import { ListInput, WithTip } from "./shop-list-input";
-import { ShopIcon } from "./shop-icons";
+import { ShopIcon, iconFromFile } from "./shop-icons";
 import type { RowIssues } from "./shop-draft";
 
 const PluginApi = requirePluginApi();
@@ -110,9 +110,9 @@ export function ShopForm(props: {
   shop: Shop;
   issues: RowIssues;
   onChange: (change: (shop: Shop) => Shop) => void;
-  onOpenIcon: () => void;
 }) {
   useLocale();
+  const fileInput = React.useRef<HTMLInputElement | null>(null);
   const Bootstrap = PluginApi.libraries.Bootstrap;
   const Form = Bootstrap ? Bootstrap.Form : null;
   const Control = Form ? Form.Control : null;
@@ -242,9 +242,30 @@ export function ShopForm(props: {
         <div className="manga-tools-shop-icon-row">
           <ShopIcon shop={props.shop} />
           {Bootstrap?.Button ? (
-            <Bootstrap.Button variant="secondary" onClick={props.onOpenIcon}>
-              {t("mangaTools.shops.pickIcon")}
-            </Bootstrap.Button>
+            <>
+              <Bootstrap.Button
+                className="manga-tools-shop-icon-pick"
+                variant="secondary"
+                onClick={() => fileInput.current?.click()}
+              >
+                {t("mangaTools.shops.pickIcon")}
+              </Bootstrap.Button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                  const input = e.currentTarget;
+                  const file = input.files?.[0];
+                  input.value = "";
+                  if (!file) return;
+                  iconFromFile(file, (icon) =>
+                    props.onChange((shop) => ({ ...shop, icon }))
+                  );
+                }}
+              />
+            </>
           ) : null}
           {src && Bootstrap?.Button ? (
             <Bootstrap.Button
