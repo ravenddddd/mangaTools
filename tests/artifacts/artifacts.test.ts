@@ -185,9 +185,16 @@ describe("the reader's rules", () => {
   it("hides what the reader marks as hidden", () => {
     // The chapters tab's own button is marked, not restyled — and a mark with no
     // rule behind it hides nothing. A marked-but-visible button once shipped for
-    // exactly this reason.
+    // exactly this reason. The reader's rows set display: flex after the generic
+    // rule, so their marked state needs its own rule.
+    const css = allCss();
     expect(
-      /\[data-manga-reader-hidden\]\s*\{[^}]*display:\s*none/.test(allCss())
+      /\[data-manga-reader-hidden\]\s*\{[^}]*display:\s*none/.test(css)
+    ).toBe(true);
+    expect(
+      /\.manga-reader-row\[data-manga-reader-hidden\]\s*\{[^}]*display:\s*none/.test(
+        css
+      )
     ).toBe(true);
   });
 });

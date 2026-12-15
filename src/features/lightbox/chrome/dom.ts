@@ -2,8 +2,9 @@
 
 /**
  * The attribute that hides what this plugin stands in for, and the one thing the
- * stylesheet knows about any of it: see the rule in reader.css. The same
- * attribute the chapters tab marks Stash's own Create button with.
+ * stylesheet knows about any of it: see the hidden-attribute rules in the
+ * stylesheets. The same attribute the chapters tab marks Stash's own Create
+ * button with.
  */
 export const HIDDEN = "data-manga-reader-hidden";
 

@@ -88,4 +88,53 @@ describe("the pairing itself", () => {
       "in the same lightbox, still drawn by this plugin"
     ).toBe(true);
   });
+
+  it("only shows the pairing options in double-page mode", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const pairingRows = [
+      "manga-reader-cover-alone",
+      "manga-reader-detect-spreads",
+      "manga-reader-offset",
+    ].map(
+      (id) =>
+        world.box.lightbox
+          .querySelector("#" + id)
+          ?.closest(".manga-reader-row") as HTMLElement
+    );
+    const hidden = () =>
+      pairingRows.map((row) => row.hasAttribute("data-manga-reader-hidden"));
+
+    expect(hidden(), "single-page mode hides the pairing rows").toStrictEqual([
+      true,
+      true,
+      true,
+    ]);
+
+    (
+      world.box.lightbox.querySelector(
+        "#manga-reader-double-page"
+      ) as HTMLElement
+    ).click();
+    await settle();
+    expect(hidden(), "double-page mode shows the pairing rows").toStrictEqual([
+      false,
+      false,
+      false,
+    ]);
+
+    (
+      world.box.lightbox.querySelector("#manga-reader-scroll") as HTMLElement
+    ).click();
+    await settle();
+    expect(hidden(), "scroll mode hides the pairing rows").toStrictEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
 });
