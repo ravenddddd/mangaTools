@@ -12,14 +12,10 @@ import { useLocale } from "@/i18n/use-locale";
 import { React } from "@/ui/react";
 import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
-import {
-  BULK_ID,
-  CLASS_EDITING,
-  TAKEN,
-  type ChaptersInHand,
-} from "./tab-state";
+import type { ChaptersInHand } from "./tab-state";
 import {
   BULK_HOST,
+  BULK_ID,
   chaptersOf,
   findPanel,
   isStashButton,
@@ -40,6 +36,11 @@ import {
   fetchGallery,
   galleryIdFromPath,
 } from "@/features/lightbox/stash/stash-lightbox";
+
+/** Attribute that marks Stash's Create button as taken over */
+const TAKEN = "data-manga-reader-taken";
+/** Class that hides Stash's Create button while an editor is open */
+const CLASS_EDITING = "manga-reader-chapters-editing";
 
 interface Mounted {
   panel: HTMLElement;

@@ -7,7 +7,7 @@ import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
 import { writeChapters } from "./chapters-edit";
 import { editorsOpen, useChaptersTab } from "./tab-store";
-import { IMPORT_ID, type ChaptersInHand } from "./tab-state";
+import type { ChaptersInHand } from "./tab-state";
 
 let active: {
   panel: HTMLElement;
@@ -111,8 +111,6 @@ export function syncImport(panel: HTMLElement | null): void {
   ) {
     cleanup();
     const host = document.createElement("div");
-    host.id = IMPORT_ID;
-    host.className = "manga-reader-chapters-import";
     parent.insertBefore(host, panel.nextElementSibling);
     const root = mountRoot(host);
     if (!root) {

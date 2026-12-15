@@ -1,5 +1,6 @@
 /** Panel lookup and the page arithmetic both chapter editors share. */
 import { CHAPTER_FIELD_NAME, physicalPageMode, pickField } from "@/core/fields";
+import { HIDDEN } from "@/features/lightbox/chrome/dom";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 import {
   type MangaReaderChapter,
@@ -7,7 +8,10 @@ import {
   readChapters,
   toFileChapters,
 } from "./chapters";
-import { BULK_ID, HIDDEN, SEL_PANEL, type ChaptersInHand } from "./tab-state";
+import type { ChaptersInHand } from "./tab-state";
+
+/** The bulk-create button inserted before Stash's panel */
+export const BULK_ID = "manga-reader-chapters-bulk";
 
 /** Marks the host of the bulk entry root between Stash's button and the panel */
 export const BULK_HOST = "data-manga-reader-bulk-host";
@@ -63,7 +67,7 @@ export function chaptersOf(answer: {
  * gallery page has. A tab this plugin cannot find is a tab it leaves alone.
  */
 export function findPanel(): HTMLElement | null {
-  const panels = document.querySelectorAll(SEL_PANEL);
+  const panels = document.querySelectorAll(".container");
   for (let i = 0; i < panels.length; i++) {
     const panel = panels[i] as HTMLElement;
     if (isStashButton(stashButtonBefore(panel))) return panel;

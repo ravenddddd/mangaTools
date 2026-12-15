@@ -7,7 +7,9 @@ import { pageAt } from "./tab-dom";
 import { applyEdit } from "./tab-form";
 import { PagePreview } from "./tab-preview";
 import { useChaptersTab } from "./tab-store";
-import { BULK_CREATE_ID, BULK_LIMIT, type ChaptersInHand } from "./tab-state";
+import type { ChaptersInHand } from "./tab-state";
+
+const BULK_LIMIT = 64;
 
 interface BulkRow {
   line: number;
@@ -218,7 +220,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
         <div className="d-flex">
           <button
             type="button"
-            id={BULK_CREATE_ID}
+            id="manga-reader-bulk-create"
             className="btn btn-primary"
             disabled={rows.length === 0 || good !== rows.length}
             onClick={create}
