@@ -61,7 +61,13 @@ describe("the card's mark", () => {
       mark,
       "the button is inside Stash's row, not beside it"
     ).toBeTruthy();
-    expect(row?.lastElementChild).toBe(mark);
+    expect(
+      row?.lastElementChild?.className,
+      "wrapped so the btn-group does not stretch it"
+    ).toContain("manga-tools-popover-slot");
+    expect(row?.lastElementChild?.querySelector(".manga-tools-mark")).toBe(
+      mark
+    );
     expect(
       container.querySelector(".manga-tools-popover-anchor"),
       "no DOM anchor is needed"

@@ -56,13 +56,18 @@ const MARK_KEY = "manga-tools-mark";
 function MangaPopoverMark() {
   useI18nLocale();
   return (
-    <button
-      type="button"
-      className="minimal btn btn-primary manga-tools-mark"
-      title={t("mangaTools.manga.marked")}
-    >
-      <MangaIcon />
-    </button>
+    // Wrapped because the row is a Bootstrap `.btn-group`: a direct `.btn`
+    // child gets `flex: 1 1 auto` and stretches across the rest of the card.
+    // Stash's own buttons sit inside anchors or wrapper divs for the same reason.
+    <span className="manga-tools-popover-slot">
+      <button
+        type="button"
+        className="minimal btn btn-primary manga-tools-mark"
+        title={t("mangaTools.manga.marked")}
+      >
+        <MangaIcon />
+      </button>
+    </span>
   );
 }
 
