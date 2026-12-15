@@ -10,7 +10,6 @@ import {
   withWheelAction,
 } from "@/features/lightbox/input/wheel";
 import type { MangaReaderSettings } from "@/features/lightbox/types";
-import { hiddenWhen } from "./dom";
 import { PROGRESS_IDLE_MAX_MS, PROGRESS_NEVER } from "./progress";
 import type { ChromeHandlers } from "./types";
 
@@ -67,7 +66,6 @@ const idleMsOf = (step: number): number =>
 function Row(props: {
   id: string;
   textId: string;
-  shown?: boolean;
   control: React.ReactNode;
   slider?: boolean;
 }) {
@@ -76,7 +74,6 @@ function Row(props: {
       className={cx("manga-reader-row", {
         "manga-reader-row-slider": props.slider,
       })}
-      {...hiddenWhen(props.shown !== false)}
     >
       <label className="manga-reader-row-label" htmlFor={props.id}>
         {t(props.textId)}
@@ -90,14 +87,12 @@ function SwitchRow(props: {
   id: string;
   textId: string;
   checked: boolean;
-  shown?: boolean;
   onChange: (on: boolean) => void;
 }) {
   return (
     <Row
       id={props.id}
       textId={props.textId}
-      shown={props.shown}
       control={
         <FormSwitch
           id={props.id}
@@ -192,43 +187,47 @@ export function SettingsPanel(props: {
             current={settings.readingMode}
             choose={(readingMode) => handlers.onSetting({ readingMode })}
           />
-          <SwitchRow
-            id="manga-reader-cover-alone"
-            textId="mangaReader.coverAlone"
-            shown={paired}
-            checked={settings.coverAlone}
-            onChange={(coverAlone) => handlers.onSetting({ coverAlone })}
-          />
-          <SwitchRow
-            id="manga-reader-detect-spreads"
-            textId="mangaReader.detectSpreads"
-            shown={paired}
-            checked={settings.detectSpreads}
-            onChange={(detectSpreads) => handlers.onSetting({ detectSpreads })}
-          />
-          <SwitchRow
-            id="manga-reader-offset"
-            textId="mangaReader.offset"
-            shown={paired}
-            checked={settings.offset}
-            onChange={(offset) => handlers.onOffset(offset)}
-          />
+          {paired ? (
+            <>
+              <SwitchRow
+                id="manga-reader-cover-alone"
+                textId="mangaReader.coverAlone"
+                checked={settings.coverAlone}
+                onChange={(coverAlone) => handlers.onSetting({ coverAlone })}
+              />
+              <SwitchRow
+                id="manga-reader-detect-spreads"
+                textId="mangaReader.detectSpreads"
+                checked={settings.detectSpreads}
+                onChange={(detectSpreads) =>
+                  handlers.onSetting({ detectSpreads })
+                }
+              />
+              <SwitchRow
+                id="manga-reader-offset"
+                textId="mangaReader.offset"
+                checked={settings.offset}
+                onChange={(offset) => handlers.onOffset(offset)}
+              />
+            </>
+          ) : null}
         </div>
 
-        <hr className="manga-reader-divider" {...hiddenWhen(screening)} />
-        <div
-          className="form-group manga-reader-group"
-          {...hiddenWhen(screening)}
-        >
-          <span className="manga-reader-group-label">
-            {t("mangaReader.groupAnimation")}
-          </span>
-          <Pair
-            halves={FADE_OPTIONS}
-            current={settings.fade}
-            choose={(fade) => handlers.onSetting({ fade })}
-          />
-        </div>
+        {screening ? (
+          <>
+            <hr className="manga-reader-divider" />
+            <div className="form-group manga-reader-group">
+              <span className="manga-reader-group-label">
+                {t("mangaReader.groupAnimation")}
+              </span>
+              <Pair
+                halves={FADE_OPTIONS}
+                current={settings.fade}
+                choose={(fade) => handlers.onSetting({ fade })}
+              />
+            </div>
+          </>
+        ) : null}
 
         <hr className="manga-reader-divider" />
         <div className="form-group manga-reader-group">
@@ -241,45 +240,46 @@ export function SettingsPanel(props: {
             checked={settings.showProgress}
             onChange={(showProgress) => handlers.onSetting({ showProgress })}
           />
-          <SwitchRow
-            id="manga-reader-show-marks"
-            textId="mangaReader.showChapterMarks"
-            shown={settings.showProgress}
-            checked={settings.showChapterMarks}
-            onChange={(showChapterMarks) =>
-              handlers.onSetting({ showChapterMarks })
-            }
-          />
-          <Row
-            id="manga-reader-idle"
-            textId="mangaReader.progressIdle"
-            shown={settings.showProgress}
-            slider
-            control={
-              <span className="manga-reader-readout">
-                {settings.progressIdleMs === PROGRESS_NEVER
-                  ? t("mangaReader.never")
-                  : t("mangaReader.seconds", {
-                      n: settings.progressIdleMs / 1000,
-                    })}
-              </span>
-            }
-          />
-          <input
-            type="range"
-            className="custom-range"
-            id="manga-reader-idle"
-            min="0"
-            max={String(IDLE_NEVER_STEP)}
-            step="1"
-            value={String(idleStepOf(settings.progressIdleMs))}
-            {...hiddenWhen(settings.showProgress)}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              handlers.onSetting({
-                progressIdleMs: idleMsOf(Number(e.currentTarget.value)),
-              })
-            }
-          />
+          {settings.showProgress ? (
+            <>
+              <SwitchRow
+                id="manga-reader-show-marks"
+                textId="mangaReader.showChapterMarks"
+                checked={settings.showChapterMarks}
+                onChange={(showChapterMarks) =>
+                  handlers.onSetting({ showChapterMarks })
+                }
+              />
+              <Row
+                id="manga-reader-idle"
+                textId="mangaReader.progressIdle"
+                slider
+                control={
+                  <span className="manga-reader-readout">
+                    {settings.progressIdleMs === PROGRESS_NEVER
+                      ? t("mangaReader.never")
+                      : t("mangaReader.seconds", {
+                          n: settings.progressIdleMs / 1000,
+                        })}
+                  </span>
+                }
+              />
+              <input
+                type="range"
+                className="custom-range"
+                id="manga-reader-idle"
+                min="0"
+                max={String(IDLE_NEVER_STEP)}
+                step="1"
+                value={String(idleStepOf(settings.progressIdleMs))}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  handlers.onSetting({
+                    progressIdleMs: idleMsOf(Number(e.currentTarget.value)),
+                  })
+                }
+              />
+            </>
+          ) : null}
         </div>
 
         <hr className="manga-reader-divider" />

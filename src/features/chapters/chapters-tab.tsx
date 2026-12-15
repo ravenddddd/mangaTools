@@ -318,9 +318,7 @@ function openBulk(): void {
  * Stash replaces its whole panel with the form — button, rows and all — so while the
  * form is up there is no button to press. This half cannot take Stash's markup away:
  * it is React's, and the next render puts it back. So it is put out of *sight*, by a
- * class of this plugin's own, and not with the `data-manga-reader-hidden` attribute:
- * that one means "this is Stash's and has been dealt with", and it is exactly what
- * `findPanel` refuses a panel for.
+ * class of this plugin's own.
  */
 function toggleCreate(panel: HTMLElement, shown: boolean): void {
   const button = stashButtonBefore(panel);

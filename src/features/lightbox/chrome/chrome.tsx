@@ -9,7 +9,6 @@ import { mountRoot, React } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
 import { inFullscreen } from "@/features/lightbox/stash/stash-lightbox";
 import { chapterName } from "./chapter-name";
-import { hiddenWhen } from "./dom";
 import { SettingsPanel } from "./settings-panel";
 import type { ChromeState } from "./types";
 
@@ -207,65 +206,64 @@ function Chrome(props: {
   return (
     <>
       <div className="Lightbox-header-left-spacer">
-        <div
-          className="dropdown manga-reader-chapter-menu"
-          {...hiddenWhen(state.placed.length > 0)}
-        >
-          <button
-            type="button"
-            className="minimal Lightbox-header-chapter-button dropdown-toggle btn btn-primary manga-reader-menu-button"
-            data-opens="chapters"
-            aria-haspopup="true"
-            aria-expanded={open === "chapters" ? "true" : "false"}
-            onClick={() => toggle("chapters")}
-          >
-            {glyph(open === "chapters" ? "faTimes" : "faBars")}
-          </button>
-          <div
-            ref={chapterRef}
-            className={cx(
-              "dropdown-menu Lightbox-header-chapters",
-              "manga-reader-menu-panel",
-              "manga-reader-menu-chapters",
-              { show: open === "chapters" }
-            )}
-            data-menu="chapters"
-          >
-            <div className="manga-reader-menu-head">
-              <span className="manga-reader-menu-heading">
-                {t("mangaReader.chapters")}
-              </span>
-              <span className="manga-reader-menu-count">
-                {t("mangaReader.chapterCount", {
-                  n: state.placed.length,
+        {state.placed.length > 0 ? (
+          <div className="dropdown manga-reader-chapter-menu">
+            <button
+              type="button"
+              className="minimal Lightbox-header-chapter-button dropdown-toggle btn btn-primary manga-reader-menu-button"
+              data-opens="chapters"
+              aria-haspopup="true"
+              aria-expanded={open === "chapters" ? "true" : "false"}
+              onClick={() => toggle("chapters")}
+            >
+              {glyph(open === "chapters" ? "faTimes" : "faBars")}
+            </button>
+            <div
+              ref={chapterRef}
+              className={cx(
+                "dropdown-menu Lightbox-header-chapters",
+                "manga-reader-menu-panel",
+                "manga-reader-menu-chapters",
+                { show: open === "chapters" }
+              )}
+              data-menu="chapters"
+            >
+              <div className="manga-reader-menu-head">
+                <span className="manga-reader-menu-heading">
+                  {t("mangaReader.chapters")}
+                </span>
+                <span className="manga-reader-menu-count">
+                  {t("mangaReader.chapterCount", {
+                    n: state.placed.length,
+                  })}
+                </span>
+              </div>
+              <div className="manga-reader-chapter-list">
+                {rows.map((row) => {
+                  const current = state.chapter?.at === row.chapter.at;
+                  return (
+                    <button
+                      key={row.chapter.at}
+                      type="button"
+                      className={cx("dropdown-item manga-reader-menu-item", {
+                        "is-current": current,
+                      })}
+                      data-at={String(row.chapter.at)}
+                      onClick={act(() => handlers.onChapter(row.chapter.at))}
+                    >
+                      <span className="manga-reader-chapter-name">
+                        {row.name}
+                      </span>
+                      <span className="manga-reader-chapter-range">
+                        {row.range}
+                      </span>
+                    </button>
+                  );
                 })}
-              </span>
-            </div>
-            <div className="manga-reader-chapter-list">
-              {rows.map((row) => {
-                const current = state.chapter?.at === row.chapter.at;
-                return (
-                  <button
-                    key={row.chapter.at}
-                    type="button"
-                    className={cx("dropdown-item manga-reader-menu-item", {
-                      "is-current": current,
-                    })}
-                    data-at={String(row.chapter.at)}
-                    onClick={act(() => handlers.onChapter(row.chapter.at))}
-                  >
-                    <span className="manga-reader-chapter-name">
-                      {row.name}
-                    </span>
-                    <span className="manga-reader-chapter-range">
-                      {row.range}
-                    </span>
-                  </button>
-                );
-              })}
+              </div>
             </div>
           </div>
-        </div>
+        ) : null}
       </div>
 
       <div className="Lightbox-header-indicator">
@@ -299,15 +297,16 @@ function Chrome(props: {
           </div>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-link manga-reader-zoom"
-          title="Reset zoom"
-          {...hiddenWhen(state.zoomed)}
-          onClick={act(handlers.onResetZoom)}
-        >
-          {glyph("faSearchMinus")}
-        </button>
+        {state.zoomed ? (
+          <button
+            type="button"
+            className="btn btn-link manga-reader-zoom"
+            title="Reset zoom"
+            onClick={act(handlers.onResetZoom)}
+          >
+            {glyph("faSearchMinus")}
+          </button>
+        ) : null}
 
         {document.fullscreenEnabled ? (
           <button

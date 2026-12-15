@@ -181,20 +181,13 @@ describe("the stylesheet partials", () => {
   });
 });
 
-describe("the reader's rules", () => {
-  it("hides what the reader marks as hidden", () => {
-    // The chapters tab's own button is marked, not restyled — and a mark with no
-    // rule behind it hides nothing. A marked-but-visible button once shipped for
-    // exactly this reason. The reader's rows set display: flex after the generic
-    // rule, so their marked state needs its own rule.
-    const css = allCss();
+describe("the chapters tab's hidden Create button", () => {
+  it("is hidden by its class", () => {
+    // Stash replaces its panel with the form, so its Create button is taken out
+    // of sight while the plugin's editor is open; a class with no rule behind it
+    // hides nothing, and that shipped once already.
     expect(
-      /\[data-manga-reader-hidden\]\s*\{[^}]*display:\s*none/.test(css)
-    ).toBe(true);
-    expect(
-      /\.manga-reader-row\[data-manga-reader-hidden\]\s*\{[^}]*display:\s*none/.test(
-        css
-      )
+      /\.manga-reader-chapters-editing\s*\{[^}]*display:\s*none/.test(allCss())
     ).toBe(true);
   });
 });

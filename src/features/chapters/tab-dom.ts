@@ -1,6 +1,5 @@
 /** Panel lookup and the page arithmetic both chapter editors share. */
 import { CHAPTER_FIELD_NAME, physicalPageMode, pickField } from "@/core/fields";
-import { HIDDEN } from "@/features/lightbox/chrome/dom";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 import {
   type MangaReaderChapter,
@@ -107,12 +106,7 @@ export function placeBulkHost(owner: HTMLElement, host: HTMLElement): void {
  * which have the shapes this plugin uses and not a selector engine.
  */
 export function isStashButton(node: Element | null): node is HTMLElement {
-  return (
-    !!node &&
-    node.tagName === "BUTTON" &&
-    node.classList.contains("btn") &&
-    node.getAttribute(HIDDEN) === null
-  );
+  return !!node && node.tagName === "BUTTON" && node.classList.contains("btn");
 }
 
 /**

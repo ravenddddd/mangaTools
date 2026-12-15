@@ -466,14 +466,6 @@
   gap: 1.25rem;
 }
 
-/* The generic hidden marker in chapters.css ties with .manga-reader-row and loses
- * by source order, so a row marked hidden still gets display: flex. Raising the
- * specificity here lets the marker hide the pairing rows outside double-page mode. */
-
-.manga-reader-row[data-manga-reader-hidden] {
-  display: none;
-}
-
 /* The label takes the room that is left, which is what holds the control against the
    far edge of the panel however long the words are. */
 

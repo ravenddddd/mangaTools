@@ -96,24 +96,20 @@ describe("the pairing itself", () => {
       at: 1,
       mode: "single",
     });
-    const pairingRows = [
+    const pairingIds = [
       "manga-reader-cover-alone",
       "manga-reader-detect-spreads",
       "manga-reader-offset",
-    ].map(
-      (id) =>
-        world.box.lightbox
-          .querySelector("#" + id)
-          ?.closest(".manga-reader-row") as HTMLElement
-    );
-    const hidden = () =>
-      pairingRows.map((row) => row.hasAttribute("data-manga-reader-hidden"));
+    ];
+    const present = () =>
+      pairingIds.map(
+        (id) => world.box.lightbox.querySelector("#" + id) !== null
+      );
 
-    expect(hidden(), "single-page mode hides the pairing rows").toStrictEqual([
-      true,
-      true,
-      true,
-    ]);
+    expect(
+      present(),
+      "single-page mode does not draw the pairing rows"
+    ).toStrictEqual([false, false, false]);
 
     (
       world.box.lightbox.querySelector(
@@ -121,20 +117,19 @@ describe("the pairing itself", () => {
       ) as HTMLElement
     ).click();
     await settle();
-    expect(hidden(), "double-page mode shows the pairing rows").toStrictEqual([
-      false,
-      false,
-      false,
+    expect(present(), "double-page mode draws the pairing rows").toStrictEqual([
+      true,
+      true,
+      true,
     ]);
 
     (
       world.box.lightbox.querySelector("#manga-reader-scroll") as HTMLElement
     ).click();
     await settle();
-    expect(hidden(), "scroll mode hides the pairing rows").toStrictEqual([
-      true,
-      true,
-      true,
-    ]);
+    expect(
+      present(),
+      "scroll mode does not draw the pairing rows"
+    ).toStrictEqual([false, false, false]);
   });
 });
