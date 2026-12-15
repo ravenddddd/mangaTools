@@ -3,25 +3,33 @@
 Stash reads the plugin's answer from a single stdout line: a handler's return
 value becomes `{"output": ...}`, a `PluginError` becomes `{"error": ...}`, and
 anything else is reported as an error with a traceback on stderr.
+
+Handlers are imported per mode, so a page call does not pay for the task module
+and vice versa.
 """
 
 from __future__ import annotations
 
+import importlib
 import sys
-from typing import Any, Callable, Optional, Sequence
+from typing import Any, Callable, Optional, Sequence, cast
 
 from ..core import protocol
 from ..core.errors import PluginError
 
 Handler = Callable[[Any], Any]
 
+MODES: dict[str, tuple[str, str]] = {
+    "task": ("backend.ops.tasks", "run"),
+}
+
 
 def handler_for(mode: str) -> Optional[Handler]:
-    if mode != "task":
+    spec = MODES.get(mode)
+    if spec is None:
         return None
-    from ..ops import tasks
-
-    return tasks.run
+    module, attribute = spec
+    return cast(Handler, getattr(importlib.import_module(module), attribute))
 
 
 def main(plugin_dir: str, argv: Optional[Sequence[str]] = None) -> None:

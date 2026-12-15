@@ -68,6 +68,7 @@ export function resetClient(): void {
   answers.failQueries = false;
   answers.failMutations = false;
   answers.pageQuery = null;
+  answers.pluginOperation = null;
   answers.strict = true;
   queries.length = 0;
   mutations.length = 0;

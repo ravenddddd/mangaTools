@@ -32,5 +32,13 @@ class ArgTrueTest(unittest.TestCase):
         self.assertFalse(tasks.arg_true(""))
 
 
+class EntryDispatchTest(unittest.TestCase):
+    def test_the_task_mode_has_a_handler(self) -> None:
+        from backend.entry.main import handler_for
+
+        self.assertIs(handler_for("task"), tasks.run)
+        self.assertIsNone(handler_for("unknown"))
+
+
 if __name__ == "__main__":
     unittest.main()

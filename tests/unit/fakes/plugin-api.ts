@@ -345,6 +345,8 @@ export const answers: {
   failMutations: boolean;
   /** What every page URL ends with, as Stash stamps its images; null for none */
   pageQuery: string | null;
+  /** What `runPluginOperation` answers, for plugin operations the page tests */
+  pluginOperation: unknown;
   /** Throw on a document the fake does not know, rather than answer `{}` */
   strict: boolean;
 } = {
@@ -356,6 +358,7 @@ export const answers: {
   failQueries: false,
   failMutations: false,
   pageQuery: null,
+  pluginOperation: null,
   strict: true,
 };
 
@@ -547,6 +550,11 @@ export const client = {
           [vars.plugin_id]: { ...vars.input },
         };
       }
+    }
+    if (text.includes("runPluginOperation")) {
+      return Promise.resolve({
+        data: { runPluginOperation: answers.pluginOperation },
+      });
     }
     return Promise.resolve({ data: {} });
   },
