@@ -1,5 +1,4 @@
 /** The reusable rows of the plugin's settings page. */
-// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 import type { ReactNode } from "react";
@@ -9,18 +8,14 @@ import type { HelpExample } from "./settings-help";
 const PluginApi = requirePluginApi();
 
 /**
- * A remark inside a setting's description — the one place this page says "not
- * here": the lightbox's own settings are changed on the lightbox.
+ * A remark under a setting's description: the next line of Stash's own
+ * sub-heading, muted with Bootstrap's text utility. Stash's settings page has no
+ * callout of its own, so the note stays in the native description's typography
+ * and lets the active theme colour it instead of carrying colours of its own.
  *
- * It is part of the description rather than a row of its own, because it is one
- * of the two things that sentence is saying, and it is boxed and tinted rather
- * than written in the same grey, because a line of grey prose under a longer line
- * of grey prose is a line nobody reads. The tint is the plugin's own; Stash's
- * settings page has no callout of its own to copy.
- *
- * The icon is decorative, so when the library has no glyph for it the box is drawn
- * without one rather than with a stand-in letter — unlike the "?" that opens a help
- * panel, where the glyph *is* the affordance.
+ * The icon is decorative, so when the library has no glyph for it the line is
+ * drawn without one rather than with a stand-in letter — unlike the "?" that
+ * opens a help panel, where the glyph *is* the affordance.
  */
 export function SettingsNote(props: { children: ReactNode }) {
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};
@@ -28,9 +23,9 @@ export function SettingsNote(props: { children: ReactNode }) {
   const icon = Solid.faInfoCircle || null;
 
   return (
-    <span className="manga-tools-settings-note">
+    <span className="d-block text-muted mt-1">
       {icon ? <Icon icon={icon} /> : null}
-      <span>{props.children}</span>
+      {props.children}
     </span>
   );
 }
@@ -53,6 +48,12 @@ export function BooleanSetting(props: {
    * be drawn with nothing to show.
    */
   help?: { text: string; example: HelpExample };
+  /**
+   * A control after the switch in the same cell (the fold caret of a switch
+   * whose rows can be folded while the switch is on). The slot is drawn whether
+   * or not this is present, so every switch lines up across rows.
+   */
+  trailing?: ReactNode;
 }) {
   const Bootstrap = PluginApi.libraries.Bootstrap;
   if (!Bootstrap) {
@@ -73,9 +74,9 @@ export function BooleanSetting(props: {
   );
 
   return (
-    // `manga-tools-setting` marks the plugin's own rows; the stylesheet keys the
-    // row layout off `.setting` (copied from Stash), so nothing here depends on
-    // the extra class.
+    // `manga-tools-setting` marks the plugin's own two-column rows; the Stash
+    // baseline shapes them, and the plugin adds the discoverLite-style label and
+    // control columns and the shared switch/fold cell.
     <div className="setting manga-tools-setting">
       <div>
         {/* The heading is a plain string when nothing hangs off it — a heading that
@@ -86,7 +87,7 @@ export function BooleanSetting(props: {
           <div className="sub-heading">{props.subHeading}</div>
         ) : null}
       </div>
-      <div>
+      <div className="manga-tools-setting-controls">
         <Bootstrap.Form.Switch
           id={props.id}
           checked={props.checked}
@@ -94,6 +95,7 @@ export function BooleanSetting(props: {
             props.onChange(!props.checked);
           }}
         />
+        <span className="manga-tools-setting-fold-slot">{props.trailing}</span>
       </div>
     </div>
   );
@@ -163,16 +165,17 @@ export function SelectSetting(props: {
  * turned on is not on the page — and that is deliberately the only thing the
  * switch does to them. Nothing here writes their values: a feature turned off and
  * on again comes back with the settings it had, which is the same promise the four
- * field switches make about the field values.
+ * field switches make about the field values. The fold itself is Bootstrap's
+ * `Collapse`, the component Stash's own settings and discoverLite's settings
+ * folds use, so the transition is the host library's rather than a plugin
+ * animation.
  *
  * The rows are drawn as siblings of the switch, **not** wrapped in Stash's
  * `.setting-group`: that class indents everything after its first row, and this
  * page draws one flat list — a row under a switch is its own row, at the same
- * left edge and in the same size as the switch above it.
- *
- * Nothing folds: every group is drawn open, and the page is a flat run of rows.
- * (The folds were here until the settings moved onto their own page; with the
- * rows split into sections the page no longer needs a second layer of hiding.)
+ * left edge and in the same size as the switch above it. The caret in the
+ * switch's cell folds them while the switch stays on; turning the switch off
+ * hides them whatever the fold was, and turning it on again opens them.
  */
 export function SettingSwitch(props: {
   id: string;
@@ -184,7 +187,27 @@ export function SettingSwitch(props: {
   /** The rows under it, drawn only while `checked` */
   children?: ReactNode;
 }) {
-  const rows = props.checked && props.children ? props.children : null;
+  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const Collapse = Bootstrap?.Collapse;
+  const Button = Bootstrap?.Button;
+  const Icon = PluginApi.components.Icon;
+  const Solid = PluginApi.libraries.FontAwesomeSolid || {};
+  const rowsId = props.id + "-rows";
+
+  // Folding is a view choice while the switch is on; turning it off hides the
+  // rows whatever the fold was, and turning it on again opens them.
+  const [folded, setFolded] = React.useState(false);
+  React.useEffect(() => {
+    if (props.checked) setFolded(false);
+  }, [props.checked]);
+
+  const rowsOpen = props.checked && !folded;
+  const caret =
+    props.children && props.checked && Button && Icon
+      ? rowsOpen
+        ? Solid.faChevronUp
+        : Solid.faChevronDown
+      : null;
 
   return (
     <>
@@ -195,8 +218,27 @@ export function SettingSwitch(props: {
         help={props.help}
         checked={props.checked}
         onChange={props.onChange}
+        trailing={
+          caret && Button ? (
+            <Button
+              className="minimal setting-group-collapse-button"
+              aria-expanded={rowsOpen}
+              aria-controls={rowsId}
+              aria-label={props.heading}
+              onClick={() => setFolded((value) => !value)}
+            >
+              <Icon className="fa-fw" icon={caret} />
+            </Button>
+          ) : null
+        }
       />
-      {rows}
+      {props.children && Collapse ? (
+        <Collapse in={rowsOpen} mountOnEnter unmountOnExit>
+          <div id={rowsId}>{props.children}</div>
+        </Collapse>
+      ) : rowsOpen ? (
+        props.children
+      ) : null}
     </>
   );
 }

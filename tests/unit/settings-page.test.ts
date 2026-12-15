@@ -61,6 +61,86 @@ describe("the settings page", () => {
     expect(text).toContain("Custom fields");
   });
 
+  it("draws each setting note as a muted line of the sub-heading", () => {
+    const container = page();
+    const notes = [...container.querySelectorAll(".sub-heading .text-muted")];
+    expect(notes, "the four setting notes").toHaveLength(4);
+    expect(notes[0]?.textContent).toContain("lightbox");
+    expect(
+      container.querySelector(".manga-tools-settings-note"),
+      "no custom callout wrapper"
+    ).toBeNull();
+  });
+
+  it("folds the rows under a switch independently of the switch", () => {
+    const container = page();
+    const fieldRows = container.querySelector("#mangaTools-fieldLanguage");
+    expect(
+      fieldRows,
+      "field rows are drawn while the master switch is on"
+    ).toBeTruthy();
+    expect(
+      fieldRows?.closest("x-collapse"),
+      "inside a Collapse"
+    ).not.toBeNull();
+
+    const master = container.querySelector(
+      "#mangaTools-fields"
+    ) as HTMLInputElement;
+    const row = master.closest(".setting") as HTMLElement;
+    const caret = row.querySelector(
+      ".setting-group-collapse-button"
+    ) as HTMLButtonElement;
+    expect(caret.getAttribute("aria-expanded")).toBe("true");
+    expect(
+      caret.parentElement?.classList.contains("manga-tools-setting-fold-slot"),
+      "the caret sits in the reserved slot"
+    ).toBe(true);
+
+    fireEvent.click(caret);
+    expect(
+      container.querySelector("#mangaTools-fieldLanguage"),
+      "the caret folds the rows while the switch stays on"
+    ).toBeNull();
+    expect(settings.fields, "folding does not change the setting").toBe(true);
+
+    fireEvent.click(master);
+    expect(settings.fields, "the switch turns the setting off").toBe(false);
+    const slot = row.querySelector(".manga-tools-setting-fold-slot");
+    expect(
+      slot,
+      "the fold slot stays reserved when the switch is off"
+    ).not.toBeNull();
+    expect(
+      slot?.querySelector(".setting-group-collapse-button"),
+      "there is nothing to fold while the switch is off"
+    ).toBeNull();
+
+    fireEvent.click(master);
+    expect(
+      container.querySelector("#mangaTools-fieldLanguage"),
+      "turning the switch back on opens the rows"
+    ).toBeTruthy();
+  });
+
+  it("reserves the fold slot on switches without foldable rows", () => {
+    const container = page();
+    const input = container.querySelector(
+      "#mangaTools-openDetailsBlock"
+    ) as HTMLInputElement;
+    const row = input.closest(".setting") as HTMLElement;
+    expect(
+      row.querySelector(".manga-tools-setting-controls"),
+      "the switch and fold slot share the same control cell"
+    ).not.toBeNull();
+    const slot = row.querySelector(".manga-tools-setting-fold-slot");
+    expect(
+      slot,
+      "the slot is present even with nothing to fold"
+    ).not.toBeNull();
+    expect(slot?.querySelector(".setting-group-collapse-button")).toBeNull();
+  });
+
   it("draws the rows in Stash's settings sections, one card each", () => {
     const container = page();
     const sections = [...container.querySelectorAll(".setting-section")];
@@ -80,14 +160,10 @@ describe("the settings page", () => {
       const card = section.querySelector(".card");
       expect(card, "a section is a card").not.toBeNull();
       expect(card?.querySelector(".setting"), "with rows in it").not.toBeNull();
-      // One flat list: every child of the card is a row, not a group wrapper
-      // that would indent what it holds.
-      for (const child of [...(card?.children ?? [])]) {
-        expect(
-          child.classList.contains("setting"),
-          `${child.className} is a row`
-        ).toBe(true);
-      }
+      expect(
+        card?.querySelector(".setting-group"),
+        "rows are flat, not wrapped in an indenting group"
+      ).toBeNull();
     }
   });
 

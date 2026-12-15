@@ -264,6 +264,7 @@ const FontAwesomeSolid = {
   faMinus: "faMinus",
   faPlus: "faPlus",
   faChevronDown: "faChevronDown",
+  faChevronUp: "faChevronUp",
   faChevronRight: "faChevronRight",
   faCheckCircle: "faCheckCircle",
   faTimesCircle: "faTimesCircle",

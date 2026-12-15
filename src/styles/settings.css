@@ -91,8 +91,69 @@
   margin: 0.25rem;
 }
 
-/* One line under every row but the card's last: the rows are a flat list. */
-.setting-section .setting:not(:last-child) {
+/* discoverLite's settings row layout: the label keeps at least half the row
+ * whatever the control does, the control sizes to its content against the right
+ * edge, and a control too wide wraps under the label instead of crushing it.
+ * On a narrow screen the row is a column with the control left-aligned. */
+@media (min-width: 721px) {
+  .mk-settings-page .setting.manga-tools-setting {
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+
+  .mk-settings-page .setting.manga-tools-setting > div:first-child {
+    flex: 1 1 50%;
+    min-width: 50%;
+  }
+
+  .mk-settings-page .setting.manga-tools-setting > div:last-child {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .mk-settings-page .setting.manga-tools-setting {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mk-settings-page .setting.manga-tools-setting > div:last-child {
+    text-align: left;
+  }
+}
+
+/* A setting's control cell: the switch and its fold slot in one inline row at
+ * the right edge. */
+.manga-tools-setting-controls {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* The fold slot is always present, even without a caret, so the switches line
+ * up across rows whether a row has foldable content or is switched on. */
+.manga-tools-setting-fold-slot {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  width: 2rem;
+}
+
+/* Copied from Stash's settings stylesheet: the fold caret beside a setting's
+ * switch, in the same minimal button shape as the native collapsible group. */
+.setting-section .setting > div:last-child .setting-group-collapse-button {
+  color: #bfccd6;
+  font-size: 1.5rem;
+  margin: 0;
+  padding: 0;
+}
+
+/* One line under every row: the rows are a flat list. */
+.setting-section .setting {
   border-bottom: 1px solid #000;
 }
 
@@ -269,40 +330,6 @@
 .manga-tools-popover-slot.manga-tools-help-lit {
   position: relative;
   z-index: 10;
-}
-
-/*
- * The lightbox's note, inside that row's description: boxed and tinted so it is
- * read as a remark rather than as the description's next sentence — which is what
- * it was, in the same grey, and nobody read it.
- *
- * A flex row with the icon centred against the text, rather than an icon aligned
- * on the text's baseline: a small circle set on the baseline sits a little low, no
- * single `vertical-align` value fixes it at every font size, and it is the kind of
- * misalignment that reads as "something is off" without being nameable. The box
- * hugs its words (`fit-content`) so it does not stretch the column, and the text
- * still wraps inside it.
- */
-
-.manga-tools-settings-note {
-  display: flex;
-  width: fit-content;
-  max-width: 100%;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.5rem;
-  padding: 0.25rem 0.5rem;
-  background: rgba(19, 124, 189, 0.16);
-  border: 1px solid rgba(72, 175, 240, 0.35);
-  border-radius: 3px;
-  color: #f5f8fa;
-}
-
-.manga-tools-settings-note .fa-icon {
-  /* Stash's unscoped `.fa-icon { margin: 0 0.4rem }` again, and here the flex
-     `gap` is what spaces the icon from the words. */
-  margin: 0;
-  color: #48aff0;
 }
 
 .manga-tools-settings-control {

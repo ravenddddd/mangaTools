@@ -43,7 +43,7 @@ const TOOLS_RULES: [RegExp, string][] = [
     "the settings block must reset Stash's text-align: right",
   ],
   [
-    /\.setting-section\s+\.setting:not\(:last-child\)\s*\{[^}]*border-bottom:\s*1px solid #000/,
+    /\.setting-section\s+\.setting\s*\{[^}]*border-bottom:\s*1px solid #000/,
     "every row is its own row: Stash's line under it and no indent in front of it",
   ],
   [
@@ -85,8 +85,16 @@ const TOOLS_RULES: [RegExp, string][] = [
     "the example card is a picture: its links must not react to the pointer",
   ],
   [
-    /\.manga-tools-settings-note\s+\.fa-icon\s*\{[^}]*margin:\s*0/,
-    "the flex gap spaces the note's icon, so Stash's unscoped `.fa-icon` margin has to go",
+    /\.mk-settings-page\s+\.setting\.manga-tools-setting\s*>\s*div:first-child\s*\{[^}]*min-width:\s*50%/,
+    "a setting label keeps at least half the row, like discoverLite's rows",
+  ],
+  [
+    /\.manga-tools-setting-controls\s*\{[^}]*display:\s*inline-flex/,
+    "a switch and its fold slot share one control cell",
+  ],
+  [
+    /\.manga-tools-setting-fold-slot\s*\{[^}]*width:\s*2rem/,
+    "every switch reserves the fold slot so the switches line up",
   ],
   [
     /\.manga-tools-field-host\.hide-performers\s*~\s*\.form-group\[data-field="performer_ids"\]\s*\{[^}]*display:\s*none/,
@@ -410,12 +418,10 @@ describe("rules that must not be written", () => {
     ).toBe(false);
   });
 
-  it("rules the rows below, not above", () => {
-    // Stash's own scheme: the line belongs to the row it closes, so a card's
-    // first row starts flush and its last one ends on the card's border.
+  it("rules every row below it, including the card's last", () => {
     const css = withoutComments(styles());
     expect(
-      /\.setting-section\s+\.setting:not\(:last-child\)\s*\{[^}]*border-bottom:\s*1px solid #000/.test(
+      /\.setting-section\s+\.setting\s*\{[^}]*border-bottom:\s*1px solid #000/.test(
         css
       )
     ).toBe(true);
@@ -435,19 +441,11 @@ describe("rules that must not be written", () => {
     }
   });
 
-  it("makes the note a centred flex row that hugs its words", () => {
-    const note =
-      /\.manga-tools-settings-note\s*\{([^}]*)\}/.exec(styles())?.[1] ?? "";
+  it("leaves the settings notes to Stash's sub-heading and Bootstrap text", () => {
     expect(
-      /display:\s*flex/.test(note) &&
-        /align-items:\s*center/.test(note) &&
-        /gap:/.test(note),
-      "an icon on a text baseline sits low and reads as 'something is off'"
-    ).toBe(true);
-    expect(
-      /width:\s*fit-content/.test(note) && /max-width:\s*100%/.test(note),
-      "hugging its words without being able to leave the column"
-    ).toBe(true);
+      /\.manga-tools-settings-note\b/.test(styles()),
+      "the note is a muted native description line, not a custom callout"
+    ).toBe(false);
   });
 
   it("lays out the chip row as a flex box", () => {

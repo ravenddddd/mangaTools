@@ -100,10 +100,9 @@ export function MangaToolsSettings() {
           beside the chapters tab. The stored value is kept when this row is off,
           so turning this back on restores it; the mode itself is off while the
           lightbox is Stash's own (see physicalPageMode).
-          Where the lightbox's own reading settings live is the second half of the
-          description, set off as a note — see the lightbox's own note string,
-          which says "not here" and would otherwise have been a line of grey
-          prose. */}
+          Where the lightbox's own reading settings live is the second line of the
+          description, a muted note — see the lightbox's own note string, which
+          says "not here". */}
         <SettingSwitch
           id="mangaTools-readerTakeover"
           heading={t("mangaTools.settings.readerTakeover.heading")}
@@ -136,12 +135,12 @@ export function MangaToolsSettings() {
       </SettingsSection>
 
       <SettingsSection heading={t("mangaTools.settings.sections.chapters")}>
-        {/* No children, and a boxed note inside the description — the same shape as
-          the lightbox above, because it is the same kind of sentence: what this
-          row is about, said in one more line. What it used to be was a row of its
-          own under the switch, with `role="alert"` on it, which is a role for a
-          message that appears in response to something rather than for a sentence
-          that is always part of the row. */}
+        {/* No children, and a muted note inside the description — the same shape
+          as the lightbox above, because it is the same kind of sentence: what
+          this row is about, said in one more line. What it used to be was a row
+          of its own under the switch, with `role="alert"` on it, which is a role
+          for a message that appears in response to something rather than for a
+          sentence that is always part of the row. */}
         <SettingSwitch
           id="mangaTools-manageChapters"
           heading={t("mangaTools.settings.manageChapters.heading")}
