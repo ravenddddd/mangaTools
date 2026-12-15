@@ -1,38 +1,39 @@
 // @vitest-environment jsdom
 /**
- * The mark on a card's popover row: an anchor in the plugin's own output, and
- * a portal into Stash's row — made by a layout effect, because making it is a
- * DOM write and a render React discards must not leave one behind.
- *
- * Ported from the popover block of `tests/sections/08-card.js`, against the
- * component rather than through the card patch. The row is Stash's markup, so
- * the test builds it the way a card does: a `.card-popovers` div, then the
- * slot the plugin renders beside it.
+ * The mark on a card's popover row: appended to the row's React children in the
+ * GalleryCard.Popovers result, or drawn as its own row when Stash returned none.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { restoreFake } from "./fakes/intl";
 import { resetClient, storeOf } from "./fakes/store";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import { MangaPopoverMark } from "../../src/features/gallery/cards";
+import { withMangaPopoverMark } from "../../src/features/gallery/cards";
 import { settings } from "../../src/core/settings";
 
 const MANGA = { "plugin.mangaTools.manga": "true" };
 
-/** Renders the mark after a card-popovers row, as a card does */
-function onCard(galleryId: string, withRow = true) {
-  return render(
+/** A result shaped like Stash's GalleryCard.Popovers output */
+function popoverResult(withRow = true) {
+  if (!withRow) return React.createElement(React.Fragment, null);
+  return React.createElement(
+    React.Fragment,
+    null,
+    React.createElement("hr"),
     React.createElement(
       "div",
+      { className: "btn-group card-popovers" },
+      React.createElement("button", { className: "minimal" }, "n")
+    )
+  );
+}
+
+function renderMark(result: React.ReactNode, galleryId: string) {
+  return render(
+    React.createElement(
+      React.Fragment,
       null,
-      withRow
-        ? React.createElement(
-            "div",
-            { className: "btn-group card-popovers" },
-            React.createElement("button", { className: "minimal" }, "n")
-          )
-        : null,
-      React.createElement(MangaPopoverMark, { galleryId })
+      withMangaPopoverMark(result, galleryId)
     )
   );
 }
@@ -45,26 +46,32 @@ beforeEach(() => {
 });
 
 describe("the card's mark", () => {
-  it("portals its button into Stash's popover row", async () => {
+  it("adds its button to Stash's popover row as a React child", async () => {
     await storeOf([{ id: "1", custom_fields: MANGA }]);
 
-    const { container } = onCard("1");
+    const { container } = renderMark(popoverResult(), "1");
     const row = container.querySelector(".card-popovers");
     expect(row).toBeTruthy();
     expect(
-      row?.querySelector(".manga-tools-mark"),
+      row?.children[0]?.textContent,
+      "Stash's own button is still there"
+    ).toBe("n");
+    const mark = row?.querySelector(".manga-tools-mark");
+    expect(
+      mark,
       "the button is inside Stash's row, not beside it"
     ).toBeTruthy();
+    expect(row?.lastElementChild).toBe(mark);
     expect(
       container.querySelector(".manga-tools-popover-anchor"),
-      "the anchor stays in the card's own output, where the slot is found from"
-    ).toBeTruthy();
+      "no DOM anchor is needed"
+    ).toBeNull();
   });
 
   it("makes a row when the card has none", async () => {
     await storeOf([{ id: "1", custom_fields: MANGA }]);
 
-    const { container } = onCard("1", false);
+    const { container } = renderMark(popoverResult(false), "1");
     const made = container.querySelector(".manga-tools-popovers");
     expect(
       made,
@@ -80,16 +87,19 @@ describe("the card's mark", () => {
     // presence means, not the value of a key inside it.
     await storeOf([{ id: "2", custom_fields: MANGA }]);
 
-    const { container } = onCard("1");
+    const { container } = renderMark(popoverResult(), "1");
     expect(container.querySelector(".manga-tools-mark")).toBeNull();
-    expect(container.querySelector(".manga-tools-popover-anchor")).toBeNull();
+    expect(
+      container.querySelector(".card-popovers")?.children.length,
+      "Stash's row is left alone"
+    ).toBe(1);
   });
 
   it("draws nothing when the cover icon is turned off", async () => {
     await storeOf([{ id: "1", custom_fields: MANGA }]);
     settings.coverIcon = false;
 
-    const { container } = onCard("1");
+    const { container } = renderMark(popoverResult(), "1");
     expect(container.querySelector(".manga-tools-mark")).toBeNull();
   });
 });

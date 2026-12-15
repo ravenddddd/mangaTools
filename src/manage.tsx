@@ -83,7 +83,6 @@ import {
   currentGalleryId,
   pickLanguage,
   start,
-  storedIsManga,
   store,
   useGlobalVersion,
 } from "./core/store";
@@ -91,7 +90,7 @@ import type { CustomFieldsMap } from "./core/store";
 import { installSettingsCardLink } from "./features/settings/settings-card";
 import { MangaFieldBlock } from "./features/gallery/edit-page";
 import { MangaDetailsPanel, guardedBlock } from "./features/gallery/details";
-import { LanguageBadge, MangaPopoverMark } from "./features/gallery/cards";
+import { LanguageBadge, withMangaPopoverMark } from "./features/gallery/cards";
 import { CAN_WRITE, GalleryToolbar } from "./features/gallery/toolbar";
 import { noteFired, registerPatch } from "./core/patches";
 import { BulkFieldsRow, captureSelection } from "./features/gallery/bulk";
@@ -239,14 +238,9 @@ registerPatch("after", "GalleryCard.Popovers", (...args: unknown[]) => {
   useGlobalVersion();
 
   const id = props.gallery?.id;
-  if (!id || !storedIsManga(String(id))) return result;
+  if (!id) return result;
 
-  return (
-    <>
-      {result}
-      <MangaPopoverMark galleryId={String(id)} />
-    </>
-  );
+  return withMangaPopoverMark(result, String(id));
 });
 
 // 2. Edit page: render the language field (it portals itself after the studio
