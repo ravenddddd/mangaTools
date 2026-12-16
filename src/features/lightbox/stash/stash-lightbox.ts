@@ -39,7 +39,7 @@ export const SELECTOR_CAROUSEL = ".Lightbox-carousel";
  *
  * A class rather than a selector because the plugin walks up to one from a click's
  * target; the two buttons are the same component twice, so the icon inside is what
- * tells them apart — see navDirection in takeover-input.ts.
+ * tells them apart — see navDirection in reader-input.ts.
  */
 export const CLASS_NAVBUTTON = "Lightbox-navbutton";
 /**
@@ -252,7 +252,7 @@ export function pressEscape(): void {
  * **A guess, asked for only where the address bar can be right.** A gallery card's
  * preview is the gallery, which Stash itself fetches in path order whatever the list
  * is sorted by, so the caller does not come here for one at all (see gallerySource
- * in takeover-state.ts). Everywhere else the address bar is the sort of the list the
+ * in reader-state.ts). Everywhere else the address bar is the sort of the list the
  * lightbox holds — and can still be describing another list entirely, which is why
  * the answer is verified against the lightbox's own slides and replaced with path
  * when they disagree (see orderAgrees). Nothing here should be trusted with the
@@ -539,7 +539,7 @@ export interface GalleryAnswer {
 /**
  * How many images a gallery has, and nothing else.
  *
- * Asked when a gallery's pages are already in hand — see revalidate in takeover-gallery.ts.
+ * Asked when a gallery's pages are already in hand — see revalidate in reader-gallery.ts.
  * The one thing that can make that list stale is the gallery's membership changing,
  * and the count moves exactly when it does: an image deleted, or one added. It is
  * cheaper than the pages by orders of magnitude, and unlike the lightbox's own

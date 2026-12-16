@@ -340,7 +340,7 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
 //    unnoticed that it only ever checked for the language one until the other two
 //    fields existed.
 //
-//    Every key this plugin recognises is taken over, including fields that are
+//    Every key this plugin recognises is replaced, including fields that are
 //    switched off: a disabled field is hidden rather than handed back to Stash's raw
 //    row, and the details page below lifts the same keys.
 registerPatch("instead", "CustomFieldInput", (...args: unknown[]) => {

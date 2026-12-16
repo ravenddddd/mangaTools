@@ -11,7 +11,7 @@
  * zoomed page where the pages are fitted to a screen, and the browser's own scrolling where
  * they are a column — and that is the whole of what is left here.
  *
- * Nothing in this module touches the DOM or the settings: `takeover-input.ts` asks it what a
+ * Nothing in this module touches the DOM or the settings: `reader-input.ts` asks it what a
  * wheel event should do and then does it, and `chrome/settings-panel.tsx` asks it for
  * the table the panel draws.
  */

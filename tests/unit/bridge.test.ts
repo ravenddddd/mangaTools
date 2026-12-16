@@ -17,7 +17,7 @@ import { lightboxShows, patches } from "./fakes/plugin-api";
 import {
   bridged,
   installBridge,
-  takeOver,
+  openReader,
 } from "../../src/features/lightbox/stash/bridge";
 import type { LightboxImage } from "../../src/features/lightbox/stash/stash-lightbox";
 
@@ -56,7 +56,7 @@ describe("handing the reader's list to Stash's lightbox", () => {
     mountBridge();
     expect(bridged(), "the component publishes a handle").toBe(true);
 
-    takeOver({ images, totalCount: 5, at: 0 });
+    openReader({ images, totalCount: 5, at: 0 });
 
     expect(last()).toStrictEqual({
       images,
@@ -74,7 +74,7 @@ describe("handing the reader's list to Stash's lightbox", () => {
   it("sends the starting place only when one was asked for", () => {
     mountBridge();
 
-    takeOver({ images, totalCount: 5 });
+    openReader({ images, totalCount: 5 });
     expect(
       "initialIndex" in last(),
       "handing a list to a lightbox that is already up must leave its place alone"
@@ -83,7 +83,7 @@ describe("handing the reader's list to Stash's lightbox", () => {
 
   it("sends a still carousel, so Stash's timer cannot move it underneath", () => {
     mountBridge();
-    takeOver({ images, totalCount: 5 });
+    openReader({ images, totalCount: 5 });
 
     expect(
       last().slideshowEnabled,
@@ -95,7 +95,7 @@ describe("handing the reader's list to Stash's lightbox", () => {
   it("says nothing when no bridge is mounted", () => {
     // Nothing happens — an honest answer: a page with no list behind the
     // lightbox has nothing to replace, and Stash's own chapters are already right.
-    expect(() => takeOver({ images, totalCount: 5 })).not.toThrow();
+    expect(() => openReader({ images, totalCount: 5 })).not.toThrow();
     expect(lightboxShows.length).toBe(0);
   });
 

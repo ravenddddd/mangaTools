@@ -10,7 +10,7 @@ import {
   CLASS_TAKEOVER,
   CLASS_ZOOMED,
   MAX_REINSERTS,
-} from "./takeover";
+} from "./reader";
 import { mountStage, renderStage, unmountStage } from "./stage";
 import {
   current,
@@ -19,8 +19,8 @@ import {
   placeOf,
   step,
   wanted,
-} from "./takeover-gallery";
-import { reader } from "./takeover-state";
+} from "./reader-gallery";
+import { reader } from "./reader-state";
 import type { MangaReaderGallery, MangaReaderSettings } from "./types";
 import type { MangaReaderScreen } from "./layout/spreads";
 import { pageUrl, screenAt } from "./layout/spreads";
@@ -50,7 +50,7 @@ import {
   onTouchDown,
   pictureWidth,
   seekTo,
-} from "./takeover-input";
+} from "./reader-input";
 
 export function sync(lightbox: Element): void {
   const gallery = current();

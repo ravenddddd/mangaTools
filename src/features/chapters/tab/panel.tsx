@@ -4,7 +4,7 @@ import { useLocale } from "@/i18n/use-locale";
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { Button } from "@/native/stash";
-import { takeOver } from "@/features/lightbox/stash/bridge";
+import { openReader } from "@/features/lightbox/stash/bridge";
 import type { MangaReaderPlacedChapter } from "../chapters";
 import { BulkEditor } from "./bulk";
 import { ChapterForm, openForm } from "./form";
@@ -57,7 +57,7 @@ function ChapterRow(props: {
           type="button"
           variant="link"
           onClick={() =>
-            takeOver({
+            openReader({
               images: gallery.images,
               totalCount: gallery.images.length,
               at: chapter.at,

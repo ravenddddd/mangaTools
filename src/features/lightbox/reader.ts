@@ -24,9 +24,9 @@
  * WHAT IT IS RESPONSIBLE FOR. This file is the entry point: it installs the
  * observer and the listeners, owns the route handler that closes the lightbox, and
  * keeps the class names the stylesheet names. The pass over the document and the
- * gallery reads live in `takeover-gallery.ts`; drawing, chrome, the stage and
- * measurement in `takeover-render.ts`; gestures in `takeover-input.ts`; the shared
- * mutable state in `takeover-state.ts`; the header, options panel and progress bar
+ * gallery reads live in `reader-gallery.ts`; drawing, chrome, the stage and
+ * measurement in `reader-render.ts`; gestures in `reader-input.ts`; the shared
+ * mutable state in `reader-state.ts`; the header, options panel and progress bar
  * in `chrome/`; and the chapters tab on the gallery's own page in
  * `features/chapters/chapters-tab.tsx`.
  *
@@ -39,17 +39,17 @@
 // The field plumbing both halves share: this one reads the same custom fields the
 // tools half writes, under the same names, through the same helpers.
 import { LOCALE_CHANGED_EVENT } from "@/i18n";
-import { reader } from "./takeover-state";
+import { reader } from "./reader-state";
 import {
   deactivate,
   measureAgain,
   REVEAL_BUDGET_MS,
   sync,
   type LocationEvent,
-} from "./takeover-render";
-export { readingPageIdNow } from "./takeover-render";
-import { noteClickedCard, onKeyDown, prefetchImage } from "./takeover-input";
-import { step } from "./takeover-gallery";
+} from "./reader-render";
+export { readingPageIdNow } from "./reader-render";
+import { noteClickedCard, onKeyDown, prefetchImage } from "./reader-input";
+import { step } from "./reader-gallery";
 import { requirePluginApi } from "@/core/plugin-api";
 import { bridged, installBridge } from "./stash/bridge";
 import { wheelDelta, wheelEffect, wheelGesture } from "./input/wheel";

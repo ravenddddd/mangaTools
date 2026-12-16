@@ -2,7 +2,7 @@
 import { t } from "@/i18n";
 import { Button, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";
-import { takeOver } from "@/features/lightbox/stash/bridge";
+import { openReader } from "@/features/lightbox/stash/bridge";
 import { pageUrl } from "@/features/lightbox/layout/spreads";
 import { pageIndexAt } from "./dom";
 import type { ChaptersInHand } from "./state";
@@ -43,7 +43,7 @@ export function PagePreview(props: { gallery: ChaptersInHand; value: string }) {
         onClick={() => {
           const found = target();
           if (!found) return;
-          takeOver({
+          openReader({
             images: props.gallery.images,
             totalCount: props.gallery.images.length,
             at: found.at,

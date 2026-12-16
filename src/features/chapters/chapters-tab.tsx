@@ -34,8 +34,8 @@ import {
   galleryIdFromPath,
 } from "@/features/lightbox/stash/stash-lightbox";
 
-/** Attribute that marks Stash's Create button as taken over */
-const TAKEN = "data-manga-reader-taken";
+/** Attribute that marks Stash's Create button as intercepted */
+const INTERCEPTED_ATTR = "data-manga-reader-taken";
 /** Class that hides Stash's Create button while an editor is open */
 const CLASS_EDITING = "manga-reader-chapters-editing";
 
@@ -51,7 +51,7 @@ let bulkRoot: ReactRoot | null = null;
 let panelInHand: HTMLElement | null = null;
 let renderedGalleryId: string | null = null;
 let pendingLoad: { id: string } | null = null;
-let createTakeover: {
+let createButton: {
   button: HTMLElement;
   listener: (event: Event) => void;
 } | null = null;
@@ -202,7 +202,7 @@ function render(panel: HTMLElement, gallery: ChaptersInHand): void {
   if (renderedGalleryId === gallery.id && hostIn(panel)) return;
   panelInHand = panel;
 
-  takeOverCreate(panel);
+  interceptCreateButton(panel);
   ensureBulkButton(panel);
   toggleCreate(panel, !editorsOpen(useChaptersTab.getState()));
 
@@ -216,14 +216,14 @@ function render(panel: HTMLElement, gallery: ChaptersInHand): void {
 }
 
 /**
- * Takes over Stash's Create button so it opens this plugin's form. The listener
+ * Intercepts Stash's Create button so it opens this plugin's form. The listener
  * runs in the capture phase to stop React's bubbling handler; the button stays in
  * the DOM (only class-hidden while an editor is open) so `findPanel` can find it.
  */
-function takeOverCreate(panel: HTMLElement): void {
+function interceptCreateButton(panel: HTMLElement): void {
   const button = stashButtonBefore(panel);
   if (!isStashButton(button)) return;
-  if (createTakeover?.button === button) return;
+  if (createButton?.button === button) return;
 
   releaseCreate();
   const listener = (event: Event) => {
@@ -231,21 +231,17 @@ function takeOverCreate(panel: HTMLElement): void {
     event.stopPropagation();
     openForm(null);
   };
-  button.setAttribute(TAKEN, "");
+  button.setAttribute(INTERCEPTED_ATTR, "");
   button.addEventListener("click", listener, true);
-  createTakeover = { button, listener };
+  createButton = { button, listener };
 }
 
 function releaseCreate(): void {
-  if (!createTakeover) return;
-  createTakeover.button.removeAttribute(TAKEN);
-  createTakeover.button.classList.remove(CLASS_EDITING);
-  createTakeover.button.removeEventListener(
-    "click",
-    createTakeover.listener,
-    true
-  );
-  createTakeover = null;
+  if (!createButton) return;
+  createButton.button.removeAttribute(INTERCEPTED_ATTR);
+  createButton.button.classList.remove(CLASS_EDITING);
+  createButton.button.removeEventListener("click", createButton.listener, true);
+  createButton = null;
 }
 
 /** Drops everything this half put into the page, keeping the cached gallery */

@@ -2,7 +2,7 @@
  * Manga Reader — the two pages, and hiding the one Stash would draw.
  *
  * The container is put inside `.Lightbox-display`, beside Stash's carousel rather
- * than in place of it (see takeover.ts for why). So there are two things to do
+ * than in place of it (see reader.ts for why). So there are two things to do
  * here: take the carousel out of sight, and lay the pages out.
  */
 
@@ -25,7 +25,7 @@
  */
 
 /*
- * The two pages. Fills the display area, which takeover-render.ts makes a containing
+ * The two pages. Fills the display area, which reader-render.ts makes a containing
  * block for it.
  */
 
@@ -1023,7 +1023,7 @@
 
 /*
  * The picture area reads its own gestures in the two screen modes — a tap, a swipe, a
- * pinch and a drag are pointer events in takeover-input.ts — so the browser must not also
+ * pinch and a drag are pointer events in reader-input.ts — so the browser must not also
  * scroll, zoom or select in there. The column is the opposite deal: reading it *is*
  * the browser's own scrolling, so it keeps vertical panning and gives up the rest.
  * A gesture the browser claims is a gesture nobody else receives, which is why this

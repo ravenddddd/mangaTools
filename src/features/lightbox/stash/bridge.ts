@@ -14,7 +14,7 @@
  * images they are; handing that list to the lightbox — along with chapters whose
  * numbers count in it — is what turns Stash's own chapter menu into a menu of this
  * plugin's chapters, with the jump Stash already knows how to do. See handOverChapters in
- * takeover-gallery.ts for when it is done and why it is only done on a verified list.
+ * reader-gallery.ts for when it is done and why it is only done on a verified list.
  *
  * Everything here is inert until the reader asks for something: the component
  * renders null, so a Stash with a thousand galleries looks exactly as it did.
@@ -32,7 +32,7 @@ import type { LightboxImage } from "./stash-lightbox";
  * should be on*: the reader takes its place from that, and the chapter follows from
  * the place.
  */
-export interface LightboxTakeover {
+export interface OpenReaderRequest {
   images: LightboxImage[];
   totalCount: number;
   /**
@@ -52,7 +52,7 @@ export interface LightboxTakeover {
  * single variable would be cleared by whichever unmounted first, so the last one
  * mounted is the one asked, and every one of them cleans up only itself.
  */
-const handles: { takeOver(request: LightboxTakeover): void }[] = [];
+const handles: { open(request: OpenReaderRequest): void }[] = [];
 
 /**
  * Whether a bridge is mounted — which is the question the reader has to ask
@@ -70,8 +70,8 @@ export function bridged(): boolean {
  * with no list behind the lightbox there is nothing to replace, and Stash's own
  * chapters — the ones it was opened with — are already there and already right.
  */
-export function takeOver(request: LightboxTakeover): void {
-  handles[handles.length - 1]?.takeOver(request);
+export function openReader(request: OpenReaderRequest): void {
+  handles[handles.length - 1]?.open(request);
 }
 
 /**
@@ -95,7 +95,7 @@ function LightboxBridge(): null {
 
   React.useEffect(() => {
     const mine = {
-      takeOver(request: LightboxTakeover) {
+      open(request: OpenReaderRequest) {
         show({
           images: request.images,
           // One page of everything, so the lightbox never asks for another: this list

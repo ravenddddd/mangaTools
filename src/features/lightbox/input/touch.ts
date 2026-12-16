@@ -1,7 +1,7 @@
 /**
  * The reader on a touchscreen: what a finger's movement means.
  *
- * Pure decisions, no DOM — the wiring lives in takeover-input.ts and the bar's own in
+ * Pure decisions, no DOM — the wiring lives in reader-input.ts and the bar's own in
  * progress.tsx. What is here is the part that can be wrong in a way nothing else
  * notices: how far a finger may move and still be a tap, how far it must move to be a
  * swipe, which third of the page a tap landed in, whether two taps are a double tap,

@@ -415,7 +415,7 @@ function byPath(a: GalleryFileEntry, b: GalleryFileEntry): number {
  * How many files the gallery holds now, or null when the server did not say.
  *
  * The same filter as the list, counted rather than fetched: a membership change is
- * noticed without paying for the list again. See revalidate in takeover-gallery.ts.
+ * noticed without paying for the list again. See revalidate in reader-gallery.ts.
  */
 export async function fetchGalleryFileCount(
   scope: GalleryFileScope

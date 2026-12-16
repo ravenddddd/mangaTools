@@ -10,7 +10,7 @@ import {
   removeChapterStartingAt,
   renameChapterAt,
 } from "../chapters";
-import { readingPageIdNow } from "@/features/lightbox/takeover";
+import { readingPageIdNow } from "@/features/lightbox/reader";
 import { applyEdit } from "./actions";
 import { pageIndexAt } from "./dom";
 import { PagePreview } from "./preview";

@@ -13,7 +13,7 @@
  * **The reading half** (`src/features/lightbox`) *reads* one: a two-page spread view for
  * Stash's lightbox, drawn beside Stash's carousel rather than in place of it, with
  * the pages paired the way a manga is printed. Its header is the top of
- * `src/features/lightbox/takeover.ts`, and `features/chapters/` is the chapter
+ * `src/features/lightbox/reader.ts`, and `features/chapters/` is the chapter
  * list it reads.
  *
  * They are one plugin and one bundle because they keep arriving at the same
@@ -34,7 +34,7 @@
 import { installIntlBridge } from "./core/i18n-bridge";
 import { requirePluginApi } from "./core/plugin-api";
 import { installToastBridge } from "./ui/toast";
-import { install as installReader } from "./features/lightbox/takeover";
+import { install as installReader } from "./features/lightbox/reader";
 import { install as installTools } from "./manage";
 import { installMangaPage } from "./features/manga/page";
 

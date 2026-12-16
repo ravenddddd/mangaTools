@@ -27,8 +27,8 @@ import {
   inFullscreen,
   pressEscape,
 } from "./stash/stash-lightbox";
-import { CLASS_PAGE } from "./takeover";
-import { askAboutImage, current, wanted } from "./takeover-gallery";
+import { CLASS_PAGE } from "./reader";
+import { askAboutImage, current, wanted } from "./reader-gallery";
 import {
   applyView,
   refitColumn,
@@ -36,8 +36,8 @@ import {
   setOffset,
   redrawChrome,
   sync,
-} from "./takeover-render";
-import { reader } from "./takeover-state";
+} from "./reader-render";
+import { reader } from "./reader-state";
 
 export function keysBelongTo(target: HTMLElement | null): boolean {
   if (!target) return false;

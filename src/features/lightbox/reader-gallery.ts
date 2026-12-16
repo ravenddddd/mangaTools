@@ -5,7 +5,7 @@ import { markedInStore } from "@/core/store-bridge";
 import { syncChaptersTab } from "@/features/chapters/chapters-tab";
 import { placeChapters } from "@/features/chapters/chapters";
 import { chaptersOf } from "@/features/chapters/chapters-source";
-import { bridged, takeOver } from "./stash/bridge";
+import { bridged, openReader } from "./stash/bridge";
 import { layout } from "./layout/spreads";
 import {
   type GalleryAnswer,
@@ -23,9 +23,9 @@ import type { MangaReaderOrder } from "./types";
 import type { MangaReaderGallery } from "./types";
 import type { MangaReaderPage, MangaReaderScreen } from "./layout/spreads";
 import type { GalleryFileScope } from "@/core/gallery-files";
-import { reader } from "./takeover-state";
-import { CLASS_ACTIVE, CLASS_TAKEOVER } from "./takeover";
-import { closeLightbox, deactivate, sync } from "./takeover-render";
+import { reader } from "./reader-state";
+import { CLASS_ACTIVE, CLASS_TAKEOVER } from "./reader";
+import { closeLightbox, deactivate, sync } from "./reader-render";
 
 const CACHE_LIMIT = 8;
 
@@ -735,7 +735,7 @@ export function handOverChapters(
     return;
 
   reader.handedFor = { lightbox, gallery: gallery.id };
-  takeOver({
+  openReader({
     images: gallery.images,
     totalCount: gallery.images.length,
   });

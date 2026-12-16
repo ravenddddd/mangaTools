@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 /**
- * Which custom-field rows this plugin takes over.
+ * Which custom-field rows this plugin replaces.
  *
- * Ported from the takeover half of `tests/sections/03-detail-edit.js`. The two
- * patches are halves of one answer — the edit form swallows the row Stash would
- * draw, and the details page lifts the key out of the map it hands to Stash — so
- * both are driven here, and they have to agree or one page says two things about
- * the same field.
+ * Ported from the field-override half of `tests/sections/03-detail-edit.js`. The
+ * two patches are halves of one answer — the edit form swallows the row Stash
+ * would draw, and the details page lifts the key out of the map it hands to
+ * Stash — so both are driven here, and they have to agree or one page says two
+ * things about the same field.
  *
  * The patches are called the way Stash calls them: the props first, the original
  * component last. Where the patch uses hooks it is rendered through a host

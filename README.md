@@ -1388,7 +1388,7 @@ lightbox opened it: hidden, because it is not what is on screen, but still there
 because it is what Stash's own footer is rendered from.
 
 **What it assumes about Stash is written down.** `src/features/lightbox/stash/stash-lightbox.ts`
-holds the class names and the image query; `chrome.ts` and `footer.ts` hold the
+holds the class names and the image query; `chrome.tsx` and `footer.ts` hold the
 markup Stash's own header and footer are made of, which this half borrows rather than
 imitates. If a Stash release renames any of it, the reader stops drawing and says so
 in the console rather than drawing something wrong: a canvas that cannot tell where it
@@ -1850,9 +1850,14 @@ mangaTools/
 │       │       ├── state.ts      The tab's data shapes
 │       │       └── store.ts      The tab's UI store
 │       └── lightbox/             The reading half
-│           ├── takeover.ts       The reader itself: the observer, the drawing, the keys
-│           ├── namespace.ts      The reader's own types, and window.MangaReader
-│           ├── settings.ts       What is remembered, and how it is parsed
+│           ├── reader.ts        The reader entry: installation and the close route
+│           ├── reader-gallery.ts Gallery lookup, loading and revalidation
+│           ├── reader-render.ts Drawing, chrome, the stage and measurement
+│           ├── reader-input.ts  Keyboard, pointer, wheel and touch wiring
+│           ├── reader-state.ts  The reader's shared mutable state
+│           ├── settings.ts      What is remembered, and how it is parsed
+│           ├── stage.tsx        The page stage component
+│           ├── types.ts         The reader's shared types
 │           ├── stash/            Everything that assumes something about Stash's markup
 │           │   ├── stash-lightbox.ts   Its selectors, how to read it, how to move it
 │           │   └── bridge.ts     The component that rides in its React tree
@@ -1861,8 +1866,8 @@ mangaTools/
 │           │   ├── scroll.ts     The column mode
 │           │   └── zoom.ts       Zoom and pan, for a screen rather than a page
 │           ├── chrome/           The furniture drawn over Stash's shell
-│           │   ├── chrome.ts     The header and its two menus
-│           │   ├── progress.ts   The reading progress bar
+│           │   ├── chrome.tsx    The header and its two menus
+│           │   ├── progress.tsx  The reading progress bar
 │           │   └── footer.ts     The page's name and link, corrected in place
 │           └── input/            Gestures
 │               ├── wheel.ts      Which chord is bound to what, per reading mode
@@ -1924,8 +1929,8 @@ share it, each adding its own members — which is why `fields.ts` holds the fie
 *names* while `languages.ts` holds the table of language codes they can point at.
 The four filter modules do the same, each publishing the members it owns at the
 end of its own file; that is what keeps the sidebar and dialog from having to
-import each other. The reader half keeps to the same arrangement at
-`window.MangaReader`, with its own types in `features/lightbox/namespace.ts`. The tools half
+import each other. The reader half's shared types live in
+`features/lightbox/types.ts`. The tools half
 starts the reader half and reads nothing back out of it: what the two halves share is
 the plugin's own fields, through the one module that names them.
 

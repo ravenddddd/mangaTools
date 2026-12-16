@@ -10,7 +10,7 @@
  */
 import { answers, type FakeReaderPage } from "../unit/fakes/plugin-api";
 import { defaultProfile } from "../../src/features/lightbox/settings";
-import { install } from "../../src/features/lightbox/takeover";
+import { install } from "../../src/features/lightbox/reader";
 import { storeOf } from "../unit/fakes/store";
 import { emit } from "../../src/core/store";
 import { settings } from "../../src/core/settings";
