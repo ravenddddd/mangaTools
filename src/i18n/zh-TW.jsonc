@@ -167,7 +167,6 @@
   "mangaTools.settings.manageChapters.description": "分頁的建立和編輯由外掛接管，寫入外掛自己的章節欄位。已存在的 Stash 原生章節會被靜默匯入，但不會被修改。",
   "mangaTools.settings.manageChapters.heading": "接管 Stash 的章節系統",
   "mangaTools.settings.manageChapters.note": "開啟後，對章節的任何編輯都不會修改 Stash 的原生章節。",
-  "mangaTools.settings.mark.heading": "漫畫標記",
   "mangaTools.settings.openDetailsBlock.heading": "漫畫資訊詳情預設展開",
   "mangaTools.settings.openEditBlock.heading": "漫畫資訊編輯預設展開",
   "mangaTools.settings.physicalPages.description": "畫廊的頁數是它實際包含的檔案，而不是 Stash 去重後的圖片。重複出現的內容會在畫廊網格和閱讀器中各顯示一次，章節也按檔案儲存。僅在接管 Stash 原生燈箱時、且列表沒有篩選並按路徑升序時生效；Images 分頁工具列最右的按鈕就是這一狀態，點一下即可切過去。關閉時一切保持原樣。",

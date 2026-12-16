@@ -22,20 +22,6 @@ const styles = () => allCss();
 /** Comments stripped, for the checks that must not read prose */
 const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "");
 
-/**
- * The body of the rule whose selector starts a line with `selector`.
- *
- * Searching the whole file for a class name is not the same thing: the comments
- * name these classes too, and the first match then belongs to whichever rule
- * happened to follow the prose.
- */
-function ruleBodyOf(text: string, selector: string): string {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const at = text.search(new RegExp("^" + escaped + "(,|[ \\t]+[{]|$)", "m"));
-  if (at < 0) return "";
-  return /\{([^}]*)\}/.exec(text.slice(at))?.[1] ?? "";
-}
-
 /** Every `[pattern, message]` the tools stylesheet has to satisfy */
 const TOOLS_RULES: [RegExp, string][] = [
   [
@@ -372,22 +358,6 @@ describe("the reader's stylesheet", () => {
 });
 
 describe("rules that must not be written", () => {
-  it("draws every row at the same left edge", () => {
-    // One flat list: nothing under a switch is indented, and a heading that is
-    // not a switch stands where its rows stand.
-    for (const selector of [
-      ".manga-tools-settings-group",
-      ".manga-tools-settings-body",
-      ".manga-tools-settings-heading",
-    ]) {
-      const body = ruleBodyOf(styles(), selector);
-      expect(
-        /padding-left|margin-left/.test(body),
-        `${selector} must not carry an indent`
-      ).toBe(false);
-    }
-  });
-
   it("stops a help panel from staying open", () => {
     expect(
       /:focus-within/.test(styles()),
@@ -407,15 +377,6 @@ describe("rules that must not be written", () => {
     // The settings page is flat now: the sections separate subjects, and a
     // second layer of hide-and-seek was in the way.
     expect(/\.manga-tools-fold\b/.test(styles())).toBe(false);
-  });
-
-  it("does not position the heading's h3 for the chevron", () => {
-    // The chevron is the h3's sibling, so an h3 can never be its reference.
-    expect(
-      /\.manga-tools-settings-heading\s*>\s*h3\s*\{[^}]*position:\s*relative/.test(
-        styles()
-      )
-    ).toBe(false);
   });
 
   it("rules every row below it, including the card's last", () => {

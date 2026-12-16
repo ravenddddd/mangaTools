@@ -168,7 +168,6 @@
   "mangaTools.settings.manageChapters.description": "Creating and editing chapters is this plugin's job, and writing them stores this plugin's own chapter field. Stash's existing chapters are brought over quietly, and are never modified.",
   "mangaTools.settings.manageChapters.heading": "Take over the Chapters tab",
   "mangaTools.settings.manageChapters.note": "From here on, editing chapters does not touch Stash's own chapter rows.",
-  "mangaTools.settings.mark.heading": "The manga mark",
   "mangaTools.settings.openDetailsBlock.heading": "Start the manga info section expanded",
   "mangaTools.settings.openEditBlock.heading": "Start the manga info block expanded",
   "mangaTools.settings.physicalPages.description": "A gallery's pages are the files it contains, not the images Stash deduplicates. Content that appears several times is shown each time — in the gallery grid and in the reader — and chapters are stored by file. Only applies while Stash's lightbox is taken over, to an unfiltered list sorted by path, ascending; the button at the end of the Images tab's toolbar is that state, and one click puts the list in it. Off, everything works as before.",

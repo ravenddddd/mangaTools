@@ -253,48 +253,6 @@ export function SettingSwitch(props: {
 }
 
 /**
- * A heading that groups the rows under it without being a setting itself: the mark's
- * behaviour, and how the manga blocks are shown. Its rows are not one thing's
- * sub-settings — they are siblings, and there is no switch to own them — so the
- * heading is the only control-less label they get.
- *
- * Both the heading and its rows are drawn flat: no wrapper, no indent. The
- * heading is a row in Stash's markup — a `.setting` with no control — so it gets
- * the same line under it as every other row.
- */
-export function SettingsGroup(props: {
-  heading: string;
-  subHeading?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <>
-      <SettingsHeading heading={props.heading} subHeading={props.subHeading} />
-      {props.children}
-    </>
-  );
-}
-
-export function SettingsHeading(props: {
-  heading: string;
-  subHeading?: string;
-}) {
-  return (
-    <div className="setting manga-tools-setting manga-tools-settings-heading">
-      <div>
-        <h3>{props.heading}</h3>
-        {props.subHeading ? (
-          <div className="sub-heading">{props.subHeading}</div>
-        ) : null}
-      </div>
-      {/* The row's control column, empty: a heading is a label, but it is laid
-          out and ruled as one more row of the list. */}
-      <div />
-    </div>
-  );
-}
-
-/**
  * One section of the page: a heading, and Stash's own Card of rows under it.
  *
  * The shape is Stash's Settings page — `setting-section` > `Card` > `setting`

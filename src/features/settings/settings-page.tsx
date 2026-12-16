@@ -17,7 +17,6 @@ import {
   BooleanSetting,
   SelectSetting,
   SettingSwitch,
-  SettingsGroup,
   SettingsNote,
   SettingsSection,
 } from "./settings-controls";
@@ -346,43 +345,34 @@ export function MangaToolsSettings() {
       </SettingsSection>
 
       <SettingsSection heading={t("mangaTools.settings.sections.mark")}>
-        {/* No switch: these three are not one feature, they are three answers about
-          the mark, and they are deliberately siblings — the pair that is easy to
-          mistake for a parent and its child especially.
-
-          They are a heading rather than a switch, because there is no feature to
-          own them: see SettingsGroup.
-
-          Two of the three have no description: "ask before unmarking" and "the mark on
-          a cover" are the whole of what their headings say, and the sentences that
-          were under them said it again at length. Only the one that does something
-          with the gallery's own values keeps a sentence — what it clears, and what it
-          keeps. */}
-        <SettingsGroup heading={t("mangaTools.settings.mark.heading")}>
-          <BooleanSetting
-            id="mangaTools-confirmUnmark"
-            heading={t("mangaTools.settings.confirmUnmark.heading")}
-            checked={settings.confirmUnmark}
-            onChange={writeFlag("confirmUnmark")}
-          />
-          <BooleanSetting
-            id="mangaTools-deleteOnUnmark"
-            heading={t("mangaTools.settings.deleteOnUnmark.heading")}
-            subHeading={t("mangaTools.settings.deleteOnUnmark.description")}
-            checked={settings.deleteOnUnmark}
-            onChange={writeFlag("deleteOnUnmark")}
-          />
-          <BooleanSetting
-            id="mangaTools-coverIcon"
-            heading={t("mangaTools.settings.coverIcon.heading")}
-            help={{
-              text: t("mangaTools.settings.coverIcon.help"),
-              example: "mark",
-            }}
-            checked={settings.coverIcon}
-            onChange={writeFlag("coverIcon")}
-          />
-        </SettingsGroup>
+        {/* These three are siblings rather than a switch and its rows: there is no
+          feature to own them. Two have no description — "ask before unmarking" and
+          "the mark on a cover" are the whole of what their headings say. Only the
+          one that does something with the gallery's own values keeps a sentence:
+          what it clears, and what it keeps. */}
+        <BooleanSetting
+          id="mangaTools-confirmUnmark"
+          heading={t("mangaTools.settings.confirmUnmark.heading")}
+          checked={settings.confirmUnmark}
+          onChange={writeFlag("confirmUnmark")}
+        />
+        <BooleanSetting
+          id="mangaTools-deleteOnUnmark"
+          heading={t("mangaTools.settings.deleteOnUnmark.heading")}
+          subHeading={t("mangaTools.settings.deleteOnUnmark.description")}
+          checked={settings.deleteOnUnmark}
+          onChange={writeFlag("deleteOnUnmark")}
+        />
+        <BooleanSetting
+          id="mangaTools-coverIcon"
+          heading={t("mangaTools.settings.coverIcon.heading")}
+          help={{
+            text: t("mangaTools.settings.coverIcon.help"),
+            example: "mark",
+          }}
+          checked={settings.coverIcon}
+          onChange={writeFlag("coverIcon")}
+        />
 
         {/* Icons are drawn with the mark, in the same section: the dialog edits the
           mark and the three field icons together, so it is the same question —
