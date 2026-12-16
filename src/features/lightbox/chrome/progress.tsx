@@ -414,17 +414,20 @@ export function ensureProgress(
 ): HTMLElement | null {
   latest = state;
 
-  if (!lightbox.querySelector(".Lightbox-footer")) return bar;
-
   // A gallery of one page has no progress to show, and a bar across the bottom of a
   // single picture is furniture with nothing to say — Stash draws its own counter
   // only for a lightbox of more than one image, for the same reason. Nothing is
   // built: an element hidden by a rule is still an element this plugin put on the
   // page, and this one has nothing to put there.
-  if (state.total <= 1) return null;
+  const parent = state.total > 1 ? parentFor(lightbox) : null;
+  if (state.total <= 1 || !parent) {
+    if (host || bar) removeProgress(lightbox);
+    return null;
+  }
 
-  const parent = parentFor(lightbox);
-  if (!parent) return null;
+  if (!lightbox.querySelector(".Lightbox-footer")) {
+    return owner === lightbox ? bar : null;
+  }
 
   if (!host) build();
   // React owns the lightbox's children and can take this row away with them; the

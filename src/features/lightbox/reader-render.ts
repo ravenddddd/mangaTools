@@ -19,6 +19,7 @@ import {
   pairingKey,
   placeForGallery,
   step,
+  unclaim,
   wanted,
 } from "./reader-gallery";
 import { reader } from "./reader-state";
@@ -85,7 +86,7 @@ export function sync(lightbox: Element): void {
   if (reader.place < 0) {
     ensurePlace(gallery, lightbox);
 
-    if (reader.place < 0 && gallery.pages.length > 1) {
+    if (reader.place < 0) {
       console.error(
         "[mangaReader] the lightbox is showing an image this plugin did not read, so " +
           "the spread view cannot follow it — turning itself off"
@@ -140,6 +141,7 @@ export function sync(lightbox: Element): void {
   if (
     at === reader.shownAt &&
     reader.container &&
+    lightbox.contains(reader.container) &&
     (reader.container.childElementCount || reader.awaiting === at)
   ) {
     return;
@@ -147,7 +149,8 @@ export function sync(lightbox: Element): void {
 
   // Only now, with somewhere to draw: inserting the container is what hides the
   // carousel, and a gallery with nothing to show must not be left with a hidden
-  // one and an empty screen of ours.
+  // one and an empty screen of ours. A container React removed fails the
+  // containment check above and is put back here, even when the screen is unchanged.
   ensureContainer(lightbox);
   if (!reader.container) return;
 
@@ -733,13 +736,12 @@ export function deactivate(): void {
   if (reader.root) {
     removeChrome(reader.root);
     removeProgress(reader.root);
-    reader.root.classList.remove(CLASS_TAKEOVER);
   }
   forgetOpenMenu();
   reader.place = -1;
 
   if (reader.root) {
-    reader.root.classList.remove(CLASS_ACTIVE);
+    unclaim(reader.root);
     const display = reader.root.querySelector(
       SELECTOR_DISPLAY
     ) as HTMLElement | null;

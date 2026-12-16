@@ -12,6 +12,15 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import { container, startReader } from "../support/reader";
+import {
+  claim,
+  leaveUnmarked,
+} from "../../src/features/lightbox/reader-gallery";
+import { reader } from "../../src/features/lightbox/reader-state";
+import {
+  CLASS_ACTIVE,
+  CLASS_TAKEOVER,
+} from "../../src/features/lightbox/reader";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
@@ -41,6 +50,21 @@ describe("claiming the lightbox", () => {
       "nothing of this plugin's is added to it"
     ).toBe(false);
     expect(container(), "and nothing is drawn over it").toBeNull();
+  });
+
+  it("releases a lightbox claimed before anything was drawn", () => {
+    const lightbox = document.createElement("div");
+    lightbox.className = "Lightbox";
+    const previous = reader.root;
+    reader.root = lightbox;
+    claim(lightbox);
+    try {
+      leaveUnmarked(lightbox);
+      expect(lightbox.classList.contains(CLASS_TAKEOVER)).toBe(false);
+      expect(lightbox.classList.contains(CLASS_ACTIVE)).toBe(false);
+    } finally {
+      reader.root = previous;
+    }
   });
 
   it("claims the next lightbox after the first one goes", async () => {

@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { startReader } from "../support/reader";
+import { container, drawn, settle, startReader } from "../support/reader";
 
 const IDS = ["301", "302", "303"];
 
@@ -38,6 +38,25 @@ describe("a gallery Stash cannot answer for", () => {
       errors.some((line) => /could not read this gallery's pages/.test(line)),
       "and the failure is said out loud rather than passed over"
     ).toBe(true);
+  });
+});
+
+describe("a container React removes", () => {
+  it("is put back on the next pass", async () => {
+    const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
+    if (!world.container) throw new Error("the reader drew a container");
+    world.container.remove();
+
+    await settle();
+
+    expect(container(), "the same node is attached again").toBe(
+      world.container
+    );
+    expect(
+      world.container.parentElement?.classList.contains("Lightbox-display"),
+      "under the display"
+    ).toBe(true);
+    expect(drawn().length, "and the screen is still drawn").toBe(1);
   });
 });
 

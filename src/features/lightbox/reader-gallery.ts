@@ -226,6 +226,11 @@ export function claim(lightbox: Element): void {
   lightbox.classList.add(CLASS_TAKEOVER);
 }
 
+/** Takes the claim back off a lightbox */
+export function unclaim(lightbox: Element): void {
+  lightbox.classList.remove(CLASS_ACTIVE, CLASS_TAKEOVER);
+}
+
 /**
  * Whether the reader should be drawing, as far as can be told without asking.
  *
@@ -255,7 +260,17 @@ export function wanted(): boolean {
  * entry.
  */
 export function leaveUnmarked(lightbox: Element): void {
-  if (reader.container || reader.root !== lightbox) deactivate();
+  if (reader.root !== lightbox) {
+    unclaim(lightbox);
+    return;
+  }
+  if (
+    reader.container ||
+    lightbox.classList.contains(CLASS_TAKEOVER) ||
+    lightbox.classList.contains(CLASS_ACTIVE)
+  ) {
+    deactivate();
+  }
 }
 
 /** The pages of the gallery being read, if they are in hand */
