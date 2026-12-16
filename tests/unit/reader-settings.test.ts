@@ -8,11 +8,18 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
+import { mutations } from "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import { drawn, press, settle, startReader, turn } from "../support/reader";
+import { settings } from "../../src/core/settings";
 
 const IDS = ["401", "402", "403", "404", "405"];
+
+const clickSetting = (
+  world: Awaited<ReturnType<typeof startReader>>,
+  id: string
+) => (world.box.lightbox.querySelector("#" + id) as HTMLElement).click();
 
 beforeEach(() => {
   resetClient();
@@ -71,12 +78,21 @@ describe("the pairing itself", () => {
       "/image/403/image",
     ]);
 
-    // The other half of the pair: a press on the half already chosen says nothing.
-    (
-      world.box.lightbox.querySelector(
-        "#manga-reader-single-page"
-      ) as HTMLElement
-    ).click();
+    const before = drawn();
+    const loaded = settings.settingsLoaded;
+    settings.settingsLoaded = true;
+    const beforeWrites = mutations.length;
+    clickSetting(world, "manga-reader-double-page");
+    await settle();
+    settings.settingsLoaded = loaded;
+    expect(
+      drawn(),
+      "pressing the chosen mode again changes nothing"
+    ).toStrictEqual(before);
+    expect(mutations.length, "and writes no setting").toBe(beforeWrites);
+
+    // Switching to single leaves the page the reader is in standing alone.
+    clickSetting(world, "manga-reader-single-page");
     await settle();
 
     expect(
@@ -111,11 +127,7 @@ describe("the pairing itself", () => {
       "single-page mode does not draw the pairing rows"
     ).toStrictEqual([false, false, false]);
 
-    (
-      world.box.lightbox.querySelector(
-        "#manga-reader-double-page"
-      ) as HTMLElement
-    ).click();
+    clickSetting(world, "manga-reader-double-page");
     await settle();
     expect(present(), "double-page mode draws the pairing rows").toStrictEqual([
       true,
@@ -123,9 +135,7 @@ describe("the pairing itself", () => {
       true,
     ]);
 
-    (
-      world.box.lightbox.querySelector("#manga-reader-scroll") as HTMLElement
-    ).click();
+    clickSetting(world, "manga-reader-scroll");
     await settle();
     expect(
       present(),

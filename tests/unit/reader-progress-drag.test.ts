@@ -79,12 +79,15 @@ describe("dragging the bar", () => {
     ) as HTMLElement;
     layOut(track, { left: 0, top: 0, width: 800, height: 16 });
 
-    track.dispatchEvent(pointer("pointerdown", { id: 1, x: 200, y: 0 }));
+    track.dispatchEvent(pointer("pointerdown", { id: 1, x: 0, y: 0 }));
+    document.dispatchEvent(pointer("pointermove", { id: 1, x: 250, y: 0 }));
     document.dispatchEvent(pointer("pointermove", { id: 1, x: 700, y: 0 }));
     document.dispatchEvent(pointer("pointercancel", { id: 1, x: 700, y: 0 }));
-    await settle();
+    await settle(150);
 
-    expect(drawn()).toStrictEqual(["/image/402/image"]);
+    expect(drawn(), "the throttled final jump is dropped").toStrictEqual([
+      "/image/402/image",
+    ]);
   });
 
   it("follows only the finger that started the drag", async () => {

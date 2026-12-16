@@ -91,6 +91,13 @@ export function buildLightbox(
 
   const footer = document.createElement("div");
   footer.className = "Lightbox-footer";
+  const footerCenter = document.createElement("div");
+  footerCenter.className = "Lightbox-footer-center";
+  const imageLink = document.createElement("a");
+  imageLink.className = "image-link";
+  imageLink.setAttribute("href", "/images/" + (ids[current - 1] || ""));
+  footerCenter.appendChild(imageLink);
+  footer.appendChild(footerCenter);
 
   lightbox.appendChild(display);
   lightbox.appendChild(header);
@@ -244,8 +251,7 @@ export async function startReader(
     };
   }
   if (options.failReaderQuery) answers.failQueries = true;
-  if (mode || options.profile)
-    setReadingMode(mode || "single", options.profile);
+  setReadingMode(mode || "single", options.profile);
 
   if (!started) {
     captureKeyHandlers();
@@ -280,8 +286,7 @@ export async function startReader(
  * looping — so a test that dispatched events could never press a key.
  *
  * Capturing the handler and calling it with an object of the same shape is the way
- * in: the guard still decides, and the event still goes to the document, so
- * listeners that are not the reader's see it exactly once.
+ * in: the guard still decides.
  */
 const keyHandlers: ((event: unknown) => void)[] = [];
 let captured = false;
@@ -318,8 +323,7 @@ interface FakeKeyEvent {
 /**
  * A key press the reader will take.
  *
- * Runs the reader's captured handlers with a trusted event of the same shape, and
- * dispatches a real one on the document so anything else listening sees it.
+ * Runs the reader's captured handlers with a trusted event of the same shape.
  */
 export function press(
   key: string,
