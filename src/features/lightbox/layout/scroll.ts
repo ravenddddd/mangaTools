@@ -567,5 +567,3 @@ export function forgetColumn(): void {
   zoom = 1;
   fit = 0;
 }
-
-// Exported for the unit tests, which call the column layout directly.

@@ -7,24 +7,6 @@
  */
 
 /*
- * **Nothing in the reader is selectable.**
- *
- * A finger that lands on the progress bar and travels crosses the pages and the
- * footer, and a long press starts selecting whatever it is over — the images and the
- * words under them — underneath the drag that is supposed to be scrubbing. So it is
- * the whole lightbox in takeover mode rather than the bar: the gesture is allowed to
- * wander, and what it wanders over must not turn into a selection.
- *
- * `-webkit-touch-callout` is the same thing one step later on iOS: the menu that
- * offers to save the image. Nothing behind either is text a reader copies — the
- * plugin's own words and, in the reader, Stash's footer alike.
- *
- * At the top of the file rather than with the touch rules below: a blanket that
- * came after the particular rules it applies to would be the cascade's last word
- * on every one of them, and the linter is right to want the general rule first.
- */
-
-/*
  * The two pages. Fills the display area, which reader-render.ts makes a containing
  * block for it.
  */
@@ -514,7 +496,7 @@
  * this is the same thing in this panel's clothes: the same glyph, at the same size and colour,
  * with the same cursor, because a reader who has met the one should recognise the other. What
  * is not the same is where the note opens: that one has a page's width to open sideways into,
- * and this one lives in a popover 17rem wide, so the note hangs *below* its heading — and takes
+ * and this one lives in a narrow popover, so the note hangs *below* its heading — and takes
  * the card's own fill and border rather than inventing a second look for the same thing.
  *
  * Opening is the stylesheet's job, and it is hover plus `:focus-visible` for a keyboard:

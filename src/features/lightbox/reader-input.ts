@@ -441,12 +441,6 @@ export function onSpreadClick(event: Event): void {
 /** How long the wheel is still before what it has travelled is forgotten */
 export const WHEEL_REST_MS = 250;
 
-// Published where they are declared: an assignment up with the other publications
-// would read them in their own dead zone.
-// The wheel's own arithmetic, published for the readers of it that are not this file: the
-// tests, which have no wheel to roll, and the panel, which shows what each chord is bound to
-// rather than what is stored in the settings.
-
 /**
  * What the reader has this chord bound to.
  *

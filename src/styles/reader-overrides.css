@@ -1,3 +1,19 @@
+/*
+ * **Nothing in the reader is selectable.**
+ *
+ * A finger that lands on the progress bar and travels crosses the pages and the
+ * footer, and a long press starts selecting whatever it is over — the images and the
+ * words under them — underneath the drag that is supposed to be scrubbing. So it is
+ * the whole lightbox in takeover mode rather than the bar: the gesture is allowed to
+ * wander, and what it wanders over must not turn into a selection.
+ *
+ * `-webkit-touch-callout` is the same thing one step later on iOS: the menu that
+ * offers to save the image. Nothing behind either is text a reader copies — the
+ * plugin's own words and, in the reader, Stash's footer alike.
+ *
+ * First in the file: a blanket after the specific rules would win the cascade.
+ */
+
 .Lightbox.manga-reader-takeover {
   -webkit-touch-callout: none;
   -webkit-user-select: none;

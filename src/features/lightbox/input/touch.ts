@@ -165,5 +165,3 @@ export function pinchPoints(
     distance: Math.hypot(a.x - b.x, a.y - b.y),
   };
 }
-
-// Exported for the unit tests, which call the gesture decisions directly.

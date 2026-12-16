@@ -333,8 +333,8 @@ export function ensureContainer(lightbox: Element): void {
     reader.container.addEventListener("click", onSpreadClick);
     reader.container.addEventListener("wheel", onSpreadWheel);
     reader.container.addEventListener("mousedown", onSpreadPress);
-    // The same area, for a finger — see the touch section below. Pointer events rather
-    // than touch ones, and gated on the pointer not being a mouse: the mouse keeps the
+    // The same area, for a finger — see reader-input.ts. Pointer events rather than
+    // touch ones, and gated on the pointer not being a mouse: the mouse keeps the
     // handlers above, unchanged.
     reader.container.addEventListener("pointerdown", onTouchDown);
     // The third mode's own way of moving the reader. Harmless in the other two: a
@@ -520,15 +520,6 @@ watchChapters((changedGalleryId, chapters) => {
   );
   if (reader.root) sync(reader.root);
 });
-
-// The zoom's arithmetic, published the way the layout's and the chapters' are: it is
-// pure, it is where a bug would hide from a DOM test, and a test that can call it
-// directly is the cheaper way to pin it.
-
-// The progress bar's arithmetic, published for the same reason the zoom's is: the
-// fractions and the snapping are where a mistake would be invisible in a DOM test.
-// The three the reader's own slider is on: the default above, the longest it can ask for,
-// and the two ends of it that are not lengths of time.
 
 /**
  * Fades a screen in as it arrives.

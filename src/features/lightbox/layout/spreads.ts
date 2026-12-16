@@ -196,14 +196,11 @@ export function screenAt(
 }
 
 /**
- * How far Stash's page index has to move to reach the screen next to this one.
+ * How far the reader's place has to move to reach the screen next to this one.
  *
  * Signed, and counted from the page the reader is actually on: forward from the
  * first page of a pair is two, and from the second is one. Zero means there is no
  * screen that way, which is the end of the book.
- *
- * A number rather than a screen, because the reader's only way to move Stash is to
- * press its arrow key that many times — see the note in mangaReader.tsx.
  */
 export function stepsToAdjacent(
   screens: MangaReaderScreen[],
@@ -218,5 +215,3 @@ export function stepsToAdjacent(
 
   return target.start - pageIndex;
 }
-
-// Exported for the unit tests, which call the layout directly.

@@ -773,29 +773,11 @@ export function askAboutImage(
 }
 
 /**
- * Hands the lightbox the list this plugin is drawing from.
+ * Hands the lightbox the list the reader is drawing from; how it is sent lives in
+ * bridge.ts (`LightboxBridge.open`).
  *
- * The images and nothing else: the chapters are this half's own menu now, and what
- * Stash needs the list for is its own footer — the name of the page and the way back
- * to the gallery it came from.
- *
- * Stash shows a chapter menu of its own, and jumps with it — `gotoPage`, which is
- * `setIndex` and lands instantly. What it will not do is show that menu for a
- * lightbox whose list is not in path order, because its chapters' numbers count in
- * path order and would point at the wrong images. Both halves of that are about
- * the *numbers*, not the menu: hand it a list and a set of chapters whose numbers
- * count in that list, and its own menu is right — in any order at all.
- *
- * Which is what this does. The images are the ones the reader draws, in the order
- * it drew them; the chapters are the reader's, numbered by where each begins on
- * screen. What appears is Stash's own chapter menu, in its own place, with this
- * plugin's chapters in it, and clicking one is Stash's own instant jump.
- *
- * **Only on a list that has been verified**, and only when a bridge is mounted to
- * receive it: a list that does not match what the lightbox is showing would not be
- * a takeover but a swap to something else, and there is no bridge on a page with no
- * list behind the lightbox — where Stash's own chapters are already there and
- * already right.
+ * **Only once per lightbox and gallery**, and only when a bridge is mounted to
+ * receive it.
  */
 export function handOverChapters(
   lightbox: Element,

@@ -104,9 +104,7 @@ export interface MangaReaderSettings {
   /**
    * Whether the pairing starts one page over, for a gallery whose pages are grouped
    * wrongly — the escape hatch for a page that was taken for a spread and was not
-   * one. Remembered for the browser rather than for the gallery: it is a reading
-   * preference, and a reader who needs it needs it for the scan they are reading
-   * rather than for one book.
+   * one. It is a reading preference, not a property of the book.
    */
   offset: boolean;
   /**
@@ -170,7 +168,7 @@ export interface MangaReaderGallery {
   canonical: boolean;
   screens: MangaReaderScreen[];
   /**
-   * Whether those screens were laid out with two pages a screen.
+   * What those screens were laid out from.
    *
    * The screens are a function of the settings, so a cached gallery is only good for
    * the settings it was laid out under. Without this, a gallery read once and opened
@@ -186,9 +184,8 @@ export interface MangaReaderGallery {
   /**
    * The gallery's chapters, placed in the order the pages came back in.
    *
-   * Placed once, at the only moment the order is known — a gallery is fetched when
-   * the lightbox opens, and changing the list's sort behind it reopens it. See
-   * placeChapters.
+   * Placed when the gallery is read, and replaced when the chapter list changes.
+   * See placeChapters and watchChapters.
    */
   chapters: MangaReaderPlacedChapter[];
   /**

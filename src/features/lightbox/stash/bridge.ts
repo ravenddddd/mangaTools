@@ -10,11 +10,9 @@
  * component wraps its output, and this component rides along beside it, rendering
  * nothing of its own.
  *
- * **What the handle is for.** The reader owns the pages it draws and knows which
- * images they are; handing that list to the lightbox — along with chapters whose
- * numbers count in it — is what turns Stash's own chapter menu into a menu of this
- * plugin's chapters, with the jump Stash already knows how to do. See handOverChapters in
- * reader-gallery.ts for when it is done and why it is only done on a verified list.
+ * **What the handle is for.** Handing the reader's image list to the lightbox;
+ * `open` below lists what is sent. See handOverChapters in reader-gallery.ts for
+ * when it is done.
  *
  * Everything here is inert until the reader asks for something: the component
  * renders null, so a Stash with a thousand galleries looks exactly as it did.
@@ -26,12 +24,6 @@ import type { LightboxImage } from "./stash-lightbox";
 
 /**
  * What the reader asks the lightbox to show: its images, and where to start.
- *
- * The chapters are not part of it any more. They were — Stash's own menu was the only
- * one there was, and its numbers had to be made to mean this plugin's — but the reader
- * draws its own menu now, so all that is left to say is *which image the lightbox
- * should be on*: the reader takes its place from that, and the chapter follows from
- * the place.
  */
 export interface OpenReaderRequest {
   images: LightboxImage[];
@@ -55,39 +47,18 @@ export interface OpenReaderRequest {
  */
 const handles: { open(request: OpenReaderRequest): void }[] = [];
 
-/**
- * Whether a bridge is mounted — which is the question the reader has to ask
- * *before* handing over a list, since handing it to nobody would look exactly like
- * handing it over and would leave the menu as Stash's own empty one.
- */
+/** Whether a bridge is mounted. The reader asks before handing over a list. */
 export function bridged(): boolean {
   return handles.length > 0;
 }
 
-/**
- * Asks the lightbox to show this plugin's list instead.
- *
- * Nothing happens when no bridge is mounted, which is the honest answer: on a page
- * with no list behind the lightbox there is nothing to replace, and Stash's own
- * chapters — the ones it was opened with — are already there and already right.
- */
+/** Asks the lightbox to show this plugin's list instead; does nothing without a bridge. */
 export function openReader(request: OpenReaderRequest): void {
   handles[handles.length - 1]?.open(request);
 }
 
 /**
  * The component, which renders nothing and exists for its hook.
- *
- * The chapters are the hook's *second argument*, so `show` can only ever send the
- * array that was in scope when it was made — and a component that re-rendered on
- * every change of chapters would be a component whose `show` is a different
- * function each time, for no gain. So there is one array, made once, and a handover
- * writes into it: the reference `show` holds is the same object, and what Stash
- * reads when the lightbox renders is what was written a moment before.
- *
- * The array is this plugin's own — nothing else holds it — and the lightbox only
- * ever reads it, so writing to it is a message rather than a mutation of somebody
- * else's data.
  */
 function LightboxBridge(): null {
   const api = requirePluginApi();

@@ -1339,7 +1339,7 @@ While the pairing is on, and while you are reading a **gallery**:
 | **The change of screen** | Fades in rather than snapping — briefly, and never at the cost of a wait. Two buttons in the options panel choose whether, and how long is the plugin's own answer (200 ms): the length was a slider, and what a reader did with it was look for the one that stopped being noticeable. Nothing is animated for a reader who has asked their system for less motion |
 | **Fullscreen** | Stash's own button in Stash's own place. While the lightbox is filling the screen, a click on the space around the pages does nothing at all — the margin of a book is not a way out of it — so leaving fullscreen is the button, or Escape |
 | **Back closes it** | Pressing Back closes the lightbox and leaves you on the gallery you were reading. On Stash 0.31 the plugin does it — Stash's lightbox is not in the route, so its Back moves the page out from under the lightbox; on 0.32 Stash has its own lightbox history entry, a second Back leaves the page, and Forward reopens the lightbox at the image Stash last showed. Navigating away with the lightbox open still closes it on both |
-| **Everything else** | Untouched: the nav strip, Escape, and the footer that names the image and links back to the gallery it came from — though the rating stars and the O counter at its left end are not drawn at all: a reader holding a book open is not rating anything. **Stash 0.32's delete button and `d d` shortcut are not available here**: both act on the image Stash's own carousel is on, which the reader never moves, so they would delete a different page from the one on screen — the button is hidden and the key is swallowed. The slideshow never runs either: 0.32 can open the lightbox with it already going, and the handover stops it. The footer's own name is kept on the page you are on, since Stash renders it from an index this half never moves, and clicking it is an ordinary page load rather than the router's own navigation — a plugin has no router to ask. The header is this half's own, because its counter has to count in the order you are reading |
+| **Everything else** | Untouched: the nav strip, Escape, and the footer that names the image and links back to the gallery it came from — though the rating stars and the O counter at its left end are not drawn at all: a reader holding a book open is not rating anything. **Stash 0.32's delete button and `d d` shortcut are not available here**: both act on the image Stash's own carousel is on, which the reader never moves, so they would delete a different page from the one on screen — the button is hidden and the key is swallowed. The slideshow never runs either: 0.32 can open the lightbox with it already going, and the handover stops it. The footer's image name is corrected in place to the page on screen, since Stash renders it from an index this half never moves, and clicking it is an ordinary page load rather than the router's own navigation — a plugin has no router to ask. The header is this half's own, because its counter has to count in the order you are reading |
 
 All of it is remembered **with the library**, not with the browser, which is a departure
 from Stash itself: the switches in the lightbox's own options menu (fit, zoom, scroll
@@ -1369,10 +1369,10 @@ a plain `React.FC` with no `PatchComponent` wrapper, so `PluginApi.patch` cannot
 reach it. What this half does instead is watch the document for a lightbox
 appearing, put a container of its own **beside** Stash's carousel — never in place
 of it, so React can re-render its own subtree without ours going with it — hide
-that carousel with a class, and drive the lightbox through its own interface: it
-reads where the lightbox is from its header, and moves it with its own arrow keys
-rather than keeping a second idea of the current page that could drift from the
-first.
+that carousel with a class, and draw its own pages in that container, with its own
+header and progress bar. The reader keeps its own place (`place`) and never moves
+Stash's carousel; the footer's image link and name are corrected in place to the
+page on screen (see `chrome/footer.ts`).
 
 The approach follows
 [kokkengMangaViewer](https://github.com/kokkeng1/stash_plugin_custom/tree/main/plugins/kokkengMangaViewer),
@@ -1874,7 +1874,7 @@ mangaTools/
 │           ├── stage.tsx        The page stage component
 │           ├── types.ts         The reader's shared types
 │           ├── stash/            Everything that assumes something about Stash's markup
-│           │   ├── stash-lightbox.ts   Its selectors, how to read it, how to move it
+│           │   ├── stash-lightbox.ts   Its selectors, how to read it, and its gallery query
 │           │   └── bridge.ts     The component that rides in its React tree
 │           ├── layout/           How pages become screens
 │           │   ├── spreads.ts    The pairing rules (pure, no DOM)

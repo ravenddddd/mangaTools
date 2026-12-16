@@ -1,13 +1,13 @@
 /**
  * What this plugin knows about Stash's lightbox: its markup, how to read where it
- * is, how to move it, and how to fetch the pages it is showing.
+ * is, and how to fetch the pages it is showing.
  *
  * Every name in here is an assumption about a component Stash does not expose —
  * `LightboxComponent` is a plain `React.FC` with no `PatchComponent` wrapper, so
  * there is no supported way in and this is the boundary where that is admitted.
  * Keeping the assumptions in one file is what makes them checkable against
  * Stash's source, and what the test suite can pin the parts of that are pure
- * (`parseIndicator`, `galleryIdFromPath`).
+ * (`galleryIdFromPath`).
  *
  * If Stash renames something here, the reader stops working — so everything that
  * reads the lightbox returns null rather than guessing, and the caller turns the
@@ -174,10 +174,8 @@ export function pressEscape(): void {
  * which means descending. Reproduced rather than simplified — a `date` list sorted
  * the other way would be a mismatch like any other.
  *
- * Filtered lists — a search term, a criterion in `c=` — are a mismatch this cannot
- * see, and they fail the check the caller already makes: the lightbox's own count
- * of how many images it is showing no longer matches the pages fetched here, so
- * nothing is drawn.
+ * Filtered lists — see lightboxIsFiltered — narrow Stash's list, not the reader's
+ * gallery query; the answer is marked non-canonical (see placeForGallery).
  *
  * **A guess, asked for only where the address bar can be right.** A gallery card's
  * preview is the gallery, which Stash itself fetches in path order whatever the list

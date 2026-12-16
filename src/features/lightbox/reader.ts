@@ -8,13 +8,12 @@
  *   1. watches the document for a lightbox appearing, with a `MutationObserver`;
  *   2. puts a container of its own **beside** Stash's carousel, never in place of
  *      it, so React is free to re-render its own subtree without ours going with
- *      it — and the carousel keeps existing, hidden, because it is the thing that
- *      holds the lightbox's idea of where it is;
+ *      it — and the carousel keeps existing, hidden, where the lightbox opened it,
+ *      because Stash's footer renders from it;
  *   3. hides Stash's own header and carousel with classes — see `claim`, which does
  *      it the moment the lightbox is known to be one of this gallery's rather than
  *      when there is something to draw, so a reader never watches the wrong pages be
- *      replaced — and puts a container of its own beside the carousel and lays the
- *      pages out in it;
+ *      replaced — and lays the pages out in that container;
  *   4. keeps its **own idea of where the reader is** — a page, `place` — and never
  *      moves Stash's carousel. Stash's own two ways of turning move one *page* where
  *      a screen is one or two of them, and it drops a press that arrives while the
@@ -36,8 +35,6 @@
  * null rather than guessing, and a null turns the mode off and says so. The worst
  * case is a reader who has to press a switch again, never a blank screen.
  */
-// The field plumbing both halves share: this one reads the same custom fields the
-// tools half writes, under the same names, through the same helpers.
 import { LOCALE_CHANGED_EVENT } from "@/i18n";
 import { reader } from "./reader-state";
 import { deactivate, measureAgain, type LocationEvent } from "./reader-render";
@@ -143,9 +140,9 @@ export function install(): void {
 
   observer.observe(document.body, { childList: true, subtree: true });
   window.addEventListener("keydown", onKeyDown, true);
-  // Passive and in the capture phase: this only records where the click landed, and
-  // it must not be able to change what the page does with the click — a card's cover
-  // is a link, and this listener has no business in front of its navigation.
+  // In the capture phase: this only records where the click landed, and it must not
+  // be able to change what the page does with the click — a card's cover is a link,
+  // and this listener has no business in front of its navigation.
   document.addEventListener("click", noteClickedCard, true);
   // Before the click, so the answer to "which gallery is this image in" is usually
   // in hand by the time the lightbox it opens appears. See prefetchImage.
