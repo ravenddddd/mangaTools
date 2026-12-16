@@ -53,6 +53,11 @@ let bulkHost: HTMLElement | null = null;
 let bulkRoot: ReactRoot | null = null;
 let panelInHand: HTMLElement | null = null;
 let renderedGalleryId: string | null = null;
+let pendingLoad: { id: string } | null = null;
+let createTakeover: {
+  button: HTMLElement;
+  listener: (event: Event) => void;
+} | null = null;
 
 function BulkButton(props: { className: string }) {
   useLocale();
@@ -99,32 +104,40 @@ export function syncChaptersTab(): void {
 
   // Manga only, and told by the store rather than by a query: a tab on any other
   // gallery is Stash's, untouched and unasked about.
-  if (markedInStore(id) !== true) return;
+  if (markedInStore(id) !== true) {
+    forgetChaptersTab();
+    return;
+  }
 
   const panel = findPanel();
   if (!panel) {
-    cleanupRoot();
-    cleanupBulk();
-    hideImport();
-    panelInHand = null;
+    releaseDom();
     return;
   }
 
   // Nothing to say without a way to open the lightbox: a takeover that listed
   // chapters nobody could click would be worse than Stash's own rows, which at
   // least go somewhere.
-  if (!bridged()) return;
+  if (!bridged()) {
+    forgetChaptersTab();
+    return;
+  }
 
   const inHand = useChaptersTab.getState().inHand;
   if (inHand?.id === id) {
     render(panel, inHand);
     return;
   }
+  if (pendingLoad?.id === id) return;
 
   useChaptersTab.getState().reset();
   renderedGalleryId = null;
+  const load = { id };
+  pendingLoad = load;
   fetchGallery(id, { sort: "path", direction: "ASC" })
     .then((answer) => {
+      if (pendingLoad !== load) return;
+      pendingLoad = null;
       // Another gallery, or another page, while that was in flight.
       if (galleryIdFromPath(window.location.pathname) !== id) return;
 
@@ -155,6 +168,8 @@ export function syncChaptersTab(): void {
       syncChaptersTab();
     })
     .catch((e) => {
+      if (pendingLoad !== load) return;
+      pendingLoad = null;
       console.error(
         "[mangaReader] could not read this gallery's chapters, so its tab is " +
           "left as Stash drew it:",
@@ -240,18 +255,39 @@ function render(panel: HTMLElement, gallery: ChaptersInHand): void {
 function takeOverCreate(panel: HTMLElement): void {
   const button = stashButtonBefore(panel);
   if (!isStashButton(button)) return;
-  if (button.getAttribute(TAKEN) !== null) return;
+  if (createTakeover?.button === button) return;
 
+  releaseCreate();
+  const listener = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    openForm(null);
+  };
   button.setAttribute(TAKEN, "");
-  button.addEventListener(
+  button.addEventListener("click", listener, true);
+  createTakeover = { button, listener };
+}
+
+function releaseCreate(): void {
+  if (!createTakeover) return;
+  createTakeover.button.removeAttribute(TAKEN);
+  createTakeover.button.classList.remove(CLASS_EDITING);
+  createTakeover.button.removeEventListener(
     "click",
-    (event: Event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      openForm(null);
-    },
+    createTakeover.listener,
     true
   );
+  createTakeover = null;
+}
+
+/** Drops everything this half put into the page, keeping the cached gallery */
+function releaseDom(): void {
+  cleanupRoot();
+  cleanupBulk();
+  hideImport();
+  releaseCreate();
+  panelInHand = null;
+  renderedGalleryId = null;
 }
 
 /**
@@ -338,22 +374,16 @@ useChaptersTab.subscribe((state) => {
 /**
  * A change to a gallery's chapters was written — by this tab, or by the reading half.
  *
- * The copy in hand came from the server, and a surface that keeps a copy of
- * something two surfaces can change has to ask again rather than patch it: what was
- * written may not be what this half would have written.
+ * Draw from what was written rather than fetching it back: the news carries the
+ * list exactly, so the copy in hand cannot go stale waiting for a query.
  */
 watchChapters((galleryId, chapters) => {
-  // Drawn from what was written rather than fetched back: the news carries the list,
-  // and a copy that is *known* is a copy nothing can go stale waiting for.
   useChaptersTab.getState().chaptersWritten(galleryId, chapters);
 });
 
 /** Forgets the gallery in hand, for when the page it belonged to is gone */
 export function forgetChaptersTab(): void {
-  cleanupRoot();
-  cleanupBulk();
-  hideImport();
-  panelInHand = null;
-  renderedGalleryId = null;
+  pendingLoad = null;
+  releaseDom();
   useChaptersTab.getState().reset();
 }

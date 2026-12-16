@@ -12,11 +12,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { answers, patches, toasts } from "./fakes/plugin-api";
-import { resetClient } from "./fakes/store";
+import { answers, patches, queries, toasts } from "./fakes/plugin-api";
+import { resetClient, storeOf } from "./fakes/store";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { forgetChaptersTab } from "../../src/features/chapters/chapters-tab";
+import {
+  forgetChaptersTab,
+  syncChaptersTab,
+} from "../../src/features/chapters/chapters-tab";
 import { installToastBridge } from "../../src/ui/toast";
 import { settle, startReader } from "../support/reader";
 
@@ -77,6 +80,8 @@ async function openTab(
     customFields?: { [key: string]: string };
     stashChapters?: { title: string; image_index: number }[];
     toast?: boolean;
+    settle?: boolean;
+    beforePanel?: () => void;
   } = {}
 ): Promise<HTMLElement> {
   if (options.toast) {
@@ -95,10 +100,12 @@ async function openTab(
   }
   mountBridge();
   await settle();
+  options.beforePanel?.();
 
   const wrapper = chaptersPanel();
   // A mutation the reader's observer sees: the tab is synced on every pass.
   document.body.appendChild(document.createElement("span"));
+  if (options.settle === false) return wrapper;
   await settle();
   return wrapper;
 }
@@ -206,5 +213,54 @@ describe("the Chapters tab", () => {
     await settle(20);
 
     expect(toasts.some((entry) => entry.variant === "danger")).toBe(true);
+  });
+
+  it("requests a gallery's chapters once while the first read is in flight", async () => {
+    const countReads = () =>
+      queries.filter((query) => query.text.includes("query MangaReaderGallery"))
+        .length;
+    let before = 0;
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+      settle: false,
+      beforePanel: () => {
+        before = countReads();
+      },
+    });
+    syncChaptersTab();
+    syncChaptersTab();
+    await settle();
+
+    expect(countReads() - before).toBe(1);
+    expect(wrapper.querySelectorAll(".manga-reader-chapter-row").length).toBe(
+      2
+    );
+  });
+
+  it("releases the takeover when the gallery stops being manga", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    const create = wrapper.querySelector("button.btn") as HTMLElement;
+    expect(create.hasAttribute("data-manga-reader-taken")).toBe(true);
+    fireEvent.click(create);
+    expect(create.classList.contains("manga-reader-chapters-editing")).toBe(
+      true
+    );
+
+    await storeOf([]);
+    document.body.appendChild(document.createElement("span"));
+    await settle();
+
+    expect(wrapper.querySelectorAll(".manga-reader-chapter-row").length).toBe(
+      0
+    );
+    expect(wrapper.querySelector("#manga-reader-chapters-bulk")).toBeNull();
+    expect(create.hasAttribute("data-manga-reader-taken")).toBe(false);
+    expect(create.classList.contains("manga-reader-chapters-editing")).toBe(
+      false
+    );
+    fireEvent.click(create);
+    expect(document.querySelector('input[name="title"]')).toBeNull();
   });
 });
