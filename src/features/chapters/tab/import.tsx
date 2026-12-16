@@ -6,10 +6,10 @@ import { Button } from "@/native/stash";
 import { React } from "@/ui/react";
 import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
-import { writeChapters } from "./chapters-write";
 import { toast } from "@/ui/toast";
-import { editorsOpen, useChaptersTab } from "./tab-store";
-import type { ChaptersInHand } from "./tab-state";
+import { writeChapters } from "../chapters-write";
+import type { ChaptersInHand } from "./state";
+import { editorsOpen, useChaptersTab } from "./store";
 
 let active: {
   panel: HTMLElement;

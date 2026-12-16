@@ -9,14 +9,13 @@ import {
   moveChapterStart,
   removeChapterStartingAt,
   renameChapterAt,
-} from "./chapters";
-import { writeChapters } from "./chapters-write";
-import { pageIndexAt } from "./tab-dom";
-import { PagePreview } from "./tab-preview";
-import { useChaptersTab } from "./tab-store";
-import type { ChaptersInHand, ChapterFormState } from "./tab-state";
+} from "../chapters";
 import { readingPageIdNow } from "@/features/lightbox/takeover";
-import { toast } from "@/ui/toast";
+import { applyEdit } from "./actions";
+import { pageIndexAt } from "./dom";
+import { PagePreview } from "./preview";
+import type { ChaptersInHand, ChapterFormState } from "./state";
+import { useChaptersTab } from "./store";
 
 /**
  * The single-chapter form, in place of the rows. Mirrors Stash's form layout; its
@@ -193,31 +192,6 @@ function deleteChapter(
   }
 
   applyEdit(gallery, next);
-}
-
-/** Writes one change; success closes the editor, failure leaves it open and toasts. */
-export function applyEdit(
-  gallery: ChaptersInHand,
-  next: MangaReaderChapter[]
-): void {
-  const store = useChaptersTab.getState();
-  if (store.busy) return;
-  store.beginWrite();
-
-  writeChapters(gallery.id, next, gallery.pages).then(
-    () => {
-      useChaptersTab.getState().finishWrite(gallery.id);
-    },
-    (e: unknown) => {
-      // Both editors stay open with what was typed; the toast reports the failure.
-      useChaptersTab.getState().failWrite(gallery.id);
-      toast(t("mangaReader.chapterWriteFailed"), "danger");
-      console.error(
-        "[mangaReader] could not write this gallery's chapters:",
-        e
-      );
-    }
-  );
 }
 
 /** Closes the form without writing anything */

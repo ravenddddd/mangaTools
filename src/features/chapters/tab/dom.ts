@@ -1,5 +1,5 @@
 /** Panel lookup and the page arithmetic both chapter editors share. */
-import type { ChaptersInHand } from "./tab-state";
+import type { ChaptersInHand } from "./state";
 
 /** The bulk-create button inserted before Stash's panel */
 export const BULK_ID = "manga-reader-chapters-bulk";

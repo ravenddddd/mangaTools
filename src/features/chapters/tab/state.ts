@@ -1,8 +1,5 @@
-/** Shapes of the Chapters tab takeover; UI state lives in tab-store. */
-import type {
-  MangaReaderChapter,
-  MangaReaderPlacedChapter,
-} from "@/features/chapters/chapters";
+/** Shapes of the Chapters tab takeover; UI state lives in store.ts. */
+import type { MangaReaderChapter, MangaReaderPlacedChapter } from "../chapters";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 import type { LightboxImage } from "@/features/lightbox/stash/stash-lightbox";
 

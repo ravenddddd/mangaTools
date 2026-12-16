@@ -4,8 +4,8 @@ import { Button, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";
 import { takeOver } from "@/features/lightbox/stash/bridge";
 import { pageUrl } from "@/features/lightbox/layout/spreads";
-import { pageIndexAt } from "./tab-dom";
-import type { ChaptersInHand } from "./tab-state";
+import { pageIndexAt } from "./dom";
+import type { ChaptersInHand } from "./state";
 
 /**
  * Shows the page a number points at: hovering previews it, clicking opens the

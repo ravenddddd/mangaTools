@@ -6,8 +6,8 @@
  * fetching and writing stay in the controller.
  */
 import { create } from "zustand";
-import { placeChapters, type MangaReaderChapter } from "./chapters";
-import type { ChaptersInHand, ChapterFormState } from "./tab-state";
+import { placeChapters, type MangaReaderChapter } from "../chapters";
+import type { ChaptersInHand, ChapterFormState } from "./state";
 
 interface ChaptersTabState {
   inHand: ChaptersInHand | null;

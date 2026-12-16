@@ -2,12 +2,12 @@
 import { t } from "@/i18n";
 import { Button, FormControl, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";
-import { addChaptersAt, parseChapterList } from "./chapters";
-import { pageIndexAt } from "./tab-dom";
-import { applyEdit } from "./tab-form";
-import { PagePreview } from "./tab-preview";
-import { useChaptersTab } from "./tab-store";
-import type { ChaptersInHand } from "./tab-state";
+import { addChaptersAt, parseChapterList } from "../chapters";
+import { applyEdit } from "./actions";
+import { pageIndexAt } from "./dom";
+import { PagePreview } from "./preview";
+import type { ChaptersInHand } from "./state";
+import { useChaptersTab } from "./store";
 
 const BULK_LIMIT = 64;
 

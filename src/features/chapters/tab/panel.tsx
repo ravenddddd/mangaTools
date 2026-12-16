@@ -5,11 +5,11 @@ import { useLocale } from "@/i18n/use-locale";
 import { React } from "@/ui/react";
 import { Button } from "@/native/stash";
 import { takeOver } from "@/features/lightbox/stash/bridge";
-import type { MangaReaderPlacedChapter } from "./chapters";
-import { ChapterForm, openForm } from "./tab-form";
-import { BulkEditor } from "./tab-bulk";
-import { useChaptersTab } from "./tab-store";
-import type { ChaptersInHand } from "./tab-state";
+import type { MangaReaderPlacedChapter } from "../chapters";
+import { BulkEditor } from "./bulk";
+import { ChapterForm, openForm } from "./form";
+import type { ChaptersInHand } from "./state";
+import { useChaptersTab } from "./store";
 
 export function ChaptersPanel() {
   useLocale();

@@ -10,7 +10,7 @@ import { Button } from "@/native/stash";
 import { React } from "@/ui/react";
 import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
-import type { ChaptersInHand } from "./tab-state";
+import type { ChaptersInHand } from "./tab/state";
 import {
   BULK_HOST,
   BULK_ID,
@@ -18,11 +18,11 @@ import {
   isStashButton,
   placeBulkHost,
   stashButtonBefore,
-} from "./tab-dom";
-import { openForm } from "./tab-form";
-import { hideImport, syncImport } from "./tab-import";
-import { ChaptersPanel } from "./tab-panel";
-import { editorsOpen, useChaptersTab } from "./tab-store";
+} from "./tab/dom";
+import { openForm } from "./tab/form";
+import { hideImport, syncImport } from "./tab/import";
+import { ChaptersPanel } from "./tab/panel";
+import { editorsOpen, useChaptersTab } from "./tab/store";
 import { bridged } from "@/features/lightbox/stash/bridge";
 import { placeChapters } from "./chapters";
 import { chaptersOf } from "./chapters-source";

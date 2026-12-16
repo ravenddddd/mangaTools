@@ -1839,14 +1839,16 @@ mangaTools/
 │       │   ├── chapters-source.ts Reading a gallery's chapters from an answer
 │       │   ├── chapters-write.ts The write path, and who is told about it
 │       │   ├── chapters-tab.tsx  The gallery page's Chapters tab takeover
-│       │   ├── tab-panel.tsx     The Chapters tab rows
-│       │   ├── tab-form.tsx      The single-chapter form
-│       │   ├── tab-bulk.tsx      The bulk chapter editor
-│       │   ├── tab-import.tsx    The import control
-│       │   ├── tab-preview.tsx   The page preview button
-│       │   ├── tab-dom.ts        Panel lookup and page arithmetic
-│       │   ├── tab-state.ts      The tab's data shapes
-│       │   └── tab-store.ts      The tab's UI store
+│       │   └── tab/             The Chapters tab UI and its UI store
+│       │       ├── panel.tsx     The chapter rows
+│       │       ├── form.tsx      The single-chapter form
+│       │       ├── bulk.tsx      The bulk chapter editor
+│       │       ├── import.tsx    The import control
+│       │       ├── preview.tsx   The page preview button
+│       │       ├── actions.ts    The shared apply-edit action
+│       │       ├── dom.ts        Panel lookup and page arithmetic
+│       │       ├── state.ts      The tab's data shapes
+│       │       └── store.ts      The tab's UI store
 │       └── lightbox/             The reading half
 │           ├── takeover.ts       The reader itself: the observer, the drawing, the keys
 │           ├── namespace.ts      The reader's own types, and window.MangaReader
