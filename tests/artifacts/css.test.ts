@@ -79,8 +79,16 @@ const TOOLS_RULES: [RegExp, string][] = [
     "a switch and its fold slot share one control cell",
   ],
   [
-    /\.manga-tools-setting-fold-slot\s*\{[^}]*width:\s*2rem/,
+    /\.mk-settings-page\s+\.setting\.manga-tools-setting\s*\{[^}]*--manga-tools-fold-slot:\s*2rem[^}]*--manga-tools-control-gap:\s*6px/,
+    "the fold slot and control gap are defined once for switches and other rows",
+  ],
+  [
+    /\.manga-tools-setting-fold-slot\s*\{[^}]*width:\s*var\(--manga-tools-fold-slot\)/,
     "every switch reserves the fold slot so the switches line up",
+  ],
+  [
+    /@media \(min-width: 721px\)\s*\{[\s\S]*\.mk-settings-page\s+\.setting\.manga-tools-setting\s*>\s*div:last-child:not\(\.manga-tools-setting-controls\)\s*\{[^}]*padding-right:\s*calc\(\s*var\(--manga-tools-fold-slot\)\s*\+\s*var\(--manga-tools-control-gap\)\s*\)/,
+    "wide rows without a switch reserve the same fold slot as the switches",
   ],
   [
     /\.manga-tools-field-host\.hide-performers\s*~\s*\.form-group\[data-field="performer_ids"\]\s*\{[^}]*display:\s*none/,

@@ -121,6 +121,15 @@
     flex: 0 0 auto;
     margin-left: auto;
   }
+
+  .mk-settings-page
+    .setting.manga-tools-setting
+    > div:last-child:not(.manga-tools-setting-controls) {
+    padding-right: calc(
+      var(--manga-tools-fold-slot) +
+      var(--manga-tools-control-gap)
+    );
+  }
 }
 
 @media (max-width: 720px) {
@@ -135,12 +144,17 @@
   }
 }
 
+.mk-settings-page .setting.manga-tools-setting {
+  --manga-tools-fold-slot: 2rem;
+  --manga-tools-control-gap: 6px;
+}
+
 /* A setting's control cell: the switch and its fold slot in one inline row at
  * the right edge. */
 .manga-tools-setting-controls {
   align-items: center;
   display: inline-flex;
-  gap: 6px;
+  gap: var(--manga-tools-control-gap);
   justify-content: flex-end;
 }
 
@@ -151,7 +165,7 @@
   display: inline-flex;
   flex: 0 0 auto;
   justify-content: center;
-  width: 2rem;
+  width: var(--manga-tools-fold-slot);
 }
 
 /* Copied from Stash's settings stylesheet: the fold caret beside a setting's
