@@ -45,6 +45,7 @@ import {
 } from "./stash/stash-lightbox";
 import { centred, fitView, isZoomed } from "./layout/zoom";
 import {
+  cancelGestures,
   onNavClick,
   onSpreadClick,
   onSpreadPress,
@@ -444,13 +445,14 @@ export function ensureColumn(
  * function undoing the zoom on every pass of a lightbox that never had a column in it.
  */
 export function removeColumn(): void {
+  reader.scrollTo = null;
+  reader.fittedWith = null;
   if (reader.columnFor === null) return;
 
   reader.columnFor = null;
   reader.columnIn = null;
   reader.columnPagesOf = null;
   forgetColumn();
-  reader.scrollTo = null;
   reader.view = fitView();
   // And the screen is drawn again: while the column was up, nothing was drawn into
   // this container and `shownAt` still says the screen from before it — which the pass
@@ -567,6 +569,13 @@ export function decodedImage(image: HTMLImageElement): Promise<unknown> {
     : Promise.resolve();
 }
 
+let revealTimer: number | null = null;
+
+function clearRevealTimer(): void {
+  if (revealTimer !== null) window.clearTimeout(revealTimer);
+  revealTimer = null;
+}
+
 /**
  * Draws one screen, and warms the pages either side of it.
  *
@@ -583,6 +592,7 @@ export function draw(screen: MangaReaderScreen, at: number): void {
   // A fresh draw supersedes any wait in flight: whatever was being waited for is
   // not what is being drawn now. See `awaiting` for what the wait is for.
   reader.awaiting = -1;
+  clearRevealTimer();
 
   // In reading order: the earlier page first in the DOM, which for a
   // right-to-left book is the right-hand one — the stylesheet reverses them, so
@@ -603,6 +613,7 @@ export function draw(screen: MangaReaderScreen, at: number): void {
     // Superseded by a later turn, or the mode went off while waiting.
     if (revealed || mine !== reader.drawGeneration || !reader.container) return;
     revealed = true;
+    clearRevealTimer();
 
     // The wait is over, and the screen is a screen the container's children can
     // answer for again — which is what tells a container React has taken away from
@@ -633,7 +644,10 @@ export function draw(screen: MangaReaderScreen, at: number): void {
   } else {
     reader.awaiting = at;
     Promise.all(probes.map(decodedImage)).then(reveal);
-    window.setTimeout(reveal, REVEAL_BUDGET_MS);
+    revealTimer = window.setTimeout(() => {
+      revealTimer = null;
+      reveal();
+    }, REVEAL_BUDGET_MS);
   }
 
   reader.shownAt = at;
@@ -718,6 +732,17 @@ export function screenNow(gallery: MangaReaderGallery): number {
  * lightbox may already be closing.
  */
 export function deactivate(): void {
+  cancelGestures();
+  clearRevealTimer();
+  reader.drawGeneration += 1;
+  reader.awaiting = -1;
+  removeColumn();
+
+  if (reader.clickRoot) {
+    reader.clickRoot.removeEventListener("click", onNavClick, true);
+    reader.clickRoot = null;
+  }
+
   if (reader.container) {
     unmountStage();
     reader.container.remove();
@@ -728,8 +753,6 @@ export function deactivate(): void {
   // This much is for the container that had one: the lightbox is gone and nothing
   // should be waiting on its release.
   reader.view = fitView();
-  reader.pressed = null;
-  reader.held = false;
 
   // The header goes with the drawing, and the lightbox gets Stash's own back: the
   // class that hides its chrome is the one that carries this plugin's.
@@ -758,11 +781,6 @@ export function closeLightbox(): void {
   // own. The answer still checks the element, so this is a tidy-up, not the guard.
   reader.pending = null;
   forgetOpenMenu();
-
-  if (reader.clickRoot) {
-    reader.clickRoot.removeEventListener("click", onNavClick, true);
-    reader.clickRoot = null;
-  }
 
   deactivate();
   reader.root = null;

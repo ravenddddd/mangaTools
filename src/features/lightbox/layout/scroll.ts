@@ -556,6 +556,7 @@ export function columnScrolled(into: HTMLElement): void {
  * reader-render.ts, which is the only caller).
  */
 export function forgetColumn(): void {
+  column = null;
   virtual = null;
   columnPages = [];
   columnUrlOf = null;

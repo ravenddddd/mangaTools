@@ -10,7 +10,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { container, drawn, settle, startReader } from "../support/reader";
+import {
+  container,
+  drawn,
+  layOut,
+  pointer,
+  settle,
+  startReader,
+} from "../support/reader";
+import { reader } from "../../src/features/lightbox/reader-state";
 
 const IDS = ["301", "302", "303"];
 
@@ -57,6 +65,38 @@ describe("a container React removes", () => {
       "under the display"
     ).toBe(true);
     expect(drawn().length, "and the screen is still drawn").toBe(1);
+  });
+});
+
+describe("a lightbox closed mid-gesture", () => {
+  it("drops the finger and its document listeners", async () => {
+    const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
+    if (!world.container) throw new Error("the reader drew a container");
+    layOut(world.container, { left: 0, top: 0, width: 900, height: 600 });
+    world.container.dispatchEvent(
+      pointer("pointerdown", { id: 1, x: 100, y: 300 })
+    );
+    expect(reader.touches.size).toBe(1);
+
+    const removed = vi.spyOn(document, "removeEventListener");
+    world.box.lightbox.remove();
+    await settle();
+
+    expect(reader.touches.size, "the touch is forgotten").toBe(0);
+    expect(reader.touchDown, "and no gesture is left").toBeNull();
+    expect(reader.touchPan).toBeNull();
+    expect(
+      removed.mock.calls.map((call) => call[0]),
+      "the document listeners are detached"
+    ).toEqual(
+      expect.arrayContaining([
+        "pointermove",
+        "pointerup",
+        "pointercancel",
+        "mousemove",
+        "mouseup",
+      ])
+    );
   });
 });
 

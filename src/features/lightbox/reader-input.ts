@@ -660,8 +660,7 @@ export function onSpreadMove(event: Event): void {
 }
 
 export function onSpreadRelease(event: Event): void {
-  document.removeEventListener("mousemove", onSpreadMove);
-  document.removeEventListener("mouseup", onSpreadRelease);
+  detachMouseDrag();
 
   // Stash's other half: a press that lasted is not the tap that turns a page, even
   // if the pointer stayed put. A reader who pressed and thought better of it has
@@ -828,6 +827,38 @@ export function onTouchMove(event: Event): void {
   applyView();
 }
 
+function detachMouseDrag(): void {
+  document.removeEventListener("mousemove", onSpreadMove);
+  document.removeEventListener("mouseup", onSpreadRelease);
+}
+
+function detachTouch(): void {
+  document.removeEventListener("pointermove", onTouchMove);
+  document.removeEventListener("pointerup", onTouchUp);
+  document.removeEventListener("pointercancel", onTouchUp);
+}
+
+/** Abandons any gesture in flight, with the document listeners it left behind */
+export function cancelGestures(): void {
+  detachMouseDrag();
+  detachTouch();
+
+  if (reader.wheelRest !== null) {
+    window.clearTimeout(reader.wheelRest);
+    reader.wheelRest = null;
+  }
+  reader.wheelRun = 0;
+  reader.touches.clear();
+  reader.touchDown = null;
+  reader.touchPan = null;
+  reader.pinch = null;
+  reader.lastTap = null;
+  reader.touchAnsweredAt = 0;
+  reader.dragFrom = null;
+  reader.pressed = null;
+  reader.held = false;
+}
+
 /** The last finger lifted, or was cancelled: what the gesture was is decided here */
 export function onTouchUp(event: Event): void {
   const up = event as PointerEvent;
@@ -844,9 +875,7 @@ export function onTouchUp(event: Event): void {
     return;
   }
 
-  document.removeEventListener("pointermove", onTouchMove);
-  document.removeEventListener("pointerup", onTouchUp);
-  document.removeEventListener("pointercancel", onTouchUp);
+  detachTouch();
 
   const wasPinch = reader.pinch !== null;
   const start = reader.touchDown;

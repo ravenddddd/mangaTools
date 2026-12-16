@@ -472,10 +472,8 @@ export function removeProgress(lightbox: Element): void {
   // Let go of it without asking for the page it was over. A release *seeks*, and this
   // one would seek into a lightbox that is being taken apart: the reader would lay out
   // and draw a screen for a container that no longer exists, over and over.
-  if (pressed) {
-    document.removeEventListener("mousemove", onMove);
-    document.removeEventListener("mouseup", onRelease);
-  }
+  detachMouseDrag();
+  detachPointerDrag();
 
   stopTimers();
 
@@ -494,6 +492,8 @@ export function removeProgress(lightbox: Element): void {
   showing = false;
   asleep = true;
   pointer = null;
+  target = 0;
+  lastJump = 0;
   pressed = false;
   onTrack = false;
   // The width remembered for the pages and the wake that was owed are both the
@@ -914,13 +914,17 @@ function onPointerMove(event: Event): void {
   onMove(event);
 }
 
+function detachPointerDrag(): void {
+  document.removeEventListener("pointermove", onPointerMove);
+  document.removeEventListener("pointerup", onPointerRelease);
+  document.removeEventListener("pointercancel", onPointerRelease);
+}
+
 function onPointerRelease(event: Event): void {
   const up = event as PointerEvent;
   if (up.pointerType === "mouse") return;
 
-  document.removeEventListener("pointermove", onPointerMove);
-  document.removeEventListener("pointerup", onPointerRelease);
-  document.removeEventListener("pointercancel", onPointerRelease);
+  detachPointerDrag();
   onRelease();
 }
 
@@ -929,9 +933,13 @@ function onMove(event: Event): void {
   scrubTo(fractionAt(event as MouseEvent));
 }
 
-function onRelease(): void {
+function detachMouseDrag(): void {
   document.removeEventListener("mousemove", onMove);
   document.removeEventListener("mouseup", onRelease);
+}
+
+function onRelease(): void {
+  detachMouseDrag();
 
   pressed = false;
   settle();

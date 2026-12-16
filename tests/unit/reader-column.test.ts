@@ -10,8 +10,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { startReader } from "../support/reader";
-import { pageAtTop } from "../../src/features/lightbox/layout/scroll";
+import { settle, startReader } from "../support/reader";
+import {
+  columnZoom,
+  pageAtTop,
+} from "../../src/features/lightbox/layout/scroll";
+import { reader } from "../../src/features/lightbox/reader-state";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
@@ -70,5 +74,29 @@ describe("the column itself", () => {
       (rows[0] as HTMLElement).style.aspectRatio,
       "each row reserving the height its page asks for"
     ).toBe("1000 / 1500");
+  });
+
+  it("forgets the column and its scrolling class when closed", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      mode: "scroll",
+    });
+    const lightbox = world.box.lightbox;
+    expect(
+      lightbox.classList.contains("manga-reader-position-scrolling"),
+      "the column marks the lightbox while it is up"
+    ).toBe(true);
+
+    lightbox.remove();
+    await settle();
+
+    expect(reader.columnFor).toBeNull();
+    expect(columnZoom(), "the zoom is forgotten with the column").toBe(1);
+    expect(reader.fittedWith, "and its fit").toBeNull();
+    expect(
+      lightbox.classList.contains("manga-reader-position-scrolling"),
+      "the mark goes with the column"
+    ).toBe(false);
   });
 });
