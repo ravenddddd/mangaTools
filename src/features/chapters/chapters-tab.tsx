@@ -143,7 +143,7 @@ export function syncChaptersTab(): void {
         id,
         images: answer.images,
         pages: answer.pages,
-        stored: read.chapters,
+        baseChapters: read.chapters,
         chapters: placeChapters(read.chapters, answer.pages),
         importable: read.importable,
         hasOwn: read.hasOwn,

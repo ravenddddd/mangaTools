@@ -268,7 +268,7 @@ function createFromList(
 ): void {
   const order = gallery.pages.map((page) => page.id);
   const next = addChaptersAt(
-    gallery.stored,
+    gallery.baseChapters,
     order,
     entries.map((e) => ({ pageId: order[e.page - 1], title: e.title }))
   );

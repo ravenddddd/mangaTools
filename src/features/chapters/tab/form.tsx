@@ -141,7 +141,7 @@ function submitForm(
   const pageId = gallery.pages[at].id;
 
   if (current.startPageId === null) {
-    const next = addChapterAt(gallery.stored, order, pageId, title);
+    const next = addChapterAt(gallery.baseChapters, order, pageId, title);
     if (!next) {
       store.setValidationError("mangaReader.chapterStartTaken");
       return;
@@ -151,7 +151,7 @@ function submitForm(
     return;
   }
 
-  let next: MangaReaderChapter[] | null = gallery.stored;
+  let next: MangaReaderChapter[] | null = gallery.baseChapters;
   if (title !== current.initialTitle) {
     next = renameChapterAt(next, order, current.startPageId, title);
   }
@@ -164,7 +164,7 @@ function submitForm(
     return;
   }
 
-  if (next === gallery.stored) {
+  if (next === gallery.baseChapters) {
     // Nothing changed after all — the buttons say otherwise, but a form that wrote
     // the value it already had would be a write nobody asked for.
     closeForm();
@@ -184,7 +184,7 @@ function deleteChapter(
   // Match the chapter's recorded start, not the page it now holds, so a stale form
   // cannot delete a different chapter.
   const next = removeChapterStartingAt(
-    gallery.stored,
+    gallery.baseChapters,
     gallery.pages.map((page) => page.id),
     current.startPageId
   );

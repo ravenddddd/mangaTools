@@ -18,7 +18,11 @@ export interface ChaptersInHand {
   id: string;
   images: LightboxImage[];
   pages: MangaReaderPage[];
-  stored: MangaReaderChapter[];
+  /**
+   * The chapter list edits start from: the plugin field when `hasOwn` is true,
+   * otherwise Stash's rows translated for these pages.
+   */
+  baseChapters: MangaReaderChapter[];
   chapters: MangaReaderPlacedChapter[];
   importable: MangaReaderChapter[];
   hasOwn: boolean;
@@ -42,7 +46,7 @@ interface ChaptersTabState {
 interface ChaptersTabStore extends ChaptersTabState {
   reset(): void;
   setGallery(gallery: ChaptersInHand): void;
-  chaptersWritten(galleryId: string, stored: MangaReaderChapter[]): void;
+  chaptersWritten(galleryId: string, written: MangaReaderChapter[]): void;
   showForm(form: ChapterFormState): void;
   hideForm(): void;
   setValidationError(error: string): void;
@@ -92,14 +96,14 @@ export const useChaptersTab = create<ChaptersTabStore>((set, get) => ({
     set({ inHand: gallery });
   },
 
-  chaptersWritten(galleryId, stored) {
+  chaptersWritten(galleryId, written) {
     const gallery = get().inHand;
     if (!gallery || gallery.id !== galleryId) return;
     set({
       inHand: {
         ...gallery,
-        stored,
-        chapters: placeChapters(stored, gallery.pages),
+        baseChapters: written,
+        chapters: placeChapters(written, gallery.pages),
         hasOwn: true,
       },
     });
