@@ -119,6 +119,11 @@ function IconLine(props: {
 
   const button = React.useRef<HTMLElement | null>(null);
   const fileInput = React.useRef<HTMLInputElement | null>(null);
+  /** Invalidates an in-flight upload when this slot changes for any reason. */
+  const uploadToken = React.useRef(0);
+  React.useEffect(() => {
+    uploadToken.current += 1;
+  }, [props.value]);
   const Overlay = Bootstrap ? Bootstrap.Overlay : null;
   const Popover = Bootstrap ? Bootstrap.Popover : null;
   const Content = Popover ? Popover.Content : null;
@@ -199,9 +204,10 @@ function IconLine(props: {
                 const file = input.files?.[0];
                 input.value = "";
                 if (!file) return;
+                const token = ++uploadToken.current;
                 svgDataUri(file, (value, tooLarge) => {
+                  if (token !== uploadToken.current) return;
                   if (value) {
-                    props.onProblem("");
                     props.onChange(value);
                     return;
                   }
@@ -280,6 +286,14 @@ export function IconsDialog(props: {
   const problems = problemsState[0];
   const setProblems = problemsState[1];
 
+  const updateSlot = (slot: IconSlot, next: string) => {
+    setProblems((previous) => ({ ...previous, [slot]: "" }));
+    setDraft((previous) => ({ ...previous, [slot]: next }));
+  };
+  const reportProblem = (slot: IconSlot, message: string) => {
+    setProblems((previous) => ({ ...previous, [slot]: message }));
+  };
+
   /**
    * What is wrong with a slot's value, as a message: a name Stash does not have,
    * an upload that was refused, or the mark left empty.
@@ -330,17 +344,9 @@ export function IconsDialog(props: {
                   label={line.label ? t(line.label) : ""}
                   value={draft[line.slot] || ""}
                   problem={problemOf(line.slot)}
-                  onChange={(next) => {
-                    setProblems({ ...problems, [line.slot]: "" });
-                    setDraft({ ...draft, [line.slot]: next });
-                  }}
-                  onProblem={(message) =>
-                    setProblems({ ...problems, [line.slot]: message })
-                  }
-                  onClear={() => {
-                    setProblems({ ...problems, [line.slot]: "" });
-                    setDraft({ ...draft, [line.slot]: "" });
-                  }}
+                  onChange={(next) => updateSlot(line.slot, next)}
+                  onProblem={(message) => reportProblem(line.slot, message)}
+                  onClear={() => updateSlot(line.slot, "")}
                 />
               ))}
             </div>

@@ -9,7 +9,7 @@
  * Testing Library is the renderer; the assertions are about what the dialog
  * draws, which is what the old ones were about too.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import { fireEvent, render } from "@testing-library/react";
 import * as React from "react";
@@ -19,6 +19,10 @@ import {
   IconsDialog,
   IconsSetting,
 } from "../../src/features/icons/icon-settings";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("the settings row", () => {
   it("has a heading and a button that opens the dialog", () => {
@@ -38,6 +42,23 @@ describe("the dialog", () => {
         onSave: () => undefined,
       })
     ).container;
+
+  function pendingFileReader() {
+    const pending: Array<{
+      result: string;
+      onload: (() => void) | null;
+    }> = [];
+    class PendingFileReader {
+      result = "";
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      readAsText(): void {
+        pending.push(this);
+      }
+    }
+    vi.stubGlobal("FileReader", PendingFileReader);
+    return pending;
+  }
 
   it("draws one name field per slot, showing the value in force", () => {
     const previous = settings.icons;
@@ -67,6 +88,74 @@ describe("the dialog", () => {
       clears.filter((clear) => clear.getAttribute("disabled") !== null).length,
       "the mark cannot be empty"
     ).toBe(1);
+  });
+
+  it("keeps edits made while an SVG upload is still reading", () => {
+    const pending = pendingFileReader();
+    const previous = settings.icons;
+    settings.icons = { ...DEFAULT_ICONS };
+    try {
+      const container = dialog();
+      const inputs = [
+        ...container.querySelectorAll("input.text-input"),
+      ] as HTMLInputElement[];
+      const fileInputs = [
+        ...container.querySelectorAll('input[type="file"]'),
+      ] as HTMLInputElement[];
+      const markFile = fileInputs[0];
+      Object.defineProperty(markFile, "files", {
+        configurable: true,
+        value: [{ size: 64 }],
+      });
+      fireEvent.change(markFile);
+      expect(pending, "the upload is waiting on FileReader").toHaveLength(1);
+
+      fireEvent.change(inputs[1], { target: { value: "crow" } });
+      pending[0].result = "<svg></svg>";
+      pending[0].onload?.();
+
+      expect(
+        inputs[1].value,
+        "the earlier upload does not roll back another slot's edit"
+      ).toBe("crow");
+    } finally {
+      settings.icons = previous;
+    }
+  });
+
+  it("ignores an upload that finishes after its own slot was edited", () => {
+    const pending = pendingFileReader();
+    const previous = settings.icons;
+    settings.icons = { ...DEFAULT_ICONS };
+    try {
+      const container = dialog();
+      const markInput = container.querySelector(
+        "input.text-input"
+      ) as HTMLInputElement;
+      const markFile = container.querySelector(
+        'input[type="file"]'
+      ) as HTMLInputElement;
+      Object.defineProperty(markFile, "files", {
+        configurable: true,
+        value: [{ size: 64 }],
+      });
+      fireEvent.change(markFile);
+      fireEvent.change(markInput, { target: { value: "torii-gate" } });
+
+      pending[0].result = "<svg></svg>";
+      pending[0].onload?.();
+
+      expect(
+        markInput.value,
+        "the late upload does not overwrite the newer value"
+      ).toBe("torii-gate");
+      expect(
+        container.querySelector(".manga-tools-slot-icon.is-mask"),
+        "the upload is dropped rather than drawn"
+      ).toBeNull();
+    } finally {
+      settings.icons = previous;
+    }
   });
 
   it("opens a hidden React file input from each slot's upload button", () => {
