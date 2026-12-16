@@ -8,10 +8,8 @@
  * old suite.
  */
 import { describe, expect, it } from "vitest";
-import {
-  adoptLanguageCriterion,
-  registerLanguageCriterionOption,
-} from "../../src/features/filters/filter-model";
+import { adoptLanguageCriterion } from "../../src/features/filters/filter-query";
+import { registerLanguageCriterionOption } from "../../src/features/filters/filter-registration";
 import { customFieldsCriterion, makeFilterModel } from "./fakes/filter-model";
 import { FIELD_NAME } from "../../src/core/fields";
 

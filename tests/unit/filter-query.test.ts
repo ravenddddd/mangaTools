@@ -4,7 +4,7 @@
  * one custom-fields type Stash always understands.
  *
  * Ported from `tests/sections/05-filter-model.js`. It imports the module
- * directly, so failures point at a line in `features/filters/filter-model.ts`
+ * directly, so failures point at a line in `features/filters/filter-query.ts`
  * instead of at a bundle offset.
  */
 import { describe, expect, it } from "vitest";
@@ -26,7 +26,7 @@ import {
   readMangaFilter,
   readOriginalFilter,
   removeConditionQuery,
-} from "../../src/features/filters/filter-model";
+} from "../../src/features/filters/filter-query";
 import {
   censorshipConditionsOf,
   conditionsOf,

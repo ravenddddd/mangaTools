@@ -205,8 +205,8 @@ exists with an empty editor box, into which this plugin portals its own card
 (`dialog-cards.tsx`) — the same pattern stashDiscoverLite's filter card uses.
 Each card keeps its own selection and merges it into the URL when **Apply** is
 pressed, exactly as the sidebar does, with every card's edit written in one URL
-change; `src/filter-model.ts` holds the operations the two surfaces share, so a
-click cannot come to mean different things in the two places.
+change; `features/filters/filter-query.ts` holds the operations the two surfaces
+share, so a click cannot come to mean different things in the two places.
 
 **The criterion is a custom field, and Stash is told it is a language.** It has to
 be stored as one: Stash decodes the query string before a plugin's filter option
@@ -1811,7 +1811,10 @@ mangaTools/
 │       │   ├── group.tsx         Translation group dropdown options and hints
 │       │   └── censorship.tsx    Censorship icons, labels and dropdown options
 │       ├── filters/              The gallery list's filters
-│       │   ├── filter-model.ts   Criterion read/write for every field (pure, no DOM)
+│       │   ├── filter-registration.ts  Criterion option registration for Stash's dialog
+│       │   ├── filter-query.ts   Criterion read/write and query building for every field
+│       │   ├── filter-labels.ts  Field tables and tag wording
+│       │   ├── filter-types.ts   Shared criterion lookups and constants
 │       │   ├── filter-ui.tsx     The dialog's rows and the tag DOM both surfaces share
 │       │   ├── filter-candidates.ts  The values present in the current filter's galleries
 │       │   ├── sidebar-filter.tsx  The five sidebar filter sections

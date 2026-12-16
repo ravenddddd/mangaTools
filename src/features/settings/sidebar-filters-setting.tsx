@@ -4,7 +4,7 @@ import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { resolveSelect } from "@/native/stash";
-import { fieldLabel } from "@/features/filters/filter-model";
+import { fieldLabel } from "@/features/filters/filter-labels";
 import { settings, type SettingsPatch } from "@/core/settings";
 import {
   SIDEBAR_FILTERS,

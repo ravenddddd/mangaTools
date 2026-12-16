@@ -1,8 +1,6 @@
 /** Field descriptors and card working-copy helpers for the filter dialog. */
+import { conditionLabel } from "./filter-labels";
 import {
-  conditionLabel,
-  emptySelection,
-  FIELD_CARD_TYPES,
   presenceConditions,
   readCensorshipFilter,
   readGroupFilter,
@@ -12,8 +10,13 @@ import {
   sameSelection,
   valuedConditions,
   withoutModifier,
-} from "./filter-model";
-import { customFieldsCriterion, isConditionOf } from "./filter-types";
+} from "./filter-query";
+import {
+  emptySelection,
+  FIELD_CARD_TYPES,
+  customFieldsCriterion,
+  isConditionOf,
+} from "./filter-types";
 import {
   censorshipLeading,
   languageMark,

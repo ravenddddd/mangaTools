@@ -10,7 +10,7 @@
 import { React } from "@/ui/react";
 import { gqlDoc } from "@/core/plugin-api";
 import { censorshipOf, pickLanguage, stashClient } from "@/core/store";
-import { galleryFilterWithoutField } from "./filter-model";
+import { galleryFilterWithoutField } from "./filter-query";
 import { isFilterFieldKey } from "./filter-types";
 import { watchStore } from "@/core/store-bridge";
 import {

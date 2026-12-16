@@ -17,10 +17,8 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { DialogFilterCards } from "../../src/features/filters/dialog-cards";
-import {
-  FIELD_CARD_TYPES,
-  registerDialogCriterionOptions,
-} from "../../src/features/filters/filter-model";
+import { registerDialogCriterionOptions } from "../../src/features/filters/filter-registration";
+import { FIELD_CARD_TYPES } from "../../src/features/filters/filter-types";
 import { installDialogDom } from "./fakes/dialog";
 import { settings } from "../../src/core/settings";
 import { setTranslationGroupsProvider } from "../../src/core/store";

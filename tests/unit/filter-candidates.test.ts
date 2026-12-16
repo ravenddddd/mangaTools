@@ -24,7 +24,7 @@ import {
   candidateValues,
   forgetCandidateAnswers,
 } from "../../src/features/filters/filter-candidates";
-import { galleryFilterWithoutField } from "../../src/features/filters/filter-model";
+import { galleryFilterWithoutField } from "../../src/features/filters/filter-query";
 import { settings } from "../../src/core/settings";
 import { setTranslationGroupsProvider } from "../../src/core/store";
 import { notifyStoreWatchers } from "../../src/core/store-bridge";

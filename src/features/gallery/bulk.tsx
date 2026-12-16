@@ -35,7 +35,7 @@ import {
 } from "@/features/fields/group";
 import { formatLanguageOption } from "@/features/fields/language";
 import { readNativeFieldClasses } from "./native-field";
-import { fieldLabel } from "@/features/filters/filter-model";
+import { fieldLabel } from "@/features/filters/filter-labels";
 import { SteakIcon } from "@/features/icons/icons";
 import {
   emit,

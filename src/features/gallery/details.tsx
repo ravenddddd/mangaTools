@@ -20,7 +20,7 @@ import { t } from "@/i18n";
 import { useHost } from "@/ui/use-host";
 import { CensorshipIcon } from "@/features/fields/censorship";
 import { Flag, noLanguageMark } from "@/features/fields/language";
-import { fieldLabel } from "@/features/filters/filter-model";
+import { fieldLabel } from "@/features/filters/filter-labels";
 import { ensureDetailHost } from "./hosts";
 import {
   censorshipOf,

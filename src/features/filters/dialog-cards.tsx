@@ -32,7 +32,7 @@ import {
   valuedConditions,
   withModifier,
   withoutModifier,
-} from "./filter-model";
+} from "./filter-query";
 import {
   EmptyTag,
   dialogDomState,

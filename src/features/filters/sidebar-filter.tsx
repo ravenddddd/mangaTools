@@ -3,7 +3,7 @@
  *
  * Five sections — the mark, the language, the censorship, the translation group
  * and the raw field — drawn as pinned sidebar filters like Stash's own studio
- * section. They share the read/write logic in filter-model.ts and the rows in
+ * section. They share the read/write logic in filter-query.ts and the rows in
  * filter-ui.ts; what they also share, and what lives here, is the section shell: a
  * collapsible heading, the chosen values shown above the fold, and the candidate
  * list below it.
@@ -31,15 +31,18 @@ import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
 import { useFieldCandidates } from "./filter-candidates";
 import {
+  censorshipHeading,
+  fieldLabel,
+  fieldTagLabels,
+  translationGroupHeading,
+} from "./filter-labels";
+import {
   adoptLanguageCriterion,
   applyCensorship,
   applyGroup,
   applyLanguage,
   applyManga,
   applyOriginal,
-  censorshipHeading,
-  fieldLabel,
-  fieldTagLabels,
   isEmptySelection,
   readCensorshipFilter,
   readGroupFilter,
@@ -50,10 +53,9 @@ import {
   replaceSearch,
   toggleExcluded,
   toggleIncluded,
-  translationGroupHeading,
   withModifier,
   withoutModifier,
-} from "./filter-model";
+} from "./filter-query";
 import {
   TAG_SELECTOR,
   censorshipLeading,
@@ -447,7 +449,7 @@ const valueFromId = (id: string) => id.slice(VALUE_ID_PREFIX.length);
  */
 type ValuedSectionProps = {
   filter: MangaToolsFilterModel;
-  /** The field filtered on — see the table in filter-model.ts */
+  /** The field filtered on — see the table in filter-labels.ts */
   fieldKey: string;
   stateKey: string;
   heading: () => string;
@@ -823,7 +825,7 @@ export function SidebarCensorshipFilter(props: {
  */
 type PresenceSectionProps = {
   filter: MangaToolsFilterModel;
-  /** The field filtered on — see the table in filter-model.ts */
+  /** The field filtered on — see the table in filter-labels.ts */
   fieldKey: string;
   stateKey: string;
   heading: () => string;

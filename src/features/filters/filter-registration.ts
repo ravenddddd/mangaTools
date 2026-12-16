@@ -1,10 +1,9 @@
 /**
- * Filter criteria for the five manga fields.
+ * Registers the plugin's criterion options in Stash's "edit filters" dialog.
  *
- * This module registers the plugin's cards in Stash's edit-filters dialog. The
- * field tables and tag wording live in filter-labels.ts, condition read/write
+ * Field tables and tag wording live in filter-labels.ts, condition read/write
  * and query building in filter-query.ts, and shared criterion lookups in
- * filter-types.ts; callers keep importing this file.
+ * filter-types.ts.
  */
 import { t } from "@/i18n";
 import { fieldShowing } from "@/core/fields";
@@ -18,14 +17,6 @@ import {
   FIELD_CARD_TYPES,
   LANGUAGE_TYPE,
   findCriterionOption,
-} from "./filter-types";
-
-export * from "./filter-labels";
-export * from "./filter-query";
-export {
-  emptySelection,
-  FIELD_CARD_TYPES,
-  LANGUAGE_TYPE,
 } from "./filter-types";
 
 /**

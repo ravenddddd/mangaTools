@@ -29,7 +29,7 @@ import {
   formatCensorshipOption,
 } from "@/features/fields/censorship";
 import { readNativeFieldClasses } from "./native-field";
-import { fieldLabel } from "@/features/filters/filter-model";
+import { fieldLabel } from "@/features/filters/filter-labels";
 import { SteakIcon } from "@/features/icons/icons";
 import { EDIT_ANCHOR, ensureFieldHost } from "./hosts";
 import {
