@@ -1,25 +1,9 @@
 /**
  * The bulk edit dialog's manga rows.
  *
- * Another plugin cannot add a field to Stash's bulk dialog, so these rows are
- * *its* rows: they are drawn by a patch that mounts them beside the dialog's own
- * rating row, they read their values from the selected galleries rather than from
- * the dialog, and their values reach the mutation through installBulkLink, which
- * rewrites the dialog's own update as it goes past. Nothing about the dialog's
- * behaviour is changed from outside that.
- *
- * What the rows are about, and the reason the whole module exists: a bulk edit
- * that sets a language on forty galleries is worth having, and Stash's dialog has
- * nowhere to put it. Everything here is about answering one question honestly —
- * what do the selected galleries *currently* carry — because a control cannot show
- * one value for a selection that holds three. Those are the `selected*Aggregate`
- * functions, and the pending state beside them, which is what the user has chosen
- * so far and nothing to do with any gallery.
- *
- * The translation group and the original-text mark are the two that are not plain
- * selectors: choosing the mark takes the group away (see bulkGroupBeforeRaw), and
- * a group can be typed rather than picked. Both behave the way the edit page's
- * field does, which is the point.
+ * Mounted beside the dialog's rating row by a patch, they aggregate the
+ * selected galleries' values and merge pending choices into the dialog's own
+ * mutation through installBulkLink when Apply is pressed.
  */
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
@@ -115,16 +99,9 @@ export function BulkFieldsRow() {
 
     const current = ensureBulkFieldHost();
     if (!current && bulkDialogUp()) {
-      // **After the commit, and only when there is a dialog to place rows in.**
-      // Both readings have settled by now: the dialog's rows are in the DOM, and
-      // the anchor has either been found or has not. A mount point that cannot be
-      // placed at this point, with the dialog up, is the failure this line exists
-      // for — the one where the dialog is on screen, the rows are not, and nothing
-      // else on the console says why. Two things would make it cry wolf instead:
-      // asking during the render (the studio row is not committed yet on the first
-      // one — the same reason this effect exists at all), and asking without the
-      // dialog being up (`BulkFieldsRow` renders wherever a RatingSystem does, and
-      // most of those pages have no bulk dialog and are not broken).
+      // Report only after commit and only with a dialog present, since the
+      // studio row does not exist on the first render and most RatingSystem
+      // pages have no bulk dialog.
       noteOnce(
         "bulk-no-host",
         "the bulk edit dialog's mount point could not be placed — " +
@@ -146,25 +123,8 @@ export function BulkFieldsRow() {
     []
   );
 
-  // Drawing nothing is silent, and **nothing is said from here**. Both of the ways
-  // this render can come up empty have a better place to be reported from:
-  //
-  //   - "not a gallery route" is the ordinary case, not a failure. The rating row
-  //     this component is mounted from belongs to *a* bulk dialog, and galleries,
-  //     images, scenes and groups all draw that same row — images and scenes down
-  //     to `scene_code` and `photographer`. So `/images` with its dialog open looks
-  //     exactly like a gallery page whose route the plugin got wrong, and a line
-  //     here would cry wolf on every one of them.
-  //   - "the mount point could not be placed" is only answerable *after* the commit:
-  //     the dialog's studio row is not in the DOM yet on this first render, by
-  //     design (see the host effect in useHost). Reported from here it would fire
-  //     once on every dialog that opens perfectly well. It is reported from that
-  //     effect, which is the first moment the question has a true answer — and
-  //     where the bug it exists for would still be caught, because a mount point
-  //     that cannot be placed cannot be placed then either.
-  //
-  // So this guard is quiet, and the two lines that were here are gone: one cried
-  // wolf, one was said twice (resolveSelect already names a missing react-select).
+  // Silent guard: non-gallery routes are ordinary, and a missing host is
+  // reported once from the committed host effect above.
   if (!galleryPage || !Select || !host) {
     return null;
   }
@@ -464,19 +424,9 @@ export function BulkFieldsRow() {
       ? bulkState.groupBeforeRaw.pending.kind === "set"
       : !!selectedGroupAggregate());
 
-  // The cycle, and **what it is keyed on is the whole of getting this right**: the
-  // selection's own state, not the pending value's. Keyed on the pending value, a
-  // selection where nothing is raw sat at "not raw", and the first press moved the
-  // pending value to "no view" — which the aggregate then answered identically, so
-  // the button did not change, and read as broken. The mark's checkbox was keyed on
-  // its aggregate from the start and has the property this does now: **every press
-  // changes what is drawn**, whichever state the selection is in.
-  //
-  // So: every gallery raw toggles raw↔not-raw, none raw toggles the other way, and a
-  // mix walks keep → raw → not raw → keep. Pressing raw takes the group away, which
-  // is what the field means — and remembering it is what makes the next press an
-  // undo rather than a second guess, exactly as the edit page remembers the name it
-  // took.
+  // Cycle keyed on the selection's aggregate so every press changes what is
+  // drawn: all toggles raw/not-raw, none toggles the other way, mixed walks
+  // keep -> raw -> not-raw -> keep. Raw removes and remembers the group.
   const cycleOriginal = () => {
     // Disabled above, and said again here: with no language there is nothing that
     // could have been translated, so this is not a question the reader may answer.

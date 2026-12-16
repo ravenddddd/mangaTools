@@ -1,18 +1,7 @@
 /**
- * The manga block in the details tab.
- *
- * The gallery's manga attributes, as a collapsible block in the details tab — a
- * disclosure rather than a tab this plugin injects into Stash's tab bar: it owns
- * its own open state and nothing else's, which is the entire difference — a tab
- * would have to agree with react-bootstrap about which tab is active, and that is
- * what made the first attempt at this too fragile to keep. It portals itself in at
- * the end of `.gallery-details`, which lands after "photographer" and before
- * "details".
- *
- * What reaches it is the CustomFields patch in manage.tsx: the one patchable
- * component on that page with the gallery's custom fields in hand. A row is drawn
- * for a value that is set and whose field is on, and the whole block is dropped
- * when there is nothing to say — see MangaDetailsPanel.
+ * The manga block in the details tab, a self-contained disclosure portalled at
+ * the end of `.gallery-details`. Rows draw only for set values whose field is
+ * on; with nothing to show the whole block is dropped.
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
@@ -20,7 +9,7 @@ import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useHost } from "@/ui/use-host";
 import { useDefaultOpen } from "@/ui/use-default-open";
-import { CensorshipIcon } from "@/features/fields/censorship";
+import { CensorshipIcon, censorshipLabel } from "@/features/fields/censorship";
 import { Flag, noLanguageMark } from "@/features/fields/language";
 import { fieldLabel } from "@/features/filters/filter-labels";
 import { ensureDetailHost } from "./hosts";
@@ -37,7 +26,6 @@ import { MangaPanelHeader } from "./panel-header";
 import { settings } from "@/core/settings";
 import { fieldShowing, isRaw, translationGroupOf } from "@/core/fields";
 import { describe, isNoLanguage } from "@/core/languages";
-import { censorshipLabel } from "@/features/fields/censorship";
 
 /**
  * The gallery's manga attributes, as labelled rows.
@@ -56,11 +44,7 @@ export function MangaDetailsPanel(props: {
   const intl = useIntl();
   const [open, toggleOpen] = useDefaultOpen(settings.openDetailsBlock);
 
-  // Each value is read only if its field is drawn, so a field that is off cannot
-  // reach the panel through the back door — a row whose value happens to be set on
-  // the gallery is exactly what "turned off" has to hide. What it does not do is
-  // touch the gallery: the values stay where they are, and turning the field back
-  // on brings them back.
+  // A hidden field's value remains stored on the gallery but is not drawn.
   const language = fieldShowing("language")
     ? describe(pickLanguage(props.values), intl.locale)
     : null;
@@ -84,16 +68,10 @@ export function MangaDetailsPanel(props: {
     !!language || !!censorship || !!group || !!original || shops.length > 0;
   const host = useHost(ensureDetailHost, hasDetails);
   if (!hasDetails) return null;
-
-  // The same mount point the plain language row used: the end of .gallery-details,
-  // which lands after "photographer" and before "details".
   if (!host) return null;
 
-  // The mark and the space before the name are conditional, and both for the same
-  // reason: an unknown value has no mark, and a row that always put a space there
-  // would read "Language:  klingon". Which is why this asks whether there is a
-  // *mark* rather than whether there is a language — a known value can be markless
-  // too, and one of them is: see noLanguageMark.
+  // Only draw the leading mark and its space when one actually exists, so an
+  // unknown or markless value does not leave a double space.
   const showFlag =
     settings.showFlags &&
     !!language &&

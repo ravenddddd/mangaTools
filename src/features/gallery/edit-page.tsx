@@ -162,26 +162,14 @@ export function MangaFieldBlock(props: {
     if (props.onChange) props.onChange(next);
   };
 
-  // The other answer, declared rather than picked from the menu — see
-  // ORIGINAL_FIELD_NAME for why it is not a value of the group field. Toggling it
-  // on clears whatever group was set, for the same reason writing a group clears
-  // it: a gallery holding both has answered one question twice.
-  //
-  // What it takes away it holds on to, because a button that destroys a name
-  // somebody typed is a button that gets destroyed by a mis-click — see
-  // originalGroupTaken for why it is held outside the gallery rather than in it.
-  // Whether the language in hand is the one that is not a language. Read from the
-  // form's own values rather than from the stored field, which is what lets the rows
-  // below react to the dropdown the moment it is used — the same way Cancel discards
-  // both.
+  // Read from the form's values so the rows react to the dropdown immediately.
   const noLanguage = isNoLanguage(pickLanguage(props.values));
 
-  // The raw mark, which a language that is not one implies — see isRaw.
   const isOriginal = isRaw(props.values);
+
+  // Original is a declared state, not a group value; turning it on takes the
+  // group away and remembers it for the next toggle as a one-shot undo.
   const toggleOriginal = () => {
-    // Disabled below, and said again here: "no language" is the one state in which
-    // this is not a question, and a control that cannot be reached is still worth
-    // being unable to fire.
     if (noLanguage) return;
 
     const galleryId = currentGalleryId();
@@ -209,10 +197,7 @@ export function MangaFieldBlock(props: {
     if (props.onChange) props.onChange(next);
   };
 
-  // Choosing "no language" is three edits in one, for the same reason writing a group
-  // is two: a work with no language of its own was not translated either, so it is
-  // declared the original and any group goes. One onChange, or the two calls would
-  // each be computed from props the other has just made stale.
+  // No language also means original and clears any group, in one onChange.
   const writeLanguage = (value: string) => {
     let next = setField(props.values, FIELD_NAME, value);
     if (isNoLanguage(value)) {
@@ -362,43 +347,14 @@ export function MangaFieldBlock(props: {
     </div>
   );
 
-  // The translation group, wearing the same Select as the two fields above it —
-  // which is a costume, because react-select cannot be typed into. What makes it
-  // work is that **the text in the box is the field's value**: every keystroke is
-  // written to the map as it is typed, exactly as the plain text box did, and the
-  // menu is then built from the value rather than from any state of react-select's.
-  //
-  // That is what keeps it honest. react-select is a control for choosing from a
-  // list, and the usual way to make it accept new text is to keep the search text
-  // in state, offer it as an extra option, and hope the reader selects it — where
-  // typing and then leaving throws the text away. Here there is nothing to throw
-  // away: the value is already saved, and the "create" entry is a way of saying
-  // "this text, yes" rather than the only way of keeping it.
-  //
-  // Two of react-select's behaviours have to be worked with rather than around,
-  // and both are visible in its source (Select.js, "renderPlaceholderOrValue" and
-  // "setValue"):
-  //
-  //   - The value area draws **nothing** while the input has text in it, because
-  //     the input is then assumed to be showing that text; and choosing an option
-  //     hides the input (`opacity: 0`) for a single select. So `inputValue` is left
-  //     to react-select: it holds what is being typed, the box shows that while
-  //     typing and the chosen name as plain text afterwards, and the field ends up
-  //     behaving exactly like the two above it. Controlling `inputValue` to the
-  //     value instead blanks the box — text hidden and no label drawn.
-  //   - `onInputChange` fires for reasons other than typing — selecting, closing
-  //     the menu — and its text is then the option's label or nothing at all.
-  //     Taking it would put the search text back over the value just chosen, or
-  //     clear the field as the menu closed. Only "input-change" is written.
+  // The group box is a react-select whose typed text is the field's value: every
+  // keystroke writes the map, and only `input-change` is written because the
+  // select also reports selection and blur as input changes. `inputValue` stays
+  // uncontrolled so the box displays typing and then the chosen name normally.
   const groupRaw = pickField(props.values, TRANSLATION_GROUP_FIELD_NAME);
   const groupName = translationGroupOf(props.values);
 
-  // **The order the list is offered in, and the one place the setting applies.**
-  // By name is what every list has always used; by use puts the groups this library
-  // holds most galleries of first, so a two-book circle that happens to start early
-  // in the collation is not the first thing under every menu. The bulk row and the
-  // sidebar's candidates keep the name order: both are about finding a name in a
-  // list, not picking one for the gallery in front of the reader.
+  // Only this field honours settings.groupOrder; bulk and sidebar keep name order.
   const known =
     settings.groupOrder === "use"
       ? knownTranslationGroupsByUse(intl.locale)
@@ -411,33 +367,12 @@ export function MangaFieldBlock(props: {
     locale: intl.locale,
   });
 
-  // The other answer to "who translated this", as a pressed-state button beside
-  // the field it belongs to — always drawn, because a control that vanishes when
-  // it is on is a control nobody can turn off.
-  //
-  // It draws a steak rather than a word: raw by default, cooked once the gallery is
-  // declared the original. A picture rather than a name is the point — the fandom's
-  // words for the two states are slang, and slang that only reads in one language.
-  //
-  // `manga-tools-chip` is the same hook the language row's button carries: it is
-  // what the stylesheet stretches to the field's height. `active` is Bootstrap's
-  // own pressed look, so the state needs no styling of its own beyond the shape.
-  // aria-pressed is what says "toggle" to a screen reader, and the name and tooltip
-  // are where the words go, since the button has none of its own.
-  // The two fields the row below is built from, asked once. Raw and the
-  // translation group are two answers to one question, which is why the chip that
-  // declares one of them rides on the other's row rather than having a row of its
-  // own — and that is only true while both are drawn. With the group turned off,
-  // raw is a field like any other and gets what every other field on this form
-  // has: a switch, on a row of its own.
+  // Raw and group are two answers to one question, so the raw toggle sits on the
+  // group row while both are shown; with the group field off it gets its own
+  // switch row. The group box is disabled only while raw is visible, since a
+  // hidden raw switch would leave no way out.
   const showGroup = fieldShowing("translationGroup");
   const showOriginal = fieldShowing("original");
-
-  // Whether the *group row* is disabled by the raw mark, which is a different
-  // question from whether the gallery is raw: with the raw field turned off there is
-  // no switch anywhere to turn it back on, and a box greyed out with no way out of
-  // it is worse than one the reader can type into. The value itself is untouched
-  // either way — it simply stops steering a row it no longer belongs to.
   const rawShown = showOriginal && isOriginal;
 
   const originalLabel = t("mangaTools.translationGroup.original");
@@ -458,16 +393,8 @@ export function MangaFieldBlock(props: {
     </button>
   );
 
-  // Raw on its own, for the one arrangement where the chip above has no row to sit
-  // on. It is the same control every other field of this plugin has on Stash's edit
-  // page — a switch in the control column, with the label in the column the two
-  // selects beside it use — because on its own it *is* just another boolean field,
-  // and the chip was only ever there to say "this is the other answer to the
-  // question the box next to it asks".
-  //
-  // Markup rather than react-bootstrap's Form.Check, like the rows around it: the
-  // classes are Bootstrap's own switch (`form-check form-switch` + a checkbox with
-  // `role="switch"`), which is exactly what Form.Check with type="switch" renders.
+  // Standalone raw switch, used when the group field is off. Raw markup matches
+  // Bootstrap's form-switch markup so column alignment and styling stay native.
   const originalRow = (
     <div className={cls.group} data-field="manga_tools_original">
       <label className={cls.label} htmlFor="manga_tools_original">
@@ -503,17 +430,8 @@ export function MangaFieldBlock(props: {
           classNamePrefix="react-select"
           inputId="manga_tools_translation_group"
           isClearable
-          // Disabled while the gallery is the original, because there is no group
-          // to enter and a live box would invite one. This is not the same state as
-          // an empty field: empty means "nobody has said", and raw means "not
-          // applicable" — so the box says which one it is rather than looking
-          // unfilled.
-          //
-          // The field keeps its shape: the control stays where it is, greyed, and
-          // the button beside it is what turns this back on. Replacing the box with
-          // a line of text would say the same thing and leave the row a different
-          // shape from the two above it, which is the property the column widths
-          // here took the most work to get right.
+          // Disabled for raw or no-language, with the box kept in place so the
+          // row shape matches the two selects above.
           isDisabled={rawShown || noLanguage}
           placeholder={t(
             noLanguage
@@ -525,17 +443,9 @@ export function MangaFieldBlock(props: {
           value={groupRaw ? { value: groupRaw, label: groupName } : null}
           options={groupOptions}
           formatOptionLabel={formatGroupOption}
-          // react-select draws a vertical rule between the clear button and the
-          // arrow, and none of Stash's own dropdowns have it — its Select.tsx sets
-          // this in its default props and strips it too. Follow suit, so this field
-          // has the same furniture as the two above it.
           components={{ IndicatorSeparator: () => null }}
-          // What is in the menu is the groups that exist *now*, and a save is the
-          // moment that changes — the value just written becomes one of them, and
-          // a name that was only ever used by this gallery stops being one. This
-          // plugin's store is otherwise only refetched on a timer (a minute), so
-          // without this the menu goes on offering to create the name the gallery
-          // already carries.
+          // Refresh suggestions when the menu opens so names from the latest save
+          // are included rather than waiting for the minute poll.
           onMenuOpen={() => refreshForSuggestions()}
           onInputChange={(text: string, meta: { action?: string }) => {
             if (meta?.action !== "input-change") return;
@@ -556,15 +466,9 @@ export function MangaFieldBlock(props: {
     </div>
   );
 
-  // The field row is not wrapped in the disclosure, it is *shown or not shown* by
-  // it, and that is deliberate: wrapping it would put a box between the row and
-  // the padded column its negative margins cancel against, which is the whole
-  // reason the mount point above is `display: contents`. Folding this way costs
-  // the height animation — the fold is instant — and keeps the columns lined up
-  // with the native fields, which is the property that took the work.
-  //
-  // The header does need a row of its own, or it would sit outside the form's
-  // column grid; it borrows the same column classes as the rows around it.
+  // Rows are shown/hidden rather than wrapped in a Collapse box, keeping the
+  // mount point at `display: contents` so columns align with native fields.
+  // The header gets its own grid row to stay inside the form's columns.
   return createPortal(
     <div className="manga-tools-panel">
       <div className={cls.group}>

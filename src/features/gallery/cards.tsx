@@ -78,12 +78,9 @@ function classNamesOf(element: ReactElement): string[] {
 }
 
 /**
- * Appends the mark to the first `.card-popovers` element in the result tree.
- *
- * A Stash result is a fragment around a `<hr />` and a `ButtonGroup`; cloning
- * that group keeps the mark a React child of the row Stash renders, in the same
- * place the old portal slot occupied but without the document lookup or layout
- * effect. Returns null when the result has no row to add to.
+ * Appends the mark to the first `.card-popovers` element in the result tree,
+ * cloning the path to it so the mark stays a React child of Stash's row.
+ * Returns null when there is no row to add to.
  */
 function injectMark(node: ReactNode, mark: ReactElement): ReactNode | null {
   if (Array.isArray(node)) {
@@ -117,13 +114,8 @@ function injectMark(node: ReactNode, mark: ReactElement): ReactNode | null {
 }
 
 /**
- * Adds the mark to Stash's popover row, or draws a row for a card whose
- * popovers are empty.
- *
- * When Stash's card row has no image count, no tags, no performers, no scenes
- * and no organized mark, it returns nothing at all; a row is then made with the
- * classes Stash uses, so it is indistinguishable from the real thing — because
- * there is no real thing to be distinguished from.
+ * Adds the mark to Stash's popover row, or synthesizes one with Stash's own
+ * classes and `role="group"` when the card has no popovers at all.
  */
 export function withMangaPopoverMark(
   result: ReactNode,

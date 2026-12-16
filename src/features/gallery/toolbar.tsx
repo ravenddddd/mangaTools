@@ -1,35 +1,10 @@
 /**
  * The manga switch in the gallery detail page's toolbar.
  *
- * The one control this plugin puts in the toolbar: a button that marks the gallery
- * as manga, drawn directly after Stash's organized button. What it shows is read
- * from this plugin's store rather than from the values Stash handed in — see
- * isMarkedNow — because the write below is deliberately invisible to the Apollo
- * cache those values come from, which makes them the last to know.
- *
- * Both directions write through this plugin's own mutation (writeQuietly) rather
- * than through Stash's, and that is not tidiness: sending custom_fields through
- * Stash's own update changes the cache, which reinitialises its edit form and
- * throws away whatever the reader has typed but not saved. Marking writes the
- * mark. Unmarking removes the mark *and* this plugin's other fields, behind a
- * question, because a gallery the plugin no longer manages should not be left
- * carrying half of its data.
- *
- * `CAN_WRITE` is read in this module's body, so it is evaluated while the bundle
- * loads — hence the defensive read and the log line rather than a throw: this half
- * shares a bundle with the reader's, which must not be taken down by anything that
- * happens here.
- *
- * The confirmation is here rather than in a module of its own: the shell has
- * exactly one user (ConfirmUnmark), and ConfirmUnmark exactly one asker (the
- * switch below).
- *
- * The mount point is with the other three in hosts.ts — see ensureToolbarHost —
- * and the patch that renders this is the CustomFields one in manage.tsx: the one
- * patchable component on that page with the gallery's custom fields in hand, which
- * is what the two writes below need. That patch reads `CAN_WRITE` from here rather
- * than this module deciding for itself, so a Stash without a client does not even
- * build the switch.
+ * Marking and unmarking use the plugin's quiet mutation, which leaves Stash's
+ * edit form untouched so unsaved typing is not discarded. Unmarking also clears
+ * the plugin's other fields (behind a confirmation). State is read through
+ * isMarkedNow because the store, not Stash's cache, is told first.
  */
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
@@ -66,18 +41,8 @@ import {
 const PluginApi = requirePluginApi();
 
 /**
- * Whether this Stash has the client the switch writes through.
- *
- * Both of the switch’s writes go through this plugin’s own mutation, so the
- * client is all it needs. Stash injects StashService itself (it is a namespace
- * import of `src/core/StashService`), so a version without `getClient` is the
- * only way the lookup fails, and on such a version the toolbar gets nothing
- * rather than a switch that cannot work.
- *
- * Read defensively, with a Stash that has no API at all in mind: this line is in
- * the module body, so it is evaluated while the bundle loads, and this half
- * shares a bundle with the reader's — which must not be taken down by anything
- * that happens here.
+ * Whether this Stash has the client the switch writes through. Evaluated at
+ * bundle load, so it reads defensively and logs instead of throwing.
  */
 export const CAN_WRITE =
   typeof PluginApi.utils?.StashService?.getClient === "function";
@@ -89,15 +54,7 @@ if (!CAN_WRITE) {
   );
 }
 
-/**
- * A question, in a modal.
- *
- * Stash's own Bootstrap, so it looks like the rest of the page. One question is
- * asked through it — taking the manga mark off — and this comment claimed two for
- * a long time: the reader half's "import this library's chapters over the list you
- * have" is asked and drawn in the reader half (chapters-tab.tsx), and never came
- * through here.
- */
+/** A Bootstrap confirmation modal used for the unmark question. */
 function ConfirmDialog(props: {
   children: ReactNode;
   confirmLabel: string;
@@ -131,18 +88,7 @@ function ConfirmDialog(props: {
   );
 }
 
-/**
- * Asks before a gallery stops being manga.
- *
- * Because unmarking is not a flag coming off: the plugin's fields go with it — a
- * gallery the plugin does not manage should not be left carrying half its data
- * (see the note on the toggle). That is worth a question, and Stash's own modal is
- * the way to ask it — the plugin has Bootstrap already.
- *
- * A modal rather than a second click on the switch: the switch has two states and
- * a two-step click would need a third, which is exactly the kind of state naming
- * this plugin went to some trouble to avoid.
- */
+/** Asks before unmarking, since that removes the plugin's fields too. */
 function ConfirmUnmark(props: {
   onCancel: () => void;
   onConfirm: () => void;
@@ -211,18 +157,7 @@ export function GalleryToolbar(props: {
   // capturing whatever was published on this render.
   const marked = isMarkedNow(props.galleryId, props.values);
 
-  /**
-   * Takes the mark off, and this plugin's fields with it.
-   *
-   * Semantically the gallery is no longer the plugin's: leaving `language` and
-   * `censorship` behind would be leaving data that nothing displays and nothing
-   * explains. Every key is removed by the spelling it actually has, so a key that
-   * drifted in case goes too.
-   *
-   * (A setting for this — clear on unmark, or keep — is the obvious next thing;
-   * for now clearing unconditionally, behind the question above, is the honest
-   * default: the alternative silently keeps data the reader cannot see.)
-   */
+  /** Takes the mark off and clears the fields this plugin owns. */
   const unmarkGallery = (fields: { remove: string[] }) => {
     // Taking the mark off takes this plugin's fields with it, so the gallery
     // stops being one of its own: out of the store now, not after the round trip.
@@ -370,13 +305,9 @@ export function GalleryToolbar(props: {
   };
 
   const onConfirmUnmark = () => {
-    // **The list comes from the store, not from Stash's cached values.** The
-    // quiet mutation asks for nothing back, so anything written during this page
-    // view — a chapter list from the reader above all — is in the plugin's store
-    // and *not* in the cached custom fields this component was handed. A list
-    // built from the cache would leave that value on a gallery the plugin no
-    // longer manages, and re-marking would bring it back. The fallback is the
-    // window before the store has answered; `mark` reads it the same way.
+    // Use the store, not Stash's cached values: quiet writes such as chapter
+    // lists live there and not in the cache. Before the store answers, fall back
+    // to the values handed in.
     unmarkGallery({
       remove: fieldsToClear(store?.get(props.galleryId) ?? props.values),
     });

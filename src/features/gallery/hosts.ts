@@ -1,25 +1,10 @@
 /**
- * Where this plugin's own nodes go on Stash's pages.
+ * Where this plugin's portal hosts are placed in Stash's pages.
  *
- * Three surfaces are drawn by putting a host element into Stash's markup and
- * rendering into it, rather than by patching the component that renders them: the
- * details tab's manga info block, the edit form's field block, and the bulk edit
- * dialog's rows. None of those three components is a PatchComponent, so there is
- * no element tree to hand a row to. This module is the whole of that arrangement —
- * the `data-field` anchor each one hangs off, the host node itself, and the rule
- * that keeps a host where it was put when React re-renders around it.
- *
- * **Nothing here imports anything of this plugin's** except Stash's API. That is
- * what lets every surface reach this module in the same direction: manage.tsx
- * portals through it today, and each screen that moves out of the entry file
- * will too. The callers use `useHost` (ui/use-host.ts), which runs these lookups
- * in a layout effect instead of during render.
- *
- * The anchors are deliberately three different strings. Two of them name rows a
- * *dialog* has — the bulk dialog's own studio row and the row that identifies a
- * bulk dialog at all — and the studio row is not unique to it (the scrape dialog
- * carries the same attribute), which is why finding one means searching inside
- * the dialog's own form rather than the document.
+ * The details block, edit field block and bulk rows have no patchable parent
+ * component, so each hangs off a `data-field` anchor with a cached host node
+ * that gets reinserted if React moves or drops it. Callers find hosts through
+ * `useHost` (ui/use-host.ts), after commit rather than during render.
  */
 /**
  * Anchors for the two places a language field is inserted.
@@ -35,12 +20,7 @@
  */
 export const EDIT_ANCHOR = '.form-group[data-field="studio_id"]';
 
-/**
- * The studio row inside a bulk dialog, named by `BulkUpdateFormGroup` — and **not**
- * unique to it: the scrape dialog's studio row carries the same attribute, which is
- * why finding it means searching inside the dialog's form rather than the document.
- * See bulkAnchor.
- */
+/** The studio row inside a bulk dialog; see bulkAnchor for its form scope. */
 export const BULK_ANCHOR = '[data-field="studio"]';
 
 /**
@@ -64,14 +44,8 @@ const DETAIL_HOST_CLASS = "manga-tools-detail-host";
 let detailHost: HTMLElement | null = null;
 
 /**
- * Finds (creating if needed) the mount point for the detail-page language row.
- *
- * Why this touches the DOM: everything inside `.gallery-details` is a bare
- * <h6>. The only component there is PhotographerLink, and neither it nor its
- * parent GalleryDetailPanel is patchable, so React offers no insertion point.
- *
- * Appending to the end of `.gallery-details` puts the row after "photographer"
- * and before "details" — the latter belongs to renderDetails() in the next .row.
+ * Finds (creating if needed) the mount point at the end of `.gallery-details`,
+ * after "photographer" and before "details".
  */
 export function ensureDetailHost(): HTMLElement | null {
   const panel = document.querySelector(".gallery-details");
@@ -103,31 +77,15 @@ const TOOLBAR_HOST_CLASS = "manga-tools-toolbar-host";
 let toolbarHost: HTMLElement | null = null;
 
 /**
- * Finds (creating if needed) the mount point in the gallery detail page's
- * toolbar, directly after the span holding Stash's organized button.
- *
- * Why the DOM at all: the toolbar is rendered by `Gallery`, which is not a
- * registered component, so there is no patch to hang a React child off — the
- * same situation as the detail row (see ensureDetailHost).
- *
- * Why that button and not the group's two spans by position: the second span is
- * the operation menu, whose contents depend on the entity and on the user's
- * settings. The organized button is drawn for every gallery, on every version,
- * in a group of its own, which makes it the one stable handle in there.
- *
- * Scoped to `.gallery-toolbar`, so the bulk edit dialog's organized button —
- * same class, different place — is never mistaken for it.
+ * Finds the toolbar mount point directly after Stash's organized button.
+ * Scoped to `.gallery-toolbar` so the bulk dialog's button cannot be matched.
  */
 export function ensureToolbarHost(): HTMLElement | null {
   if (toolbarHost && !toolbarHost.isConnected) toolbarHost = null;
   const button = document.querySelector(".gallery-toolbar .organized-button");
 
-  // The button is not always there, and its absence is not the toolbar's: Stash
-  // renders a spinner in its place while its own save runs (OrganizedButton has a
-  // `loading` branch), which is exactly what clicking organized does. Treating
-  // that as "no toolbar" took this plugin's switch off the page — the reader saw
-  // it vanish under their own cursor and stay gone until the next refresh.
-  // Nothing about the button's absence says anything about the host.
+  // Stash may temporarily replace the button with a spinner while its own save
+  // runs; keep the existing host rather than treating that as a missing toolbar.
   if (!button) return toolbarHost;
 
   const anchor = button.parentElement;
@@ -154,29 +112,11 @@ export function ensureToolbarHost(): HTMLElement | null {
 const FIELD_HOST_CLASS = "manga-tools-field-host";
 
 /**
- * The bulk dialog's studio row, found **inside the dialog's own form**.
+ * The bulk dialog's studio row, scoped to the dialog's own form.
  *
- * A plain document query is not enough, and the reason is not hypothetical: the
- * scrape dialog's rows are `ScrapeDialogRow`s, and its studio row carries the very
- * `data-field="studio"` this looks for. The mount point is live whenever a gallery
- * page is on screen — it is mounted by RatingSystem, which the *page* renders, not
- * the dialog — so with a scrape dialog open the first match was the scraped row,
- * and the mark checkbox appeared under it.
- *
- * Scoping the search is what fixes that, and it is the right way round for an
- * insertion: the question asked is "is the bulk dialog up, and where is its studio
- * row", and when it cannot be answered nothing is drawn. The form is reached from
- * the rating row every bulk dialog has (see BULK_DIALOG_MARK); a dialog without one
- * has no form to search, so its rows are never in scope at all.
- *
- * **`closest` rather than a hand-walked parent chain, and that is the whole of what
- * went wrong here.** The walk compared `tagName === "form"`, which no browser ever
- * answers: `tagName` is upper case there ("FORM"). It is lower case only in the
- * stub this was tested against, so the lookup succeeded in the tests and returned
- * null in every real browser — the rows were never placed, and nothing said why.
- * The comment that stood here said `closest` was avoided so the tests' DOM would
- * not have to implement one more method: the stub's convenience decided the
- * production code, and the stub was the thing that was wrong.
+ * The scrape dialog also has a `data-field="studio"` row, so a document-wide
+ * query can match it. The rating row identifies a bulk dialog and leads
+ * (`closest`) to that dialog's form; without it nothing is drawn.
  */
 export function bulkAnchor(): Element | null {
   const form = document.querySelector(BULK_DIALOG_MARK)?.closest("form");
@@ -203,22 +143,9 @@ const fieldHosts: Record<FieldHostKey, HTMLElement | null> = {
 };
 
 /**
- * Finds (creating if needed) the mount point for a language field row,
- * positioned **right after `anchor`**.
- *
- * Why not patch the component that renders that row: StudioSelect renders
- * inside a `<Col>`, so anything added there is nested inside that column and
- * the label column no longer lines up with the native fields. What is needed
- * is a sibling field row, so one has to be inserted into the DOM.
- *
- * Conveniently Stash leaves a data-field attribute on these rows (renderField
- * on the edit panel, BulkUpdateFormGroup in the bulk dialog), which makes a far
- * more stable anchor than walking the structure. Finding that anchor is the
- * callers' business: the edit panel's is a plain query, and the bulk dialog's has
- * to be scoped to the dialog (see bulkAnchor).
- *
- * `key` is per-anchor so the edit panel and the bulk dialog each keep their own
- * mount point; they are never on screen at the same time.
+ * Finds (creating if needed) the mount point right after `anchor`, a sibling
+ * row so the label column lines up with the native fields. `key` keeps the
+ * edit panel and bulk dialog hosts separate.
  */
 function ensureHostAfter(
   anchor: Element | null,
@@ -250,7 +177,7 @@ function ensureHostAfter(
   return host;
 }
 
-/** The gallery edit panel's mount point (see LanguageRow) */
+/** The gallery edit panel's mount point */
 export function ensureFieldHost(): HTMLElement | null {
   return ensureHostAfter(document.querySelector(EDIT_ANCHOR), "edit");
 }

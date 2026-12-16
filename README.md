@@ -1832,12 +1832,14 @@ mangaTools/
 │       ├── gallery/              What appears on a gallery, or around one
 │       │   ├── edit-page.tsx     The manga block on Stash's gallery edit form, and its group memory
 │       │   ├── details.tsx       The manga block in the details tab
+│       │   ├── panel-header.tsx  The collapsible header shared by the gallery panels
 │       │   ├── cards.tsx         The cover badge and the mark on the card's popover row
 │       │   ├── toolbar.tsx       The manga switch in the gallery toolbar, and the question before it
-│       │   ├── bulk.tsx          The bulk edit dialog's rows, their pending state and the mutation hookup
+│       │   ├── bulk.tsx          The bulk edit dialog's rows
+│       │   ├── bulk-link.ts      Bulk selection aggregates, pending merge and Apollo link
+│       │   ├── bulk-state.ts     Mutable pending and selection state shared by bulk modules
 │       │   ├── native-field.ts   Reading Stash's native form-row classes
-│       │   ├── hosts.ts          The mount points: the anchors, the host nodes, and the hook that finds them
-│       │   └── diag.ts           `MangaTools.diag()`: the inputs the guards read, for a console
+│       │   └── hosts.ts          The mount points: the anchors, the host nodes, and the hook that finds them
 │       ├── physical/             Reading by the files a gallery actually contains
 │       │   ├── physical-grid.ts  The grid of occurrences, and the deduped one
 │       │   └── physical-button.tsx  The toggle beside it

@@ -193,24 +193,12 @@ function isGalleryBulkUpdate(query: unknown): boolean {
 }
 
 /**
- * The keys an unmark removes, across everything the dialog has selected.
+ * The keys an unmark removes, unioned across all selected galleries.
  *
- * **The same function the single-gallery unmark uses** — `fieldsToClear` — so that
- * "unmark" means one thing wherever it is asked for. That is not a tidying: this path
- * used to carry its own hand-written list of canonical names, and the list was wrong in
- * two ways a list cannot help being wrong. It did not consult `deleteOnUnmark`, so the
- * dialog destroyed values the setting had promised to keep; and being canonical it could
- * not remove a key that had drifted in case, which is the very thing `fieldsToClear`
- * exists to get right (a gallery would keep showing a language it was supposed to have
- * forgotten). It also fell behind: the third and fourth fields were never added to it.
- *
- * A union rather than any one gallery's answer, because one mutation covers N galleries
- * and names one key list. Removing a key a gallery does not carry is a no-op on the
- * server, which is what makes a single list safe for all of them. Asking the store for a
- * gallery it does not hold is the ordinary case, not a gap: the store is a gate rather
- * than a cache (see storedIsManga), and a gallery missing from it is one this plugin does
- * not consider manga — `fieldsToClear` answers for that case with the canonical mark,
- * which is exactly what should go.
+ * Reuses `fieldsToClear` so single and bulk unmark agree on `deleteOnUnmark` and
+ * case-variant spellings. When the store has not answered yet, all own fields are
+ * cleared; a gallery missing from a filled store is not manga, so clearing just
+ * the mark is expected and removing a key absent from a gallery is a no-op.
  */
 function bulkUnmarkKeys(): string[] {
   if (store === null) return allFieldsToClear();
@@ -230,20 +218,11 @@ function bulkUnmarkKeys(): string[] {
 }
 
 /**
- * Merges the pending fields into a bulk gallery update, in place.
+ * Merges pending fields into a bulk gallery update in place.
  *
- * CustomFieldsInput is what makes this safe: `partial` updates just the named
- * keys, so the rest of every gallery's custom fields is left alone, and `remove`
- * deletes only the named keys. Both may appear at once — the two pendings that
- * can coexist are a "set" on one field and a "remove" on another, which the
- * schema allows in a single input.
- *
- * Nothing is merged when the user has not touched any field — a bulk edit of
- * photographers must go out exactly as Stash built it. `bulkManga` is the one
- * pending the others defer to: unmarking clears every field this plugin owns, so
- * when it is set the other two are ignored entirely; and only "mark" writes the
- * manga field itself, since a selection that is already all-manga must not be
- * rewritten.
+ * `partial` and `remove` may both appear in one CustomFieldsInput. Nothing is
+ * merged when no field was touched. Unmark ignores the other pending fields and
+ * clears everything this plugin owns; only mark writes the manga field itself.
  *
  * @returns true when the operation was modified
  */
@@ -274,12 +253,9 @@ function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
       partial[ORIGINAL_FIELD_NAME] = ORIGINAL_VALUE;
     else if (bulkState.original === "notRaw") remove.push(ORIGINAL_FIELD_NAME);
 
-    // **"No language" has the last word**, and it is said after every other row has
-    // had its turn: a work with no language of its own was not translated, so it is
-    // the original and any group goes. Including one typed in this same dialog —
-    // which of the two answers wins is the reader's call, and this is the one they
-    // made by choosing the value. The key is taken out of `partial` as well as named
-    // in `remove`, or the two would say opposite things about one key in one write.
+    // "No language" wins over every other row: it forces original and removes
+    // the group, clearing conflicting `partial` and `remove` entries first so one
+    // write never both sets and removes the same key.
     if (
       bulkState.language?.kind === "set" &&
       isNoLanguage(bulkState.language.value)
@@ -287,11 +263,6 @@ function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
       partial[ORIGINAL_FIELD_NAME] = ORIGINAL_VALUE;
       delete partial[TRANSLATION_GROUP_FIELD_NAME];
 
-      // **Both keys are taken out of `remove` before either is said again**, in case a
-      // row above named them: a pending "not raw" would otherwise leave the original in
-      // `partial` and in `remove` at once, which is one write saying "set this" and
-      // "clear this" about one key. The language row and the raw row both write these
-      // two, and this is the one place that has the last word over both.
       [ORIGINAL_FIELD_NAME, TRANSLATION_GROUP_FIELD_NAME].forEach((name) => {
         const at = remove.indexOf(name);
         if (at !== -1) remove.splice(at, 1);
