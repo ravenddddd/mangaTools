@@ -336,6 +336,35 @@ describe("the dialog's tag row for the four fields", () => {
     expect(tag.style.display, "the card cleared the condition").toBe("none");
   });
 
+  it("keeps labels and removal aligned when conditions arrive in another order", async () => {
+    dialogWith(FIELD_CARD_TYPES.language);
+    const row = document.querySelector(".wrap-tags") as HTMLElement;
+    row.innerHTML =
+      '<span class="tag-item">plugin.mangaTools.language (custom field) is not ko<button>x</button></span>' +
+      '<span class="tag-item">plugin.mangaTools.language (custom field) is ja<button>x</button></span>';
+    const tags = Array.from(row.querySelectorAll(".tag-item")) as HTMLElement[];
+    render(
+      React.createElement(DialogFilterCards, {
+        filter: makeFilterModel([
+          customFieldsCriterion([
+            conditionsOf("NOT_EQUALS", ["ko"]),
+            conditionsOf("EQUALS", ["ja"]),
+          ]),
+        ]),
+      })
+    );
+
+    expect(tags[0].firstChild?.nodeValue).toBe("Language is not Korean");
+    expect(tags[1].firstChild?.nodeValue).toBe("Language is Japanese");
+
+    fireEvent.click(tags[0].querySelector("button") as Element);
+    apply();
+    await waitFor(() => {
+      expect(historyReplaces.length).toBeGreaterThan(0);
+    });
+    expect(encodedConditions()).toStrictEqual([conditionsOf("EQUALS", ["ja"])]);
+  });
+
   it("draws its own tag when a dialog starts without one, and removes it from the card", () => {
     dialogWith(FIELD_CARD_TYPES.censorship);
     render(

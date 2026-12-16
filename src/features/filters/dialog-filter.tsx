@@ -27,7 +27,6 @@ import {
   presenceConditions,
   replaceSearch,
   sameSelection,
-  tagLabels,
   toggleExcluded,
   toggleIncluded,
   valuedConditions,
@@ -48,12 +47,14 @@ import {
   DIALOG_FIELDS,
   type Choices,
   type ValuedField,
-  choiceConditions,
   clearFieldInChoices,
   emptyChoices,
+  fieldByName,
+  fieldConditionOrder,
+  fieldTagDisplay,
   fieldType,
   readChoices,
-  removeConditionFromChoices,
+  removeConditionPart,
   sameChoices,
 } from "./dialog-fields";
 import { tn } from "@/i18n";
@@ -314,6 +315,8 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   choicesRef.current = choices;
   /** The choices as the dialog opened; only fields changed from these merge. */
   const baselineChoices = React.useRef<Choices | null>(null);
+  /** Each field's condition modifiers in Stash's dialog copy, in tag order. */
+  const tagOrders = React.useRef<{ [name: string]: (string | null)[] }>({});
   /** The list's model as of the last render; see the merge effect. */
   const lastModel = React.useRef<MangaToolsFilterModel | null>(null);
 
@@ -433,17 +436,31 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
       // the dialog's working copy, which our cards are not part of: clearing all
       // means clearing the cards too.
       if (clicked.closest(".clear-all-button")) {
+        tagOrders.current = {};
         setChoices(emptyChoices());
         setQueries({});
         return;
       }
 
       // The ✗ on one of our tags in the dialog's row removes that condition
-      // from Stash's copy; the card it stands for has to follow.
+      // from Stash's copy; the card it stands for has to follow. The index is
+      // a DOM tag index, so map it through the copy's condition order first.
       const target = tagRemoveTarget(clicked);
       if (target) {
+        const order = tagOrders.current[target.name];
+        let part: string | null = null;
+        if (order && target.index < order.length) {
+          part = order.splice(target.index, 1)[0];
+        } else {
+          const field = fieldByName(target.name);
+          const modelOrder =
+            field && lastModel.current
+              ? fieldConditionOrder(lastModel.current, field.key)
+              : [];
+          part = modelOrder[target.index] ?? null;
+        }
         setChoices((previous) =>
-          removeConditionFromChoices(previous, target.name, target.index)
+          removeConditionPart(previous, target.name, part)
         );
         clearQuery(target.name);
         return;
@@ -459,6 +476,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
         const card = removeButton.closest("[data-type]");
         const type = card?.getAttribute("data-type") || "";
         if (type === "custom_fields") {
+          tagOrders.current = {};
           setChoices(emptyChoices());
           setQueries({});
         } else {
@@ -466,6 +484,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
             (candidate) => fieldType(candidate) === type
           );
           if (field) {
+            tagOrders.current[field.name] = [];
             setChoices((previous) => clearFieldInChoices(previous, field.name));
             clearQuery(field.name);
           }
@@ -536,26 +555,24 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   // from the applied filter: the dialog's row reports the working copy. Nothing
   // is written while rendering; the layout effect below creates missing hosts
   // and the fallback row, then words the tags.
-  const fieldLabels: { [name: string]: string[] } = {};
+  const fieldLabels: { [name: string]: (string | null)[] } = {};
   const fieldTags: { [name: string]: HTMLElement[] } = {};
-  const ownTags: { name: string; index: number; label: string }[] = [];
+  const ownTags: { name: string; part: string; label: string }[] = [];
 
   if (dialog) {
     const rowTags = dialogRowTags(dialog);
     for (const field of DIALOG_FIELDS) {
-      const conditions = choiceConditions(field, choices);
-      const labels = conditions.length
-        ? tagLabels({ value: conditions }) || []
-        : [];
-      fieldLabels[field.name] = labels;
-
-      // The tags already in Stash's row for this field, once per render: the
-      // labels that outnumber them need tags of this plugin's own, and the
-      // layout effect below words the same nodes.
       const tags = rowTags.filter((tag) => isTagOf(field.name, tag));
       fieldTags[field.name] = tags;
-      for (let i = tags.length; i < labels.length; i++) {
-        ownTags.push({ name: field.name, index: i, label: labels[i] });
+      const display = fieldTagDisplay(
+        field,
+        choices,
+        tagOrders.current[field.name] || [],
+        tags.length
+      );
+      fieldLabels[field.name] = display.labels;
+      for (const tag of display.own) {
+        ownTags.push({ name: field.name, part: tag.part, label: tag.label });
       }
     }
   }
@@ -628,6 +645,12 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
 
     const next = readChoices(props.filter);
     baselineChoices.current = next;
+    tagOrders.current = Object.fromEntries(
+      DIALOG_FIELDS.map((field) => [
+        field.name,
+        fieldConditionOrder(props.filter, field.key),
+      ])
+    );
     setChoices((previous) => (sameChoices(previous, next) ? previous : next));
     setQueries({});
   });
@@ -684,15 +707,15 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
 
   const ownTagButton = (entry: {
     name: string;
-    index: number;
+    part: string;
     label: string;
   }) => (
     <EmptyTag
-      key={entry.name + ":" + entry.index}
+      key={entry.name + ":" + entry.part}
       label={entry.label}
       onRemove={() => {
         setChoices((previous) =>
-          removeConditionFromChoices(previous, entry.name, entry.index)
+          removeConditionPart(previous, entry.name, entry.part)
         );
         clearQuery(entry.name);
       }}

@@ -189,15 +189,21 @@ export function dropFallbackRow(): void {
  */
 export function manageDialogFieldTags(
   name: string,
-  labels: string[],
+  labels: (string | null)[],
   tags: HTMLElement[] = dialogFieldTags(name)
 ): void {
-  writeTagLabels(tags, labels, taggedField(name).mark);
-
+  const visibleTags: HTMLElement[] = [];
+  const visibleLabels: string[] = [];
   for (let i = 0; i < tags.length; i++) {
-    const display = i < labels.length ? "" : "none";
+    const label = i < labels.length ? labels[i] : null;
+    const display = label != null ? "" : "none";
     if (tags[i].style.display !== display) tags[i].style.display = display;
+    if (label != null) {
+      visibleTags.push(tags[i]);
+      visibleLabels.push(label);
+    }
   }
+  writeTagLabels(visibleTags, visibleLabels, taggedField(name).mark);
 }
 
 /**

@@ -451,10 +451,11 @@ export function writeTagLabels(
   mark: string
 ): void {
   for (let i = 0; i < tags.length && i < labels.length; i++) {
+    const label = labels[i];
     const text = tagText(tags[i]);
-    if (text.nodeValue !== labels[i]) text.nodeValue = labels[i];
-    if (tags[i].getAttribute(mark) !== labels[i]) {
-      tags[i].setAttribute(mark, labels[i]);
+    if (text.nodeValue !== label) text.nodeValue = label;
+    if (tags[i].getAttribute(mark) !== label) {
+      tags[i].setAttribute(mark, label);
     }
   }
 }

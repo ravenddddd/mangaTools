@@ -1,5 +1,6 @@
 /** Field descriptors and card working-copy helpers for the filter dialog. */
 import {
+  conditionLabel,
   emptySelection,
   FIELD_CARD_TYPES,
   presenceConditions,
@@ -12,6 +13,7 @@ import {
   valuedConditions,
   withoutModifier,
 } from "./filter-model";
+import { customFieldsCriterion, isConditionOf } from "./filter-types";
 import {
   censorshipLeading,
   languageMark,
@@ -165,18 +167,81 @@ export function fieldByName(name: string): DialogField | undefined {
   return DIALOG_FIELDS.find((field) => field.name === name);
 }
 
+/** The condition modifiers a field's conditions hold in the model's order */
+export function fieldConditionOrder(
+  filter: MangaToolsFilterModel,
+  key: string
+): (string | null)[] {
+  return (customFieldsCriterion(filter)?.value || [])
+    .filter((condition) => isConditionOf(key, condition))
+    .map((condition) => condition.modifier || null);
+}
+
+export type FieldTag = { part: string; label: string };
+
 /**
- * The choice with one of its conditions removed.
+ * Splits a field's tag labels into Stash's existing tags and the ones this
+ * plugin has to draw itself.
+ *
+ * `order` is the field's condition order in Stash's copy, so a URL with
+ * NOT_EQUALS before EQUALS labels the tags the same way and a tag's remove
+ * button maps back to the right part. A null label hides an existing tag the
+ * card no longer has a condition for; new conditions become own tags.
+ */
+export function fieldTagDisplay(
+  field: DialogField,
+  choices: Choices,
+  order: (string | null)[],
+  existingTags: number
+): { labels: (string | null)[]; own: FieldTag[] } {
+  const byPart = new Map<string, MangaToolsCustomFieldCondition>();
+  for (const condition of choiceConditions(field, choices)) {
+    const part = condition.modifier || "";
+    if (!byPart.has(part)) byPart.set(part, condition);
+  }
+
+  const labels: (string | null)[] = [];
+  const own: FieldTag[] = [];
+
+  function emit(part: string, hasStashTag: boolean): void {
+    const condition = byPart.get(part);
+    if (!condition) {
+      if (hasStashTag) labels.push(null);
+      return;
+    }
+    byPart.delete(part);
+    const label = conditionLabel(condition);
+    if (hasStashTag) {
+      labels.push(label);
+    } else if (label !== null) {
+      own.push({ part, label });
+    }
+  }
+
+  for (let i = 0; i < order.length; i++) {
+    const part = order[i];
+    if (part === null) {
+      if (i < existingTags) labels.push(null);
+    } else {
+      emit(part, i < existingTags);
+    }
+  }
+  for (const part of [...byPart.keys()]) emit(part, false);
+
+  return { labels, own };
+}
+
+/**
+ * The choice with the condition identified by its modifier removed.
  *
  * A valued selection's conditions are at most a modifier and an include/exclude
- * pair; removing one clears only that part, so taking away the exclusion tag of
- * a language filter leaves the included languages alone. A presence has one
- * condition, so removing it is clearing the field.
+ * pair; removing one clears only that part. A presence has one condition, so
+ * removing it clears the field.
  */
-export function removeConditionFromChoices(
+export function removeConditionPart(
   choices: Choices,
   name: string,
-  index: number
+  part: string | null
 ): Choices {
   const field = fieldByName(name);
   if (!field) return choices;
@@ -189,7 +254,9 @@ export function removeConditionFromChoices(
   }
 
   const selection = choices.valued[field.name];
-  const condition = valuedConditions(field.key, selection)[index];
+  const condition = valuedConditions(field.key, selection).find(
+    (candidate) => candidate.modifier === part
+  );
   if (!condition) return choices;
 
   let next = selection;
