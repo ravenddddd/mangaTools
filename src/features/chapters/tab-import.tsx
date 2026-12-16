@@ -1,6 +1,7 @@
 /** The Chapters tab's import control. */
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
+import { Button } from "@/native/stash";
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { flushSyncWork, mountRoot } from "@/ui/react";
@@ -29,23 +30,25 @@ function ImportControl() {
         <div className="manga-reader-chapters-import-warning">
           {t("mangaReader.reimportWarning")}
         </div>
-        <button
+        <Button
           type="button"
-          className="btn btn-danger btn-sm"
+          variant="danger"
+          size="sm"
           onClick={() => {
             const gallery = useChaptersTab.getState().inHand;
             if (gallery) importChapters(gallery);
           }}
         >
           {t("mangaReader.reimportReplace")}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="btn btn-secondary btn-sm"
+          variant="secondary"
+          size="sm"
           onClick={() => useChaptersTab.getState().setConfirming(false)}
         >
           {t("mangaReader.reimportCancel")}
-        </button>
+        </Button>
       </>
     );
   }
@@ -58,9 +61,10 @@ function ImportControl() {
         : "mangaReader.importChapters";
 
   return (
-    <button
+    <Button
       type="button"
-      className="btn btn-secondary btn-sm"
+      variant="secondary"
+      size="sm"
       disabled={mode === "busy"}
       onClick={() => {
         const gallery = useChaptersTab.getState().inHand;
@@ -68,7 +72,7 @@ function ImportControl() {
       }}
     >
       {t(wording)}
-    </button>
+    </Button>
   );
 }
 

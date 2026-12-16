@@ -1,6 +1,6 @@
 /** The page-preview button both chapter editors share. */
 import { t } from "@/i18n";
-import { Icon, solidGlyph } from "@/native/stash";
+import { Button, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";
 import { takeOver } from "@/features/lightbox/stash/bridge";
 import { pageUrl } from "@/features/lightbox/layout/spreads";
@@ -26,9 +26,11 @@ export function PagePreview(props: { gallery: ChaptersInHand; value: string }) {
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        className="btn btn-secondary btn-sm manga-reader-page-peek"
+        variant="secondary"
+        size="sm"
+        className="manga-reader-page-peek"
         aria-label={label}
         title={label}
         onMouseEnter={() => {
@@ -49,7 +51,7 @@ export function PagePreview(props: { gallery: ChaptersInHand; value: string }) {
         }}
       >
         {icon ? <Icon icon={icon} /> : null}
-      </button>
+      </Button>
       {preview ? (
         <div className="manga-reader-page-peek-box" hidden={!open}>
           <img src={preview} />

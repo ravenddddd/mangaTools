@@ -1,6 +1,6 @@
 /** The Chapters tab's single-chapter form. */
 import { t } from "@/i18n";
-import { cx } from "@/native/stash";
+import { Button, cx, FormControl } from "@/native/stash";
 import { React } from "@/ui/react";
 import {
   type MangaReaderChapter,
@@ -43,15 +43,17 @@ export function ChapterForm(props: {
             {t("mangaReader.chapterTitle")}
           </label>
           <div className="col-sm-9">
-            <input
-              className="text-input form-control"
+            <FormControl
+              className="text-input"
               name="title"
               id="title"
               type="text"
               placeholder={t("mangaReader.chapterTitle")}
               value={title}
               disabled={busy}
-              onChange={(event) => setTitle(event.currentTarget.value)}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setTitle(event.currentTarget.value)
+              }
             />
             <div className="invalid-feedback" />
           </div>
@@ -65,17 +67,17 @@ export function ChapterForm(props: {
             {t("mangaReader.chapterIndex")}
           </label>
           <div className="col-sm-9 manga-reader-chapter-page">
-            <input
-              className={cx("text-input form-control", {
-                "is-invalid": Boolean(error),
-              })}
+            <FormControl
+              className={cx("text-input", { "is-invalid": Boolean(error) })}
               name="image_index"
               id="image_index"
               type="number"
               placeholder={t("mangaReader.chapterIndex")}
               value={index}
               disabled={busy}
-              onChange={(event) => setIndex(event.currentTarget.value)}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setIndex(event.currentTarget.value)
+              }
             />
             <PagePreview gallery={gallery} value={index} />
             <div className="invalid-feedback">{errorText}</div>
@@ -85,31 +87,33 @@ export function ChapterForm(props: {
 
       <div className="buttons-container px-3">
         <div className="d-flex">
-          <button
+          <Button
             type="button"
-            className="btn btn-primary"
+            variant="primary"
             disabled={busy || (editing && !dirty)}
             onClick={() => submitForm(gallery, form, title, Number(index))}
           >
             {t("mangaReader.save")}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="ml-2 btn btn-secondary"
+            variant="secondary"
+            className="ml-2"
             disabled={busy}
             onClick={closeForm}
           >
             {t("mangaReader.cancel")}
-          </button>
+          </Button>
           {editing ? (
-            <button
+            <Button
               type="button"
-              className="ml-auto btn btn-danger"
+              variant="danger"
+              className="ml-auto"
               disabled={busy}
               onClick={() => deleteChapter(gallery, form)}
             >
               {t("mangaReader.delete")}
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>

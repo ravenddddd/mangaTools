@@ -44,10 +44,10 @@ describe("the dialog", () => {
     settings.icons = { ...DEFAULT_ICONS };
 
     try {
-      const controls = [...dialog().querySelectorAll("x-control")];
+      const controls = [...dialog().querySelectorAll("input.text-input")];
       expect(controls.length).toBe(5);
       expect(
-        controls.map((control) => control.getAttribute("value"))
+        (controls as HTMLInputElement[]).map((control) => control.value)
       ).toStrictEqual([
         settings.icons.mark,
         settings.icons.raw,

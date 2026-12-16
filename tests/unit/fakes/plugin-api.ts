@@ -24,6 +24,23 @@ type Props = Record<string, unknown>;
 /** A custom element with this name — found by tag, props readable as attributes */
 const marker = (tag: string) => tag;
 
+/** The classes react-bootstrap gives a Button/Badge from its props. */
+function bootstrapClasses(
+  base: string,
+  variant: unknown,
+  size: unknown,
+  className: unknown
+): string {
+  return [
+    base,
+    variant ? `${base}-${String(variant)}` : "",
+    size ? `${base}-${String(size)}` : "",
+    typeof className === "string" ? className : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** A marker that renders as its tag with every prop it was given */
 const wrapper = (tag: string) =>
   function Marker(props: Props): React.ReactElement {
@@ -203,16 +220,15 @@ const Bootstrap = {
     // forwardRef, because a controlled input's ref is how Stash's ClearableInput
     // clears, blurs and re-focuses it; without it React drops the ref with a
     // warning and the tests cannot drive the field. `as` swaps the element, as
-    // react-bootstrap's Form.Control does: a plain input has to be real for a
-    // test to type into it, and anything else stays a marker (the icon editor
-    // reads its props off one).
+    // react-bootstrap's Form.Control does, and defaults to an input.
     Control: React.forwardRef(function Control(
       props: Props,
       ref: React.Ref<HTMLElement>
     ) {
       const { as, ...rest } = props;
-      if (as === "input" || as === "textarea" || as === "select") {
-        return React.createElement(as, { ...rest, ref } as never);
+      const tag = typeof as === "string" ? as : "input";
+      if (tag === "input" || tag === "textarea" || tag === "select") {
+        return React.createElement(tag as never, { ...rest, ref } as never);
       }
       return React.createElement("x-control", { ...props, ref } as never);
     }),
@@ -222,25 +238,24 @@ const Bootstrap = {
   Button: (props: Props) => {
     // react-bootstrap's `as` swaps the element; the fake honours it so a test
     // sees the anchor (or marker) the product draws, not always a button.
-    const { as, ...rest } = props;
+    const { as, variant, size, className, ...rest } = props;
     const tag =
       typeof as === "string" || typeof as === "function" ? as : "button";
-    return React.createElement(tag as never, rest);
+    return React.createElement(tag as never, {
+      ...rest,
+      className: bootstrapClasses("btn", variant, size, className),
+    });
   },
   // A real span with the classes react-bootstrap gives a Badge, so a test can
   // find the native pill shell and its variant.
   Badge: (props: Props) => {
     const { variant, className, children, ...rest } = props;
-    const classes = [
-      "badge",
-      variant ? "badge-" + String(variant) : "",
-      className,
-    ]
-      .filter(Boolean)
-      .join(" ");
     return React.createElement(
       "span",
-      { ...rest, className: classes },
+      {
+        ...rest,
+        className: bootstrapClasses("badge", variant, null, className),
+      },
       children as React.ReactNode
     );
   },

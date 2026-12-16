@@ -118,8 +118,8 @@ describe("the list input's drag", () => {
     });
 
     expect(
-      [...container.querySelectorAll("x-control")].map((input) =>
-        input.getAttribute("value")
+      [...container.querySelectorAll("input.text-input")].map(
+        (input) => (input as HTMLInputElement).value
       )
     ).toStrictEqual(["b", "c", "a", ""]);
   });
@@ -132,8 +132,8 @@ describe("the list input's drag", () => {
     });
 
     expect(
-      [...container.querySelectorAll("x-control")].map((input) =>
-        input.getAttribute("value")
+      [...container.querySelectorAll("input.text-input")].map(
+        (input) => (input as HTMLInputElement).value
       )
     ).toStrictEqual(["c", "a", "b", ""]);
   });

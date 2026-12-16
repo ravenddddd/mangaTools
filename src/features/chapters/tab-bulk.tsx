@@ -1,6 +1,6 @@
 /** The Chapters tab's bulk editor. */
 import { t } from "@/i18n";
-import { Icon, solidGlyph } from "@/native/stash";
+import { Button, FormControl, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";
 import { addChaptersAt, parseChapterList } from "./chapters";
 import { pageIndexAt } from "./tab-dom";
@@ -122,13 +122,16 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
         <label className="form-label" htmlFor="chapter_list">
           {t("mangaReader.bulkPaste")}
         </label>
-        <textarea
+        <FormControl
+          as="textarea"
           id="chapter_list"
-          className="text-input form-control"
+          className="text-input"
           rows={8}
           value={text}
           disabled={busy}
-          onChange={(event) => onText(event.currentTarget.value)}
+          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
+            onText(event.currentTarget.value)
+          }
         />
         {overLimit ? (
           <div className="manga-reader-bulk-empty">
@@ -167,43 +170,44 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
                     </span>
                   </td>
                   <td>
-                    <input
+                    <FormControl
                       type="text"
-                      className="text-input form-control"
+                      className="text-input"
                       value={row.title}
                       disabled={busy}
-                      onChange={(event) =>
+                      onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
                         setTitle(row.line, event.currentTarget.value)
                       }
                     />
                   </td>
                   <td className="manga-reader-bulk-page">
-                    <input
+                    <FormControl
                       type="number"
-                      className="text-input form-control"
+                      className="text-input"
                       value={row.page}
                       disabled={busy}
-                      onChange={(event) =>
+                      onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
                         setPage(row.line, event.currentTarget.value)
                       }
                       onBlur={place}
-                      onKeyDown={(event) => {
+                      onKeyDown={(event: React.KeyboardEvent) => {
                         if (event.key === "Enter") place();
                       }}
                     />
                   </td>
                   <td className="manga-reader-bulk-acts">
                     <PagePreview gallery={gallery} value={row.page} />
-                    <button
+                    <Button
                       type="button"
-                      className="btn btn-danger btn-sm"
+                      variant="danger"
+                      size="sm"
                       aria-label={removeLabel}
                       title={removeLabel}
                       disabled={busy}
                       onClick={() => removeRow(row.line)}
                     >
                       {trashIcon ? <Icon icon={trashIcon} /> : null}
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               );
@@ -214,23 +218,24 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
 
       <div className="buttons-container mt-3">
         <div className="d-flex">
-          <button
+          <Button
             type="button"
             id="manga-reader-bulk-create"
-            className="btn btn-primary"
+            variant="primary"
             disabled={busy || rows.length === 0 || validCount !== rows.length}
             onClick={create}
           >
             {t("mangaReader.bulkCreate", { n: rows.length })}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="ml-2 btn btn-secondary"
+            variant="secondary"
+            className="ml-2"
             disabled={busy}
             onClick={() => useChaptersTab.getState().setBulk(false)}
           >
             {t("mangaReader.cancel")}
-          </button>
+          </Button>
         </div>
       </div>
     </form>

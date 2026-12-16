@@ -6,7 +6,7 @@
  */
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { Button } from "@/native/stash";
 import { React } from "@/ui/react";
 import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
@@ -60,18 +60,18 @@ function BulkButton(props: { className: string }) {
   useLocale();
   const hidden = useChaptersTab(editorsOpen);
   return (
-    <button
+    <Button
       type="button"
       id={BULK_ID}
       className={props.className}
       hidden={hidden}
-      onClick={(event) => {
+      onClick={(event: React.MouseEvent) => {
         event.preventDefault();
         openBulk();
       }}
     >
       {t("mangaReader.chaptersFromList")}
-    </button>
+    </Button>
   );
 }
 
@@ -288,12 +288,12 @@ function ensureBulkButton(panel: HTMLElement): void {
   }
   placeBulkHost(owner, bulkHost);
 
-  // Copy Stash's class list so the two buttons stay in step; the editing class is
-  // handled by the bulk button's own `hidden`.
+  // Copy Stash's class list so the two buttons stay in step; Bootstrap adds `btn`,
+  // and the bulk button's own `hidden` handles the editing class.
   const wanted =
     owner.className
       .split(/\s+/)
-      .filter((name) => name && name !== CLASS_EDITING)
+      .filter((name) => name && name !== "btn" && name !== CLASS_EDITING)
       .join(" ") + " ml-2";
 
   flushSyncWork(() => {

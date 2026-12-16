@@ -3,14 +3,13 @@
  * Revision: 75b77a43143949991b9298c8727a349e92339368 (2026-12-13)
  * Licence: AGPL-3.0.
  *
- * Adaptations: imports from ../../stash; props are typed plainly; the FormControl
- * is told `as="input"` so the plugin's test stand-in draws a real input; the
- * value is read through `onChange` rather than `onInput`, because a controlled
- * React input needs it; the clear button carries an aria-label as well as its
- * title; and **Enter while an input method is composing is not an Enter** — the
- * IME is confirming the candidate list, not the field. The composition
- * handlers track it for callers that need to know, and the keydown checks both
- * that flag and the event's own `isComposing` (Safari's 229 covers the rest).
+ * Adaptations: imports from ../../stash; props are typed plainly; the value is
+ * read through `onChange` rather than `onInput`, because a controlled React
+ * input needs it; the clear button carries an aria-label as well as its title;
+ * and **Enter while an input method is composing is not an Enter** — the IME is
+ * confirming the candidate list, not the field. The composition handlers track
+ * it for callers that need to know, and the keydown checks both that flag and
+ * the event's own `isComposing` (Safari's 229 covers the rest).
  */
 import type { ReactElement, RefObject } from "react";
 import {
@@ -84,7 +83,6 @@ export function ClearableInput(
     >
       <FormControl
         ref={queryRef}
-        as="input"
         placeholder={props.placeholder}
         value={props.value}
         onChange={(event: { currentTarget: { value: string } }) => {

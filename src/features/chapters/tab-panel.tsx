@@ -3,6 +3,7 @@ import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
+import { Button } from "@/native/stash";
 import { takeOver } from "@/features/lightbox/stash/bridge";
 import type { MangaReaderPlacedChapter } from "./chapters";
 import { ChapterForm, openForm } from "./tab-form";
@@ -52,9 +53,9 @@ function ChapterRow(props: {
     <div className="manga-reader-chapter-row">
       <hr />
       <div className="row">
-        <button
+        <Button
           type="button"
-          className="btn btn-link"
+          variant="link"
           onClick={() =>
             takeOver({
               images: gallery.images,
@@ -64,14 +65,15 @@ function ChapterRow(props: {
           }
         >
           <div className="row">{label}</div>
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="btn btn-link ml-auto"
+          variant="link"
+          className="ml-auto"
           onClick={() => openForm(chapter)}
         >
           {t("mangaReader.editChapter")}
-        </button>
+        </Button>
       </div>
     </div>
   );
