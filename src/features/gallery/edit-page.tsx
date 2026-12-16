@@ -22,9 +22,17 @@ import { useHost } from "@/ui/use-host";
 import { useDefaultOpen } from "@/ui/use-default-open";
 import {
   type MangaToolsGroupOption,
+  buildGroupOptions,
   formatGroupOption,
 } from "@/features/fields/group";
-import { Flag, formatLanguageOption } from "@/features/fields/language";
+import {
+  Flag,
+  enabledLanguageOptions,
+  formatLanguageOption,
+  languageOptionFor,
+  offeredUsualLanguage,
+  suggestedLanguageTitle,
+} from "@/features/fields/language";
 import {
   censorshipOptions,
   formatCensorshipOption,
@@ -60,12 +68,11 @@ import {
   groupKey,
   isRaw,
   pickField,
-  sameTranslationGroup,
   setField,
   translationGroupOf,
   usualLanguagesOf,
 } from "@/core/fields";
-import { describe, isNoLanguage, languageOptions } from "@/core/languages";
+import { describe, isNoLanguage } from "@/core/languages";
 
 /**
  * The translation group the original-text mark took away, so that a mis-click can
@@ -231,89 +238,31 @@ export function MangaFieldBlock(props: {
         : "mangaTools.translationGroup.originalOn"
   );
 
-  const current = describe(pickLanguage(props.values), intl.locale);
-  let options: MangaToolsOption[] = languageOptions(intl.locale).filter((o) => {
-    // settings.enabledLanguages is null for "no restriction", otherwise the
-    // dropdown is limited to exactly these codes. Display (badge / detail
-    // row) is not affected — it always uses the full table via describe().
-    return !settings.enabledLanguages || settings.enabledLanguages.has(o.value);
-  });
+  const currentLanguage = describe(pickLanguage(props.values), intl.locale);
+  let options: MangaToolsOption[] = enabledLanguageOptions(intl.locale);
 
   // Keep an unrecognised current value in the list, otherwise picking
   // something else would make it unreachable.
-  if (current && !current.known) {
-    // Spread rather than concat: concat infers the literal's `flag: null` as a
-    // literal type, which then fails to match MangaToolsOption's `string | null`.
-    options = [
-      { value: current.code, label: current.name, flag: null },
-      ...options,
-    ];
+  if (currentLanguage && !currentLanguage.known) {
+    options = [languageOptionFor(currentLanguage), ...options];
   }
 
-  const selected = current
-    ? { value: current.code, label: current.name, flag: current.flag }
+  const selectedLanguage = currentLanguage
+    ? languageOptionFor(currentLanguage)
     : null;
 
-  // The language every group's galleries usually carry, in one walk of the store
-  // — the group menu below has two dozen names to ask about, and asking per name
-  // would walk a few thousand galleries two dozen times, once per keystroke in the
-  // field. What it can and cannot answer is usualLanguagesOf's business.
-  //
-  // Read here rather than beside the group row below because the language row,
-  // which is drawn first, is where the button goes. The group name is
-  // translationGroupOf's either way, not a second opinion about the field.
+  // The language every group's galleries usually carry, in one walk of the store.
   const usualLanguages = usualLanguagesOf(store);
   const usual = usualLanguages[groupKey(translationGroupOf(props.values))];
-
-  // What the rule cannot know, and this row can:
-  //
-  //   enabledLanguages  the dropdown offers only the reader's enabled languages,
-  //                     so a button offering another would write a value this
-  //                     field's own menu could not then show
-  //   already equal     writing what is already there is furniture. `current` is
-  //                     the described value, so this compares languages rather
-  //                     than strings — the field tolerates any case
-  const offered =
-    usual &&
-    (!settings.enabledLanguages || settings.enabledLanguages.has(usual.code)) &&
-    (!current || current.code !== usual.code)
-      ? usual
-      : null;
+  const offered = offeredUsualLanguage(usual, currentLanguage?.code);
   const offeredInfo = offered ? describe(offered.code, intl.locale) : null;
 
-  // Stash's own furniture for a small button that belongs to the field beside it:
-  // the same secondary button the date field carries, with one glyph as its whole
-  // content — no name, because the field next to it already names what the button
-  // writes, and a second label would be the same word twice.
-  //
-  // The glyph follows the "Show flags" setting, which says the reader does not
-  // want flags in their interface — and this button is part of the interface, not
-  // a value. A wand stands in: this is a suggestion. The language's name would be
-  // the other honest choice and the wrong one, long enough to squeeze the field it
-  // shares its column with, and saying what that field already says.
-  //
-  // Same shape as the ✗ in dialog-cards.tsx and for the same reason: the name
-  // differs between FontAwesome versions, and `Icon` throws *inside a render* on an
-  // undefined icon, which would take the page rather than the glyph. So the chain
-  // has two spellings of the wand, then a different glyph that is still true of
-  // what the button writes, and only then the name — which always exists, and is
-  // the one thing a missing icon may not turn into an empty button.
-  //
-  // type="button" is not decoration: it sits inside Stash's own <form>, where a
-  // button without one submits the form and takes the unsaved edits with it.
   const chipIcon = solidGlyph("faWandMagicSparkles", "faMagic", "faLanguage");
   const chipTitle =
     offered && offeredInfo
-      ? t("mangaTools.translationGroup.fill") +
-        " " +
-        offeredInfo.name +
-        " — " +
-        t("mangaTools.translationGroup.suggestedLanguage") +
-        " (" +
-        offered.count +
-        ")"
+      ? suggestedLanguageTitle(offeredInfo.name, offered.count)
       : "";
-  const languageChip =
+  const suggestionButton =
     offered && offeredInfo ? (
       <button
         type="button"
@@ -348,7 +297,9 @@ export function MangaFieldBlock(props: {
         {fieldLabel()}
       </label>
       <div
-        className={cls.control + (languageChip ? " manga-tools-chip-row" : "")}
+        className={
+          cls.control + (suggestionButton ? " manga-tools-chip-row" : "")
+        }
       >
         <Select
           className="manga-tools-select"
@@ -357,7 +308,7 @@ export function MangaFieldBlock(props: {
           isClearable
           isSearchable={false}
           placeholder={t("mangaTools.select.placeholder")}
-          value={selected}
+          value={selectedLanguage}
           options={options}
           // react-select draws a vertical rule between the clear and expand
           // icons by default, and none of Stash's own dropdowns have it — its
@@ -375,21 +326,18 @@ export function MangaFieldBlock(props: {
             writeLanguage(opt ? opt.value : "");
           }}
         />
-        {languageChip}
+        {suggestionButton}
       </div>
     </div>
   );
 
-  // The mark, as a two-option selector rather than the cycle the toolbar used to
-  // carry. Two options and a clear button cover the three states exactly, and the
-  // reason the old control needed a third icon — "not marked" — was that a cycle
-  // has to name every state it can reach. A selector does not: not marked *is*
-  // nothing selected.
-  const mark = censorshipOf(props.values);
-  const markOptions = censorshipOptions();
-  const markSelected = markOptions.find((o) => o.value === mark) || null;
+  // The censorship mark, as a two-option selector: not marked is no selection.
+  const censorship = censorshipOf(props.values);
+  const censorshipChoices = censorshipOptions();
+  const censorshipSelected =
+    censorshipChoices.find((option) => option.value === censorship) || null;
 
-  const markField = (
+  const censorshipField = (
     <div className={cls.group} data-field="manga_tools_censorship">
       <label className={cls.label} htmlFor="manga_tools_censorship">
         {t("mangaTools.censorship.heading")}
@@ -401,14 +349,10 @@ export function MangaFieldBlock(props: {
           inputId="manga_tools_censorship"
           isClearable
           isSearchable={false}
-          // The placeholder is the third state's name, so it reads the same as
-          // the row in the details block: the state's name rather than an empty box.
           placeholder={t("mangaTools.censorship.unset")}
-          value={markSelected}
-          options={markOptions}
+          value={censorshipSelected}
+          options={censorshipChoices}
           components={{ IndicatorSeparator: () => null }}
-          // The same treatment the language options get: an icon cannot live
-          // inside a plain-text label, so the option is drawn here.
           formatOptionLabel={formatCensorshipOption}
           onChange={(opt: { value: string } | null) => {
             write(CENSORSHIP_FIELD_NAME, opt ? opt.value : "");
@@ -459,57 +403,13 @@ export function MangaFieldBlock(props: {
     settings.groupOrder === "use"
       ? knownTranslationGroupsByUse(intl.locale)
       : knownTranslationGroups(intl.locale);
-  // Offered only when the text is not a group this Stash knows: otherwise the menu
-  // would spell the same name twice, in whatever case it was typed.
-  const namesANewGroup =
-    !!groupName && !known.some((name) => sameTranslationGroup(name, groupName));
-
-  // The groups whose usual language is this gallery's come first, and the rest
-  // keep their name order behind them. Sorted rather than filtered: the others are
-  // still what a reader picks when this gallery is the exception, and hiding them
-  // would make the menu lie about what the library holds.
-  //
-  // Nothing moves until the language is set — with no language there is nothing to
-  // match against, and a list that reordered itself for no visible reason would be
-  // worse than one that did not.
-  const usualOf = (name: string) => usualLanguages[groupKey(name)];
-  const matchesNow = (name: string) => {
-    const usualHere = usualOf(name);
-    return !!current && !!usualHere && usualHere.code === current.code;
-  };
-  const ordered = known
-    .filter(matchesNow)
-    .concat(known.filter((name) => !matchesNow(name)));
-
-  const groupOptions: MangaToolsGroupOption[] = [
-    ...(namesANewGroup
-      ? [
-          {
-            value: groupName,
-            label: groupName,
-            // Composed here rather than in formatGroupOption, which runs inside
-            // react-select's render and cannot use a hook. Quoted, because the
-            // name is a name and reading "Create Lily Manga" makes the offer look
-            // like the answer.
-            createLabel:
-              t("mangaTools.translationGroup.create") + ' "' + groupName + '"',
-          },
-        ]
-      : []),
-    ...ordered.map((name) => {
-      const usualHere = usualOf(name);
-      // Both forms are built here because this is where the reader's `intl` is:
-      // formatGroupOption runs inside react-select's render and cannot use a hook,
-      // which is also why the create entry's wording is composed up here.
-      const described = usualHere
-        ? describe(usualHere.code, intl.locale)
-        : null;
-      const hint = described
-        ? { flag: described.flag, name: described.name }
-        : null;
-      return { value: name, label: name, hint: hint };
-    }),
-  ];
+  const groupOptions: MangaToolsGroupOption[] = buildGroupOptions({
+    known,
+    groupName,
+    usualLanguages,
+    currentLanguage: currentLanguage?.code || "",
+    locale: intl.locale,
+  });
 
   // The other answer to "who translated this", as a pressed-state button beside
   // the field it belongs to — always drawn, because a control that vanishes when
@@ -672,7 +572,7 @@ export function MangaFieldBlock(props: {
           <MangaPanelHeader open={open} onToggle={toggleOpen} />
         </div>
       </div>
-      {open && fieldShowing("censorship") ? markField : null}
+      {open && fieldShowing("censorship") ? censorshipField : null}
       {open && fieldShowing("language") ? languageField : null}
       {open && showGroup ? groupField : null}
       {/* Raw, as a row of its own, only where the group's row is not there to

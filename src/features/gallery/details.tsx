@@ -64,7 +64,9 @@ export function MangaDetailsPanel(props: {
   const language = fieldShowing("language")
     ? describe(pickLanguage(props.values), intl.locale)
     : null;
-  const mark = fieldShowing("censorship") ? censorshipOf(props.values) : "";
+  const censorship = fieldShowing("censorship")
+    ? censorshipOf(props.values)
+    : "";
   const group = fieldShowing("translationGroup")
     ? translationGroupOf(props.values)
     : "";
@@ -79,7 +81,7 @@ export function MangaDetailsPanel(props: {
   // test answers "are there any fields at all": with every one of them turned off
   // none of the four can be set, so the panel drops without a second question.
   const hasDetails =
-    !!language || !!mark || !!group || !!original || shops.length > 0;
+    !!language || !!censorship || !!group || !!original || shops.length > 0;
   const host = useHost(ensureDetailHost, hasDetails);
   if (!hasDetails) return null;
 
@@ -108,10 +110,10 @@ export function MangaDetailsPanel(props: {
   // row at all: it rides on the language, when there is one.
   const body = (
     <div className="manga-tools-panel-body">
-      {mark ? (
+      {censorship ? (
         <h6 className="manga-tools-detail">
           {t("mangaTools.censorship.heading") + ": "}
-          <CensorshipIcon value={mark} /> {censorshipLabel(mark)}
+          <CensorshipIcon value={censorship} /> {censorshipLabel(censorship)}
         </h6>
       ) : null}
       {language ? (

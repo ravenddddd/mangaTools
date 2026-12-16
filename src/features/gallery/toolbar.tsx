@@ -98,7 +98,7 @@ if (!CAN_WRITE) {
  * have" is asked and drawn in the reader half (chapters-tab.tsx), and never came
  * through here.
  */
-export function ConfirmDialog(props: {
+function ConfirmDialog(props: {
   children: ReactNode;
   confirmLabel: string;
   cancelLabel: string;
@@ -143,7 +143,7 @@ export function ConfirmDialog(props: {
  * a two-step click would need a third, which is exactly the kind of state naming
  * this plugin went to some trouble to avoid.
  */
-export function ConfirmUnmark(props: {
+function ConfirmUnmark(props: {
   onCancel: () => void;
   onConfirm: () => void;
   busy?: boolean;
@@ -223,7 +223,7 @@ export function GalleryToolbar(props: {
    * for now clearing unconditionally, behind the question above, is the honest
    * default: the alternative silently keeps data the reader cannot see.)
    */
-  const write = (fields: { remove: string[] }) => {
+  const unmarkGallery = (fields: { remove: string[] }) => {
     // Taking the mark off takes this plugin's fields with it, so the gallery
     // stops being one of its own: out of the store now, not after the round trip.
     // Everything drawn from it — the badge, the details panel, the switch — goes
@@ -287,7 +287,7 @@ export function GalleryToolbar(props: {
 
   const onToggle = () => {
     if (!marked) {
-      mark();
+      markGallery();
       return;
     }
 
@@ -315,7 +315,7 @@ export function GalleryToolbar(props: {
    * marking is safe to do with unsaved typing sitting in it, where taking the
    * mark off is not.
    */
-  const mark = () => {
+  const markGallery = () => {
     // The two copies are each built on their own: the form's map is the reader's,
     // with whatever they have typed into it, and replacing it with the store's
     // would throw that away — which is the failure this whole change is about.
@@ -377,7 +377,7 @@ export function GalleryToolbar(props: {
     // built from the cache would leave that value on a gallery the plugin no
     // longer manages, and re-marking would bring it back. The fallback is the
     // window before the store has answered; `mark` reads it the same way.
-    write({
+    unmarkGallery({
       remove: fieldsToClear(store?.get(props.galleryId) ?? props.values),
     });
   };

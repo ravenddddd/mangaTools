@@ -9,8 +9,10 @@ import type {
 } from "@/core/plugin-api";
 import type { ReactElement } from "react";
 import { settings } from "@/core/settings";
-import { isNoLanguage } from "@/core/languages";
+import { isNoLanguage, languageOptions } from "@/core/languages";
+import { t } from "@/i18n";
 import { hasIcon, Icon, solidGlyph } from "@/native/stash";
+import type { MangaToolsUsualLanguage } from "@/core/plugin-api";
 
 /**
  * A regional flag, drawn with the flag-icons CSS Stash loads globally.
@@ -103,4 +105,42 @@ export function formatLanguageOption(option: MangaToolsOption) {
       <span>{option.label}</span>
     </span>
   );
+}
+
+function isLanguageEnabled(code: string): boolean {
+  return !settings.enabledLanguages || settings.enabledLanguages.has(code);
+}
+
+/** The language options a dropdown may offer under the enabled-languages setting. */
+export function enabledLanguageOptions(locale: string): MangaToolsOption[] {
+  return languageOptions(locale).filter((option) =>
+    isLanguageEnabled(option.value)
+  );
+}
+
+/** The select option for an already-described language. */
+export function languageOptionFor(
+  description: MangaToolsDescription
+): MangaToolsOption {
+  return {
+    value: description.code,
+    label: description.name,
+    flag: description.flag,
+  };
+}
+
+/** A group's usual language, when offering it is allowed and new. */
+export function offeredUsualLanguage(
+  usual: MangaToolsUsualLanguage | null | undefined,
+  currentCode?: string
+): MangaToolsUsualLanguage | null {
+  if (!usual || !isLanguageEnabled(usual.code) || usual.code === currentCode) {
+    return null;
+  }
+  return usual;
+}
+
+/** The wording for the suggested-language chip. */
+export function suggestedLanguageTitle(name: string, count: number): string {
+  return `${t("mangaTools.translationGroup.fill")} ${name} — ${t("mangaTools.translationGroup.suggestedLanguage")} (${count})`;
 }

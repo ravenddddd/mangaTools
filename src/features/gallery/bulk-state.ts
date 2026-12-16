@@ -12,7 +12,7 @@ const EMPTY_PENDING = {
   groupBeforeRaw: null as { pending: BulkValuePending | null } | null,
 };
 
-export const bulk = {
+export const bulkState = {
   ...EMPTY_PENDING,
   selectedIds: [] as string[],
   linkInstalled: false,
@@ -20,5 +20,5 @@ export const bulk = {
 
 /** Clears every pending bulk field change, leaving selection and link state. */
 export function resetBulkPending(): void {
-  Object.assign(bulk, EMPTY_PENDING);
+  Object.assign(bulkState, EMPTY_PENDING);
 }

@@ -2,7 +2,11 @@
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { settings } from "@/core/settings";
+import { groupKey, sameTranslationGroup } from "@/core/fields";
+import { describe } from "@/core/languages";
+import { t } from "@/i18n";
 import { Flag } from "./language";
+import type { MangaToolsUsualLanguageMap } from "@/core/plugin-api";
 
 export type MangaToolsGroupOption = {
   value: string;
@@ -47,4 +51,51 @@ export function formatGroupOption(
       )}
     </span>
   );
+}
+
+/**
+ * Builds the group menu: a create entry for new text, then known groups with
+ * the ones matching the agreed language first.
+ */
+export function buildGroupOptions(params: {
+  known: string[];
+  groupName: string;
+  usualLanguages: MangaToolsUsualLanguageMap;
+  currentLanguage: string;
+  locale: string;
+}): MangaToolsGroupOption[] {
+  const { known, groupName, usualLanguages, currentLanguage, locale } = params;
+  const usualOf = (name: string) => usualLanguages[groupKey(name)];
+  const namesANewGroup =
+    !!groupName && !known.some((name) => sameTranslationGroup(name, groupName));
+  const matched: string[] = [];
+  const rest: string[] = [];
+  for (const name of known) {
+    const usual = usualOf(name);
+    const matches = !!currentLanguage && usual?.code === currentLanguage;
+    (matches ? matched : rest).push(name);
+  }
+  const ordered = matched.concat(rest);
+
+  return [
+    ...(namesANewGroup
+      ? [
+          {
+            value: groupName,
+            label: groupName,
+            createLabel:
+              t("mangaTools.translationGroup.create") + ' "' + groupName + '"',
+          },
+        ]
+      : []),
+    ...ordered.map((name): MangaToolsGroupOption => {
+      const usual = usualOf(name);
+      const described = usual ? describe(usual.code, locale) : null;
+      return {
+        value: name,
+        label: name,
+        hint: described ? { flag: described.flag, name: described.name } : null,
+      };
+    }),
+  ];
 }

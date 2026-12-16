@@ -26,7 +26,7 @@ import {
 } from "@/core/fields";
 import { isNoLanguage, normalize } from "@/core/languages";
 import type { MangaToolsApolloOperation } from "@/core/plugin-api";
-import { bulk, resetBulkPending } from "./bulk-state";
+import { bulkState, resetBulkPending } from "./bulk-state";
 
 const PluginApi = requirePluginApi();
 
@@ -55,10 +55,10 @@ export function captureSelection(selectedIds: unknown): void {
   }
 
   const unchanged =
-    next.length === bulk.selectedIds.length &&
-    next.every((id, i) => id === bulk.selectedIds[i]);
+    next.length === bulkState.selectedIds.length &&
+    next.every((id, i) => id === bulkState.selectedIds[i]);
 
-  if (!unchanged) bulk.selectedIds = next;
+  if (!unchanged) bulkState.selectedIds = next;
 }
 
 /**
@@ -72,12 +72,12 @@ export function captureSelection(selectedIds: unknown): void {
  * dialog is the one thing that cannot be read.
  */
 export function selectedLanguageAggregate(): string | null {
-  if (!bulk.selectedIds.length) return null;
+  if (!bulkState.selectedIds.length) return null;
 
-  const firstRaw = pickLanguage(store?.get(bulk.selectedIds[0]));
+  const firstRaw = pickLanguage(store?.get(bulkState.selectedIds[0]));
   const first = normalize(firstRaw);
-  for (let i = 1; i < bulk.selectedIds.length; i++) {
-    const raw = pickLanguage(store?.get(bulk.selectedIds[i]));
+  for (let i = 1; i < bulkState.selectedIds.length; i++) {
+    const raw = pickLanguage(store?.get(bulkState.selectedIds[i]));
     if (raw === firstRaw) continue;
     if (normalize(raw) !== first) return null;
   }
@@ -92,11 +92,12 @@ export function selectedLanguageAggregate(): string | null {
  * language field does.
  */
 export function selectedCensorshipAggregate(): string | null {
-  if (!bulk.selectedIds.length) return null;
+  if (!bulkState.selectedIds.length) return null;
 
-  const first = censorshipOf(store?.get(bulk.selectedIds[0]));
-  for (let i = 1; i < bulk.selectedIds.length; i++) {
-    if (censorshipOf(store?.get(bulk.selectedIds[i])) !== first) return null;
+  const first = censorshipOf(store?.get(bulkState.selectedIds[0]));
+  for (let i = 1; i < bulkState.selectedIds.length; i++) {
+    if (censorshipOf(store?.get(bulkState.selectedIds[i])) !== first)
+      return null;
   }
 
   return first || null;
@@ -111,11 +112,11 @@ export function selectedCensorshipAggregate(): string | null {
  * and a menu prefilled from one of them is not a disagreement.
  */
 export function selectedGroupAggregate(): string | null {
-  if (!bulk.selectedIds.length) return null;
+  if (!bulkState.selectedIds.length) return null;
 
-  const first = translationGroupOf(store?.get(bulk.selectedIds[0]));
-  for (let i = 1; i < bulk.selectedIds.length; i++) {
-    const name = translationGroupOf(store?.get(bulk.selectedIds[i]));
+  const first = translationGroupOf(store?.get(bulkState.selectedIds[0]));
+  for (let i = 1; i < bulkState.selectedIds.length; i++) {
+    const name = translationGroupOf(store?.get(bulkState.selectedIds[i]));
     if (!sameTranslationGroup(name, first)) return null;
   }
 
@@ -131,12 +132,12 @@ export function selectedGroupAggregate(): string | null {
  * means when it is absent everywhere else in the plugin.
  */
 export function selectedOriginalAggregate(): "all" | "none" | "mixed" {
-  if (!bulk.selectedIds.length) return "none";
+  if (!bulkState.selectedIds.length) return "none";
 
   let anyRaw = false;
   let anyOther = false;
-  for (let i = 0; i < bulk.selectedIds.length; i++) {
-    if (isRaw(store?.get(bulk.selectedIds[i]))) anyRaw = true;
+  for (let i = 0; i < bulkState.selectedIds.length; i++) {
+    if (isRaw(store?.get(bulkState.selectedIds[i]))) anyRaw = true;
     else anyOther = true;
     if (anyRaw && anyOther) return "mixed";
   }
@@ -151,12 +152,12 @@ export function selectedOriginalAggregate(): "all" | "none" | "mixed" {
  * exactly this.
  */
 export function selectedMangaAggregate(): "all" | "none" | "mixed" {
-  if (!bulk.selectedIds.length) return "none";
+  if (!bulkState.selectedIds.length) return "none";
 
   let anyManga = false;
   let anyOther = false;
-  for (let i = 0; i < bulk.selectedIds.length; i++) {
-    if (isManga(store?.get(bulk.selectedIds[i]))) anyManga = true;
+  for (let i = 0; i < bulkState.selectedIds.length; i++) {
+    if (isManga(store?.get(bulkState.selectedIds[i]))) anyManga = true;
     else anyOther = true;
     if (anyManga && anyOther) return "mixed";
   }
@@ -217,7 +218,7 @@ function bulkUnmarkKeys(): string[] {
   const keys: string[] = [];
   const seen = new Set<string>();
 
-  for (const id of bulk.selectedIds) {
+  for (const id of bulkState.selectedIds) {
     for (const key of fieldsToClear(store.get(id))) {
       if (seen.has(key)) continue;
       seen.add(key);
@@ -250,27 +251,28 @@ function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
   const partial: { [name: string]: string } = {};
   const remove: string[] = [];
 
-  if (bulk.manga === "unmark") {
+  if (bulkState.manga === "unmark") {
     remove.push(...bulkUnmarkKeys());
   } else {
-    if (bulk.manga === "mark") partial[MANGA_FIELD_NAME] = MANGA_VALUE;
+    if (bulkState.manga === "mark") partial[MANGA_FIELD_NAME] = MANGA_VALUE;
 
-    if (bulk.language?.kind === "set")
-      partial[FIELD_NAME] = bulk.language.value;
-    else if (bulk.language?.kind === "remove") remove.push(FIELD_NAME);
+    if (bulkState.language?.kind === "set")
+      partial[FIELD_NAME] = bulkState.language.value;
+    else if (bulkState.language?.kind === "remove") remove.push(FIELD_NAME);
 
-    if (bulk.censorship?.kind === "set")
-      partial[CENSORSHIP_FIELD_NAME] = bulk.censorship.value;
-    else if (bulk.censorship?.kind === "remove")
+    if (bulkState.censorship?.kind === "set")
+      partial[CENSORSHIP_FIELD_NAME] = bulkState.censorship.value;
+    else if (bulkState.censorship?.kind === "remove")
       remove.push(CENSORSHIP_FIELD_NAME);
 
-    if (bulk.group?.kind === "set")
-      partial[TRANSLATION_GROUP_FIELD_NAME] = bulk.group.value;
-    else if (bulk.group?.kind === "remove")
+    if (bulkState.group?.kind === "set")
+      partial[TRANSLATION_GROUP_FIELD_NAME] = bulkState.group.value;
+    else if (bulkState.group?.kind === "remove")
       remove.push(TRANSLATION_GROUP_FIELD_NAME);
 
-    if (bulk.original === "raw") partial[ORIGINAL_FIELD_NAME] = ORIGINAL_VALUE;
-    else if (bulk.original === "notRaw") remove.push(ORIGINAL_FIELD_NAME);
+    if (bulkState.original === "raw")
+      partial[ORIGINAL_FIELD_NAME] = ORIGINAL_VALUE;
+    else if (bulkState.original === "notRaw") remove.push(ORIGINAL_FIELD_NAME);
 
     // **"No language" has the last word**, and it is said after every other row has
     // had its turn: a work with no language of its own was not translated, so it is
@@ -278,7 +280,10 @@ function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
     // which of the two answers wins is the reader's call, and this is the one they
     // made by choosing the value. The key is taken out of `partial` as well as named
     // in `remove`, or the two would say opposite things about one key in one write.
-    if (bulk.language?.kind === "set" && isNoLanguage(bulk.language.value)) {
+    if (
+      bulkState.language?.kind === "set" &&
+      isNoLanguage(bulkState.language.value)
+    ) {
       partial[ORIGINAL_FIELD_NAME] = ORIGINAL_VALUE;
       delete partial[TRANSLATION_GROUP_FIELD_NAME];
 
@@ -340,7 +345,7 @@ function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
  * opens the bulk dialog never has their client touched at all.
  */
 export function installBulkLink(): void {
-  if (bulk.linkInstalled) return;
+  if (bulkState.linkInstalled) return;
 
   const Apollo = PluginApi.libraries.Apollo;
   const client = stashClient();
@@ -390,5 +395,5 @@ export function installBulkLink(): void {
     ])
   );
 
-  bulk.linkInstalled = true;
+  bulkState.linkInstalled = true;
 }

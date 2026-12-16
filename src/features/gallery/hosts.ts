@@ -196,7 +196,8 @@ export function bulkDialogUp(): boolean {
 }
 
 /** As above, held at module scope so the same node is reused */
-export const fieldHosts: { [key: string]: HTMLElement | null } = {
+type FieldHostKey = "edit" | "bulk";
+const fieldHosts: Record<FieldHostKey, HTMLElement | null> = {
   edit: null,
   bulk: null,
 };
@@ -221,7 +222,7 @@ export const fieldHosts: { [key: string]: HTMLElement | null } = {
  */
 function ensureHostAfter(
   anchor: Element | null,
-  key: string
+  key: FieldHostKey
 ): HTMLElement | null {
   if (!anchor?.parentNode) {
     fieldHosts[key] = null;
