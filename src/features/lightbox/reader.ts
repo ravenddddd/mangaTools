@@ -40,43 +40,15 @@
 // tools half writes, under the same names, through the same helpers.
 import { LOCALE_CHANGED_EVENT } from "@/i18n";
 import { reader } from "./reader-state";
-import {
-  deactivate,
-  measureAgain,
-  REVEAL_BUDGET_MS,
-  sync,
-  type LocationEvent,
-} from "./reader-render";
+import { deactivate, measureAgain, type LocationEvent } from "./reader-render";
 import { noteClickedCard, onKeyDown, prefetchImage } from "./reader-input";
 import { step } from "./reader-gallery";
 import { requirePluginApi } from "@/core/plugin-api";
-import { bridged, installBridge } from "./stash/bridge";
-import { wheelDelta, wheelEffect, wheelGesture } from "./input/wheel";
-import {
-  PROGRESS_HOLD_MS,
-  PROGRESS_IDLE_MAX_MS,
-  PROGRESS_IDLE_MS,
-  PROGRESS_NEVER,
-  PROGRESS_SCRUB_MS,
-  fractionOfPage,
-  pageAtFraction,
-  progressNodes,
-} from "./chrome/progress";
+import { installBridge } from "./stash/bridge";
 import { readSettings } from "./settings";
 import { settings as pluginSettings } from "@/core/settings";
-import { watchStore, watchReaderSettings } from "@/core/store-bridge";
+import { watchStore } from "@/core/store-bridge";
 import { pressEscape } from "./stash/stash-lightbox";
-import {
-  VIEW_CLICK_MS,
-  VIEW_MAX_ZOOM,
-  VIEW_MIN_ZOOM,
-  VIEW_STEP,
-  centred,
-  fitView,
-  isZoomed,
-  panned,
-  zoomed,
-} from "./layout/zoom";
 
 /** A screen of one page, which the stylesheet lays out differently */
 export const CLASS_SINGLE = "is-single";
@@ -87,7 +59,6 @@ export const CLASS_ZOOMED = "is-zoomed";
 export const CLASS_ACTIVE = "manga-reader-active";
 /** This plugin's own container, and the pages in it */
 export const CLASS_SPREAD = "manga-reader-spread";
-export { CLASS_PAGE } from "./stage";
 /**
  * On the lightbox while this plugin has taken it over: its carousel, its header and
  * its footer are hidden by the stylesheet, and the pages and the header in their place
@@ -213,62 +184,22 @@ export function install(): void {
   // The store answers a moment after the page loads, and until it does nothing here
   // knows whether a gallery is manga. So the pass that the answer makes possible runs
   // when it arrives, rather than waiting for something else to change the page.
-  watchStore(() => step());
+  watchStore(() => {
+    // The settings live with the library too, arriving with the same notification,
+    // and asynchronously — possibly after a lightbox is already open and reading.
+    // Nothing on the server is not the same as nothing set: a library never written
+    // to answers with null, and re-reading then would undo this session's choices.
+    if (pluginSettings.readerSettingsRaw !== null) {
+      reader.settings = readSettings();
 
-  // The settings live with the library now, so they arrive with it — asynchronously,
-  // and possibly after a lightbox is already open and reading. What a change to them
-  // means for the pages is the same thing it means when they are changed from the
-  // lightbox's own menu, and it happens in the same place: the pass, comparing what this
-  // gallery was laid out by against what is set now (see pairingKey). So this only has to
-  // put the new values in `settings` and ask for a pass.
-  watchReaderSettings?.(() => {
-    // Nothing on the server is not the same as nothing set. A library that has never been
-    // written to answers with null, and re-reading the settings then would be the
-    // server's *silence* undoing whatever this session or this browser had chosen — which
-    // it did, on every navigation, until this line was here: the notification is the same
-    // one the store uses, so it fires for reasons that have nothing to do with settings.
-    if (pluginSettings.readerSettingsRaw === null) return;
-
-    reader.settings = readSettings();
-
-    // And this *is* one of the plugin's own settings, read straight off the managing
-    // half's state rather than out of the reader's JSON: turning reading off has to hand
-    // the lightbox back where it stands, and stopping drawing over it is not enough —
-    // the chrome and the container are this half's and have to be taken away by it.
-    if (!pluginSettings.readerTakeover) {
-      if (reader.root) deactivate();
-      return;
+      // Turning reading off hands the lightbox back where it stands.
+      if (!pluginSettings.readerTakeover && reader.root) deactivate();
     }
 
-    if (reader.root) sync(reader.root);
+    step();
   });
 
   // The switch is a setting, not a mode: nothing is drawn until the reader turns it
   // on, but the observer has to be running for the switch to be there at all.
   step();
 }
-
-export {
-  REVEAL_BUDGET_MS,
-  bridged,
-  fitView,
-  centred,
-  zoomed,
-  panned,
-  isZoomed,
-  VIEW_MIN_ZOOM,
-  VIEW_MAX_ZOOM,
-  VIEW_STEP,
-  VIEW_CLICK_MS,
-  fractionOfPage,
-  pageAtFraction,
-  progressNodes,
-  PROGRESS_SCRUB_MS,
-  PROGRESS_IDLE_MS,
-  PROGRESS_IDLE_MAX_MS,
-  PROGRESS_HOLD_MS,
-  PROGRESS_NEVER,
-  wheelGesture,
-  wheelDelta,
-  wheelEffect,
-};

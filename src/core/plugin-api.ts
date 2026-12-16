@@ -335,20 +335,6 @@ export type MangaToolsGql = (source: string) => unknown;
  */
 export type MangaToolsPatchFn = (...args: unknown[]) => unknown;
 
-/**
- * A chapter as Stash's lightbox takes them: a name, and the number of the image it
- * starts at.
- *
- * The number is an index into the images the lightbox was handed, one-based —
- * which is what `gotoPage` counts in, and therefore what makes Stash's own chapter
- * menu a jump this plugin can aim: see the bridge in the reader half.
- */
-export interface MangaToolsChapterEntry {
-  id: string;
-  title: string;
-  image_index: number;
-}
-
 /** The toast API Stash's `useToast` hook hands back. */
 export interface MangaToolsToast {
   toast(item: { content: unknown; variant?: string; delay?: number }): void;
@@ -560,10 +546,7 @@ export interface IPluginApi {
    * toast API the settings failure notice uses.
    */
   hooks: {
-    useLightbox(
-      state?: unknown,
-      chapters?: MangaToolsChapterEntry[]
-    ): MangaToolsLightboxShow;
+    useLightbox(state?: unknown): MangaToolsLightboxShow;
     /** Stash's toast API; optional, since an older Stash may not expose it. */
     useToast?(): MangaToolsToast;
   };

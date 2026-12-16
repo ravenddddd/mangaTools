@@ -71,7 +71,7 @@ export const reader = {
    * DOM change during the wait cannot redraw the screen and reset the wait.
    */
   awaiting: -1,
-  reinsers: 0,
+  reinserts: 0,
   logged: false,
   /** The lightbox whose clicks this plugin is listening to, if any. See watchClicks. */
   clickRoot: null as Element | null,

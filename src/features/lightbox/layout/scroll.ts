@@ -138,7 +138,7 @@ export function setColumnZoom(next: number, reserved = 0): number {
   if (virtual) {
     if (fitted > 0) replan(fitted);
     const at = zoomChanged || !column ? before : columnPageAt(column);
-    renderWindow(at >= 0 ? at : 0);
+    renderWindow(at >= 0 ? at : 0, true);
     return zoom;
   }
 
@@ -394,10 +394,13 @@ function renderColumn(): void {
  * meaning what they meant. A page already inside the window changes nothing but the
  * numbers.
  */
-function renderWindow(page: number): void {
+function renderWindow(page: number, force = false): void {
   if (!virtual || !column) return;
 
   const next = columnWindow(columnPages.length, Math.max(0, page));
+  if (!force && next.start === virtual.start && next.end === virtual.end) {
+    return;
+  }
   virtual.start = next.start;
   virtual.end = next.end;
   renderColumn();

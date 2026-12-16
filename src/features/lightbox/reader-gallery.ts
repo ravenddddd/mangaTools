@@ -26,8 +26,7 @@ import {
   lightboxOrder,
   pathOrder,
 } from "./stash/stash-lightbox";
-import type { MangaReaderOrder } from "./types";
-import type { MangaReaderGallery } from "./types";
+import type { MangaReaderGallery, MangaReaderOrder } from "./types";
 import type { MangaReaderPage, MangaReaderScreen } from "./layout/spreads";
 import type { GalleryFileScope } from "@/core/gallery-files";
 import { reader } from "./reader-state";
@@ -128,7 +127,7 @@ export function step(): void {
     reader.gallerySource = null;
     reader.shownAt = -1;
     reader.place = -1;
-    reader.reinsers = 0;
+    reader.reinserts = 0;
     reader.logged = false;
     reader.handedFor = null;
   }
@@ -619,7 +618,7 @@ async function loadPages(
   // Stash's own gallery lightbox is path — a card's preview, the chapters tab, the
   // header button — so that is the order to ask for when the one chosen is not it.
   const byPath = pathOrder();
-  if (order.sort === byPath.sort && order.direction === byPath.direction) {
+  if (isPathAscending(order)) {
     // Already path and still not what the lightbox is holding: there is no other
     // order left to ask for, so this one is drawn. A lightbox half a list in some
     // order this plugin cannot name is still better served by the reader than by

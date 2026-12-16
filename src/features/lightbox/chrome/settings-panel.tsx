@@ -9,20 +9,24 @@ import {
   isWheelAction,
   withWheelAction,
 } from "@/features/lightbox/input/wheel";
-import type { MangaReaderSettings } from "@/features/lightbox/types";
+import type {
+  MangaReaderReadingMode,
+  MangaReaderSettings,
+  MangaReaderWheelGesture,
+} from "@/features/lightbox/types";
 import { PROGRESS_IDLE_MAX_MS, PROGRESS_NEVER } from "./progress";
 import type { ChromeHandlers } from "./types";
 
-type ReadingMode = (typeof READING_MODES)[number];
-type WheelGesture = (typeof WHEEL_GESTURES)[number];
-
-const READING_OPTIONS: Record<ReadingMode, { id: string; textId: string }> = {
+const READING_OPTIONS: Record<
+  MangaReaderReadingMode,
+  { id: string; textId: string }
+> = {
   single: { id: "manga-reader-single-page", textId: "mangaReader.singlePage" },
   double: { id: "manga-reader-double-page", textId: "mangaReader.doublePage" },
   scroll: { id: "manga-reader-scroll", textId: "mangaReader.scrollMode" },
 };
 
-const READING_CHOICES = READING_MODES.map((mode) => ({
+const READING_SEGMENTS = READING_MODES.map((mode) => ({
   ...READING_OPTIONS[mode],
   value: mode,
 }));
@@ -33,7 +37,7 @@ const FADE_OPTIONS = [
 ];
 
 const WHEEL_CHORD_OPTIONS: Record<
-  WheelGesture,
+  MangaReaderWheelGesture,
   { id: string; textId: string }
 > = {
   plain: { id: "manga-reader-wheel", textId: "mangaReader.wheel" },
@@ -159,7 +163,7 @@ export function SettingsPanel(props: {
   const settings = props.settings;
   const handlers = props.handlers;
   const paired = settings.readingMode === "double";
-  const screening = settings.readingMode !== "scroll";
+  const screenMode = settings.readingMode !== "scroll";
 
   return (
     <div
@@ -183,7 +187,7 @@ export function SettingsPanel(props: {
             <Help />
           </div>
           <Pair
-            halves={READING_CHOICES}
+            halves={READING_SEGMENTS}
             current={settings.readingMode}
             choose={(readingMode) => handlers.onSetting({ readingMode })}
           />
@@ -213,7 +217,7 @@ export function SettingsPanel(props: {
           ) : null}
         </div>
 
-        {screening ? (
+        {screenMode ? (
           <>
             <hr className="manga-reader-divider" />
             <div className="form-group manga-reader-group">

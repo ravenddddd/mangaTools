@@ -25,7 +25,6 @@ interface Active {
 }
 
 let active: Active | null = null;
-let resetMenu: (() => void) | null = null;
 let failureReported = false;
 
 function renderActive(): void {
@@ -44,7 +43,6 @@ function cleanup(): void {
   active.root.unmount();
   active.host.remove();
   active = null;
-  resetMenu = null;
 }
 
 export function ensureChrome(
@@ -94,11 +92,6 @@ export function removeChrome(lightbox: Element): void {
   }
 }
 
-/** Forgets an open menu, for when the lightbox goes away */
-export function forgetOpenMenu(): void {
-  resetMenu?.();
-}
-
 function fitMenu(panel: HTMLElement, clampHeight: boolean): void {
   if (typeof panel.getBoundingClientRect !== "function") return;
   const viewport = window.innerWidth;
@@ -141,16 +134,11 @@ function ChromeRoot(props: {
   const [open, setOpen] = React.useState<Menu | null>(null);
 
   React.useEffect(() => {
-    const reset = () => setOpen(null);
-    resetMenu = reset;
     const onClick = (event: Event) => {
-      if (!props.host.contains(event.target as Node)) reset();
+      if (!props.host.contains(event.target as Node)) setOpen(null);
     };
     props.lightbox.addEventListener("click", onClick);
-    return () => {
-      props.lightbox.removeEventListener("click", onClick);
-      if (resetMenu === reset) resetMenu = null;
-    };
+    return () => props.lightbox.removeEventListener("click", onClick);
   }, [props.host, props.lightbox]);
 
   return (

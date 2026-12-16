@@ -1,6 +1,6 @@
 import { chapterAt } from "@/features/chapters/chapters";
 import { watchChapters } from "@/features/chapters/chapters-write";
-import { ensureChrome, forgetOpenMenu, removeChrome } from "./chrome/chrome";
+import { ensureChrome, removeChrome } from "./chrome/chrome";
 import { syncFooter } from "./chrome/footer";
 import { barReserve, ensureProgress, removeProgress } from "./chrome/progress";
 import {
@@ -316,8 +316,8 @@ export function ensureContainer(lightbox: Element): void {
   if (reader.container && reader.container.parentNode === display) return;
 
   if (reader.container) {
-    reader.reinsers += 1;
-    if (reader.reinsers > MAX_REINSERTS) {
+    reader.reinserts += 1;
+    if (reader.reinserts > MAX_REINSERTS) {
       console.error(
         "[mangaReader] the lightbox keeps removing the reader's container — " +
           "turning the spread view off rather than fighting it"
@@ -681,8 +681,8 @@ export function preload(at: number): void {
   const gallery = current();
   if (!gallery) return;
 
-  for (const step of [1, -1]) {
-    const screen = gallery.screens[at + step];
+  for (const delta of [1, -1]) {
+    const screen = gallery.screens[at + delta];
     if (!screen) continue;
 
     for (const page of screen.pages) {
@@ -758,7 +758,6 @@ export function deactivate(): void {
     removeChrome(reader.root);
     removeProgress(reader.root);
   }
-  forgetOpenMenu();
   reader.place = -1;
 
   if (reader.root) {
@@ -778,7 +777,6 @@ export function closeLightbox(): void {
   // Any read in flight belongs to the element being closed; a reopen starts its
   // own. The answer still checks the element, so this is a tidy-up, not the guard.
   reader.pending = null;
-  forgetOpenMenu();
 
   deactivate();
   reader.root = null;

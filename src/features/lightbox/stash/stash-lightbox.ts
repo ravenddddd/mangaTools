@@ -22,15 +22,9 @@ import { markedInStore } from "@/core/store-bridge";
 /**
  * The selectors, spelled once so a page of Stash's markup is read the same way
  * everywhere.
- *
- * The header's indicator and the carousel are both still read — for where the
- * lightbox is, and for which image is at that place. What used to be here beside
- * them, classes as well as selectors, outlived the code that read it; a name nothing
- * reads is a name that goes stale without anybody noticing.
  */
 export const SELECTOR_LIGHTBOX = ".Lightbox";
 export const SELECTOR_DISPLAY = ".Lightbox-display";
-export const SELECTOR_INDICATOR = ".Lightbox-header-indicator";
 export const SELECTOR_CAROUSEL = ".Lightbox-carousel";
 
 /**
@@ -50,47 +44,6 @@ export const CLASS_NAVBUTTON = "Lightbox-navbutton";
  * lightbox being busy. See lightboxIsLoading.
  */
 export const CLASS_LOADING = "LoadingIndicator";
-
-/** Where the lightbox is, as far as the reader can tell. */
-export interface LightboxPosition {
-  /** 1-based, as the lightbox's own header counts */
-  current: number;
-  total: number;
-}
-
-/**
- * Reads the lightbox's header, which spells out "N / M".
- *
- * That text is the lightbox's own statement of where it is, which is why it is
- * what this plugin reads rather than the carousel's image: the header is one
- * element with one meaning, where the carousel holds several slides at once and
- * which of them is current depends on its internals.
- *
- * Null whenever the text is not the shape expected. A gallery of one image has no
- * counter at all — Stash draws it only when there is more than one — and that is a
- * null too, for the same reason as any other: nothing may be assumed from it.
- */
-export function parseIndicator(text: string): LightboxPosition | null {
-  const match = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(text);
-  if (!match) return null;
-
-  const current = Number(match[1]);
-  const total = Number(match[2]);
-  if (!total || current < 1 || current > total) return null;
-
-  return { current, total };
-}
-
-/** Where the lightbox is, or null when it cannot be told. */
-export function readPosition(root: Element): LightboxPosition | null {
-  const indicator = root.querySelector(SELECTOR_INDICATOR);
-  // The counter is the <b> inside the header: the span beside it is the chapter
-  // name, which is not a number.
-  const counter = indicator?.querySelector("b");
-  if (!counter) return null;
-
-  return parseIndicator(counter.textContent || "");
-}
 
 /** The gallery a path belongs to, or null for any other page. */
 export function galleryIdFromPath(pathname: string): string | null {
@@ -166,28 +119,6 @@ export async function galleryIdOfImage(
   }
 
   return null;
-}
-
-/**
- * Presses one of the lightbox's own arrow keys, once.
- *
- * **One press, never a burst.** Stash's own key handler drops a press that arrives
- * while a page is still swapping (`isSwitchingPageRef` in its lightbox — "rapid
- * inputs are dropped", as its comment puts it), so two presses in the same tick
- * advance one page rather than two. This dispatches one press and nothing more.
- *
- * The event is dispatched on `document`, where the lightbox listens, and is
- * deliberately not `isTrusted` — which is how the reader's own key handler tells
- * it from a real key press and lets it through.
- */
-export function pressArrow(direction: 1 | -1): void {
-  document.dispatchEvent(
-    new KeyboardEvent("keydown", {
-      key: direction > 0 ? "ArrowRight" : "ArrowLeft",
-      bubbles: true,
-      cancelable: true,
-    })
-  );
 }
 
 /**
@@ -382,19 +313,31 @@ export function carouselImage(
   const carousel = carouselOf(lightbox);
   if (!carousel) return null;
 
-  const slide = carousel.element.children[carousel.at];
-  const media = slide?.querySelector("img") || slide?.querySelector("video");
-  const src = (media as HTMLImageElement | HTMLVideoElement | null)?.src || "";
-  const id = /\/image\/([^/]+)\//.exec(src)?.[1];
-  if (!id) return null;
+  const image = slideImage(carousel.element.children[carousel.at]);
+  if (!image) return null;
 
   // The fragment is this plugin's own: when the occurrence list is handed to
   // Stash, each slide's URL carries `#<file id>` so its React key is unique — and
   // so the reader can tell which occurrence is on screen, which an image id
   // cannot when the same content appears more than once. See fetchPhysicalGallery.
-  const fileId = /#([^#\s]+)$/.exec(src)?.[1] || null;
+  const fileId = /#([^#\s]+)$/.exec(image.src)?.[1] || null;
 
-  return { at: carousel.at, id, fileId };
+  return { at: carousel.at, id: image.id, fileId };
+}
+
+/** The image id in a Stash image URL, if it names one */
+export function imageIdFromSrc(src: string): string | null {
+  return /\/image\/([^/]+)\//.exec(src)?.[1] || null;
+}
+
+/** The image a carousel slide shows, if it has one */
+function slideImage(
+  slide: Element | undefined
+): { src: string; id: string } | null {
+  const media = slide?.querySelector("img") || slide?.querySelector("video");
+  const src = media?.src || "";
+  const id = imageIdFromSrc(src);
+  return id ? { src, id } : null;
 }
 
 /** The carousel, and the index its own `left` says is on screen */
@@ -440,12 +383,8 @@ export function carouselSlides(
   const slides: Array<{ at: number; id: string }> = [];
 
   for (let at = carousel.at - 1; at <= carousel.at + 1; at++) {
-    const slide = carousel.element.children[at];
-    const media = slide?.querySelector("img") || slide?.querySelector("video");
-    const src =
-      (media as HTMLImageElement | HTMLVideoElement | null)?.src || "";
-    const id = /\/image\/([^/]+)\//.exec(src)?.[1];
-    if (id) slides.push({ at, id });
+    const image = slideImage(carousel.element.children[at]);
+    if (image) slides.push({ at, id: image.id });
   }
 
   return slides.length > 0 ? slides : null;

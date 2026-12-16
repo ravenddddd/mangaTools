@@ -1,7 +1,6 @@
 /** The reader's pages and column rows, rendered by React inside the spread container. */
-import { flushSyncWork, mountRoot, type ReactRoot } from "@/ui/react";
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
-import { React } from "@/ui/react";
+import { React, flushSyncWork, mountRoot, type ReactRoot } from "@/ui/react";
 
 /** One page box in the screen modes */
 export const CLASS_PAGE = "manga-reader-page";

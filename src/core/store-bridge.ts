@@ -34,11 +34,6 @@ export function watchStore(fn: () => void): () => void {
   };
 }
 
-/** The same notification for the reader's own settings; the store emits both */
-export function watchReaderSettings(fn: () => void): () => void {
-  return watchStore(fn);
-}
-
 /** Called by the store after it refreshes or its settings are re-read */
 export function notifyStoreWatchers(): void {
   watchers.forEach((fn) => {

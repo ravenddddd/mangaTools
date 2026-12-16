@@ -83,23 +83,18 @@ export function defaultProfile(
   };
 }
 
+const DEFAULT_PROFILE = defaultProfile("single");
+
 /** The settings a reader who has never been asked reads as, in the mode that opens first */
 export const DEFAULT_SETTINGS: MangaReaderSettings = {
   readingMode: "single",
-  ...defaultProfile("single"),
+  ...DEFAULT_PROFILE,
 };
 
-/** The keys a way of reading keeps, in the order the shape below is written */
-const PROFILE_KEYS: (keyof MangaReaderProfile)[] = [
-  "coverAlone",
-  "detectSpreads",
-  "offset",
-  "fade",
-  "showProgress",
-  "showChapterMarks",
-  "progressIdleMs",
-  "wheel",
-];
+/** The keys a way of reading keeps, derived from its default shape */
+const PROFILE_KEYS = Object.keys(
+  DEFAULT_PROFILE
+) as (keyof MangaReaderProfile)[];
 
 /** Stored JSON as an object, or an empty one when it is anything else at all */
 function settingsObject(raw: string | null): Record<string, unknown> {
@@ -243,7 +238,7 @@ export function readSettings(): MangaReaderSettings {
       "[mangaReader] settings are not readable, using defaults:",
       e
     );
-    return { ...DEFAULT_SETTINGS };
+    return parseSettings(null);
   }
 }
 
@@ -297,7 +292,3 @@ export function writeSettings(
 
   return merged;
 }
-
-// The defaults for a way of reading, published for the tests: a section that writes a stored
-// settings object out of its own hand should not have to know what this build's defaults are
-// — that is the thing under test, not the thing a fixture should spell out.

@@ -29,10 +29,11 @@ import { stepsToAdjacent } from "./layout/spreads";
 import {
   CLASS_NAVBUTTON,
   galleryIdFromPath,
+  imageIdFromSrc,
   inFullscreen,
   pressEscape,
 } from "./stash/stash-lightbox";
-import { CLASS_PAGE } from "./reader";
+import { CLASS_PAGE } from "./stage";
 import { askAboutImage, current, wanted } from "./reader-gallery";
 import {
   applyView,
@@ -89,8 +90,7 @@ export function noteClickedCard(event: Event): void {
   const link = target
     .closest(".gallery-card")
     ?.querySelector('a[href^="/galleries/"]');
-  const match = /^\/galleries\/(\d+)/.exec(link?.getAttribute("href") || "");
-  reader.clickedGalleryId = match ? match[1] : null;
+  reader.clickedGalleryId = galleryIdFromPath(link?.getAttribute("href") || "");
 }
 
 /**
@@ -109,7 +109,7 @@ export function prefetchImage(event: Event): void {
   if (galleryIdFromPath(window.location.pathname)) return;
 
   const target = event.target as HTMLImageElement | null;
-  const imageId = /\/image\/([^/]+)\//.exec(target?.src || "")?.[1];
+  const imageId = imageIdFromSrc(target?.src || "");
   if (imageId) askAboutImage(imageId);
 }
 
@@ -899,7 +899,7 @@ export function onTouchUp(event: Event): void {
     const tap = { x: up.clientX, y: up.clientY, at: up.timeStamp };
     if (isDoubleTap(reader.lastTap, tap)) {
       reader.lastTap = null;
-      toggleZoomAt(lightbox, tap.x, tap.y);
+      toggleZoomAt(tap.x, tap.y);
       return;
     }
 
@@ -937,7 +937,7 @@ export function tapAt(lightbox: Element, x: number): void {
 }
 
 /** A double tap: the fit and TOUCH_ZOOM, about the place tapped */
-export function toggleZoomAt(lightbox: Element, x: number, y: number): void {
+export function toggleZoomAt(x: number, y: number): void {
   if (reader.settings.readingMode === "scroll") {
     zoomColumnTo(columnZoom() === 1 ? TOUCH_ZOOM : 1);
     return;
@@ -948,7 +948,6 @@ export function toggleZoomAt(lightbox: Element, x: number, y: number): void {
     : zoomedAbout(fitView(), TOUCH_ZOOM, localPoint(x, y));
   applyView();
   redrawChrome();
-  void lightbox;
 }
 
 /** Whether the click in hand is the one a touch already answered for */

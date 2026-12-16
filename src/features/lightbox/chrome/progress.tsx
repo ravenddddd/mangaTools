@@ -36,7 +36,9 @@
  * on a bar.
  */
 import { flushSyncWork, mountRoot, React, type ReactRoot } from "@/ui/react";
+import { cx } from "@/native/stash";
 import type { MangaReaderPlacedChapter } from "@/features/chapters/chapters";
+import { SELECTOR_DISPLAY } from "../stash/stash-lightbox";
 import { chapterName } from "./chapter-name";
 
 /** Everything the bar draws from, gathered at the moment it is drawn */
@@ -310,15 +312,13 @@ const ProgressBar = React.memo(function ProgressBar(props: ProgressView) {
   return (
     <div
       ref={setBar}
-      className={[
+      className={cx(
         CLASS_BAR,
-        props.asleep ? CLASS_IDLE : "",
-        props.vertical ? CLASS_VERTICAL : "",
-        props.showing ? CLASS_SHOWING : "",
-        props.scrubbing ? CLASS_SCRUBBING : "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+        props.asleep && CLASS_IDLE,
+        props.vertical && CLASS_VERTICAL,
+        props.showing && CLASS_SHOWING,
+        props.scrubbing && CLASS_SCRUBBING
+      )}
     >
       <div
         ref={setTrack}
@@ -564,9 +564,6 @@ function build(): void {
   // picture can be read. What wakes it is the pointer reaching it, or a turn.
   asleep = true;
 }
-
-/** The picture area, which the column's bar is drawn over rather than beside */
-const SELECTOR_DISPLAY = ".Lightbox-display";
 
 /**
  * Where the bar belongs, which is a different place in each arrangement.
