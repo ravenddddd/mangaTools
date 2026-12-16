@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Which custom-field rows this plugin takes over, and which it gives back.
+ * Which custom-field rows this plugin takes over.
  *
  * Ported from the takeover half of `tests/sections/03-detail-edit.js`. The two
  * patches are halves of one answer — the edit form swallows the row Stash would
@@ -71,7 +71,6 @@ beforeEach(() => {
   settings.fieldCensorship = true;
   settings.fieldTranslationGroup = true;
   settings.fieldOriginal = true;
-  settings.showDisabledFields = false;
 });
 
 describe("the edit form's rows", () => {
@@ -105,23 +104,15 @@ describe("the edit form's rows", () => {
     ).not.toBe(null);
   });
 
-  it("gives a disabled field's row back when the setting says so", () => {
-    settings.showDisabledFields = true;
+  it("keeps a disabled field's row hidden too", () => {
     settings.fieldLanguage = false;
     expect(
       rowOf({ field: "plugin.mangaTools.language", value: "zh-Hans" }),
-      "this plugin draws nothing for an off field, so Stash's row is the only one there is"
-    ).not.toBe(null);
-
-    settings.fieldLanguage = true;
-    expect(
-      rowOf({ field: "plugin.mangaTools.language", value: "zh-Hans" }),
-      "an enabled field is taken over whatever the switch says"
+      "this plugin draws nothing for an off field, and Stash does not get the raw row"
     ).toBe(null);
   });
 
-  it("never gives the chapters row back, whatever is switched off", () => {
-    settings.showDisabledFields = true;
+  it("swallows the chapters row with every field switched off", () => {
     settings.fieldLanguage = false;
     settings.fieldOriginal = false;
     expect(
@@ -143,28 +134,24 @@ describe("the details page's values", () => {
     ).toStrictEqual({ author: "x" });
   });
 
-  it("leaves a disabled field's key for Stash when the setting says so", () => {
-    settings.showDisabledFields = true;
+  it("lifts a disabled field's key too", () => {
     settings.fieldLanguage = false;
     expect(
       givenBack({
         "plugin.mangaTools.language": "zh-Hant",
         "plugin.mangaTools.chapters": '{"v":1}',
         author: "x",
-      })
-    ).toStrictEqual({
-      "plugin.mangaTools.language": "zh-Hant",
-      author: "x",
-    });
+      }),
+      "a disabled field is hidden, not handed back to Stash's raw row"
+    ).toStrictEqual({ author: "x" });
   });
 
-  it("still lifts a capitalised key, and never the chapters one", () => {
+  it("lifts a capitalised key and the chapters key", () => {
     expect(
       givenBack({ "plugin.mangaTools.Language": "zh-Hant" }),
       "the name is matched case-insensitively, as it is in the field registry"
     ).toStrictEqual({});
 
-    settings.showDisabledFields = true;
     settings.fieldLanguage = false;
     settings.fieldOriginal = false;
     expect(

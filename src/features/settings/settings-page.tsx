@@ -323,24 +323,6 @@ export function MangaToolsSettings() {
           checked={settings.hidePerformers}
           onChange={writeFlag("hidePerformers")}
         />
-        {/* The one row here whose subject is a field that is *off* — see
-          showDisabledFields in plugin-api.ts, and the two patches where it chooses
-          whether a key is lifted out of Stash's own rows. Its note is the second
-          half of that: this is about the disabled ones and nothing else. */}
-        <BooleanSetting
-          id="mangaTools-showDisabledFields"
-          heading={t("mangaTools.settings.showDisabledFields.heading")}
-          subHeading={
-            <>
-              {t("mangaTools.settings.showDisabledFields.description")}
-              <SettingsNote>
-                {t("mangaTools.settings.showDisabledFields.note")}
-              </SettingsNote>
-            </>
-          }
-          checked={settings.showDisabledFields}
-          onChange={writeFlag("showDisabledFields")}
-        />
       </SettingsSection>
 
       <SettingsSection heading={t("mangaTools.settings.sections.mark")}>

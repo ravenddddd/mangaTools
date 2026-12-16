@@ -64,7 +64,7 @@ describe("the settings page", () => {
   it("draws each setting note as a muted line of the sub-heading", () => {
     const container = page();
     const notes = [...container.querySelectorAll(".sub-heading .text-muted")];
-    expect(notes, "the four setting notes").toHaveLength(4);
+    expect(notes, "the three setting notes").toHaveLength(3);
     expect(notes[0]?.textContent).toContain("lightbox");
     expect(
       container.querySelector(".manga-tools-settings-note"),

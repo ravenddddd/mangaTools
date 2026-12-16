@@ -99,10 +99,9 @@ import { registerPhysicalPagePatches } from "./features/physical/physical-grid";
 import { ShopUrlHeads } from "./features/shops/shop-urls";
 import { settings } from "./core/settings";
 import {
-  fieldNameOf,
   fieldShowing,
   filterShowing,
-  ownField,
+  isOwnField,
   setField,
 } from "./core/fields";
 
@@ -340,36 +339,10 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
 //    `plugin.mangaTools.censorship` row appearing in the form, and it went
 //    unnoticed that it only ever checked for the language one until the other two
 //    fields existed.
-/**
- * Whether this plugin takes over the row Stash would draw for one of its own keys.
- *
- * The two patches below are the two halves of one answer, which is why this is one function
- * rather than a condition written twice: the edit form *swallows* each of this plugin's rows,
- * and the details page *lifts* each of its keys out of the custom fields it hands to Stash.
- * Both of them are ways of taking the row over, and both have to give it up together or the
- * page says two different things about the same field.
- *
- * Taken over for every key this plugin recognises — unless the reader has asked for disabled
- * fields to be left to Stash (`showDisabledFields` in plugin-api.ts), in which case the row is
- * given back for a field that is off. A field that is *on* is always this plugin's: it draws a
- * nicer row than Stash's, whose label is the field's name.
- *
- * And the chapters key is never given back, whatever the reader has asked for: its value is
- * JSON, and the row Stash would draw for it is a blob in the edit form. See ownField in
- * fields.ts, where that key is recognised for exactly this reason — so that it cannot be left
- * behind in Stash's own rows.
- */
-function takesOverFieldRow(key: unknown): boolean {
-  if (!ownField(key)) return false;
-
-  // The chapters key is the one of ours with no name — see fieldNameOf — and it is never given
-  // back: its value is JSON, and the row Stash would draw for it is a blob in the edit form.
-  const name = fieldNameOf(key);
-  if (!name) return true;
-
-  return !settings.showDisabledFields || fieldShowing(name);
-}
-
+//
+//    Every key this plugin recognises is taken over, including fields that are
+//    switched off: a disabled field is hidden rather than handed back to Stash's raw
+//    row, and the details page below lifts the same keys.
 registerPatch("instead", "CustomFieldInput", (...args: unknown[]) => {
   const props = args[0] as { field?: string; isNew?: boolean };
   const Original = originalFrom(args);
@@ -377,7 +350,7 @@ registerPatch("instead", "CustomFieldInput", (...args: unknown[]) => {
 
   // `isNew` passes through whatever this says: that is the "new field" row, and the reader may
   // be in the middle of typing a name that will turn out to be one of ours.
-  if (!props.isNew && takesOverFieldRow(props.field)) {
+  if (!props.isNew && isOwnField(props.field)) {
     return null;
   }
 
@@ -422,9 +395,8 @@ registerPatch("instead", "CustomFields", (...args: unknown[]) => {
   let lifted = false;
 
   Object.keys(values).forEach((k) => {
-    // A key that is *not* taken over stays in `rest`, and Stash draws its own row for it —
-    // with the value untouched, which is the whole of what "given back" means here.
-    if (!takesOverFieldRow(k)) return;
+    // A key that is not ours stays in `rest`, and Stash draws its own row for it.
+    if (!isOwnField(k)) return;
     lifted = true;
     delete rest[k];
   });

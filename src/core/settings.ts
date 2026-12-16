@@ -33,7 +33,6 @@ export interface PluginSettings {
   sidebarFilters: Set<string> | null;
   showFlags: boolean;
   showCoverBadge: boolean;
-  showDisabledFields: boolean;
 
   readerTakeover: boolean;
   physicalPages: boolean;
@@ -74,7 +73,6 @@ export const settings: PluginSettings = {
   sidebarFilters: null,
   showFlags: settingBool(null, "showFlags"),
   showCoverBadge: settingBool(null, "showCoverBadge"),
-  showDisabledFields: settingBool(null, "showDisabledFields"),
 
   readerTakeover: settingBool(null, "readerTakeover"),
   physicalPages: settingBool(null, "physicalPages"),

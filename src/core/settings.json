@@ -37,7 +37,6 @@
     "openDetailsBlock": { "type": "bool", "default": false },
     "openEditBlock": { "type": "bool", "default": true },
     "hidePerformers": { "type": "bool", "default": true },
-    "showDisabledFields": { "type": "bool", "default": false },
     "readerSettings": { "type": "string", "default": "" }
   }
 }
