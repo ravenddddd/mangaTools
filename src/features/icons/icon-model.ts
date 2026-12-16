@@ -113,11 +113,6 @@ export function parseChoice(
   return name ? { style: "solid", name } : null;
 }
 
-/** The settings value as the dialog shows it: one line, already a name. */
-export function choiceLabel(value: string): string {
-  return isUpload(value) ? "data:image/svg+xml" : value;
-}
-
 /**
  * The list, out of the one JSON string the settings store it as.
  *

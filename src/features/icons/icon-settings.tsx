@@ -26,6 +26,7 @@ import {
   ICON_SLOTS,
   ICON_SUGGESTIONS,
   isUpload,
+  type IconChoices,
   type IconSlot,
 } from "./icon-model";
 import { requirePluginApi } from "@/core/plugin-api";
@@ -46,24 +47,15 @@ const LABEL_OF: { [slot in IconSlot]: string } = {
 };
 
 /** The three blocks of the dialog, each with the slots it holds. */
-const BLOCKS: {
-  heading: string;
-  slots: { slot: IconSlot; label: string }[];
-}[] = [
-  { heading: "mangaTools.icons.mark", slots: [{ slot: "mark", label: "" }] },
+const BLOCKS: { heading: string; slots: IconSlot[] }[] = [
+  { heading: "mangaTools.icons.mark", slots: ["mark"] },
   {
     heading: "mangaTools.icons.rawHeading",
-    slots: [
-      { slot: "raw", label: "mangaTools.icons.raw" },
-      { slot: "cooked", label: "mangaTools.icons.cooked" },
-    ],
+    slots: ["raw", "cooked"],
   },
   {
     heading: "mangaTools.icons.censorshipHeading",
-    slots: [
-      { slot: "censored", label: "mangaTools.icons.censored" },
-      { slot: "uncensored", label: "mangaTools.icons.uncensored" },
-    ],
+    slots: ["censored", "uncensored"],
   },
 ];
 
@@ -113,9 +105,7 @@ function IconLine(props: {
   const Form = Bootstrap ? Bootstrap.Form : null;
   const Control = Form ? Form.Control : null;
 
-  const openState = React.useState(false);
-  const open = openState[0];
-  const setOpen = openState[1];
+  const [open, setOpen] = React.useState(false);
 
   const button = React.useRef<HTMLElement | null>(null);
   const fileInput = React.useRef<HTMLInputElement | null>(null);
@@ -269,22 +259,20 @@ function IconLine(props: {
 /** The dialog itself: three blocks, five rows, save on the footer. */
 export function IconsDialog(props: {
   onClose: () => void;
-  onSave: (icons: { [slot: string]: string }) => void;
+  onSave: (icons: IconChoices) => void;
 }) {
   useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
 
-  const draftState = React.useState<{ [slot: string]: string }>(() => ({
+  const [draft, setDraft] = React.useState<IconChoices>(() => ({
     ...DEFAULT_ICONS,
     ...settings.icons,
   }));
-  const draft = draftState[0];
-  const setDraft = draftState[1];
 
   /** A refused upload's message, per slot, until the row is edited again */
-  const problemsState = React.useState<{ [slot: string]: string }>({});
-  const problems = problemsState[0];
-  const setProblems = problemsState[1];
+  const [problems, setProblems] = React.useState<
+    Partial<Record<IconSlot, string>>
+  >({});
 
   const updateSlot = (slot: IconSlot, next: string) => {
     setProblems((previous) => ({ ...previous, [slot]: "" }));
@@ -299,7 +287,8 @@ export function IconsDialog(props: {
    * an upload that was refused, or the mark left empty.
    */
   const problemOf = (slot: IconSlot): string => {
-    if (problems[slot]) return problems[slot];
+    const refused = problems[slot];
+    if (refused) return refused;
 
     const value = draft[slot] || "";
     if (!value) {
@@ -337,16 +326,16 @@ export function IconsDialog(props: {
           <div className="manga-tools-icon-block" key={block.heading}>
             <h3>{t(block.heading)}</h3>
             <div className="manga-tools-icon-lines">
-              {block.slots.map((line) => (
+              {block.slots.map((slot) => (
                 <IconLine
-                  key={line.slot}
-                  slot={line.slot}
-                  label={line.label ? t(line.label) : ""}
-                  value={draft[line.slot] || ""}
-                  problem={problemOf(line.slot)}
-                  onChange={(next) => updateSlot(line.slot, next)}
-                  onProblem={(message) => reportProblem(line.slot, message)}
-                  onClear={() => updateSlot(line.slot, "")}
+                  key={slot}
+                  slot={slot}
+                  label={block.slots.length === 1 ? "" : t(LABEL_OF[slot])}
+                  value={draft[slot] || ""}
+                  problem={problemOf(slot)}
+                  onChange={(next) => updateSlot(slot, next)}
+                  onProblem={(message) => reportProblem(slot, message)}
+                  onClear={() => updateSlot(slot, "")}
                 />
               ))}
             </div>
@@ -383,10 +372,7 @@ export function IconsSetting(props: {
 }) {
   useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
-
-  const openState = React.useState(false);
-  const open = openState[0];
-  const setOpen = openState[1];
+  const [open, setOpen] = React.useState(false);
 
   return (
     <>
@@ -407,7 +393,7 @@ export function IconsSetting(props: {
         <IconsDialog
           onClose={() => setOpen(false)}
           onSave={(icons) => {
-            props.persist({ icons: icons as never });
+            props.persist({ icons });
             setOpen(false);
           }}
         />

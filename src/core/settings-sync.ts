@@ -150,7 +150,7 @@ function rawValueOf(key: keyof WritableSettings): unknown {
     case "shops":
       return shopsToJson(settings.shops);
     case "icons":
-      return iconsToJson(settings.icons as never);
+      return iconsToJson(settings.icons);
     case "readerSettingsRaw":
       return settings.readerSettingsRaw ?? "";
     default:

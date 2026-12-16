@@ -13,7 +13,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import { fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
+import {
+  DEFAULT_ICONS,
+  type IconChoices,
+} from "../../src/features/icons/icon-model";
 import { settings } from "../../src/core/settings";
 import {
   IconsDialog,
@@ -35,11 +38,11 @@ describe("the settings row", () => {
 });
 
 describe("the dialog", () => {
-  const dialog = () =>
+  const dialog = (onSave: (icons: IconChoices) => void = () => undefined) =>
     render(
       React.createElement(IconsDialog, {
         onClose: () => undefined,
-        onSave: () => undefined,
+        onSave,
       })
     ).container;
 
@@ -118,6 +121,32 @@ describe("the dialog", () => {
         inputs[1].value,
         "the earlier upload does not roll back another slot's edit"
       ).toBe("crow");
+    } finally {
+      settings.icons = previous;
+    }
+  });
+
+  it("disables Save for an invalid name and saves a valid draft", () => {
+    const previous = settings.icons;
+    settings.icons = { ...DEFAULT_ICONS };
+    const saved: IconChoices[] = [];
+    try {
+      const container = dialog((icons) => saved.push(icons));
+      const save = container.querySelector(
+        ".modal-footer .btn-primary"
+      ) as HTMLButtonElement;
+      const markInput = container.querySelector(
+        "input.text-input"
+      ) as HTMLInputElement;
+      fireEvent.change(markInput, { target: { value: "not-a-real-icon" } });
+      expect(save.disabled, "an invalid name cannot be saved").toBe(true);
+
+      fireEvent.change(markInput, { target: { value: "chess-board" } });
+      expect(save.disabled, "a valid name enables Save").toBe(false);
+      fireEvent.click(save);
+      expect(saved[0].mark, "the draft is handed to the caller").toBe(
+        "chess-board"
+      );
     } finally {
       settings.icons = previous;
     }
