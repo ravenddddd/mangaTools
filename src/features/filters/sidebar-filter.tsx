@@ -85,7 +85,7 @@ import {
   CandidateList,
   SelectedList,
 } from "@/native/components/List/Filters/SidebarListFilter";
-import type { Option as SidebarOption } from "@/native/components/List/Filters/SidebarListFilter";
+import type { Option } from "@/native/components/List/Filters/SidebarListFilter";
 import { useFocus } from "@/native/stash";
 import type { ReactElement, ReactNode } from "react";
 import {
@@ -422,11 +422,17 @@ function SidebarSection(props: {
   );
 }
 
-/** The option ids the modifier entries carry in the copied lists. */
-const MODIFIER_ANY = "__any";
-const MODIFIER_NONE = "__none";
 /** This plugin's marker class on every row it passes to the copied lists. */
 const ROW_CLASS = "manga-tools-row";
+
+type SidebarOption = Option & { modifier?: "any" | "none" };
+
+/** Keeps list option ids disjoint from arbitrary translation group names. */
+const VALUE_ID_PREFIX = "value:";
+const MODIFIER_ANY_ID = "modifier:any";
+const MODIFIER_NONE_ID = "modifier:none";
+const valueId = (value: string) => VALUE_ID_PREFIX + value;
+const valueFromId = (id: string) => id.slice(VALUE_ID_PREFIX.length);
 
 /**
  * A section for one of the three valued fields: language, censorship, group.
@@ -617,7 +623,8 @@ function useValuedSection(props: ValuedSectionProps) {
   const selectedOptions: SidebarOption[] = [];
   if (selection.modifier) {
     selectedOptions.push({
-      id: selection.modifier === "any" ? MODIFIER_ANY : MODIFIER_NONE,
+      id: selection.modifier === "any" ? MODIFIER_ANY_ID : MODIFIER_NONE_ID,
+      modifier: selection.modifier,
       label:
         "(" +
         tn(
@@ -630,7 +637,7 @@ function useValuedSection(props: ValuedSectionProps) {
   }
   chosen.forEach((o) => {
     selectedOptions.push({
-      id: o.value,
+      id: valueId(o.value),
       label: o.label,
       className: ROW_CLASS,
       leading: leadingFor(props, o),
@@ -638,7 +645,7 @@ function useValuedSection(props: ValuedSectionProps) {
   });
 
   const excludedOptions: SidebarOption[] = excludedChosen.map((o) => ({
-    id: o.value,
+    id: valueId(o.value),
     label: o.label,
     className: ROW_CLASS,
     leading: leadingFor(props, o),
@@ -647,13 +654,15 @@ function useValuedSection(props: ValuedSectionProps) {
   const candidateOptions: SidebarOption[] = [];
   if (showModifiers) {
     candidateOptions.push({
-      id: MODIFIER_ANY,
+      id: MODIFIER_ANY_ID,
+      modifier: "any",
       label: "(" + tn("criterion_modifier_values.any", "Any") + ")",
       className: ROW_CLASS + " modifier-object",
       canExclude: false,
     });
     candidateOptions.push({
-      id: MODIFIER_NONE,
+      id: MODIFIER_NONE_ID,
+      modifier: "none",
       label: "(" + tn("criterion_modifier_values.none", "None") + ")",
       className: ROW_CLASS + " modifier-object",
       canExclude: false,
@@ -661,7 +670,7 @@ function useValuedSection(props: ValuedSectionProps) {
   }
   candidates.forEach((o) => {
     candidateOptions.push({
-      id: o.value,
+      id: valueId(o.value),
       label: o.label,
       className: ROW_CLASS,
       leading: props.plainCandidates ? null : leadingFor(props, o),
@@ -669,26 +678,22 @@ function useValuedSection(props: ValuedSectionProps) {
   });
 
   function selectItem(item: SidebarOption, exclude: boolean): void {
-    if (item.id === MODIFIER_ANY) {
+    if (item.modifier) {
       setQuery("");
-      setModifier("any");
+      setModifier(item.modifier);
       return;
     }
-    if (item.id === MODIFIER_NONE) {
-      setQuery("");
-      setModifier("none");
-      return;
-    }
-    if (exclude) unpick(item.id);
-    else pick(item.id);
+    const value = valueFromId(item.id);
+    if (exclude) unpick(value);
+    else pick(value);
   }
 
   function unselectItem(item: SidebarOption): void {
-    if (item.id === MODIFIER_ANY || item.id === MODIFIER_NONE) {
+    if (item.modifier) {
       clearModifier();
       return;
     }
-    toggleInclude(item.id);
+    toggleInclude(valueFromId(item.id));
   }
 
   function onEnter(): void {
@@ -711,7 +716,7 @@ function useValuedSection(props: ValuedSectionProps) {
         <SelectedList
           excluded
           items={excludedOptions}
-          onUnselect={(item) => toggleExclude(item.id)}
+          onUnselect={(item) => toggleExclude(valueFromId(item.id))}
         />
       }
       what={props.what}

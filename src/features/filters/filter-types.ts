@@ -6,6 +6,7 @@
  */
 import { ownField } from "@/core/fields";
 import type {
+  MangaToolsCriterionOption,
   MangaToolsCustomFieldCondition,
   MangaToolsFilterCriterion,
   MangaToolsFilterModel,
@@ -44,6 +45,15 @@ export const EMPTY_SELECTION: MangaToolsLanguageSelection = {
   included: [],
   excluded: [],
 };
+
+/** One of the list model's registered criterion options, by type */
+export function findCriterionOption(
+  filter: MangaToolsFilterModel,
+  type: string
+): MangaToolsCriterionOption | null {
+  const options = filter?.options?.criterionOptions || [];
+  return options.find((option) => option.type === type) ?? null;
+}
 
 /**
  * Finds the filter's criterion for language, whether it was made here or typed

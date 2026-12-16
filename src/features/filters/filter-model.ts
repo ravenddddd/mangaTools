@@ -17,6 +17,7 @@ import {
   CUSTOM_FIELDS_TYPE,
   FIELD_CARD_TYPES,
   LANGUAGE_TYPE,
+  findCriterionOption,
 } from "./filter-types";
 
 export * from "./filter-labels";
@@ -49,18 +50,12 @@ export function registerLanguageCriterionOption(
   const options = filter?.options?.criterionOptions;
   if (!options) return;
 
-  let found: MangaToolsCriterionOption | null = null;
-  for (let i = 0; i < options.length; i++) {
-    // Guarding on the array rather than a flag of our own: it is Stash's list
-    // and it outlives this call, so asking it is both simpler and correct even
-    // if Stash ever keeps more than one.
-    if (options[i].type === LANGUAGE_TYPE) return;
-    if (options[i].type === CUSTOM_FIELDS_TYPE) found = options[i];
-  }
-  if (!found) return;
-
-  // Bound to a const so the closure below keeps the non-null type.
-  const customFieldsOption = found;
+  // Guarding on the array rather than a flag of our own: it is Stash's list
+  // and it outlives this call, so asking it is both simpler and correct even
+  // if Stash ever keeps more than one.
+  if (findCriterionOption(filter, LANGUAGE_TYPE)) return;
+  const customFieldsOption = findCriterionOption(filter, CUSTOM_FIELDS_TYPE);
+  if (!customFieldsOption) return;
 
   const option: MangaToolsCriterionOption = {
     type: LANGUAGE_TYPE,

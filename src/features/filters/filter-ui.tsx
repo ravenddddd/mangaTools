@@ -30,6 +30,7 @@ import {
 } from "@/core/fields";
 import { CensorshipIcon } from "@/features/fields/censorship";
 import type {
+  MangaToolsFieldName,
   MangaToolsLanguageSelection,
   MangaToolsMangaState,
   MangaToolsOption,
@@ -163,15 +164,12 @@ export function translationGroupOptions(
     })
   );
 
-  const known: { [value: string]: true } = {};
-  options.forEach((o) => {
-    known[o.value] = true;
-  });
+  const known = new Set(options.map((option) => option.value));
 
   const asked = selection.included.concat(selection.excluded);
   asked.forEach((name) => {
-    if (known[name]) return;
-    known[name] = true;
+    if (known.has(name)) return;
+    known.add(name);
     options.push({ value: name, label: name, flag: null });
   });
 
@@ -189,11 +187,13 @@ export function presenceFilterOptions(): {
   ];
 }
 
-/** The leading flag element for a sidebar row, or null when there is none. */
+/** The leading flag element for a filter row, or null when there is none. */
 export function flagElement(
   flag: string | null | undefined
 ): ReactElement | null {
-  return flag ? <Flag flag={flag} className="manga-tools-row-flag" /> : null;
+  return flag ? (
+    <Flag flag={flag} className="manga-tools-flag manga-tools-row-flag" />
+  ) : null;
 }
 
 /**
@@ -401,7 +401,15 @@ export function isFieldTag(
  * these three strings and nothing else, and every reader of them is the same
  * loop.
  */
-export const TAGGED_FIELDS: { name: string; key: string; mark: string }[] = [
+type TaggedFieldName = MangaToolsFieldName | "manga";
+
+type TaggedField = {
+  name: TaggedFieldName;
+  key: string;
+  mark: string;
+};
+
+export const TAGGED_FIELDS: TaggedField[] = [
   { name: "language", key: FIELD_NAME, mark: TAG_MARK },
   {
     name: "censorship",
@@ -426,16 +434,12 @@ export const TAGGED_FIELDS: { name: string; key: string; mark: string }[] = [
 ];
 
 /** One entry above, by the name the surfaces know the field by */
-export function taggedField(name: string): {
-  name: string;
-  key: string;
-  mark: string;
-} {
-  for (let i = 0; i < TAGGED_FIELDS.length; i++) {
-    if (TAGGED_FIELDS[i].name === name) return TAGGED_FIELDS[i];
+export function taggedField(name: string): TaggedField {
+  const field = TAGGED_FIELDS.find((entry) => entry.name === name);
+  if (!field) {
+    throw new Error("[mangaTools] unknown tagged filter field: " + name);
   }
-  // Not reachable: every caller names a field the table holds.
-  return TAGGED_FIELDS[0];
+  return field;
 }
 
 /** Is this tag Stash's tag for that field? */
@@ -477,8 +481,8 @@ export function writeTagLabels(
 ): void {
   for (let i = 0; i < tags.length && i < labels.length; i++) {
     const text = tagText(tags[i]);
-    if (text.nodeValue !== labels[i]) {
-      text.nodeValue = labels[i];
+    if (text.nodeValue !== labels[i]) text.nodeValue = labels[i];
+    if (tags[i].getAttribute(mark) !== labels[i]) {
       tags[i].setAttribute(mark, labels[i]);
     }
   }

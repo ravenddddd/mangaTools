@@ -49,13 +49,13 @@ type ValuedField = {
   /** What a tag calls the field itself */
   heading: () => string;
   /**
-   * What one value reads as in a tag, or null to print it as it stands.
+   * What one value reads as in a tag.
    *
-   * The group is the one that prints as it stands, and deliberately: its values
-   * are names a reader typed into some gallery, so there is no table to look one
-   * up in — and a name tidied for the tag would be a name that matches nothing.
+   * The group prints its name as it stands: its values are names a reader typed
+   * into some gallery, so there is no table to look one up in, and a name tidied
+   * for the tag would match nothing.
    */
-  valueName: (value: string) => string | null;
+  valueName: (value: string) => string;
 };
 
 /** A field of one value, which means something by being there */
@@ -127,8 +127,8 @@ function presenceFieldOf(key: string): PresenceField | null {
  * wording Stash puts on the same condition — "is", "is not", "is null", "is not
  * null". An explicit list rather than a message id built from the modifier name:
  * the ids are Stash's, and this is the whole of the set this plugin produces
- * (see selectionConditions). Null for anything else, which leaves that condition
- * to Stash.
+ * (see valuedConditions and presenceConditions). Null for anything else, which
+ * leaves that condition to Stash.
  */
 function modifierWord(modifier: string): string | null {
   if (modifier === "IS_NULL") {

@@ -21,6 +21,7 @@ import {
   LANGUAGE_TYPE,
   conditionValues,
   customFieldsCriterion,
+  findCriterionOption,
   isConditionOf,
 } from "./filter-types";
 import { type CensorshipValue, normalizeCensorship } from "@/core/censorship";
@@ -95,11 +96,7 @@ export function adoptLanguageCriterion(filter: MangaToolsFilterModel): void {
     return;
   }
 
-  const options = filter.options?.criterionOptions || [];
-  let option: MangaToolsCriterionOption | null = null;
-  for (let i = 0; i < options.length; i++) {
-    if (options[i].type === LANGUAGE_TYPE) option = options[i];
-  }
+  const option = findCriterionOption(filter, LANGUAGE_TYPE);
   if (!option) return;
 
   criterion.criterionOption = option;
@@ -363,13 +360,6 @@ export function presenceConditions(
   return [];
 }
 
-/** The conditions a language selection turns into. See valuedConditions */
-export function selectionConditions(
-  selection: MangaToolsLanguageSelection
-): MangaToolsCustomFieldCondition[] {
-  return valuedConditions(FIELD_NAME, selection);
-}
-
 /**
  * The query parameters for the filter with one field's conditions replaced.
  *
@@ -424,12 +414,8 @@ export function fieldConditionsQuery(
 ): string | null {
   if (!filter || typeof filter.clone !== "function") return null;
 
-  const options = filter.options?.criterionOptions || [];
-  let option: MangaToolsCriterionOption | null = null;
-  for (let i = 0; i < options.length; i++) {
-    if (options[i].type === CUSTOM_FIELDS_TYPE) option = options[i];
-    if (adopt && options[i].type === LANGUAGE_TYPE) option = options[i];
-  }
+  const language = adopt ? findCriterionOption(filter, LANGUAGE_TYPE) : null;
+  const option = language ?? findCriterionOption(filter, CUSTOM_FIELDS_TYPE);
   if (!option) return null;
 
   return withCustomFieldConditions(

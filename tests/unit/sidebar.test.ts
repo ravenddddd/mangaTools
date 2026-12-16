@@ -17,11 +17,13 @@ import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import {
   SidebarLanguageFilter,
   SidebarMangaFilter,
+  SidebarTranslationGroupFilter,
 } from "../../src/features/filters/sidebar-filter";
 import {
   conditionsOf,
   customFieldsCriterion,
   encodedCriteria,
+  groupConditionsOf,
   makeFilterModel,
   mangaConditionsOf,
 } from "./fakes/filter-model";
@@ -254,6 +256,29 @@ describe("a click in the language section", () => {
       search.value,
       "the box is emptied so a second value can be typed"
     ).toBe("");
+  });
+});
+
+describe("a translation group named like a modifier sentinel", () => {
+  it("is removed as a value, not mistaken for (Any)", () => {
+    const { container } = render(
+      React.createElement(SidebarTranslationGroupFilter, {
+        filter: makeFilterModel([
+          customFieldsCriterion([
+            groupConditionsOf("EQUALS", ["__any", "Other"]),
+          ]),
+        ]),
+      })
+    );
+
+    fireEvent.click(rowWith(container, "__any").querySelector("a") as Element);
+    expect(writtenConditions()).toStrictEqual([
+      {
+        field: "plugin.mangaTools.translationGroup",
+        modifier: "EQUALS",
+        value: ["Other"],
+      },
+    ]);
   });
 });
 

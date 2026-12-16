@@ -15,6 +15,7 @@ import type {
 } from "../../src/core/plugin-api";
 import {
   censorshipFilterQuery,
+  fieldConditionsQuery,
   groupFilterQuery,
   languageFilterQuery,
   mangaFilterQuery,
@@ -307,6 +308,44 @@ describe("the language filter", () => {
     expect(
       mergeModel.criteria.map((criterion) => criterion.criterionOption?.type)
     ).toStrictEqual(["organized", "custom_fields"]);
+  });
+});
+
+describe("choosing a criterion option", () => {
+  it("prefers the language option when adopting, regardless of option order", () => {
+    const model = makeFilterModel();
+    const options = model.options?.criterionOptions;
+    if (!options) throw new Error("the fake model has no criterion options");
+    const generic = options.find((option) => option.type === "custom_fields");
+    if (!generic) throw new Error("the fake model has no generic option");
+    options.splice(
+      0,
+      options.length,
+      {
+        type: "language",
+        messageID: "language",
+        makeCriterion: () => ({
+          criterionOption: { type: "language" },
+          value: [],
+        }),
+      },
+      generic
+    );
+
+    const search = fieldConditionsQuery(
+      model,
+      [
+        {
+          field: FIELD_NAME,
+          conditions: [conditionsOf("EQUALS", ["ja"])],
+        },
+      ],
+      true
+    );
+    expect(search).toBeTruthy();
+    expect(
+      encodedCriteria[encodedCriteria.length - 1][0].criterionOption?.type
+    ).toBe("language");
   });
 });
 
