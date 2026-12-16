@@ -1,4 +1,4 @@
-import { placeChapters, chapterAt } from "@/features/chapters/chapters";
+import { chapterAt } from "@/features/chapters/chapters";
 import { watchChapters } from "@/features/chapters/chapters-write";
 import { ensureChrome, forgetOpenMenu, removeChrome } from "./chrome/chrome";
 import { syncFooter } from "./chrome/footer";
@@ -14,9 +14,10 @@ import {
 import { mountStage, renderStage, unmountStage } from "./stage";
 import {
   current,
+  ensurePlace,
   laidOut,
   pairingKey,
-  placeOf,
+  placeForGallery,
   step,
   wanted,
 } from "./reader-gallery";
@@ -81,7 +82,7 @@ export function sync(lightbox: Element): void {
   }
 
   if (reader.place < 0) {
-    reader.place = placeOf(gallery, lightbox);
+    ensurePlace(gallery, lightbox);
 
     if (reader.place < 0 && gallery.pages.length > 1) {
       console.error(
@@ -508,7 +509,11 @@ watchChapters((changedGalleryId, chapters) => {
   const gallery = reader.loaded.get(changedGalleryId);
   if (!gallery) return;
 
-  gallery.chapters = placeChapters(chapters, gallery.pages);
+  gallery.chapters = placeForGallery(
+    gallery.canonical,
+    gallery.pages,
+    chapters
+  );
   if (reader.root) sync(reader.root);
 });
 

@@ -124,7 +124,6 @@ beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   window.history.replaceState({}, "", "/galleries/801");
-  settings.physicalPages = true;
   settings.readerTakeover = true;
 });
 

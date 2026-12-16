@@ -49,10 +49,10 @@ describe("the chapters as ticks", () => {
     expect(
       progressNodes(
         [
-          { title: "開幕", at: 0, to: 1, images: [] },
-          { title: "中盤", at: 4, to: 5, images: [] },
-          { title: "同名", at: 4, to: 4, images: [] },
-          { title: "越界", at: 99, to: 99, images: [] },
+          { title: "開幕", at: 0, to: 1, pages: [] },
+          { title: "中盤", at: 4, to: 5, pages: [] },
+          { title: "同名", at: 4, to: 4, pages: [] },
+          { title: "越界", at: 99, to: 99, pages: [] },
         ],
         20
       )
@@ -65,11 +65,11 @@ describe("the chapters as ticks", () => {
   it("names an unnamed chapter in the interface's own words", () => {
     setLocale("zh-CN");
     expect(
-      progressNodes([{ title: "", at: 2, to: 3, images: [] }], 20)
+      progressNodes([{ title: "", at: 2, to: 3, pages: [] }], 20)
     ).toStrictEqual([{ name: "第 1 章", at: 2, fraction: 2 / 19 }]);
     setLocale("en-GB");
     expect(
-      progressNodes([{ title: "", at: 2, to: 3, images: [] }], 20),
+      progressNodes([{ title: "", at: 2, to: 3, pages: [] }], 20),
       "the same number in a different place in English"
     ).toStrictEqual([{ name: "Chapter 1", at: 2, fraction: 2 / 19 }]);
   });

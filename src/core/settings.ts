@@ -35,7 +35,6 @@ export interface PluginSettings {
   showCoverBadge: boolean;
 
   readerTakeover: boolean;
-  physicalPages: boolean;
   shopLinks: boolean;
   manageChapters: boolean;
 
@@ -75,7 +74,6 @@ export const settings: PluginSettings = {
   showCoverBadge: settingBool(null, "showCoverBadge"),
 
   readerTakeover: settingBool(null, "readerTakeover"),
-  physicalPages: settingBool(null, "physicalPages"),
   shopLinks: settingBool(null, "shopLinks"),
   manageChapters: settingBool(null, "manageChapters"),
 

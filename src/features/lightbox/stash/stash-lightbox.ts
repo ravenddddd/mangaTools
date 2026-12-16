@@ -18,7 +18,6 @@ import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import type { MangaReaderOrder } from "@/features/lightbox/types";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 import { markedInStore } from "@/core/store-bridge";
-import { physicalPageMode } from "@/core/fields";
 
 /**
  * The selectors, spelled once so a page of Stash's markup is read the same way
@@ -272,6 +271,24 @@ export function lightboxOrder(search: string): MangaReaderOrder {
   };
 }
 
+/** The path-ascending order physical page positions are defined in. */
+export function pathOrder(): MangaReaderOrder {
+  return { sort: "path", direction: "ASC" };
+}
+
+/** Whether an order is the one physical page positions are defined in. */
+export function isPathAscending(order: MangaReaderOrder): boolean {
+  const path = pathOrder();
+  return order.sort === path.sort && order.direction === path.direction;
+}
+
+/** Whether the address bar's filter narrows or searches the list behind it. */
+export function lightboxIsFiltered(search: string): boolean {
+  const params = new URLSearchParams(search || "");
+  const query = (params.get("q") || "").trim();
+  return query.length > 0 || params.getAll("c").some((value) => value !== "");
+}
+
 /**
  * One query for everything opening a gallery needs.
  *
@@ -513,6 +530,8 @@ export interface GalleryAnswer {
   customFields: unknown;
   /** Whether the pages are file occurrences rather than deduplicated images. */
   physical: boolean;
+  /** Whether the pages are the gallery's full canonical path-ordered list. */
+  canonical: boolean;
   /** Stash's own chapters, in the shape its own field has */
   stashChapters: { title?: string; image_index?: number }[];
   /**
@@ -649,7 +668,9 @@ interface PhysicalGalleryPayload {
  * See gallery-files.ts for what a gallery's physical scope is and why the order is
  * the server's. Two requests: the gallery's own fields and scope, then the files.
  */
-async function fetchPhysicalGallery(galleryId: string): Promise<GalleryAnswer> {
+async function fetchPhysicalGallery(
+  galleryId: string
+): Promise<GalleryAnswer | null> {
   if (!physicalGalleryQuery) {
     physicalGalleryQuery = gqlDoc(
       PHYSICAL_GALLERY_QUERY_TEXT,
@@ -674,6 +695,10 @@ async function fetchPhysicalGallery(galleryId: string): Promise<GalleryAnswer> {
     zipFileId: gallery?.files?.[0]?.id ? String(gallery.files[0].id) : null,
   };
   const list = await fetchGalleryFiles(galleryId, scope);
+
+  // A gallery with no physical file scope (or no file list to read) keeps its
+  // deduplicated images as canonical pages.
+  if (list.files.length === 0) return null;
 
   const pages: MangaReaderPage[] = list.files.map((file) => ({
     // The file id is the page identity; the image id is what the bytes and the
@@ -724,6 +749,7 @@ async function fetchPhysicalGallery(galleryId: string): Promise<GalleryAnswer> {
     images,
     customFields: gallery?.custom_fields,
     physical: true,
+    canonical: true,
     stashChapters: gallery?.chapters || [],
     pathIds: (data?.byPath?.images || []).map((image) => String(image.id)),
     fileScope: scope,
@@ -741,20 +767,26 @@ async function fetchPhysicalGallery(galleryId: string): Promise<GalleryAnswer> {
  */
 export async function fetchGallery(
   galleryId: string,
-  order: MangaReaderOrder
+  order: MangaReaderOrder,
+  canonical: boolean
 ): Promise<GalleryAnswer> {
   // Physical pages are a question about *which occurrence* an image is, and an
   // occurrence only has a position in path order — the order Stash's own chapter
-  // numbers count in. Any other sort keeps the deduped list, which is the list the
-  // lightbox's carousel is showing.
-  if (
-    physicalPageMode() &&
-    order.sort === "path" &&
-    order.direction === "ASC"
-  ) {
-    return fetchPhysicalGallery(galleryId);
+  // numbers count in. Any other sort, or a list known to be narrowed by a filter,
+  // keeps the deduped projection.
+  if (canonical && isPathAscending(order)) {
+    const physical = await fetchPhysicalGallery(galleryId);
+    if (physical) return physical;
   }
 
+  return fetchImageGallery(galleryId, order, canonical);
+}
+
+async function fetchImageGallery(
+  galleryId: string,
+  order: MangaReaderOrder,
+  canonical: boolean
+): Promise<GalleryAnswer> {
   if (!galleryQuery) {
     galleryQuery = gqlDoc(GALLERY_QUERY_TEXT, "build the gallery query");
   }
@@ -843,6 +875,7 @@ export async function fetchGallery(
     images,
     customFields: data?.findGallery?.custom_fields || {},
     physical: false,
+    canonical,
     stashChapters: data?.findGallery?.chapters || [],
     pathIds: pathIdsNeeded
       ? (data?.byPath?.images || []).map((image) => String(image.id))

@@ -232,7 +232,6 @@ export async function startReader(
     ]);
   }
   if (options.physical) {
-    settings.physicalPages = true;
     answers.physicalGallery = {
       id: galleryId,
       folderId: "0",

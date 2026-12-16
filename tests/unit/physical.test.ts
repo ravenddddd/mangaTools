@@ -34,7 +34,6 @@ beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   historyReplaces.length = 0;
-  settings.physicalPages = true;
   settings.readerTakeover = true;
 });
 
@@ -120,8 +119,8 @@ describe("the button", () => {
     );
   });
 
-  it("is not drawn when the mode is off", () => {
-    settings.physicalPages = false;
+  it("is not drawn while the reader takeover is off", () => {
+    settings.readerTakeover = false;
     toolbar();
     render(
       React.createElement(PhysicalPagesButton, { filter: null, files: null })

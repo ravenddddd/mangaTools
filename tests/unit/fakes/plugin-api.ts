@@ -378,10 +378,14 @@ export const client = {
           findGallery: {
             id: gallery?.id || "",
             title: "",
-            folder: { id: gallery?.folderId || "0", path: "/data/comic" },
-            files: [{ id: gallery?.zipId || "9001" }],
-            custom_fields: { "plugin.mangaTools.manga": "true" },
-            chapters: [],
+            folder: gallery
+              ? { id: gallery.folderId || "0", path: "/data/comic" }
+              : null,
+            files: gallery ? [{ id: gallery.zipId || "9001" }] : [],
+            custom_fields: answers.readerGallery?.custom_fields || {
+              "plugin.mangaTools.manga": "true",
+            },
+            chapters: answers.readerGallery?.chapters || [],
           },
           byPath: {
             images: (gallery?.files || []).map((file) => ({

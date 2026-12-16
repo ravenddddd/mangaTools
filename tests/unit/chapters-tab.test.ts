@@ -12,7 +12,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { answers, patches, queries, toasts } from "./fakes/plugin-api";
+import {
+  answers,
+  mutations,
+  patches,
+  queries,
+  toasts,
+} from "./fakes/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
@@ -60,8 +66,8 @@ const IDS = ["401", "402", "403", "404", "405", "406", "407", "408"];
 const CHAPTERS = JSON.stringify({
   v: 1,
   chapters: [
-    { title: "開幕", images: ["402", "403"] },
-    { title: "中盤", images: ["405", "406"] },
+    { title: "開幕", files: ["402", "403"], images: ["402", "403"] },
+    { title: "中盤", files: ["405", "406"], images: ["405", "406"] },
   ],
 });
 
@@ -82,6 +88,7 @@ async function openTab(
     toast?: boolean;
     settle?: boolean;
     beforePanel?: () => void;
+    physical?: { fileId: string; imageId: string }[];
   } = {}
 ): Promise<HTMLElement> {
   if (options.toast) {
@@ -94,6 +101,7 @@ async function openTab(
     at: 1,
     mode: "double",
     customFields: options.customFields,
+    physical: options.physical,
   });
   if (options.stashChapters && answers.readerGallery) {
     answers.readerGallery.chapters = options.stashChapters;
@@ -282,6 +290,59 @@ describe("the Chapters tab", () => {
     await settle();
 
     expect(wrapper.querySelector("#manga-reader-chapters-bulk")).toBeTruthy();
+  });
+
+  it("edits chapters by file occurrence when the gallery has a physical file list", async () => {
+    const files = [
+      { fileId: "f1", imageId: "901" },
+      { fileId: "f2", imageId: "902" },
+      { fileId: "f3", imageId: "901" },
+      { fileId: "f4", imageId: "903" },
+    ];
+    const wrapper = await openTab({
+      customFields: {
+        "plugin.mangaTools.chapters": JSON.stringify({
+          v: 1,
+          chapters: [
+            { title: "A", files: ["f1"], images: ["901"] },
+            { title: "B", files: ["f3", "f4"], images: ["901", "903"] },
+          ],
+        }),
+      },
+      physical: files,
+    });
+
+    const rows = [...wrapper.querySelectorAll(".manga-reader-chapter-row")];
+    expect(rows.length).toBe(2);
+    expect(
+      rows[1].textContent,
+      "B starts at the third file occurrence"
+    ).toContain("#3");
+
+    const edit = [...rows[1].querySelectorAll("button")][1] as HTMLElement;
+    fireEvent.click(edit);
+    const title = document.querySelector(
+      'input[name="title"]'
+    ) as HTMLInputElement;
+    fireEvent.change(title, { target: { value: "Beta" } });
+    const save = [...document.querySelectorAll("form button")].find((button) =>
+      (button.textContent || "").includes("Save")
+    ) as HTMLElement;
+    fireEvent.click(save);
+    await settle(20);
+
+    const write = mutations.find((mutation) =>
+      mutation.text.includes("galleryUpdate")
+    );
+    const partial = (
+      write?.variables as {
+        input?: { custom_fields?: { partial?: Record<string, string> } };
+      }
+    )?.input?.custom_fields?.partial;
+    expect(partial?.["plugin.mangaTools.chapters"]).toBe(
+      '{"v":1,"chapters":[{"title":"A","files":["f1"],"images":["901"]},' +
+        '{"title":"Beta","files":["f3","f4"],"images":["901","903"]}]}'
+    );
   });
 
   it("releases the takeover when the gallery stops being manga", async () => {

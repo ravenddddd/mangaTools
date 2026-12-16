@@ -5,7 +5,6 @@
 import { type MangaReaderChapter, serializeChapters } from "./chapters";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 import { writeChapters as writeFieldChapters } from "@/core/mark";
-import { physicalPageMode } from "@/core/fields";
 
 /** Who wants to hear that a gallery's chapters have changed, and what to */
 const listeners: ((
@@ -22,14 +21,13 @@ const listeners: ((
 export function writeChapters(
   galleryId: string,
   next: MangaReaderChapter[],
-  pages: MangaReaderPage[] = []
+  pages: MangaReaderPage[]
 ): Promise<void> {
-  return writeFieldChapters(
-    galleryId,
-    serializeChapters(next, physicalPageMode(), pages)
-  ).then(() => {
-    announce(galleryId, next);
-  });
+  return writeFieldChapters(galleryId, serializeChapters(next, pages)).then(
+    () => {
+      announce(galleryId, next);
+    }
+  );
 }
 
 /**

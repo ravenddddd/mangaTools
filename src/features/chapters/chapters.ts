@@ -2,13 +2,13 @@
  * Where a gallery's chapters are, in the order it is being read.
  *
  * Pure data and pure functions: no PluginAPI, no DOM. Each chapter is a name and
- * a set of page ids under `plugin.mangaTools.chapters`, because Stash's
- * `image_index` counts path order and breaks under any other sort.
+ * a set of canonical page ids under `plugin.mangaTools.chapters`, because
+ * Stash's `image_index` counts path order and breaks under any other sort.
  *
  * Membership is stored; display order is not. The reader places a chapter at its
- * earliest page on screen, so the same list works in every sort. A page in no
- * chapter is normal. A gallery without a stored field falls back to Stash's
- * integer runs (see chaptersFromStash); reading writes nothing.
+ * earliest page on screen. A page in no chapter is normal. A gallery without a
+ * stored field falls back to Stash's integer runs (see chaptersFromStash);
+ * reading writes nothing.
  */
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 
@@ -17,33 +17,29 @@ export interface MangaReaderChapter {
   /** May be empty; Stash allows an unnamed chapter. */
   title: string;
   /**
-   * Page ids in the identity in use: image ids normally, file ids in physical
-   * mode. A set, not a sequence; parseField and serializeChapters map the stored
-   * `images` / `files` keys.
+   * Canonical page ids: file occurrence ids when the gallery has a physical file
+   * list, image ids otherwise. A set, not a sequence. The stored field calls this
+   * key `files`.
    */
-  images: string[];
+  pages: string[];
 }
 
 /** A chapter placed in the order currently on screen. */
 export interface MangaReaderPlacedChapter extends MangaReaderChapter {
   /** Index of its earliest page on screen */
   at: number;
-  /** Index of its latest page, measured from its own images */
+  /** Index of its latest page, measured from its own pages */
   to: number;
 }
 
 /**
- * Stored shape version. Any other value is unreadable and falls back to Stash's
- * chapters rather than acting on a shape this build does not know.
+ * Stored shape version. This build writes only the new v1 shape, whose rows
+ * carry both `files` (canonical page ids) and derived `images`.
  */
 export const CHAPTERS_VERSION = 1;
 
-/**
- * File-identity version used while physical pages are on. Rows carry both `files`
- * (file occurrences) and derived `images`, so readers with physical mode off can
- * still draw them.
- */
-export const CHAPTERS_VERSION_FILES = 2;
+/** Old file-identity version; read only, never written, for pre-release data. */
+const LEGACY_FILES_VERSION = 2;
 
 /** What a chapters field holds, once it has been read. */
 interface StoredChapters {
@@ -58,18 +54,17 @@ interface StoredChapterRow {
   files?: unknown;
 }
 
-interface ParsedField {
-  version: typeof CHAPTERS_VERSION | typeof CHAPTERS_VERSION_FILES;
-  chapters: MangaReaderChapter[];
-}
-
 /**
- * A stored chapters field as far as it can be read, or null when it is not ours.
- *
- * Null covers an absent, hand-edited or unknown-version value; an empty array is
- * a deliberately cleared gallery. Entries are kept as far as they can be read.
+ * A stored chapters field as the current canonical pages read it, or null when
+ * unreadable. Entries are kept as far as they can be read. New rows read
+ * `files`; legacy image-only rows read `images` and are converted to the first
+ * occurrence when the pages are file occurrences.
  */
-function parseField(raw: string | null, physical: boolean): ParsedField | null {
+export function readChapters(
+  raw: string | null,
+  pages: MangaReaderPage[],
+  physical: boolean
+): MangaReaderChapter[] | null {
   if (!raw) return null;
 
   let stored: StoredChapters | null = null;
@@ -82,58 +77,64 @@ function parseField(raw: string | null, physical: boolean): ParsedField | null {
   }
 
   if (!stored || typeof stored !== "object") return null;
-  const version = stored.v;
-  if (version !== CHAPTERS_VERSION && version !== CHAPTERS_VERSION_FILES) {
+  if (stored.v !== CHAPTERS_VERSION && stored.v !== LEGACY_FILES_VERSION) {
     return null;
   }
   if (!Array.isArray(stored.chapters)) return null;
 
+  let fileIds: Map<string, string> | null = null;
   const chapters: MangaReaderChapter[] = [];
+
   for (const entry of stored.chapters) {
     if (!entry || typeof entry !== "object") continue;
     const row = entry as StoredChapterRow;
 
-    // v2 in physical mode reads `files`; other combinations read `images`. A v2
-    // row without `files` falls back to `images` rather than losing the chapter.
-    const source =
-      physical && version === CHAPTERS_VERSION_FILES && Array.isArray(row.files)
-        ? row.files
-        : row.images;
+    const hasFiles = Array.isArray(row.files);
+    const source = hasFiles ? row.files : row.images;
     if (!Array.isArray(source)) continue;
 
-    const ids: string[] = [];
-    for (const id of source) {
-      if (typeof id === "string" || typeof id === "number") {
-        ids.push(String(id));
-      }
+    let ids = stringIds(source);
+    if (!hasFiles && physical) {
+      fileIds ??= fileIdsByImage(pages);
+      ids = firstOccurrences(ids, fileIds);
     }
 
     chapters.push({
       title: typeof row.title === "string" ? row.title : "",
-      images: ids,
+      pages: ids,
     });
   }
 
-  return { version, chapters };
+  return chapters;
 }
 
-/**
- * A stored chapters field as the current mode reads it, or null when unreadable.
- * Converts v1 image ids to file ids when `physical` is true.
- */
-export function readChapters(
-  raw: string | null,
-  pages: MangaReaderPage[],
-  physical: boolean
-): MangaReaderChapter[] | null {
-  const parsed = parseField(raw, physical);
-  if (!parsed) return null;
-
-  if (physical && parsed.version === CHAPTERS_VERSION) {
-    return toFileChapters(parsed.chapters, pages);
+function stringIds(source: unknown[]): string[] {
+  const ids: string[] = [];
+  for (const id of source) {
+    if (typeof id === "string" || typeof id === "number") ids.push(String(id));
   }
+  return ids;
+}
 
-  return parsed.chapters;
+function fileIdsByImage(pages: MangaReaderPage[]): Map<string, string> {
+  const first = new Map<string, string>();
+  for (const page of pages) {
+    const imageId = page.imageId || page.id;
+    if (!first.has(imageId)) first.set(imageId, page.id);
+  }
+  return first;
+}
+
+function firstOccurrences(
+  imageIds: string[],
+  first: Map<string, string>
+): string[] {
+  const ids: string[] = [];
+  for (const imageId of imageIds) {
+    const fileId = first.get(imageId);
+    if (fileId !== undefined) ids.push(fileId);
+  }
+  return ids;
 }
 
 /**
@@ -144,54 +145,35 @@ export function toFileChapters(
   chapters: MangaReaderChapter[],
   pages: MangaReaderPage[]
 ): MangaReaderChapter[] {
-  const first = new Map<string, string>();
-  for (const page of pages) {
-    const imageId = page.imageId || page.id;
-    if (!first.has(imageId)) first.set(imageId, page.id);
-  }
+  const first = fileIdsByImage(pages);
 
-  return chapters.map((chapter) => {
-    const files: string[] = [];
-    for (const imageId of chapter.images) {
-      const fileId = first.get(imageId);
-      if (fileId !== undefined) files.push(fileId);
-    }
-
-    return { title: chapter.title, images: files };
-  });
+  return chapters.map((chapter) => ({
+    title: chapter.title,
+    pages: firstOccurrences(chapter.pages, first),
+  }));
 }
 
 /**
- * A chapter list as the field's own JSON string, the inverse of parseField. Keys
+ * A chapter list as the field's own JSON string, the inverse of readChapters. Keys
  * are written in a fixed order so the same chapters always produce the same bytes.
  */
 export function serializeChapters(
   chapters: MangaReaderChapter[],
-  physical = false,
-  pages: MangaReaderPage[] = []
+  pages: MangaReaderPage[]
 ): string {
   const imageOf = new Map<string, string>();
   for (const page of pages) imageOf.set(page.id, page.imageId || page.id);
 
   return JSON.stringify({
-    v: physical ? CHAPTERS_VERSION_FILES : CHAPTERS_VERSION,
+    v: CHAPTERS_VERSION,
     chapters: chapters.map((chapter) => {
-      const ids = chapter.images.map((id) => String(id));
-
-      if (!physical) {
-        return {
-          title: typeof chapter.title === "string" ? chapter.title : "",
-          images: ids,
-        };
-      }
-
-      // Both identities are written: `files` is the precise one, `images` is what
-      // a reader with the setting off draws — and what keeps the field usable if
-      // the setting is turned back off. A file the page list does not name has no
-      // image to record, so it contributes none.
+      const files = chapter.pages.map((id) => String(id));
+      // `files` is the precise membership; `images` is the deduplicated view
+      // derived from it at write time. A page id the current page list cannot
+      // resolve contributes no image.
       const images = [
         ...new Set(
-          ids
+          files
             .map((id) => imageOf.get(id))
             .filter((imageId): imageId is string => imageId !== undefined)
         ),
@@ -199,7 +181,7 @@ export function serializeChapters(
 
       return {
         title: typeof chapter.title === "string" ? chapter.title : "",
-        files: ids,
+        files,
         images,
       };
     }),
@@ -239,7 +221,7 @@ export function chaptersFromStash(
 
     return {
       title: start.title,
-      images: pathIds.slice(start.index - 1, end),
+      pages: pathIds.slice(start.index - 1, end),
     };
   });
 }
@@ -261,7 +243,7 @@ export function placeChapters(
   for (const chapter of chapters) {
     let at = -1;
     let to = -1;
-    for (const id of chapter.images) {
+    for (const id of chapter.pages) {
       const index = position.get(id);
       if (index === undefined) continue;
       if (at < 0 || index < at) at = index;
@@ -269,7 +251,7 @@ export function placeChapters(
     }
 
     if (at < 0) continue;
-    placed.push({ title: chapter.title, images: chapter.images, at, to });
+    placed.push({ title: chapter.title, pages: chapter.pages, at, to });
   }
 
   placed.sort((a, b) => a.at - b.at);
@@ -292,7 +274,7 @@ function startOf(
   position: (id: string) => number
 ): number {
   let at = Number.MAX_SAFE_INTEGER;
-  for (const id of chapter.images) {
+  for (const id of chapter.pages) {
     const index = position(id);
     if (index < at) at = index;
   }
@@ -313,7 +295,7 @@ function inOrder(
     .map((chapter, index) => ({
       chapter: {
         title: chapter.title,
-        images: [...chapter.images].sort((a, b) => position(a) - position(b)),
+        pages: [...chapter.pages].sort((a, b) => position(a) - position(b)),
       },
       at: startOf(chapter, position),
       index,
@@ -349,13 +331,13 @@ export function addChapterAt(
 
   const rest = chapters.map((chapter) => ({
     title: chapter.title,
-    images: chapter.images.filter((id) => {
+    pages: chapter.pages.filter((id) => {
       const index = position(id);
       return index < at || index >= end;
     }),
   }));
 
-  return inOrder([...rest, { title, images: order.slice(at, end) }], position);
+  return inOrder([...rest, { title, pages: order.slice(at, end) }], position);
 }
 
 /** Renames the chapter beginning at this page without changing its pages. */
@@ -375,7 +357,7 @@ export function renameChapterAt(
   if (found < 0) return null;
 
   return chapters.map((chapter, index) =>
-    index === found ? { title, images: chapter.images } : chapter
+    index === found ? { title, pages: chapter.pages } : chapter
   );
 }
 
@@ -423,7 +405,7 @@ export function moveChapterStart(
 
   const runs = placed.map((entry, i) => ({
     title: entry.chapter.title,
-    images: order.slice(
+    pages: order.slice(
       entry.at,
       i + 1 < placed.length ? placed[i + 1].at : order.length
     ),
@@ -556,7 +538,7 @@ export function chapterAt(
   pageId: string
 ): MangaReaderPlacedChapter | null {
   for (const chapter of placed) {
-    if (chapter.images.includes(pageId)) return chapter;
+    if (chapter.pages.includes(pageId)) return chapter;
   }
 
   return null;

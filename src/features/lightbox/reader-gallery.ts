@@ -3,7 +3,11 @@ import { fetchGalleryFileCount } from "@/core/gallery-files";
 import { settings as pluginSettings } from "@/core/settings";
 import { markedInStore } from "@/core/store-bridge";
 import { syncChaptersTab } from "@/features/chapters/chapters-tab";
-import { placeChapters } from "@/features/chapters/chapters";
+import {
+  type MangaReaderChapter,
+  type MangaReaderPlacedChapter,
+  placeChapters,
+} from "@/features/chapters/chapters";
 import { chaptersOf } from "@/features/chapters/chapters-source";
 import { bridged, openReader } from "./stash/bridge";
 import { layout } from "./layout/spreads";
@@ -16,8 +20,11 @@ import {
   fetchImageCount,
   galleryIdFromPath,
   galleryIdOfImage,
+  isPathAscending,
+  lightboxIsFiltered,
   lightboxIsLoading,
   lightboxOrder,
+  pathOrder,
 } from "./stash/stash-lightbox";
 import type { MangaReaderOrder } from "./types";
 import type { MangaReaderGallery } from "./types";
@@ -190,7 +197,15 @@ export function step(): void {
   }
 
   const gallery = current();
-  if (gallery) handOverChapters(lightbox, gallery);
+  if (gallery) {
+    // Resolve the place before handing over the canonical occurrence list: an
+    // Images-tab lightbox opens with deduplicated slides, while the reader draws
+    // the canonical list. Reading the carousel afterwards would resolve against
+    // the replaced list and could land on the wrong occurrence.
+    if (ensurePlace(gallery, lightbox) >= 0) {
+      handOverChapters(lightbox, gallery);
+    }
+  }
 
   if (!wanted()) return;
 
@@ -288,13 +303,33 @@ export function pairingKey(): string {
 export function loadGallery(id: string): void {
   const forLightbox = reader.root;
   const already = reader.loaded.get(id);
-  // **A cached list is only good in the order the lightbox is showing.** It was
-  // read for one list — one sort, one page of a gallery somebody opened from
-  // somewhere else — and the same gallery opened from another list is another
-  // order, drawn from the same pages. Checking it here is also what keeps a list
-  // that was read wrongly once from staying wrong for the whole session: this is
-  // the only place a cached gallery is taken out again.
-  if (already && (!forLightbox || orderAgrees(already, forLightbox))) {
+  // **The list Stash itself would ask for, which depends on where the lightbox came
+  // from.** A gallery card's preview belongs to the gallery and is path whatever the
+  // galleries list is sorted by — Stash's own `useGalleriesLightbox` asks for
+  // `sort: "path"` outright, and the address bar there describes the galleries, not
+  // the images. Every other entry point holds the list under it, and the address bar
+  // is that list's sort and filter state. Read here rather than remembered: opening
+  // another gallery, or the same one after changing the list's sort, is a different
+  // order. See gallerySource, and lightboxOrder, whose answer orderAgrees still checks.
+  const source = reader.gallerySource;
+  const order: MangaReaderOrder =
+    source === "card" ? pathOrder() : lightboxOrder(window.location.search);
+  const canonical =
+    source === "card" ||
+    (!lightboxIsFiltered(window.location.search) && isPathAscending(order));
+
+  // **A cached list is only good for the list the lightbox is showing.** It was
+  // read for one order and one identity kind; opening the same gallery from
+  // another list or under a filter is another list. Checking it here is also what
+  // keeps a list that was read wrongly once from staying wrong for the session.
+  if (
+    already &&
+    (!forLightbox ||
+      (already.canonical === canonical &&
+        already.order.sort === order.sort &&
+        already.order.direction === order.direction &&
+        orderAgrees(already, forLightbox)))
+  ) {
     reader.galleryId = id;
     reader.shownAt = -1;
     step();
@@ -317,19 +352,7 @@ export function loadGallery(id: string): void {
     return;
   reader.pending = { id, lightbox: forLightbox };
 
-  // **The order Stash itself would ask for, which depends on where the lightbox came
-  // from.** A gallery card's preview belongs to the gallery and is path whatever the
-  // galleries list is sorted by — Stash's own `useGalleriesLightbox` asks for
-  // `sort: "path"` outright, and the address bar there describes the galleries, not
-  // the images. Every other entry point holds the list under it, and the address bar
-  // is that list's sort. Read here rather than remembered: opening another gallery,
-  // or the same one after changing the list's sort, is a different order. See
-  // gallerySource, and lightboxOrder, whose answer orderAgrees still checks.
-  const order: MangaReaderOrder =
-    reader.gallerySource === "card"
-      ? { sort: "path", direction: "ASC" }
-      : lightboxOrder(window.location.search);
-  loadPages(id, order, forLightbox)
+  loadPages(id, order, forLightbox, canonical)
     .then(({ answer, order }) => {
       // Another opening was asked for while this was in flight: its answer is the
       // one that matters, and this one must not be drawn over it. Matching the
@@ -395,9 +418,14 @@ export function galleryFrom(
     // same one: `refresh` corrects membership, and asking again in whatever the
     // address bar says at that moment would be a different list.
     order,
+    canonical: answer.canonical,
     pairedWith: pairingKey(),
     screens: laidOut(answer.pages),
-    chapters: placeChapters(chaptersOf(answer).chapters, answer.pages),
+    chapters: placeForGallery(
+      answer.canonical,
+      answer.pages,
+      chaptersOf(answer).chapters
+    ),
     fileScope: answer.fileScope,
     fileTotal: answer.fileTotal,
   };
@@ -475,8 +503,9 @@ export function refresh(id: string): void {
   // this opening already uses** — asking again in whatever the address bar says now
   // would be a different list, drawn under a reader who is halfway through this one.
   const order = old.order;
+  const canonical = old.canonical;
 
-  fetchGallery(id, order)
+  fetchGallery(id, order, canonical)
     .then((answer) => {
       // A newer re-read, or a lightbox that closed or changed while this one was
       // out: its answer is not this one's to apply.
@@ -549,9 +578,10 @@ export function nextIndex(
 async function loadPages(
   id: string,
   order: MangaReaderOrder,
-  lightbox: Element
+  lightbox: Element,
+  canonical: boolean
 ): Promise<{ answer: GalleryAnswer; order: MangaReaderOrder }> {
-  const answer = await fetchGallery(id, order);
+  const answer = await fetchGallery(id, order, canonical);
 
   // Where the reader is, found by *which image* the lightbox is showing rather than by
   // counting to it: the carousel says what its current image is, and this plugin's
@@ -583,7 +613,7 @@ async function loadPages(
 
   // Stash's own gallery lightbox is path — a card's preview, the chapters tab, the
   // header button — so that is the order to ask for when the one chosen is not it.
-  const byPath: MangaReaderOrder = { sort: "path", direction: "ASC" };
+  const byPath = pathOrder();
   if (order.sort === byPath.sort && order.direction === byPath.direction) {
     // Already path and still not what the lightbox is holding: there is no other
     // order left to ask for, so this one is drawn. A lightbox half a list in some
@@ -593,8 +623,9 @@ async function loadPages(
   }
 
   // The second answer is not checked again: it is the last order there is, and the
-  // reader draws it whether or not the carousel agrees.
-  const again = await fetchGallery(id, byPath);
+  // reader draws it whether or not the carousel agrees. It stays projected when the
+  // opening was projected, so a non-path list still hides chapters.
+  const again = await fetchGallery(id, byPath, canonical);
   return { answer: again, order: byPath };
 }
 
@@ -627,6 +658,24 @@ export function orderAgrees(
     const page = list.pages[slide.at];
     return page !== undefined && (page.imageId || page.id) === slide.id;
   });
+}
+
+/** Chapters placed for a gallery, or none when its list is projected. */
+export function placeForGallery(
+  canonical: boolean,
+  pages: MangaReaderPage[],
+  chapters: MangaReaderChapter[]
+): MangaReaderPlacedChapter[] {
+  return canonical ? placeChapters(chapters, pages) : [];
+}
+
+/** Resolves the reader's place once per lightbox from what Stash is showing. */
+export function ensurePlace(
+  gallery: MangaReaderGallery,
+  lightbox: Element
+): number {
+  if (reader.place < 0) reader.place = placeOf(gallery, lightbox);
+  return reader.place;
 }
 
 /** Where the image the lightbox is showing sits in a gallery's pages, or -1 */

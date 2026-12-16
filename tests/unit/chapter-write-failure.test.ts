@@ -58,7 +58,11 @@ describe("a refused chapter write", () => {
     const stop = watchChapters((galleryId: string) => heard.push(galleryId));
 
     await expect(
-      writeReaderChapters("1", [{ title: "A", images: ["1"] }])
+      writeReaderChapters(
+        "1",
+        [{ title: "A", pages: ["1"] }],
+        [{ id: "1", width: 1000, height: 1500 }]
+      )
     ).rejects.toThrow();
     // A gallery opened at some later point would otherwise draw a list the
     // server never heard of.
@@ -119,7 +123,11 @@ describe("what a chapter write leaves for a form", () => {
 describe("the write itself", () => {
   it("sends the serialised list as a partial, so nothing else is touched", async () => {
     answers.failMutations = false;
-    await writeReaderChapters("1", [{ title: "A", images: ["1"] }]);
+    await writeReaderChapters(
+      "1",
+      [{ title: "A", pages: ["1"] }],
+      [{ id: "1", width: 1000, height: 1500 }]
+    );
 
     const write = mutations.find((mutation) =>
       mutation.text.includes("galleryUpdate")
@@ -133,7 +141,7 @@ describe("the write itself", () => {
     expect(input?.id).toBe("1");
     expect(input?.custom_fields?.partial).toStrictEqual({
       "plugin.mangaTools.chapters":
-        '{"v":1,"chapters":[{"title":"A","images":["1"]}]}',
+        '{"v":1,"chapters":[{"title":"A","files":["1"],"images":["1"]}]}',
     });
   });
 });

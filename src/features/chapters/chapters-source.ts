@@ -24,11 +24,9 @@ export interface GalleryChapters {
 
 /**
  * Reads a gallery's chapters: this plugin's list when readable, otherwise
- * Stash's rows translated against the page identity in hand.
+ * Stash's rows translated against the canonical page identity in hand.
  */
 export function chaptersOf(answer: ChaptersAnswer): GalleryChapters {
-  // readChapters converts a v1 field to file ids when the pages are file
-  // occurrences; a v2 field already holds the right identity.
   const own = readChapters(
     pickField(answer.customFields, CHAPTER_FIELD_NAME) || null,
     answer.pages,

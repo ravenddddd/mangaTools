@@ -835,7 +835,7 @@ sub-rows appear only while the switch they belong to is on**:
 
 | Section | Holds |
 |---|---|
-| **Reader** | the lightbox takeover switch and, under it, physical pages; a boxed note says the lightbox's own settings are changed on the lightbox |
+| **Reader** | the lightbox takeover switch and, under it, physical pages, fixed on and disabled; a boxed note says the lightbox's own settings are changed on the lightbox |
 | **Chapters** | the Chapters-tab switch, and — inside its description — a boxed note on what it commits to: from then on, editing chapters does not touch Stash's own chapter rows |
 | **Shops** | the shop-links switch and, under it, the recognised-shop list with its editor |
 | **Fields** | the master switch; one switch per field, with the language's own settings under it; and the sidebar filters last |
@@ -1491,26 +1491,27 @@ chapters at all** unless the list behind it is in path order — the chapter men
 simply is not there in a gallery sorted any other way.
 
 So this plugin keeps its own list, under `plugin.mangaTools.chapters`: a title and
-the **ids of the images in it**. Identity does not move when the order does, so the
-same list is right in every sort, and it survives images being added and removed
-around it.
+the **ids of the canonical pages in it**. For a gallery with a physical file list
+those are file occurrence ids. A gallery without one keeps image ids. The
+membership is stored by identity, not by position, so adding or removing pages
+around it does not move the chapters.
 
-**Which images are in a chapter is a fact about the images, so it is stored; what
-order they are in is a fact about the view, so it is not.** The ids are written in
-path order only to keep the field stable and diffable — a chapter is placed at
-whichever of its images comes *first* on screen, so the same list reads correctly
-under a title sort, a path sort, or anything else. And an image in no chapter is
-an ordinary thing to have: a cover, a divider, a page nobody has decided about
-yet. The button says so rather than guessing, which is how a page that still needs
-a chapter becomes visible.
+**Which pages are in a chapter is stored; what order they are in is not.** A
+chapter is placed at whichever of its pages comes *first* on screen. Chapters are
+shown only on the full gallery list in path order, or on a gallery card's path
+preview. A non-path sort, a search or a filtered list projects the pages back to
+deduplicated images and shows no chapters at all, matching Stash's own rule. A
+page in no chapter is an ordinary thing to have: a cover, a divider, a page
+nobody has decided about yet. The button says so rather than guessing, which is
+how a page that still needs a chapter becomes visible.
 
 **The menu is this plugin's own.** Stash renders its chapter menu from *its*
 numbers — the Nth image, counted in path order — so a gallery sorted any other way
-has no menu at all: those numbers would point at the wrong images. A menu this half
-cannot make Stash show is a menu that is simply missing, so this half draws its own,
-in Stash's markup and in Stash's place: the lightbox's own chapter control, offering
-this plugin's chapters, and jumping to where each one begins **on screen**. The
-header's chapter name is drawn from the same list, so it cannot disagree with it.
+has no menu at all: those numbers would point at the wrong images. On a canonical
+path list this half draws its own menu, in Stash's markup and in Stash's place:
+the lightbox's own chapter control, offering this plugin's chapters, and jumping
+to where each one begins **on screen**. The header's chapter name is drawn from
+the same list, so it cannot disagree with it.
 
 **Each row says which pages its chapter covers**, as a range of page numbers — the
 chapter's own first and last page *on screen*. The last one is measured off the
@@ -1545,9 +1546,9 @@ somebody has imported. See the next section for that.
 ### Importing Stash's chapters
 
 A list of this plugin's own is written by **importing**: the same translation, kept
-in `plugin.mangaTools.chapters` as image ids rather than as positions in path order.
-That is the point of doing it — a Stash chapter is a position, so re-sorting a
-gallery or renaming a file moves it, and a list of ids cannot move.
+in `plugin.mangaTools.chapters` as canonical page ids rather than as positions in
+path order. That is the point of doing it — a Stash chapter is a position, so
+re-sorting a gallery or renaming a file moves it, and a list of ids cannot move.
 
 | Where | What it does |
 |---|---|
@@ -1625,18 +1626,16 @@ does, done for you — and from then on the reader reads this plugin's field.
 Stash **deduplicates content**. The same bytes at two paths are one Image with two
 files (`images_files`, one of them primary), and a gallery's list is
 `SELECT DISTINCT images.id` — so a divider that appears four times in one archive is
-one card, once, at one position, with the primary file's URL. Chapters stored by
-image id cannot tell those four occurrences apart either.
+one card, once, at one position, with the primary file's URL. A chapter stored by
+image id cannot tell those four occurrences apart.
 
-The **Read by physical pages** setting (off by default) makes a page a **file
-occurrence** instead. It is a child of **Take over Stash's lightbox** and only
-takes effect while that is on — with Stash's own lightbox there is nowhere for an
-occurrence page to be read, and a grid showing four cards beside a lightbox that
-counts one is the confusing state it would otherwise create. The stored choice is
-kept when the takeover is turned off. It changes what a page *is*, and the gallery
-grid and the reader have to agree about that: with it in effect, the Images tab,
-the wall and the lightbox are all drawn from the files the gallery actually
-contains, each at its own position.
+Physical pages are now always on. The settings row stays visible, switched on and
+disabled. For a full gallery list in path order, the canonical page is a **file
+occurrence** rather than a deduplicated image. The gallery grid and the reader
+draw from the files the gallery actually contains, each at its own position. A
+non-path sort, a search or a filtered list uses deduplicated images and hides
+chapters. A gallery with no folder or zip association has no physical file list,
+so it uses deduplicated image ids as its canonical pages.
 
 - **The list comes from the images, expanded through `visual_files`.** A file
   belongs to a gallery when its parent folder is the gallery's folder, or its zip
@@ -1648,15 +1647,15 @@ contains, each at its own position.
   gallery shares its folder or zip, so that is Stash's `NATURAL_CI` path order
   reduced to the part that matters. `src/core/gallery-files.ts` is shared by both
   halves.
-- **A page's identity is the file id** in this mode — the only id that can tell two
-  occurrences of one image apart. The image id stays on the page for what is
-  actually the image's: the URL, the bytes, the carousel's name.
-- **The chapter field gains a second version.** `v: 2` stores `files` (the precise
-  set) and `images` (the deduplicated set, derived from it), so a reader with the
-  setting off still draws the list from `images`. A `v: 1` field read with the
-  setting on is converted **in memory** — each image becomes its first occurrence,
-  the only faithful translation — and switching the setting never rewrites anything.
-  A chapter write in physical mode writes `v: 2`; a write with it off writes `v: 1`.
+- **A page's identity is the file id** on a physical gallery — the only id that
+  can tell two occurrences of one image apart. The image id stays on the page for
+  what is actually the image's: the URL, the bytes, the carousel's name.
+- **The chapter field has one current version.** `v: 1` stores `files` (the
+  canonical page ids, authoritative) and `images` (the deduplicated image ids,
+  derived at write time as a compatibility snapshot). Every write uses this shape.
+  Legacy image-only rows are read by mapping each image to its first occurrence
+  when the pages are file occurrences. Pre-release `v: 2` rows are also read, with
+  `files` used directly. Reading never rewrites the field.
 - **The page count stays Stash's.** `useEnsureValidPage` clamps the page number to
   the image page count, so physical pages past it would be unreachable. That count
   is read from the **`pageCount` prop**: Stash v0.31.1 hands `ImageList` a
@@ -1669,7 +1668,7 @@ contains, each at its own position.
   produced an update loop (React error #185). The list patch instead rewrites the
   line's own text node after each commit — the `<br>` and the byline after it are
   left alone — and puts Stash's text back when the expansion stops applying (a sort
-  with no physical order, a search, the setting turned off).
+  with no physical order, a search, or the reader takeover turned off).
 - **The grid renders Stash's own cards.** The list patch clones each image once per
   occurrence, gives it a synthetic id for React's keys, and puts the occurrence's
   file in `visual_files` — so the cards keep their tags, popovers and date. The
@@ -1682,7 +1681,9 @@ contains, each at its own position.
 - **The exact occurrence survives Stash's lightbox.** Each handed-over slide's URL
   carries `#<file id>`; the fragment never reaches the server, makes Stash's React
   keys unique, and is what the reader reads to open the occurrence that was clicked
-  rather than the first one with that content.
+  rather than the first one with that content. When the reader opens from a
+  deduplicated list, it resolves the displayed image to its first occurrence before
+  handing the canonical occurrence list to the lightbox.
 
 **The toolbar's end says whether it is in force, and puts it there.** The mode only
 applies to an **unfiltered** list sorted by path, **ascending** — three conditions a

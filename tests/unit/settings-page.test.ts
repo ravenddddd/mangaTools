@@ -173,6 +173,17 @@ describe("the settings page", () => {
     expect(buttonAt, "and sits before the switch").toBeLessThan(switchAt);
   });
 
+  it("shows physical pages as on and disabled under the reader takeover switch", () => {
+    settings.readerTakeover = true;
+    const container = page();
+    const input = container.querySelector(
+      "#mangaTools-physicalPages"
+    ) as HTMLInputElement;
+    expect(input).toBeTruthy();
+    expect(input.checked, "physical pages are always on").toBe(true);
+    expect(input.disabled, "the row cannot be turned off").toBe(true);
+  });
+
   it("draws the rows in Stash's settings sections, one card each", () => {
     const container = page();
     const sections = [...container.querySelectorAll(".setting-section")];

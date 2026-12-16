@@ -25,8 +25,7 @@ describe("the settings registry", () => {
 
   it("reads booleans and enums from the registry defaults", () => {
     expect(settingBool(null, "readerTakeover")).toBe(true);
-    expect(settingBool(null, "physicalPages")).toBe(false);
-    expect(settingBool({ physicalPages: "off" }, "physicalPages")).toBe(false);
+    expect(settingBool({ showFlags: "off" }, "showFlags")).toBe(false);
     expect(settingEnum(null, "groupOrder")).toBe("name");
     expect(settingEnum({ groupOrder: "sideways" }, "groupOrder")).toBe("name");
     expect(settingEnum({ groupOrder: "use" }, "groupOrder")).toBe("use");

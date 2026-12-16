@@ -95,12 +95,10 @@ export function MangaToolsSettings() {
         {/* One child: physical pages. It changes what a page *is* — a file
           occurrence instead of an image — and it only has anywhere to be read
           while this half draws the lightbox, which is why it is here and not
-          beside the chapters tab. The stored value is kept when this row is off,
-          so turning this back on restores it; the mode itself is off while the
-          lightbox is Stash's own (see physicalPageMode).
-          Where the lightbox's own reading settings live is the second line of the
-          description, a muted note — see the lightbox's own note string, which
-          says "not here". */}
+          beside the chapters tab. Physical pages are now mandatory, so the row
+          stays visible as a fixed on switch. Where the lightbox's own reading
+          settings live is the second line of the description, a muted note — see
+          the lightbox's own note string, which says "not here". */}
         <SettingSwitch
           id="mangaTools-readerTakeover"
           heading={t("mangaTools.settings.readerTakeover.heading")}
@@ -126,8 +124,9 @@ export function MangaToolsSettings() {
                 </SettingsNote>
               </>
             }
-            checked={settings.physicalPages}
-            onChange={writeFlag("physicalPages")}
+            checked
+            disabled
+            onChange={() => undefined}
           />
         </SettingSwitch>
       </SettingsSection>

@@ -5,7 +5,6 @@
     "enabledLanguages": { "type": "string", "default": "" },
     "sidebarFilters": { "type": "string", "default": "" },
     "readerTakeover": { "type": "bool", "default": true },
-    "physicalPages": { "type": "bool", "default": false },
     "shopLinks": { "type": "bool", "default": false },
     "shops": { "type": "json", "default": null },
     "icons": {

@@ -18,10 +18,10 @@ const fields = (chapters: unknown) => ({
 });
 
 describe("a gallery's chapters from an answer", () => {
-  it("reads a file-identity field when the pages are file occurrences", () => {
+  it("reads a canonical file field when the pages are file occurrences", () => {
     const got = chaptersOf({
       customFields: fields({
-        v: 2,
+        v: 1,
         chapters: [{ title: "a", files: ["f3", "f4"], images: ["901", "903"] }],
       }),
       stashChapters: [],
@@ -29,26 +29,42 @@ describe("a gallery's chapters from an answer", () => {
       pathIds: null,
       physical: true,
     });
-    expect(got.chapters).toStrictEqual([{ title: "a", images: ["f3", "f4"] }]);
+    expect(got.chapters).toStrictEqual([{ title: "a", pages: ["f3", "f4"] }]);
     expect(got.hasOwn).toBe(true);
     expect(got.importable).toStrictEqual([]);
   });
 
-  it("reads the image identity when the pages are deduplicated", () => {
+  it("reads image page ids for a gallery without a physical file list", () => {
     const got = chaptersOf({
       customFields: fields({
-        v: 2,
-        chapters: [{ title: "a", files: ["f1", "f4"], images: ["901", "904"] }],
+        v: 1,
+        chapters: [
+          { title: "a", files: ["901", "904"], images: ["901", "904"] },
+        ],
       }),
       stashChapters: [],
       pages: DEDUPED,
       pathIds: null,
       physical: false,
     });
-    expect(got.chapters).toStrictEqual([
-      { title: "a", images: ["901", "904"] },
-    ]);
+    expect(got.chapters).toStrictEqual([{ title: "a", pages: ["901", "904"] }]);
     expect(got.hasOwn).toBe(true);
+  });
+
+  it("converts legacy image-only rows to first occurrences", () => {
+    const got = chaptersOf({
+      customFields: fields({
+        v: 1,
+        chapters: [{ title: "legacy", images: ["901", "903"] }],
+      }),
+      stashChapters: [],
+      pages: PAGES,
+      pathIds: null,
+      physical: true,
+    });
+    expect(got.chapters).toStrictEqual([
+      { title: "legacy", pages: ["f1", "f4"] },
+    ]);
   });
 
   it("translates Stash's rows, and offers the same list for import", () => {
@@ -63,8 +79,8 @@ describe("a gallery's chapters from an answer", () => {
       physical: true,
     });
     const expected = [
-      { title: "one", images: ["f1", "f2"] },
-      { title: "two", images: ["f4"] },
+      { title: "one", pages: ["f1", "f2"] },
+      { title: "two", pages: ["f4"] },
     ];
     expect(got).toStrictEqual({
       chapters: expected,
@@ -83,7 +99,7 @@ describe("a gallery's chapters from an answer", () => {
     });
     expect(got.chapters).toStrictEqual([]);
     expect(got.importable).toStrictEqual([
-      { title: "stash", images: ["901", "902", "903", "904"] },
+      { title: "stash", pages: ["901", "902", "903", "904"] },
     ]);
     expect(got.hasOwn).toBe(true);
   });

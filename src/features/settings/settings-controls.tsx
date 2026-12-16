@@ -42,6 +42,7 @@ export function BooleanSetting(props: {
   subHeading?: ReactNode;
   checked: boolean;
   onChange: (next: boolean) => void;
+  disabled?: boolean;
   /**
    * The "?" beside the heading: the wording it is named by, and which part of the
    * example card it opens. One prop rather than two, so that a help icon cannot
@@ -97,6 +98,7 @@ export function BooleanSetting(props: {
         <Bootstrap.Form.Switch
           id={props.id}
           checked={props.checked}
+          disabled={props.disabled}
           onChange={() => {
             props.onChange(!props.checked);
           }}
@@ -190,6 +192,7 @@ export function SettingSwitch(props: {
   help?: { text: string; example: HelpExample };
   checked: boolean;
   onChange: (next: boolean) => void;
+  disabled?: boolean;
   /** A control before the switch in the same cell */
   leading?: ReactNode;
   /** The rows under it, drawn only while `checked` */
@@ -225,6 +228,7 @@ export function SettingSwitch(props: {
         subHeading={props.subHeading}
         help={props.help}
         checked={props.checked}
+        disabled={props.disabled}
         onChange={props.onChange}
         leading={props.leading}
         trailing={

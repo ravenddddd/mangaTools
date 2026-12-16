@@ -17,8 +17,8 @@ const IDS = ["401", "402", "403", "404", "405", "406", "407", "408"];
 const CHAPTERS = JSON.stringify({
   v: 1,
   chapters: [
-    { title: "開幕", images: ["402", "403"] },
-    { title: "中盤", images: ["405", "406"] },
+    { title: "開幕", files: ["402", "403"], images: ["402", "403"] },
+    { title: "中盤", files: ["405", "406"], images: ["405", "406"] },
   ],
 });
 

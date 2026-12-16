@@ -33,8 +33,8 @@ const stored = (value: unknown) =>
 
 /** A list as `title:images` — the shape the editing assertions read */
 const shape = (
-  chapters: { title: string; images: string[] }[] | null
-): string[] => (chapters || []).map((c) => c.title + ":" + c.images.join(","));
+  chapters: { title: string; pages: string[] }[] | null
+): string[] => (chapters || []).map((c) => c.title + ":" + c.pages.join(","));
 
 describe("a stored chapter list", () => {
   it("reads back what this plugin wrote, ids as strings either way", () => {
@@ -42,13 +42,17 @@ describe("a stored chapter list", () => {
       stored({
         v: 1,
         chapters: [
-          { title: "開幕", images: ["703", "701"] },
-          { title: "中盤", images: [705] },
+          {
+            title: "開幕",
+            files: ["703", "701"],
+            images: ["901", "902"],
+          },
+          { title: "中盤", files: [705], images: [903] },
         ],
       })
     ).toStrictEqual([
-      { title: "開幕", images: ["703", "701"] },
-      { title: "中盤", images: ["705"] },
+      { title: "開幕", pages: ["703", "701"] },
+      { title: "中盤", pages: ["705"] },
     ]);
     expect(
       stored({ v: 1, chapters: [] }),
@@ -56,24 +60,27 @@ describe("a stored chapter list", () => {
     ).toStrictEqual([]);
   });
 
-  it("refuses a version it does not know rather than guessing", () => {
-    expect(stored({ v: 3, chapters: [{ images: ["1"] }] })).toBeNull();
+  it("uses the canonical files key even when images differ", () => {
+    expect(
+      stored({
+        v: 1,
+        chapters: [{ title: "a", files: ["f3"], images: ["901"] }],
+      })
+    ).toStrictEqual([{ title: "a", pages: ["f3"] }]);
   });
 
-  it("reads a file-identity list by which pages are being counted", () => {
+  it("refuses a version it does not know rather than guessing", () => {
+    expect(stored({ v: 3, chapters: [{ files: ["1"] }] })).toBeNull();
+  });
+
+  it("reads a pre-release file-identity v2 field as files", () => {
     const value = {
       v: 2,
-      chapters: [{ images: ["1"], files: ["11"] }],
+      chapters: [{ files: ["11"], images: ["1"] }],
     };
-    expect(
-      stored(value),
-      "with physical pages off it uses the images, so turning the setting off " +
-        "does not lose the chapters"
-    ).toStrictEqual([{ title: "", images: ["1"] }]);
-    expect(
-      readChapters(JSON.stringify(value), [], true),
-      "…and with them on it uses the files"
-    ).toStrictEqual([{ title: "", images: ["11"] }]);
+    expect(readChapters(JSON.stringify(value), [], true)).toStrictEqual([
+      { title: "", pages: ["11"] },
+    ]);
   });
 
   it("is null when there is nothing readable to read", () => {
@@ -88,15 +95,17 @@ describe("a stored chapter list", () => {
         v: 1,
         chapters: [
           { title: "x" },
-          { title: "kept", images: [] },
-          { title: "mixed", images: ["9", null, "10"] },
+          { title: "kept", files: [] },
+          { title: "mixed", files: ["9", null, "10"] },
+          { title: "legacy", images: ["11"] },
           "nonsense",
           null,
         ],
       })
     ).toStrictEqual([
-      { title: "kept", images: [] },
-      { title: "mixed", images: ["9", "10"] },
+      { title: "kept", pages: [] },
+      { title: "mixed", pages: ["9", "10"] },
+      { title: "legacy", pages: ["11"] },
     ]);
   });
 });
@@ -112,15 +121,15 @@ describe("Stash's own chapters", () => {
         ["708", "707", "706", "705", "704", "703", "702", "701"]
       )
     ).toStrictEqual([
-      { title: "一", images: ["708", "707", "706", "705"] },
-      { title: "二", images: ["704", "703", "702", "701"] },
+      { title: "一", pages: ["708", "707", "706", "705"] },
+      { title: "二", pages: ["704", "703", "702", "701"] },
     ]);
     expect(
       chaptersFromStash(
         [{ title: "only", image_index: 3 }],
         ["a", "b", "c", "d"]
       )
-    ).toStrictEqual([{ title: "only", images: ["c", "d"] }]);
+    ).toStrictEqual([{ title: "only", pages: ["c", "d"] }]);
   });
 
   it("drops a chapter pointing past the end, and none at all is none", () => {
@@ -136,10 +145,10 @@ describe("where a chapter falls on screen", () => {
   const placed = placeChapters(
     [
       // Written out of order on purpose: the array is a set.
-      { title: "開幕", images: ["704", "702"] },
-      { title: "中盤", images: ["708", "705", "706"] },
-      { title: "not here", images: ["999"] },
-      { title: "empty", images: [] },
+      { title: "開幕", pages: ["704", "702"] },
+      { title: "中盤", pages: ["708", "705", "706"] },
+      { title: "not here", pages: ["999"] },
+      { title: "empty", pages: [] },
     ],
     pages
   );
@@ -152,8 +161,8 @@ describe("where a chapter falls on screen", () => {
     expect(
       placeChapters(
         [
-          { title: "後", images: ["705"] },
-          { title: "前", images: ["701"] },
+          { title: "後", pages: ["705"] },
+          { title: "前", pages: ["701"] },
         ],
         pages
       ).map((c) => c.title),
@@ -162,7 +171,7 @@ describe("where a chapter falls on screen", () => {
   });
 
   it("keeps the images it was given, and runs to its own last page", () => {
-    expect(placed[0].images).toStrictEqual(["704", "702"]);
+    expect(placed[0].pages).toStrictEqual(["704", "702"]);
     expect(placed.map((c) => [c.at, c.to])).toStrictEqual([
       [1, 3],
       [4, 7],
@@ -172,28 +181,29 @@ describe("where a chapter falls on screen", () => {
 
 describe("writing a list", () => {
   const list = [
-    { title: "開幕", images: ["703", "701"] },
-    { title: "中盤", images: ["705"] },
+    { title: "開幕", pages: ["f1", "f2"] },
+    { title: "中盤", pages: ["f3", "f4"] },
   ];
 
-  it("writes the field's own JSON, in a literal key order", () => {
-    expect(serializeChapters(list)).toBe(
-      '{"v":1,"chapters":[{"title":"開幕","images":["703","701"]},' +
-        '{"title":"中盤","images":["705"]}]}'
+  it("writes v1 with canonical files and derived images", () => {
+    expect(serializeChapters(list, PAGES)).toBe(
+      '{"v":1,"chapters":[{"title":"開幕","files":["f1","f2"],' +
+        '"images":["901","902"]},{"title":"中盤","files":["f3","f4"],' +
+        '"images":["901","903"]}]}'
     );
   });
 
   it("round-trips, and is a fixed point", () => {
-    const parsed = readChapters(serializeChapters(list), [], false);
+    const parsed = readChapters(serializeChapters(list, PAGES), PAGES, true);
     expect(parsed).toStrictEqual(list);
     expect(
-      serializeChapters(parsed!),
+      serializeChapters(parsed!, PAGES),
       "a second edit of the same gallery is a no-op rather than a rewrite"
-    ).toBe(serializeChapters(list));
+    ).toBe(serializeChapters(list, PAGES));
   });
 
   it("writes a cleared list as a list, not as nothing", () => {
-    expect(serializeChapters([])).toBe('{"v":1,"chapters":[]}');
+    expect(serializeChapters([], PAGES)).toBe('{"v":1,"chapters":[]}');
   });
 });
 
@@ -203,13 +213,13 @@ describe("editing a list, as arithmetic", () => {
   // the lightbox reads whatever the reader sorted by.
   const order = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
   const list = () => [
-    { title: "A", images: ["1", "2", "3"] },
-    { title: "B", images: ["4", "5", "6"] },
-    { title: "C", images: ["7", "8", "9", "10"] },
+    { title: "A", pages: ["1", "2", "3"] },
+    { title: "B", pages: ["4", "5", "6"] },
+    { title: "C", pages: ["7", "8", "9", "10"] },
   ];
   const gapped = [
-    { title: "A", images: ["1", "2", "3"] },
-    { title: "C", images: ["7", "8", "9", "10"] },
+    { title: "A", pages: ["1", "2", "3"] },
+    { title: "C", pages: ["7", "8", "9", "10"] },
   ];
 
   it("adds a chapter at a page, taking the run after it", () => {
@@ -241,13 +251,13 @@ describe("editing a list, as arithmetic", () => {
     expect(renameChapterAt(list(), order, "5", "renamed")).toBeNull();
     expect(
       renameChapterAt(
-        [{ title: "odd", images: ["1", "3", "4"] }],
+        [{ title: "odd", pages: ["1", "3", "4"] }],
         order,
         "1",
         "x"
       ),
       "renaming is not a reason to re-cut a chapter"
-    ).toStrictEqual([{ title: "x", images: ["1", "3", "4"] }]);
+    ).toStrictEqual([{ title: "x", pages: ["1", "3", "4"] }]);
   });
 
   it("moves a start, and refuses one that would empty a chapter", () => {
@@ -281,8 +291,8 @@ describe("editing a list, as arithmetic", () => {
 
   it("never throws away a chapter it was not asked to", () => {
     const stranded = [
-      { title: "here", images: ["1", "2"] },
-      { title: "gone", images: ["901", "902"] },
+      { title: "here", pages: ["1", "2"] },
+      { title: "gone", pages: ["901", "902"] },
     ];
     const survived = (chapters: { title: string }[] | null) =>
       chapters ? chapters.map((c) => c.title) : null;
@@ -378,50 +388,75 @@ describe("many chapters at once", () => {
   });
 });
 
-describe("the field's two identities", () => {
-  // The physical mode stores file ids and keeps the image ids beside them, so a
-  // reader with the setting off still draws the right chapters. The conversion is
-  // one-way-safe: each image becomes its first occurrence, because an
-  // image-level chapter could only ever have meant "this image".
-  const v1 = JSON.stringify({
+describe("the field's canonical and legacy identities", () => {
+  // New v1 stores canonical page ids in `files` and a derived `images` snapshot.
+  // The same image can appear in two chapters by occurrence. Legacy image-only
+  // rows are read by converting each image to its first occurrence.
+  const legacyV1 = JSON.stringify({
     v: 1,
     chapters: [{ title: "a", images: ["901", "903"] }],
   });
 
-  it("reads a v1 field into file ids when physical pages are on", () => {
+  it("reads legacy image-only rows into file ids when pages are files", () => {
     expect(
-      readChapters(v1, PAGES, true),
+      readChapters(legacyV1, PAGES, true),
       "each image becomes its first occurrence"
-    ).toStrictEqual([{ title: "a", images: ["f1", "f4"] }]);
+    ).toStrictEqual([{ title: "a", pages: ["f1", "f4"] }]);
     expect(
-      readChapters(v1, PAGES, false),
-      "…and is untouched with them off"
-    ).toStrictEqual([{ title: "a", images: ["901", "903"] }]);
+      readChapters(legacyV1, PAGES, false),
+      "and is untouched on image pages"
+    ).toStrictEqual([{ title: "a", pages: ["901", "903"] }]);
   });
 
-  it("writes v2 with both identities, and reads each back by the setting", () => {
-    const v2 = serializeChapters(
-      [{ title: "b", images: ["f3", "f4"] }],
-      true,
+  it("writes new v1 with both identities regardless of page kind", () => {
+    const value = serializeChapters(
+      [{ title: "b", pages: ["f3", "f4"] }],
       PAGES
     );
-    expect(v2).toBe(
-      '{"v":2,"chapters":[{"title":"b","files":["f3","f4"],' +
+    expect(value).toBe(
+      '{"v":1,"chapters":[{"title":"b","files":["f3","f4"],' +
         '"images":["901","903"]}]}'
     );
     expect(
-      readChapters(v2, PAGES, true),
-      "with physical pages on, the files are the membership"
-    ).toStrictEqual([{ title: "b", images: ["f3", "f4"] }]);
-    expect(
-      readChapters(v2, PAGES, false),
-      "with them off, the images are"
-    ).toStrictEqual([{ title: "b", images: ["901", "903"] }]);
+      readChapters(value, PAGES, true),
+      "the files are the membership"
+    ).toStrictEqual([{ title: "b", pages: ["f3", "f4"] }]);
   });
 
-  it("still writes exactly v1 with the setting off", () => {
+  it("lets different occurrences of one image belong to different chapters", () => {
+    const value = serializeChapters(
+      [
+        { title: "A", pages: ["f1"] },
+        { title: "B", pages: ["f3"] },
+      ],
+      PAGES
+    );
+    expect(value).toBe(
+      '{"v":1,"chapters":[{"title":"A","files":["f1"],"images":["901"]},' +
+        '{"title":"B","files":["f3"],"images":["901"]}]}'
+    );
+    expect(readChapters(value, PAGES, true)).toStrictEqual([
+      { title: "A", pages: ["f1"] },
+      { title: "B", pages: ["f3"] },
+    ]);
+  });
+
+  it("derives images from files, ignoring unknown page ids", () => {
     expect(
-      serializeChapters([{ title: "c", images: ["901"] }], false, PAGES)
-    ).toBe('{"v":1,"chapters":[{"title":"c","images":["901"]}]}');
+      serializeChapters([{ title: "x", pages: ["f1", "missing", "f3"] }], PAGES)
+    ).toBe(
+      '{"v":1,"chapters":[{"title":"x","files":["f1","missing","f3"],' +
+        '"images":["901"]}]}'
+    );
+  });
+
+  it("reads a pre-release v2 row without files as legacy images", () => {
+    const value = JSON.stringify({
+      v: 2,
+      chapters: [{ title: "old", images: ["901"] }],
+    });
+    expect(readChapters(value, PAGES, true)).toStrictEqual([
+      { title: "old", pages: ["f1"] },
+    ]);
   });
 });

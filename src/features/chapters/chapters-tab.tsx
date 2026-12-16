@@ -32,6 +32,7 @@ import { markedInStore } from "@/core/store-bridge";
 import {
   fetchGallery,
   galleryIdFromPath,
+  pathOrder,
 } from "@/features/lightbox/stash/stash-lightbox";
 
 /** Attribute that marks Stash's Create button as intercepted */
@@ -131,7 +132,7 @@ export function syncChaptersTab(): void {
   renderedGalleryId = null;
   const load = { id };
   pendingLoad = load;
-  fetchGallery(id, { sort: "path", direction: "ASC" })
+  fetchGallery(id, pathOrder(), true)
     .then((answer) => {
       if (pendingLoad !== load) return;
       pendingLoad = null;
