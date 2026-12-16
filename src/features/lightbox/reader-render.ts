@@ -51,6 +51,7 @@ import {
   onTouchDown,
   pictureWidth,
   seekTo,
+  zoomColumnTo,
 } from "./reader-input";
 
 export function sync(lightbox: Element): void {
@@ -230,11 +231,11 @@ export function chromeState(
         // Which of the two zooms is in hand is the mode's business, and the button
         // does not care: what a reader pressing it means is "back to the size the
         // pages fit at", in whichever of the two that is.
-        reader.view = fitView();
         if (reader.settings.readingMode === "scroll") {
-          refitColumn(1);
-          reader.scrollTo = Math.max(reader.place, 0);
+          zoomColumnTo(1);
+          return;
         }
+        reader.view = fitView();
         applyView();
         sync(lightbox);
       },

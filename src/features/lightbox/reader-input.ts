@@ -693,8 +693,8 @@ export function localPoint(x: number, y: number): { x: number; y: number } {
   const rect = reader.container.getBoundingClientRect();
   const zoom = reader.view.zoom || 1;
   return {
-    x: (x - ((rect.left || 0) + (rect.width || 0) / 2) - reader.view.x) / zoom,
-    y: (y - ((rect.top || 0) + (rect.height || 0) / 2) - reader.view.y) / zoom,
+    x: (x - ((rect.left || 0) + (rect.width || 0) / 2)) / zoom,
+    y: (y - ((rect.top || 0) + (rect.height || 0) / 2)) / zoom,
   };
 }
 
@@ -806,23 +806,16 @@ export function onTouchMove(event: Event): void {
   if (reader.pinch && reader.touches.size >= 2) {
     const [a, b] = [...reader.touches.values()];
     const at = pinchPoints(a, b);
-    const zoom = pinched(
-      reader.pinch.startZoom,
-      reader.pinch.startDistance,
-      at.distance
-    );
-    if (zoom === reader.pinch.startZoom) return;
+    const pinch = reader.pinch;
+    const zoom = pinched(pinch.startZoom, pinch.startDistance, at.distance);
 
     if (reader.settings.readingMode === "scroll") {
       zoomColumnTo(zoom);
-      reader.pinch.startZoom = zoom;
       return;
     }
 
-    reader.view = zoomedAbout(reader.pinch.view, zoom, reader.pinch.anchor);
-    reader.pinch.view = reader.view;
-    reader.pinch.startZoom = zoom;
-    reader.pinch.startDistance = at.distance;
+    if (zoom === reader.view.zoom) return;
+    reader.view = zoomedAbout(pinch.view, zoom, pinch.anchor);
     applyView();
     return;
   }
@@ -912,7 +905,10 @@ export function tapAt(lightbox: Element, x: number): void {
   if (reader.settings.readingMode === "scroll") return;
 
   const rect = reader.container.getBoundingClientRect();
-  const zone = tapZone(x, rect.left || 0, rect.width || 0);
+  const zoom = reader.view.zoom || 1;
+  const width = (rect.width || 0) / zoom;
+  const centre = (rect.left || 0) + (rect.width || 0) / 2 - reader.view.x;
+  const zone = tapZone(x, centre - width / 2, width);
   if (!zone) return;
 
   turnBy(lightbox, zone);
