@@ -10,7 +10,7 @@ import {
   removeChapterStartingAt,
   renameChapterAt,
 } from "../chapters";
-import { readingPageIdNow } from "@/features/lightbox/reader";
+import { readingPageIdNow } from "@/features/lightbox/reader-state";
 import { applyEdit } from "./actions";
 import { pageIndexAt } from "./dom";
 import { PagePreview } from "./preview";
@@ -221,7 +221,7 @@ export function openForm(chapter: MangaReaderPlacedChapter | null): void {
 function indexOfReadingPage(gallery: ChaptersInHand): number {
   // Ask the reading half: Stash's counter counts in the order the lightbox was
   // opened, not this gallery's path order.
-  const id = readingPageIdNow?.(gallery.id);
+  const id = readingPageIdNow(gallery.id);
   if (!id) return 1;
 
   const at = gallery.pages.findIndex((page) => page.id === id);

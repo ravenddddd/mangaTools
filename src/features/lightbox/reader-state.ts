@@ -1,4 +1,4 @@
-/** Mutable state of the reader takeover, shared by its modules. */
+/** Mutable reader state shared by the reader modules and the Chapters tab. */
 import type { MangaReaderTap } from "./input/touch";
 import type { MangaReaderPage } from "./layout/spreads";
 import { fitView } from "./layout/zoom";
@@ -167,4 +167,16 @@ export const reader = {
    * the first report.
    */
   seenPath: null as string | null,
+};
+
+/**
+ * The page the reader is on in a gallery, by id, or null when they are not in it.
+ * The Chapters tab uses it to default a new chapter to the page being read; an id
+ * survives the two halves counting in different orders.
+ */
+export const readingPageIdNow = (galleryKey: string): string | null => {
+  const gallery = reader.loaded.get(galleryKey);
+  if (!gallery || reader.place < 0) return null;
+
+  return gallery.pages[reader.place]?.id ?? null;
 };

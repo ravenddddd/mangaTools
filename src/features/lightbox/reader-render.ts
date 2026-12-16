@@ -495,20 +495,6 @@ export function onColumnScroll(): void {
 export const REVEAL_BUDGET_MS = 300;
 
 /**
- * The page the reader is on in a gallery, by id, or null when they are not in it.
- *
- * Published for the Chapters tab, which cannot see the lightbox's own state and has
- * no business asking Stash's counter: the tab's form opens on the page somebody was
- * reading, and an *id* is what survives the two halves counting in different orders.
- */
-export const readingPageIdNow = (galleryKey: string): string | null => {
-  const gallery = reader.loaded.get(galleryKey);
-  if (!gallery || reader.place < 0) return null;
-
-  return gallery.pages[reader.place]?.id ?? null;
-};
-
-/**
  * A chapter list was written — by the tab's form, or by an import.
  *
  * The cached gallery is drawn from the list it was read with, so it is drawn from a

@@ -47,7 +47,6 @@ import {
   sync,
   type LocationEvent,
 } from "./reader-render";
-export { readingPageIdNow } from "./reader-render";
 import { noteClickedCard, onKeyDown, prefetchImage } from "./reader-input";
 import { step } from "./reader-gallery";
 import { requirePluginApi } from "@/core/plugin-api";
