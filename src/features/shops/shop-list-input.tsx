@@ -1,6 +1,9 @@
 /** The Stash-style string list used by the shop form. */
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
+import { nextRowId } from "./shop-draft";
+import { moveItem } from "./shop-model";
+import { useSortable } from "./use-sortable";
 
 const PluginApi = requirePluginApi();
 
@@ -59,20 +62,43 @@ export function ListInput(props: {
   const Form = Bootstrap ? Bootstrap.Form : null;
   const Control = Form ? Form.Control : null;
 
-  const dragged = React.useState(-1);
-  const dragIndex = dragged[0];
-  const setDragIndex = dragged[1];
+  const idsState = React.useState<string[]>(() =>
+    Array.from({ length: props.values.length + 1 }, nextRowId)
+  );
+  const ids = idsState[0];
+  const setIds = idsState[1];
 
   const values = props.values.concat("");
   // Nothing to reorder with a single entry — the same rule Stash's own
   // `StringListInput` applies before it draws a handle.
   const orderable = props.orderable && props.values.length > 1;
 
+  const listRef = useSortable({
+    items: props.values,
+    handle: ".drag-handle",
+    draggable: ".manga-tools-shop-list-row:not(.is-trailing)",
+    onChange(from, to, current) {
+      const target = Math.min(to, current.length - 1);
+      const next = moveItem(current, from, target, from < target);
+      setIds((ids) => {
+        const realIds = moveItem(
+          ids.slice(0, current.length),
+          from,
+          target,
+          from < target
+        );
+        return [...realIds, ids[current.length]];
+      });
+      props.onChange(next);
+    },
+  });
+
   const setAt = (index: number, value: string) => {
     const next = props.values.slice();
     if (index === props.values.length) {
       if (value.trim() === "") return;
       next.push(value);
+      setIds((current) => current.concat(nextRowId()));
     } else {
       next[index] = value;
     }
@@ -83,33 +109,23 @@ export function ListInput(props: {
   const removeAt = (index: number) => {
     const next = props.values.slice();
     next.splice(index, 1);
+    setIds((current) => current.filter((_, i) => i !== index));
     props.onChange(next);
     if (props.onEdit) props.onEdit();
   };
 
-  const move = (from: number, to: number) => {
-    if (from < 0 || to < 0 || from >= props.values.length) return;
-    const next = props.values.slice();
-    next.splice(to, 0, next.splice(from, 1)[0]);
-    props.onChange(next);
-  };
-
   return (
-    <div className="manga-tools-shop-list">
+    <div className="manga-tools-shop-list" ref={listRef}>
       {values.map((value, index) => {
         const last = index === values.length - 1;
         const message = props.errors[index] || "";
 
         return (
           <div
-            className="manga-tools-shop-list-row"
-            key={index}
-            onDragOver={(e: React.DragEvent) => {
-              if (dragIndex < 0 || last || dragIndex === index) return;
-              e.preventDefault();
-              move(dragIndex, index);
-              setDragIndex(index);
-            }}
+            className={
+              "manga-tools-shop-list-row" + (last ? " is-trailing" : "")
+            }
+            key={ids[index]}
           >
             <WithTip text={message}>
               {Control ? (
@@ -136,13 +152,7 @@ export function ListInput(props: {
             </WithTip>
             <div className="manga-tools-shop-list-actions">
               {Button && orderable && !last ? (
-                <Button
-                  variant="secondary"
-                  className="drag-handle minimal"
-                  draggable
-                  onDragStart={() => setDragIndex(index)}
-                  onDragEnd={() => setDragIndex(-1)}
-                >
+                <Button variant="secondary" className="drag-handle minimal">
                   <PluginApi.components.Icon
                     icon={
                       PluginApi.libraries.FontAwesomeSolid

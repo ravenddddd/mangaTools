@@ -19,8 +19,7 @@
  * component is not exposed to plugins, so this is its markup (an `input-group`
  * per row, a grip, a danger minus, and an empty row at the end to type into) with
  * Bootstrap's controls. The order matters for the patterns — the first that
- * captures wins — and is meaningless for the domains, which is why only the
- * patterns carry a drag handle.
+ * captures wins — and both lists use the same grip and SortableJS drag.
  *
  * **Errors follow Stash's forms**: `is-invalid` on the control and a message
  * under it, shown once the field has been touched or Save has been pressed; Save
@@ -49,6 +48,7 @@ import {
   normalizeDomain,
   type Shop,
 } from "./shop-model";
+import { useSortable } from "./use-sortable";
 
 const PluginApi = requirePluginApi();
 
@@ -61,7 +61,7 @@ const PluginApi = requirePluginApi();
  * **Rows carry an id of their own.** An index is not an identity: deleting one
  * row would move every later row's "touched" mark onto its neighbour, so an
  * error could appear on a row nobody has edited — or not appear on the one that
- * has it. The open row and the row being dragged are named the same way.
+ * has it. The open row and each row's entry are keyed by it.
  */
 export function ShopDialog(props: {
   onClose: () => void;
@@ -88,34 +88,16 @@ export function ShopDialog(props: {
   const attempted = attemptState[0];
   const setAttempted = attemptState[1];
 
-  const dragState = React.useState("");
-  const dragRow = dragState[0];
-  const setDragRow = dragState[1];
-
-  /**
-   * Where a drop would land: the row it is on, and which side of its middle.
-   *
-   * **Reordering happens on drop, not on every drag-over.** Moving the dragged
-   * element in the DOM mid-drag makes the browser re-aim the drag at the element
-   * now under the pointer, which is the row that just moved — so the list swaps
-   * and swaps back on alternate events, and the rows flicker. A thin line over
-   * the row that would be split is the whole of the feedback now; the list moves
-   * once, when the drop arrives.
-   */
-  const dropState = React.useState<{ id: string; after: boolean } | null>(null);
-  const drop = dropState[0];
-  const setDrop = dropState[1];
-
-  /**
-   * Set while a row is being dragged, so the click that ends the drag does not
-   * open the form. Cleared on the next mouse-down: the press that begins a drag
-   * is also a mouse-down on the row, and it comes before `dragstart`, so a real
-   * click after a drag clears the flag before the click itself is looked at.
-   */
-  const afterDrag = React.useRef(false);
-
   /** The entry elements, by row id, so a newly opened form can be scrolled to. */
   const entries = React.useRef<{ [id: string]: HTMLElement | null }>({});
+  const listRef = useSortable({
+    items: rows,
+    handle: ".manga-tools-shop-grip",
+    onStart: () => setOpen((current) => (current ? "" : current)),
+    onChange: (from, to, current) => {
+      setRows(moveItem(current, from, to, from < to));
+    },
+  });
 
   const shops = rows.map((row) => row.shop);
   const issues = shops.map((_shop, index) =>
@@ -172,147 +154,79 @@ export function ShopDialog(props: {
           </p>
         ) : null}
 
-        {rows.map((row, index) => {
-          const shop = row.shop;
-          const isOpen = open === row.id;
-          const shown =
-            attempted || touch[row.id]
-              ? issues[index]
-              : { name: "", domains: "", domainAt: [], regexAt: [] };
+        <div className="manga-tools-shop-entries" ref={listRef}>
+          {rows.map((row, index) => {
+            const shop = row.shop;
+            const isOpen = open === row.id;
+            const shown =
+              attempted || touch[row.id]
+                ? issues[index]
+                : { name: "", domains: "", domainAt: [], regexAt: [] };
 
-          return (
-            <div
-              className={
-                "manga-tools-shop-entry" +
-                (drop && drop.id === row.id
-                  ? drop.after
-                    ? " drop-after"
-                    : " drop-before"
-                  : "")
-              }
-              key={row.id}
-              ref={(element: HTMLElement | null) => {
-                entries.current[row.id] = element;
-              }}
-              onDragOver={(e: React.DragEvent) => {
-                if (!dragRow || dragRow === row.id) return;
-                e.preventDefault();
-
-                const box = (
-                  e.currentTarget as HTMLElement
-                ).getBoundingClientRect();
-                const below = e.clientY > box.top + box.height / 2;
-
-                // **One line per gap.** The lower half of a row and the upper half
-                // of the one after it are the same place, so the marker is always
-                // "before a row" — only past the last row is it "after" one.
-                const next = rows[index + 1];
-                const landing =
-                  below && next
-                    ? { id: next.id, after: false }
-                    : { id: row.id, after: below && !next };
-
-                if (
-                  !drop ||
-                  drop.id !== landing.id ||
-                  drop.after !== landing.after
-                ) {
-                  setDrop(landing);
-                }
-              }}
-              onDrop={(e: React.DragEvent) => {
-                e.preventDefault();
-                if (!dragRow || !drop || dragRow === drop.id) {
-                  setDragRow("");
-                  setDrop(null);
-                  return;
-                }
-
-                const from = rows.findIndex(
-                  (candidate) => candidate.id === dragRow
-                );
-                const target = rows.findIndex(
-                  (candidate) => candidate.id === drop.id
-                );
-                if (from >= 0 && target >= 0) {
-                  setRows(moveItem(rows, from, target, drop.after));
-                }
-                setDragRow("");
-                setDrop(null);
-              }}
-            >
+            return (
               <div
-                className={"manga-tools-shop-row" + (isOpen ? " is-open" : "")}
-                role="button"
-                tabIndex={0}
-                onMouseDown={() => {
-                  afterDrag.current = false;
-                }}
-                onClick={() => {
-                  if (afterDrag.current) return;
-                  setOpen(isOpen ? "" : row.id);
-                }}
-                onKeyDown={(e: React.KeyboardEvent) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setOpen(isOpen ? "" : row.id);
-                  }
+                className="manga-tools-shop-entry"
+                key={row.id}
+                ref={(element: HTMLElement | null) => {
+                  entries.current[row.id] = element;
                 }}
               >
-                <span
-                  className="manga-tools-shop-grip"
-                  draggable
-                  title={t("mangaTools.shops.reorder")}
-                  onDragStart={() => {
-                    afterDrag.current = true;
-                    // A drag is about the list's order, not about one row's
-                    // fields: the open form folds away, so the rows being
-                    // reordered are what the drag is drawn on.
-                    setOpen("");
-                    setDragRow(row.id);
-                  }}
-                  onDragEnd={() => {
-                    setDragRow("");
-                    setDrop(null);
+                <div
+                  className={
+                    "manga-tools-shop-row" + (isOpen ? " is-open" : "")
+                  }
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setOpen(isOpen ? "" : row.id)}
+                  onKeyDown={(e: React.KeyboardEvent) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setOpen(isOpen ? "" : row.id);
+                    }
                   }}
                 >
-                  <PluginApi.components.Icon
-                    icon={
-                      PluginApi.libraries.FontAwesomeSolid
-                        ? PluginApi.libraries.FontAwesomeSolid.faGripVertical
-                        : undefined
-                    }
-                  />
-                </span>
-                <ShopIcon shop={shop} />
-                <span className="manga-tools-shop-name">
-                  {shop.name.trim() || t("mangaTools.shops.unnamed")}
-                </span>
-                {Bootstrap?.Button ? (
-                  <Bootstrap.Button
-                    variant="danger"
-                    size="sm"
-                    className="manga-tools-shop-delete"
-                    onClick={(e: React.MouseEvent) => {
-                      e.stopPropagation();
-                      removeShop(row.id);
-                    }}
+                  <span
+                    className="manga-tools-shop-grip"
+                    title={t("mangaTools.shops.reorder")}
                   >
-                    {t("mangaTools.shops.remove")}
-                  </Bootstrap.Button>
+                    <PluginApi.components.Icon
+                      icon={
+                        PluginApi.libraries.FontAwesomeSolid
+                          ? PluginApi.libraries.FontAwesomeSolid.faGripVertical
+                          : undefined
+                      }
+                    />
+                  </span>
+                  <ShopIcon shop={shop} />
+                  <span className="manga-tools-shop-name">
+                    {shop.name.trim() || t("mangaTools.shops.unnamed")}
+                  </span>
+                  {Bootstrap?.Button ? (
+                    <Bootstrap.Button
+                      variant="danger"
+                      size="sm"
+                      className="manga-tools-shop-delete"
+                      onClick={(e: React.MouseEvent) => {
+                        e.stopPropagation();
+                        removeShop(row.id);
+                      }}
+                    >
+                      {t("mangaTools.shops.remove")}
+                    </Bootstrap.Button>
+                  ) : null}
+                </div>
+
+                {isOpen ? (
+                  <ShopForm
+                    shop={shop}
+                    issues={shown}
+                    onChange={(change) => edit(row.id, change)}
+                  />
                 ) : null}
               </div>
-
-              {isOpen ? (
-                <ShopForm
-                  shop={shop}
-                  issues={shown}
-                  onChange={(change) => edit(row.id, change)}
-                />
-              ) : null}
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
       <div className="modal-footer">
         <div className="manga-tools-shop-add">
@@ -362,9 +276,8 @@ export function ShopDialog(props: {
 }
 
 /**
- * The shops control on the settings page: how many shops are recognised and the
- * button that opens the editor. It sits left of the Shop links switch in that
- * row, the way discoverLite's provider controls sit beside their switch.
+ * The button that opens the shop editor. It sits left of the Shop links switch
+ * in that row, the way discoverLite's provider controls sit beside their switch.
  */
 export function ShopsSetting(props: {
   persist: (patch: SettingsPatch) => void;

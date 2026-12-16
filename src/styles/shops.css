@@ -145,15 +145,14 @@
   margin-top: 2px;
 }
 
-/* Where a drop would land: a line over the row that would be split, drawn inside
- * it so the list does not reflow while the pointer moves. */
-
-.manga-tools-shop-entry.drop-before {
-  box-shadow: inset 0 2px 0 #137cbd;
+/* SortableJS marks the row left behind and the row being carried. */
+.manga-tools-sortable-ghost {
+  opacity: 0.3;
 }
 
-.manga-tools-shop-entry.drop-after {
-  box-shadow: inset 0 -2px 0 #137cbd;
+.manga-tools-sortable-chosen {
+  background-color: rgba(138, 155, 168, 0.12);
+  border-radius: 4px;
 }
 
 .manga-tools-shop-row {
@@ -190,10 +189,16 @@
   display: flex;
   align-items: center;
   color: rgba(245, 248, 250, 0.45);
-  cursor: grab;
 }
 
-.manga-tools-shop-grip:active {
+.manga-tools-shop-grip,
+.manga-tools-shop-list-actions .drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.manga-tools-shop-grip:active,
+.manga-tools-shop-list-actions .drag-handle:active {
   cursor: grabbing;
 }
 
