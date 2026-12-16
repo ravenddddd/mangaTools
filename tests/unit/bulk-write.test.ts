@@ -278,6 +278,53 @@ describe("removing a value across a selection", () => {
       remove: ["plugin.mangaTools.translationGroup"],
     });
   });
+
+  it("clears raw when a translation group is typed", async () => {
+    await openFor(
+      ["1"],
+      [
+        {
+          id: "1",
+          custom_fields: {
+            ...MANGA,
+            "plugin.mangaTools.original": "true",
+          },
+        },
+      ]
+    );
+    const group = document.querySelector(
+      'select[id="manga_tools_translation_group"]'
+    ) as HTMLSelectElement & { mangaInputChange: (text: string) => void };
+    group.mangaInputChange("New Group");
+
+    expect(applyCustomFields()).toStrictEqual({
+      partial: { "plugin.mangaTools.translationGroup": "New Group" },
+      remove: ["plugin.mangaTools.original"],
+    });
+  });
+
+  it("sets a group whose name equals the remove sentinel", async () => {
+    await openFor(
+      ["1"],
+      [
+        {
+          id: "1",
+          custom_fields: {
+            ...MANGA,
+            "plugin.mangaTools.translationGroup": "__manga_tools_remove__",
+          },
+        },
+      ]
+    );
+    pick("manga_tools_translation_group", "__manga_tools_remove__");
+
+    expect(applyCustomFields()).toStrictEqual({
+      partial: {
+        "plugin.mangaTools.translationGroup": "__manga_tools_remove__",
+      },
+      remove: ["plugin.mangaTools.original"],
+    });
+  });
 });
 
 describe("unmarking a selection", () => {

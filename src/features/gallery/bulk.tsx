@@ -76,8 +76,14 @@ import type { MangaToolsOption } from "@/core/plugin-api";
 
 const PluginApi = requirePluginApi();
 
-/** The "remove" option's value — cannot collide with a language code or a censorship value */
+/** The "remove" option's value, identified by its marker so free text cannot impersonate it. */
 const BULK_REMOVE_VALUE = "__manga_tools_remove__";
+
+type BulkOption = MangaToolsOption & { remove?: true };
+type BulkGroupOption = MangaToolsGroupOption & { remove?: true };
+
+const isRemoveOption = (option: { remove?: boolean } | null): boolean =>
+  option?.remove === true;
 
 /**
  * The bulk edit dialog's manga rows, rendered through a portal into a mount
@@ -234,10 +240,11 @@ export function BulkFieldsRow() {
   // The one option both selects share, and the way each draws it. It is a real
   // option rather than the clear button, because clearing already means "leave
   // this field alone" — the two must both be reachable, and they are opposites.
-  const removeOption: MangaToolsOption = {
+  const removeOption: BulkOption = {
     value: BULK_REMOVE_VALUE,
     label: t("mangaTools.bulk.remove"),
     flag: null,
+    remove: true,
   };
   const banIcon = Solid.faBan || null;
   const removeLabel = (
@@ -246,10 +253,10 @@ export function BulkFieldsRow() {
       {removeOption.label}
     </span>
   );
-  const formatLanguageWithRemove = (opt: MangaToolsOption) =>
-    opt.value === BULK_REMOVE_VALUE ? removeLabel : formatLanguageOption(opt);
-  const formatCensorshipWithRemove = (opt: { value: string; label: string }) =>
-    opt.value === BULK_REMOVE_VALUE ? removeLabel : formatCensorshipOption(opt);
+  const formatLanguageWithRemove = (opt: BulkOption) =>
+    isRemoveOption(opt) ? removeLabel : formatLanguageOption(opt);
+  const formatCensorshipWithRemove = (opt: BulkOption) =>
+    isRemoveOption(opt) ? removeLabel : formatCensorshipOption(opt);
 
   let options: MangaToolsOption[] = languageOptions(intl.locale).filter(
     (o) => !settings.enabledLanguages || settings.enabledLanguages.has(o.value)
@@ -265,6 +272,7 @@ export function BulkFieldsRow() {
       : bulk.language?.kind === "remove"
         ? BULK_REMOVE_VALUE
         : selectedLanguageAggregate() || "";
+  const noLanguage = isNoLanguage(langShown);
 
   const current =
     langShown && langShown !== BULK_REMOVE_VALUE
@@ -292,18 +300,19 @@ export function BulkFieldsRow() {
   // selection's if they agree, otherwise none. It is what the suggestion below is
   // read from, and why the suggestion follows what you picked rather than what the
   // galleries still say.
-  const groupNow =
-    bulk.group?.kind === "set"
-      ? bulk.group.value
-      : bulk.group?.kind === "remove"
-        ? ""
+  const groupPendingRemove = !noLanguage && bulk.group?.kind === "remove";
+  const groupValue =
+    noLanguage || groupPendingRemove
+      ? ""
+      : bulk.group?.kind === "set"
+        ? bulk.group.value
         : selectedGroupAggregate() || "";
 
   // The language that group's galleries usually carry, offered the way the edit
   // page offers it: only when it is a language this field's own menu can show, and
   // only when it is not already what the row says. Same three conditions as there,
   // for the same three reasons — see the edit page's `offered`.
-  const usualForGroup = usualLanguagesOf(store)[groupKey(groupNow)];
+  const usualForGroup = usualLanguagesOf(store)[groupKey(groupValue)];
   const offered =
     usualForGroup &&
     (!settings.enabledLanguages ||
@@ -368,10 +377,10 @@ export function BulkFieldsRow() {
           components={{ IndicatorSeparator: () => null }}
           // Clearing means "leave the language alone", exactly as clearing the
           // studio field means "leave the studio alone" — neither sends a value.
-          onChange={(opt: MangaToolsOption | null) => {
+          onChange={(opt: BulkOption | null) => {
             if (!opt) {
               bulk.language = null;
-            } else if (opt.value === BULK_REMOVE_VALUE) {
+            } else if (isRemoveOption(opt)) {
               bulk.language = { kind: "remove" };
             } else {
               bulk.language = { kind: "set", value: opt.value };
@@ -421,10 +430,10 @@ export function BulkFieldsRow() {
           options={[...markOptions, removeOption]}
           formatOptionLabel={formatCensorshipWithRemove}
           components={{ IndicatorSeparator: () => null }}
-          onChange={(opt: { value: string } | null) => {
+          onChange={(opt: BulkOption | null) => {
             if (!opt) {
               bulk.censorship = null;
-            } else if (opt.value === BULK_REMOVE_VALUE) {
+            } else if (isRemoveOption(opt)) {
               bulk.censorship = { kind: "remove" };
             } else {
               bulk.censorship = { kind: "set", value: opt.value };
@@ -443,35 +452,31 @@ export function BulkFieldsRow() {
   // `showOriginal` is asked here as the edit page asks it, because it decides two
   // things in both places: whether the chip is drawn at all, and whether the row
   // is a chip row (a select sharing its column with a button) or a plain one.
+  const showGroup = fieldShowing("translationGroup");
   const showOriginal = fieldShowing("original");
 
-  const groupShown =
-    bulk.group?.kind === "set"
-      ? bulk.group.value
-      : bulk.group?.kind === "remove"
-        ? BULK_REMOVE_VALUE
-        : selectedGroupAggregate() || "";
+  const updateGroup = (next: typeof bulk.group) => {
+    bulk.group = next;
+    if (next?.kind === "set" && showOriginal) bulk.original = "notRaw";
+    emit();
+  };
 
   // Raw is the reason there is no group to enter, so the box says which of the two
   // emptinesses this is — the edit page's `rawShown`, asked of what this dialog is
   // about to write rather than of one gallery's value.
-  const rawState: "raw" | "notRaw" | "mixed" =
-    bulk.original === "raw"
+  const originalAggregate = selectedOriginalAggregate();
+  const rawState: "raw" | "notRaw" | "mixed" = noLanguage
+    ? "raw"
+    : bulk.original === "raw"
       ? "raw"
       : bulk.original === "notRaw"
         ? "notRaw"
-        : selectedOriginalAggregate() === "all"
+        : originalAggregate === "all"
           ? "raw"
-          : selectedOriginalAggregate() === "none"
+          : originalAggregate === "none"
             ? "notRaw"
             : "mixed";
   const rawShown = showOriginal && rawState === "raw";
-
-  // Whether the language this dialog is about to write is the one that is not a
-  // language. Read from the pending value, which is what makes the two rows below
-  // react to the dropdown above them before Save.
-  const noLanguage =
-    bulk.language?.kind === "set" && isNoLanguage(bulk.language.value);
 
   // Whether pressing again would put a group back — which the tooltip says, and it
   // is a question about *what would come back* rather than about whether raw took
@@ -501,13 +506,12 @@ export function BulkFieldsRow() {
     // could have been translated, so this is not a question the reader may answer.
     if (noLanguage) return;
 
-    const aggregate = selectedOriginalAggregate();
     const next: "raw" | "notRaw" | null =
-      aggregate === "all"
+      originalAggregate === "all"
         ? bulk.original === "notRaw"
           ? null
           : "notRaw"
-        : aggregate === "none"
+        : originalAggregate === "none"
           ? bulk.original === "raw"
             ? null
             : "raw"
@@ -532,7 +536,6 @@ export function BulkFieldsRow() {
     emit();
   };
 
-  const groupValue = groupShown === BULK_REMOVE_VALUE ? "" : groupShown;
   // **Name order, always.** The edit form's list can be ordered by use
   // (`settings.groupOrder`); this one is not, because a bulk row is about finding the name
   // you mean across a selection, and an order that moves with the library would make
@@ -549,12 +552,7 @@ export function BulkFieldsRow() {
   // the groups whose galleries usually carry that language come first, the rest
   // keep their name order behind them. With no agreed language there is nothing to
   // sort by, and name order is what is left.
-  const agreedLanguage =
-    bulk.language?.kind === "set"
-      ? bulk.language.value
-      : bulk.language?.kind === "remove"
-        ? ""
-        : selectedLanguageAggregate() || "";
+  const agreedLanguage = langShown === BULK_REMOVE_VALUE ? "" : langShown;
   const usualLanguages = usualLanguagesOf(store);
   const usualOf = (name: string) => usualLanguages[groupKey(name)];
   const matchesAgreed = (name: string) => {
@@ -565,7 +563,7 @@ export function BulkFieldsRow() {
     .filter(matchesAgreed)
     .concat(known.filter((name) => !matchesAgreed(name)));
 
-  const groupOptions: MangaToolsGroupOption[] = [
+  const groupOptions: BulkGroupOption[] = [
     ...(namesANewGroup
       ? [
           {
@@ -576,7 +574,7 @@ export function BulkFieldsRow() {
           },
         ]
       : []),
-    ...ordered.map((name): MangaToolsGroupOption => {
+    ...ordered.map((name): BulkGroupOption => {
       const usualHere = usualOf(name);
       const described = usualHere
         ? describe(usualHere.code, intl.locale)
@@ -593,23 +591,32 @@ export function BulkFieldsRow() {
   // button: clearing means "leave the group alone", and taking it off a gallery is
   // a different thing that has to be reachable — the two are opposites, exactly as
   // in the two rows above.
-  const groupRemoveOption: MangaToolsGroupOption = {
+  const groupRemoveOption: BulkGroupOption = {
     value: BULK_REMOVE_VALUE,
     label: t("mangaTools.bulk.remove"),
+    remove: true,
   };
   // The remove entry is drawn by this row, everything else by the edit page's own
   // formatter — `meta` is passed straight through, because which context a label is
   // being drawn in (the menu, or the box holding the chosen value) is what decides
   // whether the hint is there, and react-select is what knows it.
   const formatGroupWithRemove = (
-    opt: MangaToolsGroupOption,
+    opt: BulkGroupOption,
     meta?: { context?: string }
-  ) =>
-    opt.value === BULK_REMOVE_VALUE
-      ? removeLabel
-      : formatGroupOption(opt, meta);
+  ) => (isRemoveOption(opt) ? removeLabel : formatGroupOption(opt, meta));
 
   const steakIcon = <SteakIcon raw={rawState === "raw"} />;
+  const originalTitle = t(
+    noLanguage
+      ? "mangaTools.translationGroup.originalNoLanguage"
+      : rawState === "raw"
+        ? restoresGroup
+          ? "mangaTools.translationGroup.originalOffRestore"
+          : "mangaTools.translationGroup.originalOff"
+        : rawState === "mixed"
+          ? "mangaTools.translationGroup.originalMixed"
+          : "mangaTools.translationGroup.originalOn"
+  );
   const originalChip = (
     <button
       type="button"
@@ -624,17 +631,7 @@ export function BulkFieldsRow() {
         noLanguage ? true : rawState === "mixed" ? "mixed" : rawState === "raw"
       }
       aria-label={t("mangaTools.translationGroup.original")}
-      title={t(
-        noLanguage
-          ? "mangaTools.translationGroup.originalNoLanguage"
-          : rawState === "raw"
-            ? restoresGroup
-              ? "mangaTools.translationGroup.originalOffRestore"
-              : "mangaTools.translationGroup.originalOff"
-            : rawState === "mixed"
-              ? "mangaTools.translationGroup.originalMixed"
-              : "mangaTools.translationGroup.originalOn"
-      )}
+      title={originalTitle}
       disabled={noLanguage}
       onClick={cycleOriginal}
     >
@@ -665,7 +662,7 @@ export function BulkFieldsRow() {
                 : "mangaTools.translationGroup.placeholder"
           )}
           value={
-            groupShown === BULK_REMOVE_VALUE
+            groupPendingRemove
               ? groupRemoveOption
               : groupValue
                 ? { value: groupValue, label: groupValue }
@@ -677,26 +674,49 @@ export function BulkFieldsRow() {
           onInputChange={(text: string, meta: { action?: string }) => {
             if (meta?.action !== "input-change") return;
             const typed = text.trim();
-            bulk.group = typed ? { kind: "set", value: typed } : null;
-            emit();
+            updateGroup(typed ? { kind: "set", value: text } : null);
           }}
-          onChange={(opt: MangaToolsGroupOption | null) => {
+          onChange={(opt: BulkGroupOption | null) => {
             if (!opt) {
-              bulk.group = null;
-            } else if (opt.value === BULK_REMOVE_VALUE) {
+              updateGroup(null);
+            } else if (isRemoveOption(opt)) {
               // **Only the group.** The chip beside this box is how raw is said, and
               // taking a group off a gallery says nothing about whether it is one.
-              bulk.group = { kind: "remove" };
+              updateGroup({ kind: "remove" });
             } else {
               // A group picked is a gallery that was translated, which is the edit
               // page's rule: choosing a name is the other answer to "is this raw".
-              bulk.group = { kind: "set", value: opt.value };
-              if (showOriginal) bulk.original = "notRaw";
+              updateGroup({ kind: "set", value: opt.value });
             }
-            emit();
           }}
         />
         {showOriginal ? originalChip : null}
+      </div>
+    </div>
+  );
+
+  const setOriginalIndeterminate = (el: HTMLInputElement | null) => {
+    if (el) el.indeterminate = rawState === "mixed";
+  };
+  const originalRow = (
+    <div className={cls.group} data-field="manga_tools_original">
+      <label className={cls.label} htmlFor="manga_tools_original">
+        {t("mangaTools.translationGroup.original")}
+      </label>
+      <div className={cls.control}>
+        <div className="form-check form-switch">
+          <input
+            className="form-check-input"
+            type="checkbox"
+            role="switch"
+            id="manga_tools_original"
+            ref={setOriginalIndeterminate}
+            checked={rawState === "raw"}
+            disabled={noLanguage}
+            title={originalTitle}
+            onChange={cycleOriginal}
+          />
+        </div>
       </div>
     </div>
   );
@@ -724,7 +744,8 @@ export function BulkFieldsRow() {
       {mangaRow}
       {tri === true && fieldShowing("language") ? languageRow : null}
       {tri === true && fieldShowing("censorship") ? censorshipRow : null}
-      {tri === true && fieldShowing("translationGroup") ? groupRow : null}
+      {tri === true && showGroup ? groupRow : null}
+      {tri === true && showOriginal && !showGroup ? originalRow : null}
     </>,
     host
   );

@@ -303,6 +303,71 @@ describe("the rows' prefill", () => {
     ).toBe(true);
   });
 
+  it("updates the raw and group controls when no language is picked", async () => {
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: {
+          ...MANGA,
+          "plugin.mangaTools.language": "ja",
+          "plugin.mangaTools.translationGroup": "Lily Manga",
+        },
+      },
+    ]);
+    captureSelection(new Set(["1"]));
+    bulkForm();
+    render(React.createElement(BulkFieldsRow));
+
+    fireEvent.change(
+      document.querySelector(
+        'select[id="manga_tools_language"]'
+      ) as HTMLSelectElement,
+      { target: { value: "zxx" } }
+    );
+
+    const chip = document.querySelector(".manga-tools-original") as HTMLElement;
+    expect(chip.className, "the raw chip shows its raw state").toContain(
+      "active"
+    );
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    const group = document.querySelector(
+      'select[id="manga_tools_translation_group"]'
+    ) as HTMLSelectElement;
+    expect(group.disabled, "the group is disabled").toBe(true);
+    expect(group.value, "and its upcoming group removal is shown empty").toBe(
+      ""
+    );
+  });
+
+  it("renders a standalone original row when the group field is off", async () => {
+    settings.fieldTranslationGroup = false;
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: { ...MANGA, "plugin.mangaTools.language": "ja" },
+      },
+    ]);
+    captureSelection(new Set(["1"]));
+    bulkForm();
+    render(React.createElement(BulkFieldsRow));
+
+    const original = document.querySelector(
+      "#manga_tools_original"
+    ) as HTMLInputElement | null;
+    expect(original, "the raw switch has a row of its own").toBeTruthy();
+    expect(
+      document.querySelector('select[id="manga_tools_translation_group"]'),
+      "the group row stays hidden"
+    ).toBeNull();
+
+    fireEvent.click(original as HTMLInputElement);
+    expect(
+      (document.querySelector("#manga_tools_original") as HTMLInputElement)
+        .checked,
+      "clicking it sets raw"
+    ).toBe(true);
+  });
+
   it("offers the remove entry at the end of every row", async () => {
     await storeOf([{ id: "1", custom_fields: MANGA }]);
     captureSelection(new Set(["1"]));
