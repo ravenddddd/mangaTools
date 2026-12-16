@@ -33,8 +33,8 @@ import {
   formatGroupOption,
   formatLanguageOption,
   readNativeFieldClasses,
-  resolveSelect,
 } from "@/features/fields/fields-ui";
+import { resolveSelect } from "@/native/stash";
 import { fieldLabel } from "@/features/filters/filter-model";
 import { SteakIcon } from "@/features/icons/icons";
 import {

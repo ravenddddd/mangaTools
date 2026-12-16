@@ -231,6 +231,7 @@ const FontAwesomeSolid = {
   faInfoCircle: "faInfoCircle",
   faTimes: "faTimes",
   faCog: "faCog",
+  faCommentSlash: "faCommentSlash",
 };
 
 const FontAwesomeRegular = {

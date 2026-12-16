@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { ClearableInput } from "../../src/native/components/Shared/ClearableInput";
 import { keyboardClickHandler } from "../../src/native/utils/keyboard";
+import { resolveSelect } from "../../src/native/stash";
 
 describe("keyboardClickHandler", () => {
   it("treats Enter and Space as a click", () => {
@@ -23,6 +24,14 @@ describe("keyboardClickHandler", () => {
     const onClick = vi.fn();
     keyboardClickHandler(onClick)({ key: "Tab" });
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe("resolveSelect", () => {
+  it("resolves Stash's react-select once", () => {
+    const Select = resolveSelect();
+    expect(Select).toBeTruthy();
+    expect(resolveSelect()).toBe(Select);
   });
 });
 

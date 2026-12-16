@@ -1,19 +1,12 @@
 /**
- * The small pieces the field surfaces share.
+ * Language and field presentation helpers shared by the field surfaces: flags,
+ * the no-language mark, the badge chip, and the option formatters.
  *
- * A flag, the badge chip drawn from a described language, the resolver that finds
- * react-select in Stash's libraries, and the option formatter that draws a flag
- * beside a localised name. None of them decides anything; all of them are drawn
- * by more than one surface — the edit page, the bulk dialog and the settings page
- * each draw at least three of the four — and that is exactly why they are here
- * rather than in the entry file, which none of those modules may import.
- *
- * Down, never sideways: these read the language and field modules and Stash's libraries and nothing else of
- * this plugin's. See store.ts for the rule the tools half's modules are arranged by.
+ * Down, never sideways: these read the language, field, and native modules and
+ * nothing else of this plugin's. See store.ts for the tools half's layering.
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
-import { requirePluginApi } from "@/core/plugin-api";
 import type {
   MangaToolsDescription,
   MangaToolsOption,
@@ -21,8 +14,7 @@ import type {
 import type { ReactElement } from "react";
 import { settings } from "@/core/settings";
 import { isNoLanguage } from "@/core/languages";
-
-const PluginApi = requirePluginApi();
+import { hasIcon, Icon, solidGlyph } from "@/native/stash";
 
 /**
  * A regional flag.
@@ -69,13 +61,13 @@ export function noLanguageMark(
 ): ReactElement | null {
   if (!settings.showFlags || !isNoLanguage(code)) return null;
 
-  const Solid = PluginApi.libraries.FontAwesomeSolid || {};
-  const Icon = PluginApi.components.Icon;
-  if (!Icon) return null;
+  if (!hasIcon()) return null;
+  const glyph = solidGlyph("faCommentSlash");
+  if (!glyph) return null;
 
   return (
     <Icon
-      icon={Solid.faCommentSlash}
+      icon={glyph}
       className={
         "fa-fw manga-tools-language-mark" + (className ? " " + className : "")
       }
@@ -138,28 +130,6 @@ export function languageChip(info: MangaToolsDescription, className?: string) {
       <Flag flag={info.flag} />
     </div>
   );
-}
-
-/**
- * react-select is a namespace import on PluginApi.libraries, and the component
- * is its default export. It is looked up at runtime, so there is no static
- * type to give it.
- */
-// biome-ignore lint/suspicious/noExplicitAny: react-select is reached through a namespace import at runtime, so its component has no static type.
-let SELECT: any = null;
-
-// biome-ignore lint/suspicious/noExplicitAny: as above — the component itself.
-export function resolveSelect(): any {
-  if (SELECT) return SELECT;
-
-  const RS = PluginApi.libraries.ReactSelect;
-  if (!RS) {
-    console.error("[mangaTools] react-select not available");
-    return null;
-  }
-
-  SELECT = RS.default || RS.Select || RS;
-  return SELECT;
 }
 
 /**

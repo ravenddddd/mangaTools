@@ -24,8 +24,8 @@ import {
   formatGroupOption,
   formatLanguageOption,
   readNativeFieldClasses,
-  resolveSelect,
 } from "@/features/fields/fields-ui";
+import { resolveSelect } from "@/native/stash";
 import {
   censorshipOptions,
   formatCensorshipOption,

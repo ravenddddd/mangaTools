@@ -13,8 +13,9 @@
  * it was copied from: `useFocus` (Stash's `src/utils/focus.ts`) and `cx` (the
  * `classnames` package Stash imports).
  */
-import type { ReactElement, ReactNode, RefObject } from "react";
+import type { ComponentType, ReactElement, ReactNode, RefObject } from "react";
 import { requirePluginApi } from "@/core/plugin-api";
+import { noteOnce } from "@/core/patches";
 import { React } from "@/ui/react";
 import type { MangaToolsIntl } from "@/core/plugin-api";
 
@@ -82,6 +83,27 @@ export function Icon(props: AnyProps): ReactElement | null {
   return Component
     ? React.createElement(Component as never, props as never)
     : null;
+}
+
+/** Whether Stash's `Icon` wrapper is available to draw with. */
+export function hasIcon(): boolean {
+  return Boolean(requirePluginApi().components?.Icon);
+}
+
+/**
+ * Stash's `react-select`, from its namespace import.
+ *
+ * Looked up live like the other libraries; a missing one is reported once.
+ */
+export function resolveSelect(): ComponentType<Record<string, unknown>> | null {
+  const namespace = requirePluginApi().libraries?.ReactSelect;
+  const Component = namespace?.default || namespace?.Select || namespace;
+  if (!Component) {
+    noteOnce("react-select-missing", "react-select not available");
+    return null;
+  }
+
+  return Component as ComponentType<Record<string, unknown>>;
 }
 
 /** react-bootstrap's `Button`. */

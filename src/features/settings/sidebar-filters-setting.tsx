@@ -3,7 +3,7 @@
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { resolveSelect } from "@/features/fields/fields-ui";
+import { resolveSelect } from "@/native/stash";
 import { fieldLabel } from "@/features/filters/filter-model";
 import { settings, type SettingsPatch } from "@/core/settings";
 import {
