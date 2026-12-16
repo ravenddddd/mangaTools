@@ -17,14 +17,9 @@ import { isNoLanguage } from "@/core/languages";
 import { hasIcon, Icon, solidGlyph } from "@/native/stash";
 
 /**
- * A regional flag.
+ * A regional flag, drawn with the flag-icons CSS Stash loads globally.
  *
- * flag-icons' CSS is loaded globally by Stash (index.scss imports
- * `flag-icons/css/flag-icons.min.css`), so emitting `<span class="fi fi-jp">`
- * is all that is needed — no assets to ship.
- *
- * These are CSS-drawn flags, not emoji: Windows' Segoe UI Emoji has no flag
- * glyphs, so a flag emoji degrades into a pair of boxed letters there.
+ * CSS rather than emoji: Windows' emoji font has no flag glyphs.
  */
 export function Flag(props: { flag: string; className?: string }) {
   return (
@@ -37,23 +32,11 @@ export function Flag(props: { flag: string; className?: string }) {
 }
 
 /**
- * The mark for a value that is not a language of anywhere: a speech bubble struck
- * through, which is what "no linguistic content" says.
+ * The mark for "no linguistic content", drawn where a language draws its flag.
  *
- * Drawn where a language draws its flag — four surfaces do — and **it returns null
- * for every other value**, an unrecognised one included. That is what lets a caller
- * put it in front of the flag it would otherwise draw and let this one decide: a
- * code the table cannot name says nothing about whether the work has a language, so
- * it gets the mark a nameless value always got, which is none.
- *
- * A plain function rather than a component, like languageChip below and for the same
- * reason: the callers ask whether it drew anything, and an element is not null even
- * when the component inside it is.
- *
- * **It behaves exactly as the flag does.** Nothing when the "Show flags" setting is
- * off — what that setting governs is whether a language row carries a mark at all,
- * and one row marked among a column of bare names would be the plugin saying
- * something the reader asked it not to say.
+ * Returns null for every other value, when flags are off, or when the glyph or
+ * Icon is unavailable — callers use the null check to decide whether a mark was
+ * drawn.
  */
 export function noLanguageMark(
   code: string,
@@ -76,34 +59,16 @@ export function noLanguageMark(
 }
 
 /**
- * The badge itself, from an already-described value.
+ * The language badge, from an already-described value.
  *
- * Split out of LanguageBadge so that the example in the settings page's help
- * panel is drawn by this same code: an example built from its own copy of these
- * three cases is an example that can quietly stop being true, and this one is
- * looked at to decide what a setting does.
- *
- * A plain function rather than a component, so that nothing new appears in the
- * element tree between LanguageBadge and the div it draws — the tests read that
- * tree to reach the flag, and a component boundary there would be a level they
- * have to know about. It has no hooks of its own to lose by being called
- * directly, and `settings.showFlags` is read at the moment it is drawn either way.
+ * A plain function so callers can check its result and the help panel can draw
+ * the same badge without another component boundary.
  */
 export function languageChip(info: MangaToolsDescription, className?: string) {
-  // Appended to whichever of the three chips below is drawn, so that the help
-  // panel can ring the badge itself: the ring has to be on the absolutely
-  // positioned chip, not on a wrapper of it, which would be a box in the flow.
   const extra = className ? " " + className : "";
 
-  // No flag to show, for one of two reasons — and they are not the same chip:
-  //
-  //   unrecognised  arbitrary data, so it is bounded and ellipsised; a long junk
-  //                 value must not end up covering the cover
-  //   flags off     a real language name, so it is shown whole — clipping
-  //                 long localised name or "Traditional Chinese" to a few characters
-  //                 would make the setting hard to use
-  //
-  // The look is identical; what differs is whether the text may run its length.
+  // Unrecognised values are bounded and ellipsised; flags-off names are shown
+  // whole, because clipping a real localised name makes the setting hard to use.
   if (!info.known) {
     return (
       <div className={"manga-tools-badge is-unknown" + extra}>{info.name}</div>
@@ -115,8 +80,6 @@ export function languageChip(info: MangaToolsDescription, className?: string) {
     );
   }
 
-  // A known value with no flag of its own — the one that is not a place. The badge
-  // is the same shape as the flag's: the mark alone, named for a screen reader.
   if (!info.flag) {
     return (
       <div className={"manga-tools-badge" + extra} aria-label={info.name}>
@@ -132,11 +95,7 @@ export function languageChip(info: MangaToolsDescription, className?: string) {
   );
 }
 
-/**
- * Renders a dropdown option: flag plus localised name.
- * react-select calls this for both the menu item and the selected value, so
- * the two always look the same.
- */
+/** A language dropdown option: flag or no-language mark, then the localised name. */
 export function formatLanguageOption(option: MangaToolsOption) {
   return (
     <span className="manga-tools-option">
@@ -150,12 +109,7 @@ export function formatLanguageOption(option: MangaToolsOption) {
   );
 }
 
-// A group option is not a MangaToolsOption: that type carries a flag, which is a
-// fact about a language, and a group has no such thing. `createLabel` says instead
-// that this entry is text somebody typed, offered so that choosing it is how a new
-// group gets set. The class names are read off a native form row at render time, so
-// a row this plugin draws lines up with Stash's own in whatever theme is on.
-export type NativeFieldClasses = {
+type NativeFieldClasses = {
   group: string;
   label: string;
   control: string;
@@ -164,37 +118,22 @@ export type NativeFieldClasses = {
 export type MangaToolsGroupOption = {
   value: string;
   label: string;
-  /** The wording for the create entry, already localised — see below. */
+  /** The wording for the create entry, already localised. */
   createLabel?: string;
   /**
-   * The language this group's galleries usually carry, for the menu's hint, or
-   * null when there is nothing to say about it. Both forms, because which one is
-   * drawn is the "Show flags" setting's business and that is read while
-   * react-select renders — see formatGroupOption.
+   * The language this group's galleries usually carry for the menu hint, or
+   * null when there is nothing to say. Both forms because "Show flags" is read
+   * while react-select renders.
    */
   hint?: { flag: string | null; name: string } | null;
 };
 
 /**
- * Renders a group option: the name, or — in the menu only — the offer to create it
- * and the language its galleries usually carry.
+ * A group option: name in the value box, and in the menu the create offer or
+ * the group's usual-language hint.
  *
- * The "value" context is the box itself, and there the text is simply the name: an
- * offer to create what is already selected would read as a question, and a hint
- * about the group's usual language is not something to draw twice — the language
- * row above says what the language is. In the menu it is prefixed, so the entry
- * nobody has used before is told apart from the groups that exist, and the hint
- * rides at its far end.
- *
- * The hint is a flag or a name, and which one is the "Show flags" setting's call —
- * the same call it makes for the badge and the detail row, where a language is
- * drawn as a flag or as its name. A name is much the longer of the two, so it is
- * the one that gives way when the row runs out of room (see .manga-tools-hint-text).
- *
- * Everything drawn here is carried on the option rather than looked up in this
- * function: it is called by react-select while it renders, and a component's worth
- * of hooks cannot be used in something invoked per option. The options are built
- * in MangaFieldBlock, which has the reader's `intl` in hand.
+ * Options carry everything drawn here because react-select calls this during
+ * render, where hooks cannot be used.
  */
 export function formatGroupOption(
   option: MangaToolsGroupOption,
@@ -214,10 +153,6 @@ export function formatGroupOption(
   ) : null;
 
   if (!option.createLabel) {
-    // Plain names get the hint, and nothing else. Deliberately not the shared
-    // `.manga-tools-option`: that one spaces an icon off its label, and spreading
-    // its children apart here would push this row's name and hint to opposite
-    // ends of a menu the other two dropdowns also draw.
     if (!hint) return option.label;
     return (
       <span className="manga-tools-group-option">
@@ -231,17 +166,10 @@ export function formatGroupOption(
 }
 
 /**
- * Copies the class names for each layer off the studio field's DOM.
+ * Copies the label/control classes from Stash's own studio field row.
  *
- * Column widths are deliberately not hard-coded: renderField's defaults differ
- * between Stash versions — develop uses { sm: 3, xl: 2 } while the build
- * actually running only had { sm: 3 }. The extra col-xl-2 made our label
- * column narrower than the native ones on wide screens, so nothing lined up.
- * Copying the class names that are already there is correct regardless of
- * version or breakpoint.
- *
- * Returns null when nothing can be read, and the caller falls back to a
- * conservative default.
+ * Column widths differ between Stash versions, so mirroring the row already on
+ * screen keeps this plugin's rows aligned without hard-coding breakpoints.
  */
 export function readNativeFieldClasses(
   anchor: Element | null

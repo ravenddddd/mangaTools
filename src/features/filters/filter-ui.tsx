@@ -13,7 +13,7 @@
  */
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
-import { noLanguageMark } from "@/features/fields/fields-ui";
+import { Flag, noLanguageMark } from "@/features/fields/fields-ui";
 import { keyboardClickHandler } from "@/native/utils/keyboard";
 import { getLocale, tn } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
@@ -189,19 +189,10 @@ export function presenceFilterOptions(): {
   ];
 }
 
-/** A regional flag, drawn by flag-icons' CSS — the same markup the dropdowns use */
-function Flag(props: { flag: string; className?: string }): ReactElement {
-  return (
-    <span
-      className={
-        "fi fi-" + props.flag + (props.className ? " " + props.className : "")
-      }
-    />
-  );
-}
-
 /** The leading flag element for a sidebar row, or null when there is none. */
-export function flagElement(flag: string | null): ReactElement | null {
+export function flagElement(
+  flag: string | null | undefined
+): ReactElement | null {
   return flag ? <Flag flag={flag} className="manga-tools-row-flag" /> : null;
 }
 
@@ -303,13 +294,7 @@ export function LanguageRow(props: {
             }
             icon={icon}
           />
-          {props.leading != null ? (
-            props.leading
-          ) : props.flag ? (
-            // The gap between flag and label is this class's one job — flag-icons
-            // leaves `.fi` with a width and no margin, so without it they touch.
-            <Flag flag={props.flag} className="manga-tools-row-flag" />
-          ) : null}
+          {props.leading != null ? props.leading : flagElement(props.flag)}
           {sidebar ? (
             <span className={"TruncatedText inline " + labelClass}>
               {props.label}

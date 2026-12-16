@@ -64,7 +64,7 @@ export interface MangaToolsDescription {
   known: boolean;
 }
 
-/** One dropdown option from MangaTools.languageOptions() */
+/** One option in a field dropdown or filter list. */
 export interface MangaToolsOption {
   value: string;
   label: string;
