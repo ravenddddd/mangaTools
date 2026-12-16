@@ -24,11 +24,11 @@ import {
 const PluginApi = requirePluginApi();
 
 /** Names already reported, so a page of galleries does not print a page of logs. */
-const missingNames: { [name: string]: boolean } = {};
+const missingNames = new Set<string>();
 
 function noteMissingName(name: string): void {
-  if (missingNames[name]) return;
-  missingNames[name] = true;
+  if (missingNames.has(name)) return;
+  missingNames.add(name);
   console.error(
     "[mangaTools] this Stash's FontAwesome has no " +
       name +
@@ -37,14 +37,8 @@ function noteMissingName(name: string): void {
   );
 }
 
-/**
- * The Font Awesome definition for a stored value, or null when there is none.
- *
- * `quiet` skips the console line: the editor asks this on every keystroke while a
- * name is being typed, and a name that is half-typed is not a library missing a
- * glyph worth reporting.
- */
-export function iconDefinition(value: string, quiet = false): unknown {
+/** The Font Awesome definition for a stored value, or null when there is none. */
+export function iconDefinition(value: string): unknown {
   const choice = parseChoice(value);
   if (!choice) return null;
 
@@ -53,11 +47,22 @@ export function iconDefinition(value: string, quiet = false): unknown {
       ? PluginApi.libraries.FontAwesomeRegular
       : PluginApi.libraries.FontAwesomeSolid;
   const icon = library ? library[choice.name] : undefined;
-  if (!icon) {
-    if (!quiet) noteMissingName(value);
-    return null;
-  }
-  return icon;
+  return icon || null;
+}
+
+function slotClassName(className?: string): string {
+  return "manga-tools-slot-icon" + (className ? " " + className : "");
+}
+
+function IconGlyph(props: { icon: unknown; className: string }) {
+  const Icon = PluginApi.components.Icon;
+  if (!Icon || !props.icon) return null;
+
+  return (
+    <span className={props.className} aria-hidden="true">
+      <Icon icon={props.icon} />
+    </span>
+  );
 }
 
 /**
@@ -70,9 +75,7 @@ export function IconView(props: { value: string; className?: string }) {
   const value = props.value;
   if (!value) return null;
 
-  const className =
-    "manga-tools-slot-icon" + (props.className ? " " + props.className : "");
-
+  const className = slotClassName(props.className);
   if (isUpload(value)) {
     return (
       <span
@@ -85,15 +88,7 @@ export function IconView(props: { value: string; className?: string }) {
     );
   }
 
-  const Icon = PluginApi.components.Icon;
-  const icon = iconDefinition(value);
-  if (!Icon || !icon) return null;
-
-  return (
-    <span className={className} aria-hidden="true">
-      <Icon icon={icon} />
-    </span>
-  );
+  return <IconGlyph icon={iconDefinition(value)} className={className} />;
 }
 
 /**
@@ -105,17 +100,26 @@ export function IconView(props: { value: string; className?: string }) {
  */
 export function SlotIcon(props: { slot: IconSlot; className?: string }) {
   const value = settings.icons[props.slot];
-
+  const upload = isUpload(value);
+  const definition = iconDefinition(value);
   // A name this Stash does not have falls back to the slot's default rather than
   // disappearing: the editor refuses such a name, so a stored one came from a
   // hand-edited config, and the default is what that slot is supposed to look
   // like. `""` is not that case — it is the reader's own choice to draw nothing.
-  const broken = !!value && !isUpload(value) && !iconDefinition(value);
+  const broken = !!value && !upload && !definition;
+  if (broken) {
+    noteMissingName(parseChoice(value)?.name || value);
+  }
+  const shown = broken ? DEFAULT_ICONS[props.slot] : value;
+  if (!shown) return null;
+  if (isUpload(shown)) {
+    return <IconView value={shown} className={props.className} />;
+  }
 
   return (
-    <IconView
-      value={broken ? DEFAULT_ICONS[props.slot] : value}
-      className={props.className}
+    <IconGlyph
+      icon={broken ? iconDefinition(shown) : definition}
+      className={slotClassName(props.className)}
     />
   );
 }

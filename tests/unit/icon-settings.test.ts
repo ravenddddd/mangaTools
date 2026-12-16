@@ -123,6 +123,28 @@ describe("the dialog", () => {
     }
   });
 
+  it("does not log while a name is being typed", () => {
+    const previous = settings.icons;
+    settings.icons = { ...DEFAULT_ICONS };
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      const container = dialog();
+      const markInput = container.querySelector(
+        "input.text-input"
+      ) as HTMLInputElement;
+      fireEvent.change(markInput, { target: { value: "not-a-real-icon" } });
+      expect(
+        error,
+        "the editor validation and preview stay quiet"
+      ).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+      settings.icons = previous;
+    }
+  });
+
   it("ignores an upload that finishes after its own slot was edited", () => {
     const pending = pendingFileReader();
     const previous = settings.icons;

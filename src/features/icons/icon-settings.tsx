@@ -306,7 +306,7 @@ export function IconsDialog(props: {
       return slot === "mark" ? t("mangaTools.icons.markRequired") : "";
     }
     if (isUpload(value)) return "";
-    return iconDefinition(value, true) ? "" : t("mangaTools.icons.badName");
+    return iconDefinition(value) ? "" : t("mangaTools.icons.badName");
   };
 
   const broken = ICON_SLOTS.some((slot) => problemOf(slot) !== "");
