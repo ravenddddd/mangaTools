@@ -1,0 +1,26 @@
+/** The collapsible header shared by the gallery manga panels. */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
+import { React } from "@/ui/react";
+import { t } from "@/i18n";
+import { Button, Icon, solidGlyph } from "@/native/stash";
+
+export function MangaPanelHeader(props: {
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="collapse-header">
+      <Button
+        className="minimal collapse-button"
+        aria-expanded={props.open}
+        onClick={props.onToggle}
+      >
+        <Icon
+          icon={solidGlyph(props.open ? "faChevronDown" : "faChevronRight")}
+          fixedWidth
+        />
+        <span>{t("mangaTools.panel.heading")}</span>
+      </Button>
+    </div>
+  );
+}

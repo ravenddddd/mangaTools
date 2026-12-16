@@ -51,7 +51,6 @@ import {
   ensureBulkFieldHost,
 } from "./hosts";
 import { noteOnce } from "@/core/patches";
-import { requirePluginApi } from "@/core/plugin-api";
 import {
   installBulkLink,
   selectedCensorshipAggregate,
@@ -62,7 +61,7 @@ import {
 } from "./bulk-link";
 export { captureSelection } from "./bulk-link";
 import { bulk, resetBulkPending } from "./bulk-state";
-import { resolveSelect, useIntl } from "@/native/stash";
+import { Icon, resolveSelect, solidGlyph, useIntl } from "@/native/stash";
 import { settings } from "@/core/settings";
 import {
   fieldShowing,
@@ -73,8 +72,6 @@ import {
 import { describe, isNoLanguage, languageOptions } from "@/core/languages";
 import { censorshipLabel } from "@/features/fields/censorship";
 import type { MangaToolsOption } from "@/core/plugin-api";
-
-const PluginApi = requirePluginApi();
 
 /** The "remove" option's value, identified by its marker so free text cannot impersonate it. */
 const BULK_REMOVE_VALUE = "__manga_tools_remove__";
@@ -107,8 +104,6 @@ export function BulkFieldsRow() {
 
   const intl = useIntl();
   const Select = resolveSelect();
-  const Solid = PluginApi.libraries.FontAwesomeSolid || {};
-  const Icon = PluginApi.components.Icon;
 
   const galleryPage = isGalleryContext();
   const host = useHost(() => {
@@ -246,7 +241,7 @@ export function BulkFieldsRow() {
     flag: null,
     remove: true,
   };
-  const banIcon = Solid.faBan || null;
+  const banIcon = solidGlyph("faBan");
   const removeLabel = (
     <span className="manga-tools-option">
       {banIcon ? <Icon icon={banIcon} /> : null}
@@ -327,8 +322,7 @@ export function BulkFieldsRow() {
   // field beside it already names. The chain of spellings is the same one — `Icon`
   // throws inside a render on an undefined icon, and an empty button is the one
   // outcome a missing glyph may not have.
-  const wandIcon =
-    Solid.faWandMagicSparkles || Solid.faMagic || Solid.faLanguage || null;
+  const wandIcon = solidGlyph("faWandMagicSparkles", "faMagic", "faLanguage");
   const languageChip =
     offered && offeredInfo ? (
       <button

@@ -27,6 +27,7 @@ type AnyComponent = (props: AnyProps) => unknown;
 interface Libraries {
   Bootstrap?: {
     Button?: AnyComponent;
+    Collapse?: AnyComponent;
     FormControl?: AnyComponent;
     Form?: { Control?: AnyComponent; Switch?: AnyComponent };
   };
@@ -61,9 +62,14 @@ export function cx(
   return names.join(" ");
 }
 
-/** A solid Font Awesome glyph, by the name Stash's imports use. */
-export function solidGlyph(name: string): unknown {
-  return libraries()?.FontAwesomeSolid?.[name] ?? null;
+/** The first available solid Font Awesome glyph among the given names. */
+export function solidGlyph(...names: string[]): unknown {
+  const solid = libraries()?.FontAwesomeSolid;
+  for (const name of names) {
+    const glyph = solid?.[name];
+    if (glyph) return glyph;
+  }
+  return null;
 }
 
 /** A regular Font Awesome glyph, by the name Stash's imports use. */
@@ -112,6 +118,14 @@ export function Button(props: AnyProps): ReactElement | null {
   return Component
     ? React.createElement(Component as never, props as never)
     : null;
+}
+
+/** react-bootstrap's `Collapse`; without it the content stays visible. */
+export function Collapse(props: AnyProps): ReactElement | null {
+  const Component = libraries()?.Bootstrap?.Collapse;
+  return Component
+    ? React.createElement(Component as never, props as never)
+    : React.createElement(React.Fragment, null, props.children as ReactNode);
 }
 
 /** react-bootstrap's `Form.Switch`, looked up when rendered */

@@ -32,14 +32,12 @@ import {
 } from "@/core/store";
 import type { CustomFieldsMap } from "@/core/store";
 import { ShopBadges, shopsIn } from "@/features/shops/shops";
-import { requirePluginApi } from "@/core/plugin-api";
-import { useIntl } from "@/native/stash";
+import { Collapse, useIntl } from "@/native/stash";
+import { MangaPanelHeader } from "./panel-header";
 import { settings } from "@/core/settings";
 import { fieldShowing, isRaw, translationGroupOf } from "@/core/fields";
 import { describe, isNoLanguage } from "@/core/languages";
 import { censorshipLabel } from "@/features/fields/censorship";
-
-const PluginApi = requirePluginApi();
 
 /**
  * The gallery's manga attributes, as labelled rows.
@@ -75,10 +73,6 @@ export function MangaDetailsPanel(props: {
   // stored for this, so a link added or removed on the edit form shows up at the
   // store's next refresh (the same poll the mark and the fields ride on).
   const shops = settings.shopLinks ? shopsIn(storedUrls(props.galleryId)) : [];
-  const Solid = PluginApi.libraries.FontAwesomeSolid || {};
-  const Icon = PluginApi.components.Icon;
-  const Button = PluginApi.libraries.Bootstrap?.Button;
-  const Collapse = PluginApi.libraries.Bootstrap?.Collapse;
 
   // Nothing set means nothing to say: with none of the four set the whole panel
   // is dropped, rather than left as an empty fold with only its heading. The same
@@ -117,9 +111,7 @@ export function MangaDetailsPanel(props: {
       {mark ? (
         <h6 className="manga-tools-detail">
           {t("mangaTools.censorship.heading") + ": "}
-          <CensorshipIcon value={mark} />
-          {mark ? " " : null}
-          {censorshipLabel(mark)}
+          <CensorshipIcon value={mark} /> {censorshipLabel(mark)}
         </h6>
       ) : null}
       {language ? (
@@ -205,24 +197,10 @@ export function MangaDetailsPanel(props: {
         that gives a button the page's text colour — without it a bare <button>
         keeps the browser's own, which is black whatever the theme.
       */}
-      <div className="collapse-header">
-        {Button ? (
-          <Button
-            className="minimal collapse-button"
-            aria-expanded={open}
-            onClick={toggleOpen}
-          >
-            <Icon
-              icon={open ? Solid.faChevronDown : Solid.faChevronRight}
-              fixedWidth
-            />
-            <span>{t("mangaTools.panel.heading")}</span>
-          </Button>
-        ) : null}
-      </div>
+      <MangaPanelHeader open={open} onToggle={toggleOpen} />
 
       {/* With no Bootstrap at all the body simply shows — degraded, not hidden. */}
-      {Collapse ? <Collapse in={open}>{body}</Collapse> : body}
+      <Collapse in={open}>{body}</Collapse>
     </div>,
     host
   );

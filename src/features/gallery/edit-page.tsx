@@ -48,8 +48,8 @@ import {
   store,
   useGlobalVersion,
 } from "@/core/store";
-import { requirePluginApi } from "@/core/plugin-api";
-import { resolveSelect, useIntl } from "@/native/stash";
+import { Icon, resolveSelect, solidGlyph, useIntl } from "@/native/stash";
+import { MangaPanelHeader } from "./panel-header";
 import type { CustomFieldsMap } from "@/core/store";
 import type { MangaToolsOption } from "@/core/plugin-api";
 import { settings } from "@/core/settings";
@@ -66,8 +66,6 @@ import {
   usualLanguagesOf,
 } from "@/core/fields";
 import { describe, isNoLanguage, languageOptions } from "@/core/languages";
-
-const PluginApi = requirePluginApi();
 
 /**
  * The translation group the original-text mark took away, so that a mis-click can
@@ -109,9 +107,6 @@ export function MangaFieldBlock(props: {
   const intl = useIntl();
   const Select = resolveSelect();
   const [open, toggleOpen] = useDefaultOpen(settings.openEditBlock);
-  const Solid = PluginApi.libraries.FontAwesomeSolid || {};
-  const Icon = PluginApi.components.Icon;
-  const Button = PluginApi.libraries.Bootstrap?.Button;
 
   // The mount point is found and placed after React has committed the form:
   // CustomFieldsInput sits at the end of the edit form, so on first mount its
@@ -306,8 +301,7 @@ export function MangaFieldBlock(props: {
   //
   // type="button" is not decoration: it sits inside Stash's own <form>, where a
   // button without one submits the form and takes the unsaved edits with it.
-  const chipIcon =
-    Solid.faWandMagicSparkles || Solid.faMagic || Solid.faLanguage || null;
+  const chipIcon = solidGlyph("faWandMagicSparkles", "faMagic", "faLanguage");
   const chipTitle =
     offered && offeredInfo
       ? t("mangaTools.translationGroup.fill") +
@@ -675,21 +669,7 @@ export function MangaFieldBlock(props: {
     <div className="manga-tools-panel">
       <div className={cls.group}>
         <div className="col-12">
-          <div className="collapse-header">
-            {Button ? (
-              <Button
-                className="minimal collapse-button"
-                aria-expanded={open}
-                onClick={toggleOpen}
-              >
-                <Icon
-                  icon={open ? Solid.faChevronDown : Solid.faChevronRight}
-                  fixedWidth
-                />
-                <span>{t("mangaTools.panel.heading")}</span>
-              </Button>
-            ) : null}
-          </div>
+          <MangaPanelHeader open={open} onToggle={toggleOpen} />
         </div>
       </div>
       {open && fieldShowing("censorship") ? markField : null}

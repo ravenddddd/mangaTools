@@ -21,10 +21,6 @@
  * carries the same attribute), which is why finding one means searching inside
  * the dialog's own form rather than the document.
  */
-import { requirePluginApi } from "@/core/plugin-api";
-
-const PluginApi = requirePluginApi();
-
 /**
  * Anchors for the two places a language field is inserted.
  *
@@ -103,32 +99,7 @@ export function ensureDetailHost(): HTMLElement | null {
 /** Class of the mount point in the gallery toolbar */
 const TOOLBAR_HOST_CLASS = "manga-tools-toolbar-host";
 
-/**
- * Whether this Stash has the client the switch writes through.
- *
- * Both of the switch’s writes go through this plugin’s own mutation, so the
- * client is all it needs. Stash injects StashService itself (it is a namespace
- * import of `src/core/StashService`), so a version without `getClient` is the
- * only way the lookup fails, and on such a version the toolbar gets nothing
- * rather than a switch that cannot work.
- *
- * Read defensively, with a Stash that has no API at all in mind: this line is in
- * the module body, so it is evaluated while the bundle loads, and this half
- * shares a bundle with the reader's — which must not be taken down by anything
- * that happens here.
- */
-const CAN_WRITE =
-  typeof PluginApi.utils?.StashService?.getClient === "function";
-
-if (!CAN_WRITE) {
-  console.error(
-    "[mangaTools] this Stash has no Apollo client, so the toolbar switch " +
-      "cannot be shown. The rest of the plugin is unaffected."
-  );
-}
-
 /** As above, held at module scope so a re-render reuses the same node. */
-
 let toolbarHost: HTMLElement | null = null;
 
 /**
