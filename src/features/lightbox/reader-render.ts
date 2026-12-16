@@ -274,8 +274,6 @@ export function chromeState(
       },
       onOffset: (next) => {
         setOffset(gallery, next);
-        reader.shownAt = -1;
-        sync(lightbox);
       },
       onClose: () => pressEscape(),
     },

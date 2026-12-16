@@ -21,6 +21,7 @@
  */
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
+import { registerPatch, resultFrom } from "@/core/patches";
 import type { LightboxImage } from "./stash-lightbox";
 
 /**
@@ -92,16 +93,20 @@ function LightboxBridge(): null {
   const api = requirePluginApi();
 
   const show = api.hooks.useLightbox();
+  const showRef = React.useRef(show);
+  showRef.current = show;
 
   React.useEffect(() => {
     const mine = {
       open(request: OpenReaderRequest) {
-        show({
+        showRef.current({
           images: request.images,
           // One page of everything, so the lightbox never asks for another: this list
           // is the whole gallery, and a page callback would be a second way of saying
-          // which images it holds.
+          // which images it holds. Clear whatever a paged opener (GalleryList) left.
           pages: 1,
+          page: 1,
+          pageCallback: undefined,
           pageSize: request.images.length,
           totalCount: request.totalCount,
           // **Only written when a place was asked for, never written out.**
@@ -128,7 +133,7 @@ function LightboxBridge(): null {
       const at = handles.indexOf(mine);
       if (at !== -1) handles.splice(at, 1);
     };
-  }, [show, api]);
+  }, [api]);
 
   return null;
 }
@@ -141,38 +146,28 @@ function LightboxBridge(): null {
  * place a reader can be looking at a gallery's images when the lightbox appears
  * over them. It is also a component the gallery page's Images tab, the Images
  * page and a gallery's own lightbox all pass through, so one patch covers them.
+ * `HeaderImage` covers detail pages without an image list. `GalleryList` covers
+ * card previews on the galleries list, which open Stash's own paged lightbox
+ * (and can autostart the slideshow) without either of the other two mounted.
  *
  * `after`, so the original output is untouched: this adds a sibling that renders
  * nothing, and a component with hooks inside it cannot be broken by a patch that
  * never calls it.
  */
 export function installBridge(): void {
-  const api = requirePluginApi();
-
-  // Two places, because the two things that want a lightbox are not on the same
-  // page: the images list is what a gallery's lightbox is opened from, and the
-  // header is on every detail page — including the Chapters tab, where this plugin
-  // renders the chapters and has to be able to open the lightbox itself.
-  for (const target of ["ImageList", "HeaderImage"]) {
-    installAgainst(api, React, target);
-  }
-}
-
-function installAgainst(
-  api: ReturnType<typeof requirePluginApi>,
-  React: ReturnType<typeof requirePluginApi>["React"],
-  target: string
-): void {
-  api.patch.after(target, (...args: unknown[]) => {
-    // The rendered result of the component this wrapped — see the note on `after`
-    // in plugin-api.ts for why it is the last argument rather than the first.
-    const result = args[args.length - 1] as React.ReactNode;
-
-    return React.createElement(
+  const after = (...args: unknown[]) =>
+    React.createElement(
       React.Fragment,
       null,
-      result,
+      resultFrom(args),
       React.createElement(LightboxBridge)
     );
-  });
+  for (const target of [
+    "ImageList",
+    "HeaderImage",
+    "GalleryList",
+    "MainNavBar.UtilityItems",
+  ]) {
+    registerPatch("after", target, after);
+  }
 }

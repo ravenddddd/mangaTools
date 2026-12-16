@@ -95,7 +95,7 @@ import { MangaDetailsPanel } from "./features/gallery/details";
 import { guardedBlock } from "./ui/guarded-block";
 import { LanguageBadge, withMangaPopoverMark } from "./features/gallery/cards";
 import { CAN_WRITE, GalleryToolbar } from "./features/gallery/toolbar";
-import { noteFired, registerPatch } from "./core/patches";
+import { noteFired, registerPatch, resultFrom } from "./core/patches";
 import { BulkFieldsRow, captureSelection } from "./features/gallery/bulk";
 import { isMarkedNow, setEditForm, takePendingFields } from "./core/mark";
 import { registerPhysicalPagePatches } from "./features/physical/physical-grid";
@@ -124,20 +124,6 @@ const PluginApi = requirePluginApi();
 // biome-ignore lint/suspicious/noExplicitAny: the component a patch is handed // has no nameable type — its props differ per target, and it is used as JSX.
 function originalFrom(args: unknown[]): any {
   return args[args.length - 1];
-}
-
-/**
- * Pulls the rendered result out of a patch.after callback's arguments.
- *
- * `after` is the one patch kind whose last argument is not a component: Stash
- * appends what everything before it produced — the original component's output,
- * or an `instead` function's — and the callback returns what should be rendered
- * in its place. Two accessors rather than one index for that reason: they look
- * interchangeable and are not, and mixing them up yields a component rendered as
- * a child rather than a crash.
- */
-function resultFrom(args: unknown[]): ReactNode {
-  return args[args.length - 1] as ReactNode;
 }
 
 /**

@@ -47,6 +47,18 @@ export function registerPatch(
   }
 }
 
+/**
+ * Pulls the rendered result out of a patch.after callback's arguments.
+ *
+ * `after` is the one patch kind whose last argument is not a component: Stash
+ * appends what everything before it produced — the original component's output,
+ * or an `instead` function's — and the callback returns what should be rendered
+ * in its place.
+ */
+export function resultFrom(args: unknown[]): ReactNode {
+  return args[args.length - 1] as ReactNode;
+}
+
 /** Prepends a child inside Stash's App, where its providers' hooks can run. */
 export function prependAppChild(render: () => ReactNode): void {
   registerPatch("before", "App", (...args: unknown[]) => {

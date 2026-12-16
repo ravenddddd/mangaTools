@@ -359,13 +359,15 @@ export interface MangaToolsToast {
  * lightbox's own state.
  *
  * Only the parts this plugin sets are declared — the images it is to show, how
- * they are counted, and how many there are. Everything it does not pass is left
- * as it was.
+ * they are counted, and how many there are. `page` and `pageCallback` are here so a
+ * paged opener's state can be cleared. Everything it does not pass is left as it was.
  */
 export type MangaToolsLightboxShow = (props: {
   images?: unknown[];
   pageSize?: number;
   pages?: number;
+  page?: number;
+  pageCallback?: () => void;
   totalCount?: number;
   initialIndex?: number;
   showNavigation?: boolean;

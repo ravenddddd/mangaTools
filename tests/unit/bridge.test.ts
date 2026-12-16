@@ -49,6 +49,7 @@ function mountBridge() {
 beforeEach(() => {
   cleanup();
   lightboxShows.length = 0;
+  patches.length = 0;
 });
 
 describe("handing the reader's list to Stash's lightbox", () => {
@@ -60,15 +61,40 @@ describe("handing the reader's list to Stash's lightbox", () => {
 
     expect(last()).toStrictEqual({
       images,
-      // One page of everything: a page callback would be a second way of saying
-      // which images the gallery holds.
       pages: 1,
+      page: 1,
+      pageCallback: undefined,
       pageSize: images.length,
       totalCount: 5,
       initialIndex: 0,
       slideshowEnabled: false,
       slideshowAutostart: false,
     });
+  });
+
+  it("is mounted from every list that can open a lightbox", () => {
+    installBridge();
+    expect(
+      patches.map((entry) => [entry.target, entry.order]),
+      "the gallery lists and the navbar present on every route"
+    ).toStrictEqual([
+      ["ImageList", "after"],
+      ["HeaderImage", "after"],
+      ["GalleryList", "after"],
+      ["MainNavBar.UtilityItems", "after"],
+    ]);
+  });
+
+  it("publishes a handle from the GalleryList patch", () => {
+    installBridge();
+    const patch = patches.find((entry) => entry.target === "GalleryList");
+    const tree = (patch?.fn as (props: unknown, result: unknown) => unknown)(
+      {},
+      null
+    );
+    const view = render(tree as React.ReactElement);
+    expect(bridged()).toBe(true);
+    view.unmount();
   });
 
   it("sends the starting place only when one was asked for", () => {
