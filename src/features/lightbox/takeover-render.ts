@@ -1,5 +1,5 @@
 import { placeChapters, chapterAt } from "@/features/chapters/chapters";
-import { watchChapters } from "@/features/chapters/chapters-edit";
+import { watchChapters } from "@/features/chapters/chapters-write";
 import { ensureChrome, forgetOpenMenu, removeChrome } from "./chrome/chrome";
 import { syncFooter } from "./chrome/footer";
 import { barReserve, ensureProgress, removeProgress } from "./chrome/progress";

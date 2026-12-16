@@ -4,7 +4,7 @@ import { Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";
 import { takeOver } from "@/features/lightbox/stash/bridge";
 import { pageUrl } from "@/features/lightbox/layout/spreads";
-import { pageAt } from "./tab-dom";
+import { pageIndexAt } from "./tab-dom";
 import type { ChaptersInHand } from "./tab-state";
 
 /**
@@ -25,7 +25,7 @@ export function PagePreview(props: { gallery: ChaptersInHand; value: string }) {
   const icon = solidGlyph("faImage");
 
   const target = () => {
-    const at = pageAt(props.value, props.gallery);
+    const at = pageIndexAt(props.value, props.gallery);
     if (at < 0) return null;
     const page = props.gallery.pages[at];
     return { at, src: page ? pageUrl(page) : "" };

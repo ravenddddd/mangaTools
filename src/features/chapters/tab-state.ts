@@ -13,7 +13,7 @@ export interface ChaptersInHand {
   stored: MangaReaderChapter[];
   chapters: MangaReaderPlacedChapter[];
   importable: MangaReaderChapter[];
-  own: boolean;
+  hasOwn: boolean;
 }
 
 export interface ChapterFormState {

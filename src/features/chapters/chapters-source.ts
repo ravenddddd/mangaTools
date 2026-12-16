@@ -19,7 +19,7 @@ export interface GalleryChapters {
   chapters: MangaReaderChapter[];
   /** Stash's rows translated for the current page identity, for re-import. */
   readonly importable: MangaReaderChapter[];
-  own: boolean;
+  hasOwn: boolean;
 }
 
 /**
@@ -62,6 +62,6 @@ export function chaptersOf(answer: ChaptersAnswer): GalleryChapters {
     get importable() {
       return importable();
     },
-    own: own !== null,
+    hasOwn: own !== null,
   };
 }

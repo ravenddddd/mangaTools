@@ -3,7 +3,7 @@ import { t } from "@/i18n";
 import { Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";
 import { addChaptersAt, parseChapterList } from "./chapters";
-import { pageAt } from "./tab-dom";
+import { pageIndexAt } from "./tab-dom";
 import { applyEdit } from "./tab-form";
 import { PagePreview } from "./tab-preview";
 import { useChaptersTab } from "./tab-store";
@@ -42,15 +42,15 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
   const [overLimit, setOverLimit] = React.useState(false);
   // Numbers typed into the table, kept by the pasted line they belong to, so a
   // rebuild from the box does not lose the work done below it.
-  const pages = React.useRef<string[]>([]);
+  const pageByLine = React.useRef<string[]>([]);
 
-  const seat = (row: BulkRow): number => {
+  const pagePosition = (row: BulkRow): number => {
     const n = Number(row.page);
     return Number.isFinite(n) && n >= 1 ? n : Number.POSITIVE_INFINITY;
   };
 
   const ordered = (list: BulkRow[]): BulkRow[] =>
-    list.slice().sort((a, b) => seat(a) - seat(b));
+    list.slice().sort((a, b) => pagePosition(a) - pagePosition(b));
 
   const onText = (value: string): void => {
     setText(value);
@@ -67,7 +67,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
         titles.map((title, line) => ({
           line,
           title,
-          page: pages.current[line] ?? "",
+          page: pageByLine.current[line] ?? "",
         }))
       )
     );
@@ -82,11 +82,11 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
     });
   };
 
-  const clean = rows.map((row) => ({
+  const trimmed = rows.map((row) => ({
     title: row.title.trim(),
     page: row.page.trim(),
   }));
-  const pageIndexes = clean.map((row) => pageAt(row.page, gallery));
+  const pageIndexes = trimmed.map((row) => pageIndexAt(row.page, gallery));
   const seen = new Set<number>();
   const duplicates = new Set<number>();
   for (const at of pageIndexes) {
@@ -94,10 +94,10 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
     if (seen.has(at)) duplicates.add(at);
     else seen.add(at);
   }
-  const wrongs = clean.map((row, at) =>
-    wrongWith(gallery, row, pageIndexes[at], duplicates)
+  const issues = trimmed.map((row, at) =>
+    rowIssue(gallery, row, pageIndexes[at], duplicates)
   );
-  const good = wrongs.filter((wrong) => !wrong).length;
+  const validCount = issues.filter((issue) => !issue).length;
   const okIcon = solidGlyph("faCheck");
   const badIcon = solidGlyph("faTimes");
   const trashIcon = solidGlyph("faTrash");
@@ -110,7 +110,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
   };
 
   const setPage = (line: number, page: string): void => {
-    pages.current[line] = page.trim();
+    pageByLine.current[line] = page.trim();
     setRows((list) =>
       list.map((row) => (row.line === line ? { ...row, page } : row))
     );
@@ -121,10 +121,10 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
   };
 
   const create = (): void => {
-    if (rows.length === 0 || good !== rows.length) return;
+    if (rows.length === 0 || validCount !== rows.length) return;
     createFromList(
       gallery,
-      clean.map((row) => ({ title: row.title, page: Number(row.page) }))
+      trimmed.map((row) => ({ title: row.title, page: Number(row.page) }))
     );
   };
 
@@ -164,16 +164,16 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
           </thead>
           <tbody>
             {rows.map((row, at) => {
-              const wrong = wrongs[at] || "";
-              const icon = wrong ? badIcon : okIcon;
+              const issue = issues[at] || "";
+              const icon = issue ? badIcon : okIcon;
               return (
                 <tr key={row.line}>
                   <td className="manga-reader-bulk-valid">
                     <span
                       className={
-                        wrong ? "manga-reader-bulk-bad" : "manga-reader-bulk-ok"
+                        issue ? "manga-reader-bulk-bad" : "manga-reader-bulk-ok"
                       }
-                      data-why={wrong ? t(wrong) : undefined}
+                      data-why={issue ? t(issue) : undefined}
                     >
                       {icon ? <Icon icon={icon} /> : null}
                     </span>
@@ -230,7 +230,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
             type="button"
             id="manga-reader-bulk-create"
             className="btn btn-primary"
-            disabled={busy || rows.length === 0 || good !== rows.length}
+            disabled={busy || rows.length === 0 || validCount !== rows.length}
             onClick={create}
           >
             {t("mangaReader.bulkCreate", { n: rows.length })}
@@ -250,7 +250,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
 }
 
 /** What is wrong with one row, as a message id, or "" when nothing is */
-function wrongWith(
+function rowIssue(
   gallery: ChaptersInHand,
   row: { title: string; page: string },
   at: number,

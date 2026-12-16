@@ -5,7 +5,7 @@ import { useLocale } from "@/i18n/use-locale";
 import { React } from "@/ui/react";
 import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
-import { writeChapters } from "./chapters-edit";
+import { writeChapters } from "./chapters-write";
 import { toast } from "@/ui/toast";
 import { editorsOpen, useChaptersTab } from "./tab-store";
 import type { ChaptersInHand } from "./tab-state";
@@ -18,12 +18,12 @@ let active: {
 
 function ImportControl() {
   useLocale();
-  const own = useChaptersTab((state) => state.inHand?.own ?? false);
+  const hasOwn = useChaptersTab((state) => state.inHand?.hasOwn ?? false);
   const busy = useChaptersTab((state) => state.busy);
   const confirming = useChaptersTab((state) => state.confirming);
 
-  const state = busy ? "busy" : confirming ? "confirm" : "offer";
-  if (state === "confirm") {
+  const mode = busy ? "busy" : confirming ? "confirm" : "offer";
+  if (mode === "confirm") {
     return (
       <>
         <div className="manga-reader-chapters-import-warning">
@@ -51,9 +51,9 @@ function ImportControl() {
   }
 
   const wording =
-    state === "busy"
+    mode === "busy"
       ? "mangaReader.importingChapters"
-      : own
+      : hasOwn
         ? "mangaReader.reimportChapters"
         : "mangaReader.importChapters";
 
@@ -61,7 +61,7 @@ function ImportControl() {
     <button
       type="button"
       className="btn btn-secondary btn-sm"
-      disabled={state === "busy"}
+      disabled={mode === "busy"}
       onClick={() => {
         const gallery = useChaptersTab.getState().inHand;
         if (gallery) askToImport(gallery);
@@ -138,7 +138,7 @@ function askToImport(target: ChaptersInHand): void {
   const store = useChaptersTab.getState();
   if (store.busy) return;
 
-  if (target.own) {
+  if (target.hasOwn) {
     store.setConfirming(true);
     return;
   }
@@ -149,7 +149,7 @@ function askToImport(target: ChaptersInHand): void {
 /**
  * Writes Stash's chapters into this plugin's own field.
  *
- * **Through `writeChapters`, the one that also announces (see chapters-edit.ts).**
+ * **Through `writeChapters`, the one that also announces (see chapters-write.ts).**
  * The announcement is what tells every surface drawing this gallery — the reader's
  * own cached list included, which otherwise keeps the chapters it read when the
  * lightbox was opened. A write that bypasses it is a write only the tab knows about.

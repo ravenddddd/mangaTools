@@ -1836,7 +1836,7 @@ mangaTools/
 │       │   └── paths.ts       The plugin's route path
 │       ├── chapters/             The chapter list both halves use
 │       │   ├── chapters.ts       What a chapter is, and the arithmetic of changing one (pure, no DOM)
-│       │   ├── chapters-edit.ts  The write path, and who is told about it
+│       │   ├── chapters-write.ts The write path, and who is told about it
 │       │   └── chapters-tab.ts   The gallery page's Chapters tab, rendered from this list
 │       └── lightbox/             The reading half
 │           ├── takeover.ts       The reader itself: the observer, the drawing, the keys

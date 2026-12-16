@@ -15,7 +15,7 @@ import "../../src/core/mark";
 import {
   watchChapters,
   writeChapters as writeReaderChapters,
-} from "../../src/features/chapters/chapters-edit";
+} from "../../src/features/chapters/chapters-write";
 import { setEditForm, takePendingFields } from "../../src/core/mark";
 import { writeChapters } from "../../src/core/mark";
 

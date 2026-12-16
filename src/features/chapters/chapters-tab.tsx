@@ -28,7 +28,7 @@ import { editorsOpen, useChaptersTab } from "./tab-store";
 import { bridged } from "@/features/lightbox/stash/bridge";
 import { placeChapters } from "./chapters";
 import { chaptersOf } from "./chapters-source";
-import { watchChapters } from "./chapters-edit";
+import { watchChapters } from "./chapters-write";
 import { settings } from "@/core/settings";
 import { markedInStore } from "@/core/store-bridge";
 import {
@@ -149,7 +149,7 @@ export function syncChaptersTab(): void {
         stored: read.chapters,
         chapters: placeChapters(read.chapters, answer.pages),
         importable: read.importable,
-        own: read.own,
+        hasOwn: read.hasOwn,
       });
       syncChaptersTab();
     })

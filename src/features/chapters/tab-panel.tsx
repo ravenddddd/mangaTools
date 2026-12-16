@@ -14,7 +14,7 @@ export function ChaptersPanel() {
   useLocale();
   const gallery = useChaptersTab((state) => state.inHand);
   const form = useChaptersTab((state) => state.form);
-  const formError = useChaptersTab((state) => state.formError);
+  const validationError = useChaptersTab((state) => state.validationError);
   const bulk = useChaptersTab((state) => state.bulk);
 
   if (!gallery) return null;
@@ -25,7 +25,7 @@ export function ChaptersPanel() {
         key={gallery.id + ":" + (form.startPageId ?? "new")}
         gallery={gallery}
         form={form}
-        error={formError}
+        error={validationError}
       />
     );
   }

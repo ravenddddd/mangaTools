@@ -66,7 +66,7 @@ export function isStashButton(node: Element | null): node is HTMLElement {
  * when the form is saved. Both editors ask this, so a preview and a write can never
  * disagree about which page a number names.
  */
-export function pageAt(value: string, gallery: ChaptersInHand): number {
+export function pageIndexAt(value: string, gallery: ChaptersInHand): number {
   const n = Number(value);
   // Whole numbers only: `2.5` is in range and finite, and would index
   // `pages[1.5]` — undefined — in every caller that trusts this answer.

@@ -12,7 +12,7 @@ import type { ChaptersInHand, ChapterFormState } from "./tab-state";
 interface ChaptersTabState {
   inHand: ChaptersInHand | null;
   form: ChapterFormState | null;
-  formError: string;
+  validationError: string;
   busy: boolean;
   confirming: boolean;
   bulk: boolean;
@@ -24,12 +24,12 @@ interface ChaptersTabStore extends ChaptersTabState {
   chaptersWritten(galleryId: string, stored: MangaReaderChapter[]): void;
   showForm(form: ChapterFormState): void;
   hideForm(): void;
-  setFormError(error: string): void;
+  setValidationError(error: string): void;
   setConfirming(confirming: boolean): void;
   setBulk(bulk: boolean): void;
   beginWrite(): void;
   finishWrite(galleryId: string): void;
-  failEdit(galleryId: string): void;
+  failWrite(galleryId: string): void;
   beginImport(): void;
   finishImport(galleryId: string): void;
 }
@@ -37,7 +37,7 @@ interface ChaptersTabStore extends ChaptersTabState {
 const EMPTY_STATE: ChaptersTabState = {
   inHand: null,
   form: null,
-  formError: "",
+  validationError: "",
   busy: false,
   confirming: false,
   bulk: false,
@@ -52,7 +52,7 @@ function isEmpty(state: ChaptersTabState): boolean {
   return (
     state.inHand === null &&
     state.form === null &&
-    state.formError === "" &&
+    state.validationError === "" &&
     !state.busy &&
     !state.confirming &&
     !state.bulk
@@ -79,21 +79,21 @@ export const useChaptersTab = create<ChaptersTabStore>((set, get) => ({
         ...gallery,
         stored,
         chapters: placeChapters(stored, gallery.pages),
-        own: true,
+        hasOwn: true,
       },
     });
   },
 
   showForm(form) {
-    set({ form, formError: "" });
+    set({ form, validationError: "" });
   },
 
   hideForm() {
-    set({ form: null, formError: "" });
+    set({ form: null, validationError: "" });
   },
 
-  setFormError(error) {
-    set({ formError: error });
+  setValidationError(error) {
+    set({ validationError: error });
   },
 
   setConfirming(confirming) {
@@ -110,10 +110,10 @@ export const useChaptersTab = create<ChaptersTabStore>((set, get) => ({
 
   finishWrite(galleryId) {
     if (get().inHand?.id !== galleryId) return;
-    set({ busy: false, form: null, formError: "", bulk: false });
+    set({ busy: false, form: null, validationError: "", bulk: false });
   },
 
-  failEdit(galleryId) {
+  failWrite(galleryId) {
     if (get().inHand?.id !== galleryId) return;
     set({ busy: false });
   },

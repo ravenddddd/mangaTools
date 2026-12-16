@@ -30,7 +30,7 @@ describe("a gallery's chapters from an answer", () => {
       physical: true,
     });
     expect(got.chapters).toStrictEqual([{ title: "a", images: ["f3", "f4"] }]);
-    expect(got.own).toBe(true);
+    expect(got.hasOwn).toBe(true);
     expect(got.importable).toStrictEqual([]);
   });
 
@@ -48,7 +48,7 @@ describe("a gallery's chapters from an answer", () => {
     expect(got.chapters).toStrictEqual([
       { title: "a", images: ["901", "904"] },
     ]);
-    expect(got.own).toBe(true);
+    expect(got.hasOwn).toBe(true);
   });
 
   it("translates Stash's rows, and offers the same list for import", () => {
@@ -69,7 +69,7 @@ describe("a gallery's chapters from an answer", () => {
     expect(got).toStrictEqual({
       chapters: expected,
       importable: expected,
-      own: false,
+      hasOwn: false,
     });
   });
 
@@ -85,6 +85,6 @@ describe("a gallery's chapters from an answer", () => {
     expect(got.importable).toStrictEqual([
       { title: "stash", images: ["901", "902", "903", "904"] },
     ]);
-    expect(got.own).toBe(true);
+    expect(got.hasOwn).toBe(true);
   });
 });

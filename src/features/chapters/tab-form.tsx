@@ -10,8 +10,8 @@ import {
   removeChapterStartingAt,
   renameChapterAt,
 } from "./chapters";
-import { writeChapters } from "./chapters-edit";
-import { pageAt } from "./tab-dom";
+import { writeChapters } from "./chapters-write";
+import { pageIndexAt } from "./tab-dom";
 import { PagePreview } from "./tab-preview";
 import { useChaptersTab } from "./tab-store";
 import type { ChaptersInHand, ChapterFormState } from "./tab-state";
@@ -142,9 +142,9 @@ function submitForm(
   index: number
 ): void {
   const store = useChaptersTab.getState();
-  const at = pageAt(String(index), gallery);
+  const at = pageIndexAt(String(index), gallery);
   if (at < 0) {
-    store.setFormError("mangaReader.chapterIndexRange");
+    store.setValidationError("mangaReader.chapterIndexRange");
     return;
   }
 
@@ -154,7 +154,7 @@ function submitForm(
   if (current.startPageId === null) {
     const next = addChapterAt(gallery.stored, order, pageId, title);
     if (!next) {
-      store.setFormError("mangaReader.chapterStartTaken");
+      store.setValidationError("mangaReader.chapterStartTaken");
       return;
     }
 
@@ -171,7 +171,7 @@ function submitForm(
   }
 
   if (!next) {
-    store.setFormError("mangaReader.chapterNoSuch");
+    store.setValidationError("mangaReader.chapterNoSuch");
     return;
   }
 
@@ -204,7 +204,7 @@ function deleteChapter(
   );
 
   if (!next) {
-    useChaptersTab.getState().setFormError("mangaReader.chapterNoSuch");
+    useChaptersTab.getState().setValidationError("mangaReader.chapterNoSuch");
     return;
   }
 
@@ -233,7 +233,7 @@ export function applyEdit(
     },
     (e: unknown) => {
       // Both editors stay open with what was typed; the toast reports the failure.
-      useChaptersTab.getState().failEdit(gallery.id);
+      useChaptersTab.getState().failWrite(gallery.id);
       toast(t("mangaReader.chapterWriteFailed"), "danger");
       console.error(
         "[mangaReader] could not write this gallery's chapters:",
