@@ -4,9 +4,9 @@ import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
 import { BUILTIN_SHOPS, type Shop } from "./shop-model";
-import { shopIconUrl } from "./shops";
+import { shopIconUrl, ShopIcon } from "./shops";
 import { ListInput, WithTip } from "./shop-list-input";
-import { ShopIcon, iconFromFile } from "./shop-icons";
+import { iconFromFile } from "./shop-icons";
 import type { RowIssues } from "./shop-draft";
 
 const PluginApi = requirePluginApi();

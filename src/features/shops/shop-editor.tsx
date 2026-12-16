@@ -37,7 +37,7 @@ import {
   type DraftRow,
 } from "./shop-draft";
 export { issuesOf } from "./shop-draft";
-import { ShopIcon } from "./shop-icons";
+import { ShopIcon } from "./shops";
 import { AddShopMenu, ShopForm } from "./shop-form";
 import { useIntl } from "@/native/stash";
 import { settings, type SettingsPatch } from "@/core/settings";

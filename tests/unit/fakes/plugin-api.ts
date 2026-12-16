@@ -227,6 +227,23 @@ const Bootstrap = {
       typeof as === "string" || typeof as === "function" ? as : "button";
     return React.createElement(tag as never, rest);
   },
+  // A real span with the classes react-bootstrap gives a Badge, so a test can
+  // find the native pill shell and its variant.
+  Badge: (props: Props) => {
+    const { variant, className, children, ...rest } = props;
+    const classes = [
+      "badge",
+      variant ? "badge-" + String(variant) : "",
+      className,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return React.createElement(
+      "span",
+      { ...rest, className: classes },
+      children as React.ReactNode
+    );
+  },
   // The card a settings section's rows sit in. Faithful about the one thing
   // that matters: react-bootstrap draws a `div.card`, and a test reads the
   // sections off those.

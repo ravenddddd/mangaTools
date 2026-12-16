@@ -23,9 +23,8 @@
  * is about the badges in the manga info block, where a wordmark fits.
  */
 import { flushSyncWork, mountRoot, React, type ReactRoot } from "@/ui/react";
-import { ShopIcon } from "./shop-icons";
 import type { Shop } from "./shop-model";
-import { shopOf } from "./shops";
+import { ShopIcon, shopOf } from "./shops";
 import { settings } from "@/core/settings";
 
 const PREFIX = "manga-tools-shop-prefix";

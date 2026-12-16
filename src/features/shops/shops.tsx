@@ -21,6 +21,7 @@
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
+import { requirePluginApi } from "@/core/plugin-api";
 import { assetBase } from "@/core/store";
 import { settings } from "@/core/settings";
 import {
@@ -54,6 +55,8 @@ export {
   shopsFromJson,
   shopsToJson,
 };
+
+const PluginApi = requirePluginApi();
 
 /** One recognised link: the shop, the code ("" when unparsed), and the URL. */
 export interface ShopLink {
@@ -180,43 +183,71 @@ export function shopLetter(shop: Shop): ShopLetter | null {
 }
 
 /**
+ * A shop's icon, or the first letter of its name on the colour that name gives
+ * it. One block in the editor, the link-row heads and the badges.
+ */
+export function ShopIcon(props: { shop: Shop; alt?: string }) {
+  const src = shopIconUrl(props.shop);
+  if (src) {
+    return (
+      <img
+        className="manga-tools-shop-icon"
+        src={src}
+        alt={props.alt ?? ""}
+        draggable={false}
+      />
+    );
+  }
+
+  const letter = shopLetter(props.shop);
+  if (!letter) return null;
+
+  return (
+    <span
+      className="manga-tools-shop-letter"
+      aria-hidden="true"
+      style={{ backgroundColor: letter.color }}
+    >
+      {letter.letter}
+    </span>
+  );
+}
+
+/**
  * The badges in the manga info block: icon and code, each one a link.
  *
- * No shop name: the icon says which shop, and the code is what a reader actually
+ * Each is Stash's native tag pill (a Bootstrap Badge with `tag-item tag-link`),
+ * so the theme paints the shell and only the icon and code layout is ours. No
+ * shop name: the icon says which shop, and the code is what a reader actually
  * needs to find the work there. The name lives in the `title`.
  */
 export function ShopBadges(props: { links: ShopLink[] }) {
+  const Badge = PluginApi.libraries.Bootstrap.Badge;
+
   return (
     <span className="manga-tools-shop-badges">
       {props.links.map((link) => {
-        const src = shopIconUrl(link.shop);
-        const letter = src ? null : shopLetter(link.shop);
         const title = link.shop.name + (link.code ? " · " + link.code : "");
 
         return (
-          <a
+          <Badge
             key={link.url}
-            className="manga-tools-shop-badge"
-            href={link.url}
-            title={title}
-            target="_blank"
-            rel="noreferrer"
+            variant="secondary"
+            className="tag-item tag-link"
           >
-            {src ? (
-              <img className="is-favicon" src={src} alt={link.shop.name} />
-            ) : letter ? (
-              <span
-                className="manga-tools-shop-letter"
-                aria-hidden="true"
-                style={{ backgroundColor: letter.color }}
-              >
-                {letter.letter}
-              </span>
-            ) : null}
-            {link.code ? (
-              <span className="manga-tools-shop-code">{link.code}</span>
-            ) : null}
-          </a>
+            <a
+              className="manga-tools-shop-badge"
+              href={link.url}
+              title={title}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <ShopIcon shop={link.shop} alt={link.shop.name} />
+              {link.code ? (
+                <span className="manga-tools-shop-code">{link.code}</span>
+              ) : null}
+            </a>
+          </Badge>
         );
       })}
     </span>

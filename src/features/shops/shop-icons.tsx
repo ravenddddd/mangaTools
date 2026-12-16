@@ -1,16 +1,12 @@
-/** Shop icons: uploaded images, presets, and file reading. */
-// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
-import { React } from "@/ui/react";
-import { shopIconUrl, shopLetter } from "./shops";
-import type { Shop } from "./shop-model";
+/** Shop icon uploads: reading an image into a 32px PNG data URI. */
 
 /**
  * Reads an image and answers a 32×32 PNG as a data URI.
  *
  * The settings are one JSON value in Stash's configuration, so an icon has to
  * *be* the bytes: there is no file of the plugin's own it could point at. 32px is
- * enough for both places it is drawn (a 16px head and a 15px badge) and keeps the
- * value to a few kilobytes rather than whatever the user happened to pick.
+ * enough for every place it is drawn at 16px and keeps the value to a few
+ * kilobytes rather than whatever the user happened to pick.
  */
 export function iconFromFile(file: File, done: (icon: string) => void): void {
   const reader = new FileReader();
@@ -43,35 +39,4 @@ export function iconFromFile(file: File, done: (icon: string) => void): void {
   };
   reader.onerror = () => done("");
   reader.readAsDataURL(file);
-}
-
-/**
- * A shop's icon, or the first letter of its name on the colour that name gives
- * it — the same block the badges and the link-row heads draw.
- */
-export function ShopIcon(props: { shop: Shop; alt?: string }) {
-  const src = shopIconUrl(props.shop);
-  if (src) {
-    return (
-      <img
-        className="manga-tools-shop-icon"
-        src={src}
-        alt={props.alt ?? ""}
-        draggable={false}
-      />
-    );
-  }
-
-  const letter = shopLetter(props.shop);
-  if (!letter) return null;
-
-  return (
-    <span
-      className="manga-tools-shop-letter"
-      aria-hidden="true"
-      style={{ backgroundColor: letter.color }}
-    >
-      {letter.letter}
-    </span>
-  );
 }

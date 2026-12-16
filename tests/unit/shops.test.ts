@@ -119,6 +119,13 @@ describe("the badges", () => {
     const badges = [...container.querySelectorAll(".manga-tools-shop-badge")];
     expect(badges.length).toBe(2);
     expect(
+      [
+        ...container.querySelectorAll(
+          ".manga-tools-shop-badges > span.badge.badge-secondary.tag-item.tag-link"
+        ),
+      ].length
+    ).toBe(2);
+    expect(
       badges.map(
         (badge) => badge.querySelector(".manga-tools-shop-code")?.textContent
       )

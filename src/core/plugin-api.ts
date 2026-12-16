@@ -444,7 +444,7 @@ export interface IPluginApi {
       ApolloLink?: MangaToolsApolloLinkClass;
     };
     /** react-bootstrap: settings switches, the sidebar's button/collapse, the modal */
-    Bootstrap?: {
+    Bootstrap: {
       Form: {
         Switch: ComponentType<Record<string, unknown>>;
         /**
@@ -462,6 +462,8 @@ export interface IPluginApi {
         Control?: ComponentType<Record<string, unknown>>;
       };
       Button: ComponentType<Record<string, unknown>>;
+      /** The base of Stash's native tag chips and the shop links in the details block. */
+      Badge: ComponentType<Record<string, unknown>>;
       /**
        * The card a settings section's rows sit in. Optional: the settings page
        * falls back to a plain `.card` div, which is the markup react-bootstrap
