@@ -16,6 +16,7 @@ export const bulkState = {
   ...EMPTY_PENDING,
   selectedIds: [] as string[],
   linkInstalled: false,
+  applying: false,
 };
 
 /** Clears every pending bulk field change, leaving selection and link state. */

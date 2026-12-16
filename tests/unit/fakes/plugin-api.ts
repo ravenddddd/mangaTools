@@ -38,6 +38,68 @@ const XModal = Object.assign(wrapper("x-modal"), {
   Header: wrapper("x-modal-header"),
 });
 
+type FakeObserver<T> = {
+  next(value: T): void;
+  error(error: unknown): void;
+  complete(): void;
+};
+
+type FakeSubscription = { unsubscribe(): void };
+type FakeTeardown = (() => void) | FakeSubscription | undefined;
+
+/** A minimal Apollo-style Observable for testing link success and failure. */
+export class FakeObservable<T = unknown> {
+  private subscriber: (observer: FakeObserver<T>) => FakeTeardown;
+
+  constructor(subscriber: (observer: FakeObserver<T>) => FakeTeardown) {
+    this.subscriber = subscriber;
+  }
+
+  subscribe(observer: Partial<FakeObserver<T>>): FakeSubscription {
+    let closed = false;
+    let cleanup: FakeTeardown;
+    const runCleanup = () => {
+      if (typeof cleanup === "function") cleanup();
+      else cleanup?.unsubscribe();
+    };
+    const safe: FakeObserver<T> = {
+      next: (value) => {
+        if (!closed) observer.next?.(value);
+      },
+      error: (err) => {
+        if (closed) return;
+        closed = true;
+        observer.error?.(err);
+        runCleanup();
+      },
+      complete: () => {
+        if (closed) return;
+        closed = true;
+        observer.complete?.();
+        runCleanup();
+      },
+    };
+    cleanup = this.subscriber(safe);
+    return {
+      unsubscribe: () => {
+        if (closed) return;
+        closed = true;
+        runCleanup();
+      },
+    };
+  }
+
+  map<R>(fn: (value: T) => R): FakeObservable<R> {
+    return new FakeObservable<R>((observer) =>
+      this.subscribe({
+        next: (value) => observer.next(fn(value)),
+        error: (err) => observer.error(err),
+        complete: () => observer.complete(),
+      })
+    );
+  }
+}
+
 /** The message catalogues Stash's own strings come from, per UI language */
 export const MESSAGES: { [locale: string]: { [id: string]: string } } = {
   "zh-CN": {
@@ -607,6 +669,7 @@ api.libraries = {
         return { __chain: links };
       }
     },
+    Observable: FakeObservable,
   },
 };
 

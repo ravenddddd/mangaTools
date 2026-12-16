@@ -88,6 +88,12 @@ const isRemoveOption = (option: { remove?: boolean } | null): boolean =>
 export function BulkFieldsRow() {
   useGlobalVersion();
 
+  const applying = bulkState.applying;
+  const edit = (change: () => void) => {
+    if (applying) return;
+    change();
+    emit();
+  };
   const intl = useIntl();
   const Select = resolveSelect();
 
@@ -161,19 +167,20 @@ export function BulkFieldsRow() {
   // mix, keep→mark→unmark→keep. Marking first matches a checkbox the reader
   // has to confirm before it will ever remove a mark.
   const cycleManga = () => {
-    if (aggregate === "all") {
-      bulkState.manga = bulkState.manga === "unmark" ? null : "unmark";
-    } else if (aggregate === "none") {
-      bulkState.manga = bulkState.manga === "mark" ? null : "mark";
-    } else {
-      bulkState.manga =
-        bulkState.manga === null
-          ? "mark"
-          : bulkState.manga === "mark"
-            ? "unmark"
-            : null;
-    }
-    emit();
+    edit(() => {
+      if (aggregate === "all") {
+        bulkState.manga = bulkState.manga === "unmark" ? null : "unmark";
+      } else if (aggregate === "none") {
+        bulkState.manga = bulkState.manga === "mark" ? null : "mark";
+      } else {
+        bulkState.manga =
+          bulkState.manga === null
+            ? "mark"
+            : bulkState.manga === "mark"
+              ? "unmark"
+              : null;
+      }
+    });
   };
 
   // The mark is native organized-style markup — a form-group wrapping a
@@ -189,6 +196,7 @@ export function BulkFieldsRow() {
           id="manga_tools_manga"
           ref={setIndeterminate}
           checked={tri === true}
+          disabled={applying}
           onChange={cycleManga}
         />
         <label className="form-check-label" htmlFor="manga_tools_manga">
@@ -279,10 +287,12 @@ export function BulkFieldsRow() {
         className="btn btn-secondary manga-tools-chip"
         aria-label={offeredInfo.name}
         title={suggestedLanguageTitle(offeredInfo.name, offered.count)}
-        onClick={() => {
-          bulkState.language = { kind: "set", value: offered.code };
-          emit();
-        }}
+        disabled={applying}
+        onClick={() =>
+          edit(() => {
+            bulkState.language = { kind: "set", value: offered.code };
+          })
+        }
       >
         {wandIcon ? <Icon icon={wandIcon} /> : null}
       </button>
@@ -303,6 +313,7 @@ export function BulkFieldsRow() {
           classNamePrefix="react-select"
           inputId="manga_tools_language"
           isClearable
+          isDisabled={applying}
           isSearchable={false}
           // The dialog is a scrolling modal, so the menu has to escape it.
           menuPortalTarget={document.body}
@@ -313,16 +324,17 @@ export function BulkFieldsRow() {
           components={{ IndicatorSeparator: () => null }}
           // Clearing means "leave the language alone", exactly as clearing the
           // studio field means "leave the studio alone" — neither sends a value.
-          onChange={(opt: BulkOption | null) => {
-            if (!opt) {
-              bulkState.language = null;
-            } else if (isRemoveOption(opt)) {
-              bulkState.language = { kind: "remove" };
-            } else {
-              bulkState.language = { kind: "set", value: opt.value };
-            }
-            emit();
-          }}
+          onChange={(opt: BulkOption | null) =>
+            edit(() => {
+              if (!opt) {
+                bulkState.language = null;
+              } else if (isRemoveOption(opt)) {
+                bulkState.language = { kind: "remove" };
+              } else {
+                bulkState.language = { kind: "set", value: opt.value };
+              }
+            })
+          }
         />
         {suggestionButton}
       </div>
@@ -359,6 +371,7 @@ export function BulkFieldsRow() {
           classNamePrefix="react-select"
           inputId="manga_tools_censorship"
           isClearable
+          isDisabled={applying}
           isSearchable={false}
           menuPortalTarget={document.body}
           placeholder={t("mangaTools.censorship.unset")}
@@ -366,16 +379,17 @@ export function BulkFieldsRow() {
           options={[...censorshipChoices, removeOption]}
           formatOptionLabel={formatCensorshipWithRemove}
           components={{ IndicatorSeparator: () => null }}
-          onChange={(opt: BulkOption | null) => {
-            if (!opt) {
-              bulkState.censorship = null;
-            } else if (isRemoveOption(opt)) {
-              bulkState.censorship = { kind: "remove" };
-            } else {
-              bulkState.censorship = { kind: "set", value: opt.value };
-            }
-            emit();
-          }}
+          onChange={(opt: BulkOption | null) =>
+            edit(() => {
+              if (!opt) {
+                bulkState.censorship = null;
+              } else if (isRemoveOption(opt)) {
+                bulkState.censorship = { kind: "remove" };
+              } else {
+                bulkState.censorship = { kind: "set", value: opt.value };
+              }
+            })
+          }
         />
       </div>
     </div>
@@ -392,9 +406,10 @@ export function BulkFieldsRow() {
   const showOriginal = fieldShowing("original");
 
   const updateGroup = (next: typeof bulkState.group) => {
-    bulkState.group = next;
-    if (next?.kind === "set" && showOriginal) bulkState.original = "notRaw";
-    emit();
+    edit(() => {
+      bulkState.group = next;
+      if (next?.kind === "set" && showOriginal) bulkState.original = "notRaw";
+    });
   };
 
   // Raw is the reason there is no group to enter, so the box says which of the two
@@ -447,19 +462,20 @@ export function BulkFieldsRow() {
               ? "notRaw"
               : null;
 
-    if (next === "raw") {
-      bulkState.groupBeforeRaw = { pending: bulkState.group };
-      bulkState.group = { kind: "remove" };
-    } else if (bulkState.groupBeforeRaw) {
-      // Whatever raw took comes back exactly as it was — which for a selection with
-      // no group of its own is "nothing pending", not a name this dialog would have
-      // had to invent.
-      bulkState.group = bulkState.groupBeforeRaw.pending;
-      bulkState.groupBeforeRaw = null;
-    }
+    edit(() => {
+      if (next === "raw") {
+        bulkState.groupBeforeRaw = { pending: bulkState.group };
+        bulkState.group = { kind: "remove" };
+      } else if (bulkState.groupBeforeRaw) {
+        // Whatever raw took comes back exactly as it was — which for a selection with
+        // no group of its own is "nothing pending", not a name this dialog would have
+        // had to invent.
+        bulkState.group = bulkState.groupBeforeRaw.pending;
+        bulkState.groupBeforeRaw = null;
+      }
 
-    bulkState.original = next;
-    emit();
+      bulkState.original = next;
+    });
   };
 
   // **Name order, always.** The edit form's list can be ordered by use
@@ -522,7 +538,7 @@ export function BulkFieldsRow() {
       }
       aria-label={t("mangaTools.translationGroup.original")}
       title={originalTitle}
-      disabled={noLanguage}
+      disabled={noLanguage || applying}
       onClick={cycleOriginal}
     >
       {steakIcon}
@@ -542,7 +558,7 @@ export function BulkFieldsRow() {
           classNamePrefix="react-select"
           inputId="manga_tools_translation_group"
           isClearable
-          isDisabled={rawShown || noLanguage}
+          isDisabled={rawShown || noLanguage || applying}
           menuPortalTarget={document.body}
           placeholder={t(
             noLanguage
@@ -602,7 +618,7 @@ export function BulkFieldsRow() {
             id="manga_tools_original"
             ref={setOriginalIndeterminate}
             checked={rawState === "raw"}
-            disabled={noLanguage}
+            disabled={noLanguage || applying}
             title={originalTitle}
             onChange={cycleOriginal}
           />

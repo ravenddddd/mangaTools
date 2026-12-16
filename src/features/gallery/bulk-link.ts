@@ -273,13 +273,6 @@ function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
 
   if (!Object.keys(partial).length && !remove.length) return false;
 
-  // The route is checked here as well as by the row's mount, so "these fields
-  // are only ever written on a gallery page" is a stated constraint rather than
-  // a consequence of where the row happens to render.
-  if (!isGalleryContext()) return false;
-
-  if (!isGalleryBulkUpdate(operation.query)) return false;
-
   const input = operation.variables
     ? (operation.variables.input as { ids?: unknown } | undefined)
     : undefined;
@@ -340,26 +333,58 @@ export function installBulkLink(): void {
   client.setLink(
     Apollo.ApolloLink.from([
       new Apollo.ApolloLink((operation, forward) => {
-        if (!applyPendingFields(operation)) {
-          return forward(operation);
+        const galleryBulk =
+          isGalleryContext() && isGalleryBulkUpdate(operation.query);
+        if (!galleryBulk) return forward(operation);
+
+        const modified = applyPendingFields(operation);
+        if (modified) {
+          console.info(
+            "[mangaTools] bulk update: sending the manga fields with the dialog's own update"
+          );
         }
 
-        console.info(
-          "[mangaTools] bulk update: sending the manga fields with the dialog's own update"
-        );
+        bulkState.applying = true;
+        emit();
 
-        // Cleared only once the update actually succeeded, so a failed Apply
-        // can simply be retried with the row still filled in.
-        return forward(operation).map((result) => {
-          resetBulkPending();
-
-          // The badges read the plugin's own store, which this update has just
-          // invalidated. Without this the covers keep the old flag until the
-          // next poll or navigation.
-          refreshAfterWrite();
+        let settled = false;
+        const settle = (succeeded: boolean) => {
+          if (settled) return false;
+          settled = true;
+          if (succeeded && modified) {
+            resetBulkPending();
+            refreshAfterWrite();
+          }
+          bulkState.applying = false;
           emit();
-
+          return true;
+        };
+        const succeed = (result: unknown) => {
+          settle(true);
           return result;
+        };
+
+        const stream = forward(operation);
+        const Observable = Apollo.Observable;
+        const subscribe = stream.subscribe?.bind(stream);
+        if (!Observable || !subscribe) {
+          return stream.map((result) => succeed(result));
+        }
+
+        return new Observable((observer) => {
+          const subscription = subscribe({
+            next(result) {
+              observer.next(succeed(result));
+            },
+            error(error) {
+              settle(false);
+              observer.error(error);
+            },
+            complete() {
+              observer.complete();
+            },
+          });
+          return () => subscription.unsubscribe();
         });
       }),
       previous,

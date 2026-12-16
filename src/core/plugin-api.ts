@@ -192,9 +192,25 @@ export interface MangaToolsApolloOperation {
   variables: Record<string, unknown>;
 }
 
-/** What forwarding an operation returns; only `map` is used here */
+/** What forwarding an operation returns; a link may map or subscribe to it */
 export interface MangaToolsApolloObservable {
   map(fn: (result: unknown) => unknown): MangaToolsApolloObservable;
+  subscribe?(observer: {
+    next?(value: unknown): void;
+    error?(error: unknown): void;
+    complete?(): void;
+  }): { unsubscribe(): void };
+}
+
+/** The constructor Apollo uses for link observables. */
+export interface MangaToolsApolloObservableClass {
+  new (
+    subscriber: (observer: {
+      next(value: unknown): void;
+      error(error: unknown): void;
+      complete(): void;
+    }) => (() => void) | { unsubscribe(): void } | undefined
+  ): MangaToolsApolloObservable;
 }
 
 /** What a link calls to pass the operation further down the chain */
@@ -442,6 +458,7 @@ export interface IPluginApi {
     Apollo?: {
       gql?: MangaToolsGql;
       ApolloLink?: MangaToolsApolloLinkClass;
+      Observable?: MangaToolsApolloObservableClass;
     };
     /** react-bootstrap: settings switches, the sidebar's button/collapse, the modal */
     Bootstrap: {

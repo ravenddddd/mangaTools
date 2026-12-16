@@ -10,9 +10,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { client, mutations } from "./fakes/plugin-api";
+import { client, FakeObservable, mutations } from "./fakes/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+} from "@testing-library/react";
 import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { settings } from "../../src/core/settings";
@@ -70,19 +76,54 @@ beforeEach(() => {
 
 const MANGA = { "plugin.mangaTools.manga": "true" };
 
+function linkRequest(): {
+  request: (op: unknown, forward: (op: unknown) => unknown) => FakeObservable;
+} {
+  const chain = client.link as { __chain: unknown[] };
+  return chain.__chain[0] as {
+    request: (op: unknown, forward: (op: unknown) => unknown) => FakeObservable;
+  };
+}
+
+const languageControl = () =>
+  document.querySelector(
+    'select[id="manga_tools_language"]'
+  ) as HTMLSelectElement;
+
+/** Runs Apply with a forward whose observer the test can resolve or reject. */
+function deferredRequest(): {
+  result: FakeObservable;
+  observer: () => {
+    next(value: unknown): void;
+    error(error: unknown): void;
+    complete(): void;
+  } | null;
+} {
+  let observer: {
+    next(value: unknown): void;
+    error(error: unknown): void;
+    complete(): void;
+  } | null = null;
+  const forward = () =>
+    new FakeObservable((current) => {
+      observer = current;
+      return { unsubscribe() {} };
+    });
+  return {
+    result: linkRequest().request(operation(), forward),
+    observer: () => observer,
+  };
+}
+
 /** Runs the dialog's own Apply through the chain the plugin installed, and
  * returns what it merged into the operation's custom fields */
 function applyCustomFields(op: unknown = operation()): unknown {
-  const chain = client.link as { __chain: unknown[] };
-  const link = chain.__chain[0] as {
-    request: (op: unknown, forward: unknown) => unknown;
-  };
   let forwarded: unknown = null;
-  const forward = (op: unknown) => {
-    forwarded = op;
+  const forward = (current: unknown) => {
+    forwarded = current;
     return { map: (fn: (value: unknown) => unknown) => fn({ data: {} }) };
   };
-  link.request(op, forward);
+  linkRequest().request(op, forward);
   return (
     forwarded as {
       variables?: { input?: { custom_fields?: unknown } };
@@ -229,6 +270,63 @@ describe("the bulk write", () => {
     expect(applyCustomFields(withFragment)).toStrictEqual({
       partial: { "plugin.mangaTools.language": "ja" },
     });
+  });
+
+  it("disables the rows while Apply is in flight and restores them on failure", async () => {
+    await openFor(["1"], [{ id: "1", custom_fields: MANGA }]);
+    pick("manga_tools_language", "ja");
+
+    const pending = deferredRequest();
+    const errors: unknown[] = [];
+    pending.result.subscribe({
+      error: (error) => errors.push(error),
+    });
+    await waitFor(() => {
+      expect(
+        languageControl().disabled,
+        "the rows are disabled while waiting"
+      ).toBe(true);
+    });
+
+    act(() => {
+      pending.observer()?.error(new Error("refused"));
+    });
+    await waitFor(() => {
+      expect(
+        languageControl().disabled,
+        "the rows return after a failure"
+      ).toBe(false);
+    });
+    expect(errors.length, "the error still reaches Stash").toBe(1);
+    expect(languageControl().value, "the pending value is kept for retry").toBe(
+      "ja"
+    );
+    expect(applyCustomFields()).toStrictEqual({
+      partial: { "plugin.mangaTools.language": "ja" },
+    });
+  });
+
+  it("re-enables the rows and clears pending values after success", async () => {
+    await openFor(["1"], [{ id: "1", custom_fields: MANGA }]);
+    pick("manga_tools_language", "ja");
+
+    const pending = deferredRequest();
+    pending.result.subscribe({});
+    await waitFor(() => expect(languageControl().disabled).toBe(true));
+
+    act(() => {
+      pending.observer()?.next({ data: {} });
+      pending.observer()?.complete();
+    });
+    await waitFor(() => {
+      expect(languageControl().disabled, "the rows return after success").toBe(
+        false
+      );
+    });
+    expect(
+      applyCustomFields(),
+      "the successful update cleared the pending value"
+    ).toBeUndefined();
   });
 
   it("writes the mark and a picked value in one update", async () => {
