@@ -10,16 +10,13 @@
  * while the card is open.
  *
  * Each card keeps its own working copy, read from the applied filter when the
- * dialog opens and edited through the same row components and selection logic
- * as the sidebar. Closing with Cancel discards the copy because it dies with the
- * dialog; Apply merges every edited field into the filter Stash committed, in
- * one URL write (see merge).
+ * dialog opens. Closing with Cancel discards the copy because it dies with the
+ * dialog; Apply merges changed fields into the filter Stash committed, in one
+ * URL write (see merge).
  *
  * The dialog's tag row reports the dialog's working copy, not the applied
- * filter, so it is kept in step with the cards: Stash's tags for our fields are
- * re-worded and hidden as the copy shrinks, and tags the copy has no element for
- * yet are drawn beside them. That is the same arrangement the Language card
- * always used, extended to the other four fields.
+ * filter, so Stash's tags for our fields are re-worded and hidden as the copy
+ * shrinks, and tags the copy has no element for yet are drawn beside them.
  */
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
@@ -62,7 +59,6 @@ import {
 import { tn } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { ClearableInput } from "@/native/components/Shared/ClearableInput";
-import { useFocus } from "@/native/stash";
 import {
   FilterRow,
   isTagOf,
@@ -84,7 +80,7 @@ const PluginApi = requirePluginApi();
 /** How long Apply waits for Stash to commit a changed model before merging as-is. */
 const APPLY_SETTLE_MS = 200;
 
-/** One valued field's card: the same rows as its sidebar section, include/exclude */
+/** One valued field's card: include/exclude over the field's options. */
 function ValuedDialogCard(props: {
   field: ValuedField;
   choice: MangaToolsLanguageSelection;
@@ -93,7 +89,6 @@ function ValuedDialogCard(props: {
   onQuery: (next: string) => void;
 }) {
   useLocale();
-  const searchInput = useFocus();
   const field = props.field;
   const choice = props.choice;
   const query = props.query;
@@ -131,7 +126,6 @@ function ValuedDialogCard(props: {
       <div className="selectable-filter">
         {field.search ? (
           <ClearableInput
-            focus={searchInput}
             value={query}
             setValue={props.onQuery}
             placeholder={tn("actions.search", "Search") + "…"}

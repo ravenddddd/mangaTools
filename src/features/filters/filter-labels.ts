@@ -77,8 +77,6 @@ const VALUED_FIELDS: { [name: string]: ValuedField } = {
   censorship: {
     key: CENSORSHIP_FIELD_NAME,
     heading: censorshipHeading,
-    // Called through the namespace import on every use rather than captured: the module that
-    // publishes it is loaded after this one in some import orders.
     valueName: (value) => censorshipLabel(value),
   },
   translationGroup: {
@@ -269,14 +267,14 @@ export function tagLabels(
  */
 export function fieldTagLabels(
   filter: MangaToolsFilterModel,
-  fieldName: string
+  fieldKey: string
 ): string[] | null {
   const criterion = customFieldsCriterion(filter);
   const conditions = criterion?.value || [];
   const labels: string[] = [];
 
   for (let i = 0; i < conditions.length; i++) {
-    if (ownField(conditions[i].field) !== fieldName) continue;
+    if (ownField(conditions[i].field) !== fieldKey) continue;
 
     const label = conditionLabel(conditions[i]);
     if (label === null) return null;
@@ -287,17 +285,8 @@ export function fieldTagLabels(
 }
 
 /**
- * Localised text for the "language" label.
- *
- * Reuses config.ui.language.heading straight out of Stash's own locale files.
- * It exists in **every** locale Stash ships (en-GB, zh-CN, ja-JP, …), so this gets
- * all of Stash's UI languages for free instead of maintaining a label table here.
- * of maintaining a label table here.
- *
- * Written twice until the tools half's surfaces stopped importing from its entry
- * file — the copy here existed precisely so that this module would not have to
- * reach back into manage.tsx. With the dependency running one way, the entry file
- * imports this one and the other copy is gone.
+ * Localised text for the "language" label, reusing Stash's own locale key
+ * `config.ui.language.heading` so every Stash UI language comes for free.
  */
 export function fieldLabel(): string {
   return tn("config.ui.language.heading", "Language");
@@ -325,6 +314,3 @@ export function translationGroupHeading(): string {
 export function originalHeading(): string {
   return t("mangaTools.filter.original.heading");
 }
-
-// Exported for the unit tests, which exercise the read/merge rules against a
-// stub filter model without rendering anything.

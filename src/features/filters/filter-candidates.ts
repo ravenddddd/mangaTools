@@ -1,21 +1,11 @@
 /**
- * Manga Tools — the sidebar's linked filter candidates.
+ * The sidebar's linked filter candidates.
  *
- * The sidebar offers each field's values from the galleries the current filter
- * actually matches, the way stashDiscoverLite's filter sections ask their
- * backend for candidates in the active criteria's scope. The section's own
- * condition is left out of that scope: choosing a language should narrow the
- * translation groups offered, but not the languages offered by the language
- * section itself.
- *
- * The query is one `findGalleries` over the current criteria with `per_page: -1`
- * and only `custom_fields` selected, no-cache because these are not this
- * plugin's store objects. A section asks only once it is opened; sections that
- * share a scope share the request and its last answer, which is dropped when
- * the store refreshes. The whole custom-fields map comes back because GraphQL
- * cannot project one key out of it — the cost is one scan of the matching
- * galleries, not one per render. A failed or unavailable query leaves the
- * candidates unrestricted rather than emptying the list.
+ * Each field offers the values present among galleries matching the filter
+ * without that field's own conditions. A closed section asks nothing; sections
+ * sharing a scope share one request and a short-lived settled answer,
+ * invalidated on store refresh. Failed or unavailable queries leave options
+ * unrestricted rather than emptying the list.
  */
 import { React } from "@/ui/react";
 import { gqlDoc } from "@/core/plugin-api";
@@ -196,10 +186,9 @@ export function candidateValues(
 /**
  * The values the section may offer, or null while unknown/unavailable.
  *
- * `active` is the section's open state: a closed section asks nothing, as
- * stashDiscoverLite's pickers skip their query until opened. The result stays
- * null until a query answers, so options are unrestricted for that first paint
- * and for a Stash that cannot answer.
+ * `active` is the section's open state. The result stays null until a query
+ * answers, so options are unrestricted for the first paint and for a Stash that
+ * cannot answer.
  */
 export function useFieldCandidates(
   filter: MangaToolsFilterModel,

@@ -272,7 +272,7 @@ export function ListTagRemoval(props: { filter: MangaToolsFilterModel }) {
 }
 
 /**
- * The filter the three sections are built from, or null until the list has
+ * The filter the sidebar sections are built from, or null until the list has
  * rendered.
  *
  * They need Stash's filter model — to read the current selection and to write
