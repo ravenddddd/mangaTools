@@ -20,11 +20,10 @@ const OWN_TAG_MARK = "data-manga-tools-own-tag";
 const DIALOG_HOST_CLASS = "manga-tools-dialog-host";
 
 /** The editor box inside every open card, ours and other criteria's alike */
-export const EDITOR_BOX_SELECTOR =
-  ".criterion-list [data-type] .criterion-editor";
+const EDITOR_BOX_SELECTOR = ".criterion-list [data-type] .criterion-editor";
 
 /** The card types this component portals into */
-export const CARD_TYPES = new Set(DIALOG_FIELDS.map(fieldType));
+const CARD_TYPES = new Set(DIALOG_FIELDS.map(fieldType));
 
 /**
  * The tags in the dialog's row, other than the pills inside a card.
@@ -49,17 +48,12 @@ export function dialogRowTags(dialog: Element): HTMLElement[] {
 }
 
 /** The tags in the dialog's row that belong to one field */
-export function dialogFieldTags(
+function dialogFieldTags(
   name: string,
   dialog: Element | null = document.querySelector(".edit-filter-dialog")
 ): HTMLElement[] {
   if (!dialog) return [];
   return dialogRowTags(dialog).filter((tag) => isTagOf(name, tag));
-}
-
-/** The language tags in the dialog's row — the Language card's own list */
-export function dialogLanguageTags(): HTMLElement[] {
-  return dialogFieldTags("language");
 }
 
 /** Open editor boxes of cards this plugin draws, in DOM order. */
@@ -99,7 +93,7 @@ let dialogTagsFallback: HTMLElement | null = null;
 /**
  * The row Stash draws for the criteria it knows about, or null if there is none.
  *
- * Deliberately find-only: manageDialogTags needs to know whether Stash's row is
+ * Deliberately find-only: dialogTagsRow needs to know whether Stash's row is
  * there, and making one as a side effect of asking is how the plugin would end up
  * with a row it does not need.
  *
@@ -107,7 +101,7 @@ let dialogTagsFallback: HTMLElement | null = null;
  * else would tell the two apart, and taking it for Stash's is what would have
  * this module remove the very row it is about to draw into.
  */
-export function stashDialogTagsRow(
+function stashDialogTagsRow(
   dialog: Element | null = document.querySelector(".edit-filter-dialog")
 ): Element | null {
   if (!dialog) return null;
@@ -204,23 +198,6 @@ export function manageDialogFieldTags(
     const display = i < labels.length ? "" : "none";
     if (tags[i].style.display !== display) tags[i].style.display = display;
   }
-}
-
-/** Language-only alias of manageDialogFieldTags, used by the unit tests. */
-export function manageDialogTags(labels: string[]): void {
-  manageDialogFieldTags("language", labels);
-}
-
-/**
- * The labels a card has to draw itself: those the dialog has no tag for.
- *
- * Stash draws a tag per condition of the criterion in its copy, so the first
- * tags are the ones that already have somewhere to go and are handled by
- * manageDialogFieldTags. What is left over is a condition the dialog's copy does
- * not have — the first value picked into a dialog that had none at all.
- */
-export function ownTagLabels(labels: string[]): string[] {
-  return labels.slice(dialogLanguageTags().length);
 }
 
 /**

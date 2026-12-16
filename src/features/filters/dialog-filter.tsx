@@ -47,11 +47,6 @@ import {
   manageDialogFieldTags,
   tagRemoveTarget,
 } from "./dialog-tags";
-export {
-  clickedTagRemove,
-  manageDialogTags,
-  ownTagLabels,
-} from "./dialog-tags";
 import {
   DIALOG_FIELDS,
   type Choices,
@@ -69,7 +64,7 @@ import { useLocale } from "@/i18n/use-locale";
 import { ClearableInput } from "@/native/components/Shared/ClearableInput";
 import { useFocus } from "@/native/stash";
 import {
-  LanguageRow,
+  FilterRow,
   isTagOf,
   matchesQuery,
   presenceFilterOptions,
@@ -149,8 +144,7 @@ function ValuedDialogCard(props: {
         ) : null}
         <ul>
           {choice.modifier ? (
-            <LanguageRow
-              variant="dialog"
+            <FilterRow
               modifier
               state="included"
               label={
@@ -164,9 +158,8 @@ function ValuedDialogCard(props: {
             />
           ) : null}
           {chosen.map((o) => (
-            <LanguageRow
+            <FilterRow
               key={"in-" + o.value}
-              variant="dialog"
               state="included"
               label={o.label}
               {...field.rowMark(o)}
@@ -177,8 +170,7 @@ function ValuedDialogCard(props: {
           ))}
           {excludedChosen.map((o) => (
             <li key={"ex-" + o.value} className="excluded-object">
-              <LanguageRow
-                variant="dialog"
+              <FilterRow
                 state="excluded"
                 label={o.label}
                 {...field.rowMark(o)}
@@ -189,8 +181,7 @@ function ValuedDialogCard(props: {
             </li>
           ))}
           {showModifiers ? (
-            <LanguageRow
-              variant="dialog"
+            <FilterRow
               modifier
               state="candidate"
               canExclude={false}
@@ -201,8 +192,7 @@ function ValuedDialogCard(props: {
             />
           ) : null}
           {showModifiers ? (
-            <LanguageRow
-              variant="dialog"
+            <FilterRow
               modifier
               state="candidate"
               canExclude={false}
@@ -213,9 +203,8 @@ function ValuedDialogCard(props: {
             />
           ) : null}
           {candidates.map((o) => (
-            <LanguageRow
+            <FilterRow
               key={o.value}
-              variant="dialog"
               state="candidate"
               label={o.label}
               {...field.rowMark(o)}
@@ -253,9 +242,8 @@ function PresenceDialogCard(props: {
       <div className="selectable-filter">
         <ul>
           {chosen.map((o) => (
-            <LanguageRow
+            <FilterRow
               key={o.value}
-              variant="dialog"
               state="included"
               label={o.label}
               onClick={() => {
@@ -264,9 +252,8 @@ function PresenceDialogCard(props: {
             />
           ))}
           {candidates.map((o) => (
-            <LanguageRow
+            <FilterRow
               key={o.value}
-              variant="dialog"
               state="candidate"
               label={o.label}
               singleValue
@@ -725,6 +712,3 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     </>
   );
 }
-
-// Exported so the unit tests can exercise the dialog's tag machinery without
-// mounting the cards themselves.

@@ -11,15 +11,24 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-// The field names are published by this module; the tag test reads them.
-import "../../src/features/filters/dialog-filter";
-import "../../src/features/filters/sidebar-filter";
 import {
   clickedTagRemove,
-  manageDialogTags,
-  ownTagLabels,
-} from "../../src/features/filters/dialog-filter";
+  dialogRowTags,
+  manageDialogFieldTags,
+} from "../../src/features/filters/dialog-tags";
+import { isTagOf } from "../../src/features/filters/filter-ui";
 import { relabelTags } from "../../src/features/filters/sidebar-filter";
+
+const manageDialogTags = (labels: string[]) =>
+  manageDialogFieldTags("language", labels);
+
+const ownTagLabels = (labels: string[]) => {
+  const dialog = document.querySelector(".edit-filter-dialog");
+  const count = dialog
+    ? dialogRowTags(dialog).filter((tag) => isTagOf("language", tag)).length
+    : 0;
+  return labels.slice(count);
+};
 
 /** Stash's tag, as its dialog draws one */
 function tag(text: string): HTMLElement {

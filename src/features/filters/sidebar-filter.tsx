@@ -21,16 +21,8 @@
  * tests navigate. See the note on languageChip in fields/language.tsx for the
  * same rule where no hook is involved.
  *
- * The three valued sections were one section written three times until they
- * became this, and writing them once turned up two places where they did not
- * agree: the group's candidates did not step aside while (Any)/(None) was set,
- * and its search box was not emptied when a row was picked. **Both were
- * oversights and both are gone** — with one function there is nothing left to
- * disagree with, and the rule the language section has always followed now holds
- * for all three: two sections must not behave differently for no reason the
- * reader can see.
- *
- * One difference is not an oversight and stays; see plainCandidates.
+ * The three valued sections share one implementation so their behavior cannot
+ * drift apart.
  */
 import { React } from "@/ui/react";
 import { SlotIcon } from "@/features/icons/icons";
@@ -142,8 +134,8 @@ function isTouchDevice(): boolean {
  * The dialog's row is excluded on purpose, because the two rows mean different
  * things: this one reports the filter the list is *applied* to, which is what the
  * labels this plugin builds describe, while the dialog's reports the dialog's
- * working copy, which may be ahead of it. See manageDialogTags in
- * dialog-filter.tsx for that one.
+ * working copy, which may be ahead of it. See manageDialogFieldTags in
+ * dialog-tags.tsx for that one.
  */
 function listFieldTags(isField: (tag: Element) => boolean): Element[] {
   const all = document.querySelectorAll(TAG_SELECTOR);
@@ -475,19 +467,6 @@ type ValuedSectionProps = {
   search?: boolean;
   /** A repair to the criterion Stash owns, which only the language field needs */
   adopt?: (filter: MangaToolsFilterModel) => void;
-  /**
-   * Whether a *candidate* row carries nothing before its label.
-   *
-   * The translation group's does not, and **this one is a rule rather than a
-   * difference**: its list is answering "which group", while the flag a group
-   * could carry is its galleries' usual language — a suggestion about a different
-   * field, and the two other valued lists are the ones that draw a flag.
-   *
-   * Nothing is drawn either way today, because translationGroupOptions sets no
-   * flag on its options; what this says is that the row would not draw one if it
-   * had. 06-sidebar.js asserts the absence, which is where the rule is checked.
-   */
-  plainCandidates?: boolean;
 };
 
 /** What a row draws before its label: the field's own leading mark, else its flag */
@@ -673,7 +652,7 @@ function useValuedSection(props: ValuedSectionProps) {
       id: valueId(o.value),
       label: o.label,
       className: ROW_CLASS,
-      leading: props.plainCandidates ? null : leadingFor(props, o),
+      leading: leadingFor(props, o),
     });
   });
 
@@ -776,7 +755,6 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       relabel: relabelGroupTags,
       options: translationGroupOptions,
       search: true,
-      plainCandidates: true,
     },
   };
 
@@ -996,6 +974,3 @@ export function SidebarTranslationGroupFilter(props: {
     filter: props.filter,
   });
 }
-
-// Exported so the unit tests can exercise the tag re-wording without rendering
-// a section.

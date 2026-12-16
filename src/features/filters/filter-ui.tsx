@@ -1,9 +1,5 @@
 /**
- * Manga Tools — the UI both filter surfaces share.
- *
- * The sidebar sections and the dialog's filter cards draw the same rows and offer
- * the same choices, so the pieces they have in common live here: the LanguageRow
- * (with its Flag), the option lists and query matching, and the DOM primitives
+ * Shared filter presentation: option lists, dialog rows, and the DOM primitives
  * that recognise Stash's tags for our criteria.
  *
  * The tag recognisers are deliberately in one place. `TAGGED_FIELDS` carries each
@@ -119,7 +115,7 @@ export function flagOf(option: MangaToolsOption): string | null {
  * What a language row draws before its label: its flag, or — for the one value that
  * is not a place — this plugin's own mark.
  *
- * Spread onto a LanguageRow, so it says `flag` for every language and `leading` for
+ * Spread onto a FilterRow, so it says `flag` for every language and `leading` for
  * the one that has none; a value the table cannot name gets neither, which is what
  * such a value has always got. See noLanguageMark in fields/language.tsx.
  */
@@ -196,21 +192,10 @@ export function flagElement(
   ) : null;
 }
 
-/**
- * One row of a language list.
- *
- * Shared by the sidebar section and the dialog's card, because the two draw the
- * same four things: a value that can be picked, one that has been picked, one
- * that has been excluded, and the two modifier entries. What differs is only the
- * wrapper — Stash's sidebar list puts the label in a `label-group` and wraps it
- * in a truncated span, while its dialog list uses bare divs and gives a picked
- * row an extra empty div — so that is what `variant` selects. Rendering them
- * separately is how the two drifted apart before.
- */
-export function LanguageRow(props: {
+/** One row of a dialog field card. */
+export function FilterRow(props: {
   label: string;
   state: "candidate" | "included" | "excluded";
-  variant: "sidebar" | "dialog";
   flag?: string | null;
   /** A leading element drawn where a flag would go — the censorship chess icon. */
   leading?: ReactElement | null;
@@ -240,7 +225,6 @@ export function LanguageRow(props: {
 
   const selected = props.state !== "candidate";
   const excluded = props.state === "excluded";
-  const sidebar = props.variant === "sidebar";
 
   function setHover(next: boolean) {
     return () => {
@@ -270,9 +254,6 @@ export function LanguageRow(props: {
       className={
         (selected ? "selected-object" : "unselected-object") +
         (props.modifier ? " modifier-object" : "") +
-        // This plugin's own rows, for the stylesheet: `.label-group` is a flex box
-        // Stash's own rows use too, and the one rule that goes with it here (the
-        // icon does not shrink; see mangaTools.css) must not restyle their list.
         " manga-tools-row"
       }
     >
@@ -285,7 +266,7 @@ export function LanguageRow(props: {
         onFocus={setHover(true)}
         onBlur={setHover(false)}
       >
-        <div className={sidebar ? "label-group" : undefined}>
+        <div>
           <Icon
             className={
               "fa-fw " +
@@ -295,40 +276,30 @@ export function LanguageRow(props: {
             icon={icon}
           />
           {props.leading != null ? props.leading : flagElement(props.flag)}
-          {sidebar ? (
-            <span className={"TruncatedText inline " + labelClass}>
-              {props.label}
-            </span>
-          ) : (
-            <span className={labelClass}>{props.label}</span>
-          )}
+          <span className={labelClass}>{props.label}</span>
         </div>
-        {!selected || !sidebar ? (
-          <div>
-            {props.canExclude && !selected && Bootstrap ? (
-              <Bootstrap.Button
-                // Without this the exclude button is a solid blue block: see the
-                // note on the search box's clear button.
-                variant="secondary"
-                className="minimal exclude-button"
-                onClick={(e: { stopPropagation: () => void }) => {
-                  e.stopPropagation();
-                  if (props.onExclude) props.onExclude();
-                }}
-                onKeyDown={(e: { stopPropagation: () => void }) => {
-                  e.stopPropagation();
-                }}
-              >
-                <span className="exclude-button-text">
-                  {sidebar
-                    ? "exclude"
-                    : tn("actions.exclude_lowercase", "exclude")}
-                </span>
-                <Icon className="fa-fw exclude-icon" icon={Solid.faMinus} />
-              </Bootstrap.Button>
-            ) : null}
-          </div>
-        ) : null}
+        <div>
+          {props.canExclude && !selected && Bootstrap ? (
+            <Bootstrap.Button
+              // Without this the exclude button is a solid blue block: see the
+              // note on the search box's clear button.
+              variant="secondary"
+              className="minimal exclude-button"
+              onClick={(e: { stopPropagation: () => void }) => {
+                e.stopPropagation();
+                if (props.onExclude) props.onExclude();
+              }}
+              onKeyDown={(e: { stopPropagation: () => void }) => {
+                e.stopPropagation();
+              }}
+            >
+              <span className="exclude-button-text">
+                {tn("actions.exclude_lowercase", "exclude")}
+              </span>
+              <Icon className="fa-fw exclude-icon" icon={Solid.faMinus} />
+            </Bootstrap.Button>
+          ) : null}
+        </div>
       </a>
     </li>
   );
@@ -351,7 +322,7 @@ export const TAG_SELECTOR = ".filter-tags .tag-item";
  * keys collide; when it does, it rewrites the text and the attribute no longer
  * matches it — so the tag is treated as whatever it now is.
  */
-export const TAG_MARK = "data-manga-tools-language";
+const TAG_MARK = "data-manga-tools-language";
 
 /**
  * Is this tag Stash's tag for a criterion of ours?
@@ -409,7 +380,7 @@ type TaggedField = {
   mark: string;
 };
 
-export const TAGGED_FIELDS: TaggedField[] = [
+const TAGGED_FIELDS: TaggedField[] = [
   { name: "language", key: FIELD_NAME, mark: TAG_MARK },
   {
     name: "censorship",
@@ -469,7 +440,7 @@ export function tagPosition(
 }
 
 /** The text node holding a tag's label */
-export function tagText(tag: Element): Node {
+function tagText(tag: Element): Node {
   return tag.firstChild as Node;
 }
 
