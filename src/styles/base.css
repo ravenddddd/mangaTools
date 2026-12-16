@@ -198,9 +198,10 @@
 
 /*
  * One box per slot, 1em square, in the colour of whatever it sits in. A Font
- * Awesome glyph fills it; an uploaded SVG is drawn as a mask, so the file supplies
- * the shape and the colour comes from here — which is also what keeps an uploaded
- * file harmless: a mask is an image, and an image cannot run script.
+ * Awesome glyph fills it; an uploaded SVG fills an svg.fa-icon the same way, with
+ * the file's shape applied as a mask and the colour coming from here. A mask is
+ * an image, and an image cannot run script, which is what keeps an uploaded file
+ * harmless.
  */
 
 .manga-tools-slot-icon {
@@ -222,9 +223,8 @@
   width: 100%;
 }
 
-.manga-tools-slot-icon.is-mask {
+.manga-tools-slot-icon > .fa-icon.is-mask {
   background-color: currentColor;
-  display: inline-block;
   -webkit-mask: var(--manga-tools-icon) center / contain no-repeat;
   mask: var(--manga-tools-icon) center / contain no-repeat;
 }

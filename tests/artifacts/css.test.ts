@@ -133,8 +133,8 @@ const TOOLS_RULES: [RegExp, string][] = [
     "the five icons share a 1em box, so a glyph and an uploaded SVG come out the same size",
   ],
   [
-    /\.manga-tools-slot-icon\.is-mask\s*\{[^}]*background-color:\s*currentColor[^}]*mask:\s*var\(--manga-tools-icon\)/,
-    "an uploaded SVG masks the file's shape and takes the colour from the text around it",
+    /\.manga-tools-slot-icon\s*>\s*\.fa-icon\.is-mask\s*\{[^}]*background-color:\s*currentColor[^}]*mask:\s*var\(--manga-tools-icon\)/,
+    "an uploaded SVG masks the file's shape onto the same inner svg as a glyph and takes the colour from the text around it",
   ],
   [
     /\.manga-tools-original\s+\.manga-tools-raw-icon[^{]*\{[^}]*width:\s*1\.15em/,

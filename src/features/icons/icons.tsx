@@ -49,13 +49,21 @@ function slotClassName(className?: string): string {
   return "manga-tools-slot-icon" + (className ? " " + className : "");
 }
 
+function SlotBox(props: { className: string; children: React.ReactNode }) {
+  return (
+    <span className={props.className} aria-hidden="true">
+      {props.children}
+    </span>
+  );
+}
+
 function IconGlyph(props: { icon: unknown; className: string }) {
   if (!hasIcon() || !props.icon) return null;
 
   return (
-    <span className={props.className} aria-hidden="true">
+    <SlotBox className={props.className}>
       <Icon icon={props.icon} />
-    </span>
+    </SlotBox>
   );
 }
 
@@ -72,13 +80,18 @@ export function IconView(props: { value: string; className?: string }) {
   const className = slotClassName(props.className);
   if (isUpload(value)) {
     return (
-      <span
-        className={className + " is-mask"}
-        aria-hidden="true"
-        style={
-          { "--manga-tools-icon": `url("${value}")` } as React.CSSProperties
-        }
-      />
+      <SlotBox className={className}>
+        <svg
+          className="svg-inline--fa fa-icon is-mask"
+          aria-hidden="true"
+          focusable="false"
+          role="img"
+          xmlns="http://www.w3.org/2000/svg"
+          style={
+            { "--manga-tools-icon": `url("${value}")` } as React.CSSProperties
+          }
+        />
+      </SlotBox>
     );
   }
 

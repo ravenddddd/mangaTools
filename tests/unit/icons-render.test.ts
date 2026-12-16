@@ -79,17 +79,27 @@ describe("a value is drawn as a glyph, a mask, or nothing", () => {
     expect(glyph?.props.icon, "the prefix chooses the library").toBe(REGULAR);
   });
 
-  it("draws an upload as a mask over its data URI", () => {
+  it("draws an upload as a mask inside the same wrapper as a glyph", () => {
     const upload = "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E";
     settings.icons = { ...DEFAULT_ICONS, mark: upload };
-    const mask = find(SlotIcon({ slot: "mark" }), (n) =>
-      String(n.props?.className || "")
-        .split(" ")
-        .includes("is-mask")
+    const uploadWrapper = find(
+      SlotIcon({ slot: "mark", className: "manga-tools-manga-icon" }),
+      (n) => n.type === "span"
     );
-    expect(mask).toBeTruthy();
+    settings.icons = { ...DEFAULT_ICONS, mark: "faFont" };
+    const glyphWrapper = find(
+      SlotIcon({ slot: "mark", className: "manga-tools-manga-icon" }),
+      (n) => n.type === "span"
+    );
+    expect(uploadWrapper?.props.className).toBe(glyphWrapper?.props.className);
+    expect(uploadWrapper?.props.className).toBe(
+      "manga-tools-slot-icon manga-tools-manga-icon"
+    );
+    const mask = find(uploadWrapper?.props.children, (n) => n.type === "svg");
+    if (!mask) throw new Error("an upload is drawn as an svg");
+    expect(mask.props.className).toBe("svg-inline--fa fa-icon is-mask");
     expect(
-      (mask?.props.style as { [key: string]: string })["--manga-tools-icon"]
+      (mask.props.style as { [key: string]: string })["--manga-tools-icon"]
     ).toBe(`url("${upload}")`);
   });
 
