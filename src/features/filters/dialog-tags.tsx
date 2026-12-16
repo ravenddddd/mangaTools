@@ -248,10 +248,10 @@ export function clickedTagRemove(target: Element | null): boolean {
 /**
  * A tag this plugin draws itself, for a value Stash has no tag to show.
  *
- * The same markup as Stash's own down to the ✗ — a `tag-item badge` with a
- * `btn-secondary` button — so one drawn here is indistinguishable from one of
- * Stash's. That is not only for looks: it is why the dialog's row does not jump
- * when a card edit turns Stash's tag into ours.
+ * The same markup as Stash's own down to the ✗ — a `tag-item` Bootstrap Badge
+ * with a `btn-secondary` button — so one drawn here is indistinguishable from
+ * one of Stash's. That is not only for looks: it is why the dialog's row does
+ * not jump when a card edit turns Stash's tag into ours.
  *
  * It is not clickable, unlike Stash's. There is nowhere for it to go: it only
  * appears while the dialog is open, with the card right beside it.
@@ -266,20 +266,19 @@ export function EmptyTag(props: { label: string; onRemove: () => void }) {
   // of the row Stash drew — which stretches the native badges sitting in it and
   // makes them look bigger. Only the fallback row, made above, is a row.
   return (
-    <span
-      className="tag-item badge badge-secondary"
+    <Bootstrap.Badge
+      variant="secondary"
+      className="tag-item"
       // So that dialogFieldTags never mistakes this for one of Stash's
       data-manga-tools-own-tag=""
     >
       {props.label}
-      {Bootstrap ? (
-        // `variant` alone: adding the class names as well is how this came out
-        // as `btn btn-secondary btn btn-secondary`.
-        <Bootstrap.Button variant="secondary" onClick={props.onRemove}>
-          <Icon icon={Solid.faXmark || Solid.faTimes} />
-        </Bootstrap.Button>
-      ) : null}
-    </span>
+      {/* `variant` alone: adding the class names as well is how this came out
+          as `btn btn-secondary btn btn-secondary`. */}
+      <Bootstrap.Button variant="secondary" onClick={props.onRemove}>
+        <Icon icon={Solid.faXmark || Solid.faTimes} />
+      </Bootstrap.Button>
+    </Bootstrap.Badge>
   );
 }
 
