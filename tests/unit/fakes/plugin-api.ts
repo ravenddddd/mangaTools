@@ -542,6 +542,9 @@ export const client = {
         data: { findGalleries: { galleries: answers.galleries } },
       });
     }
+    if (text.includes("MangaReaderImageGalleries")) {
+      return Promise.resolve({ data: { findImage: { galleries: [] } } });
+    }
     if (text.includes("configuration")) {
       return Promise.resolve({
         data: { configuration: { plugins: answers.pluginConfig } },

@@ -110,7 +110,7 @@ export function prefetchImage(event: Event): void {
 
   const target = event.target as HTMLImageElement | null;
   const imageId = /\/image\/([^/]+)\//.exec(target?.src || "")?.[1];
-  if (imageId) askAboutImage(imageId, () => {});
+  if (imageId) askAboutImage(imageId);
 }
 
 /**

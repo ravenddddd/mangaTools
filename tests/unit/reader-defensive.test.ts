@@ -8,6 +8,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
+import { queries } from "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import {
@@ -19,6 +20,7 @@ import {
   startReader,
 } from "../support/reader";
 import { reader } from "../../src/features/lightbox/reader-state";
+import { askAboutImage } from "../../src/features/lightbox/reader-gallery";
 
 const IDS = ["301", "302", "303"];
 
@@ -97,6 +99,29 @@ describe("a lightbox closed mid-gesture", () => {
         "mouseup",
       ])
     );
+  });
+});
+
+describe("requests for an image's gallery", () => {
+  it("deliver the answer to every caller waiting on it", async () => {
+    const imageId = "img-waiter-test";
+    const seen: number[] = [];
+    const before = queries.length;
+    const shared = () => seen.push(3);
+    try {
+      askAboutImage(imageId, () => seen.push(1));
+      askAboutImage(imageId, () => seen.push(2));
+      askAboutImage(imageId, shared);
+      askAboutImage(imageId, shared);
+      expect(queries.length - before, "one question").toBe(1);
+      await settle(20);
+      expect(seen).toStrictEqual([1, 2, 3]);
+      expect(reader.galleriesOfImage[imageId]).toBeNull();
+      expect(reader.imageWaiters[imageId]).toBeUndefined();
+    } finally {
+      delete reader.galleriesOfImage[imageId];
+      delete reader.imageWaiters[imageId];
+    }
   });
 });
 

@@ -49,10 +49,14 @@ export const reader = {
    */
   gallerySource: null as "path" | "card" | "image" | null,
   /**
+   * Every image whose galleries are being asked about, and the callers waiting on
+   * the answer. Cleared when it arrives; answers are kept in galleriesOfImage.
+   */
+  imageWaiters: {} as { [imageId: string]: (() => void)[] },
+  /**
    * Every image whose galleries have been asked about, and what came back. Kept
    * across lightboxes so a second visit is synchronous — see askAboutImage.
    */
-  askedAboutImage: {} as { [imageId: string]: boolean },
   galleriesOfImage: {} as { [imageId: string]: string | null },
   /** The screen the reader has asked for */
   shownAt: -1,

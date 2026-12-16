@@ -89,23 +89,14 @@ export function galleryOf(lightbox: Element): string | null {
     return reader.pageGalleryId;
   }
 
-  askAboutImage(image.id, () => {
-    // **The answer is for the lightbox that asked.** It can land after that one is
-    // closed and another is open, and `pageGalleryId` is module-wide: applying it
-    // then would pin the new lightbox to this one's gallery, and because
-    // `galleryOf` checks `pageGalleryId` first, it would never ask about its own
-    // image. The cached answer is still kept per image, so the next lightbox on
-    // this image gets it synchronously.
-    if (reader.root !== lightbox) return;
-
-    reader.pageGalleryId = reader.galleriesOfImage[image.id];
-    reader.gallerySource = "image";
-    // The answer moved what this lightbox is, so everything downstream has to be
-    // looked at again — the chapters, the takeover, the drawing.
-    if (reader.root) step();
-  });
+  askAboutImage(image.id, onImageAnswered);
 
   return reader.pageGalleryId;
+}
+
+/** One answer is in hand; the pass re-reads it from the cache for whichever image is showing */
+function onImageAnswered(): void {
+  step();
 }
 
 /**
@@ -506,10 +497,9 @@ export function refresh(id: string): void {
   const forLightbox = reader.root;
   if (!forLightbox || reader.galleryId !== id) return;
 
-  const seq = ++reader.refreshing;
-
   const old = reader.loaded.get(id);
   if (!old) return;
+  const seq = ++reader.refreshing;
 
   // `fetchGallery` rather than `loadPages`: the pairing checks there ask whether
   // the carousel is showing this list, and a page deleted while the reader is on it
@@ -734,26 +724,47 @@ export function remember(id: string, gallery: MangaReaderGallery): void {
  * Asks which of this plugin's galleries an image is in, once per image.
  *
  * `whenAnswered` runs when the answer is in hand, and immediately when it already
- * was. The question is never asked twice: `askedAboutImage` stays set even after an
- * answer of "none of yours", which is what keeps a page of images from becoming a
- * query per hover, per click and per observer callback.
+ * was. Callers asking while the question is still out join the wait rather than
+ * dropping out: the prefetch on pointerdown asks first, and the lightbox asks again
+ * a moment later. The question is never asked twice: answers are kept even when the
+ * answer is "none of yours", which keeps a page of images from becoming a query per
+ * hover, per click and per observer callback.
  */
-export function askAboutImage(imageId: string, whenAnswered: () => void): void {
-  if (reader.askedAboutImage[imageId]) {
-    if (imageId in reader.galleriesOfImage) whenAnswered();
+export function askAboutImage(
+  imageId: string,
+  whenAnswered?: () => void
+): void {
+  if (imageId in reader.galleriesOfImage) {
+    whenAnswered?.();
     return;
   }
 
-  reader.askedAboutImage[imageId] = true;
+  const waiting = reader.imageWaiters[imageId];
+  if (waiting) {
+    if (whenAnswered && !waiting.includes(whenAnswered)) {
+      waiting.push(whenAnswered);
+    }
+    return;
+  }
+
+  reader.imageWaiters[imageId] = whenAnswered ? [whenAnswered] : [];
   galleryIdOfImage(imageId).then(
     (answerGalleryId) => {
       reader.galleriesOfImage[imageId] = answerGalleryId;
-      whenAnswered();
+      const waiting = reader.imageWaiters[imageId];
+      delete reader.imageWaiters[imageId];
+      for (const callback of waiting) {
+        try {
+          callback();
+        } catch (e) {
+          console.error("[mangaReader] a gallery lookup callback failed:", e);
+        }
+      }
     },
     (e: unknown) => {
       // A question that could not be asked is one worth asking again — the reader
       // gets Stash's own lightbox in the meantime.
-      delete reader.askedAboutImage[imageId];
+      delete reader.imageWaiters[imageId];
       console.error(
         "[mangaReader] could not ask which gallery this image is in:",
         e
