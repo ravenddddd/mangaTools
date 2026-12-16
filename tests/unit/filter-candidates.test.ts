@@ -10,7 +10,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { answers, fakeHistory, queries } from "./fakes/plugin-api";
+import { answers, client, fakeHistory, queries } from "./fakes/plugin-api";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
@@ -27,6 +27,7 @@ import {
 import { galleryFilterWithoutField } from "../../src/features/filters/filter-model";
 import { settings } from "../../src/core/settings";
 import { setTranslationGroupsProvider } from "../../src/core/store";
+import { notifyStoreWatchers } from "../../src/core/store-bridge";
 import {
   CENSORSHIP_FIELD_NAME,
   FIELD_NAME,
@@ -296,5 +297,82 @@ describe("the candidate query itself", () => {
     });
     expect(container.textContent).toContain("Korean");
     spy.mockRestore();
+  });
+});
+
+describe("candidate cache invalidation", () => {
+  const pendingQueries = () => {
+    const pending: Array<(value: unknown) => void> = [];
+    const original = client.query.bind(client);
+    const spy = vi.spyOn(client, "query").mockImplementation((options) => {
+      if (String(options.query).includes("MangaToolsFilterCandidates")) {
+        return new Promise((resolve) => pending.push(resolve));
+      }
+      return original(options);
+    });
+    return { pending, spy };
+  };
+
+  it("does not cache or apply a response that arrives after a refresh", async () => {
+    const { pending, spy } = pendingQueries();
+    try {
+      const first = mount(SidebarLanguageFilter, makeFilterModel());
+      await waitFor(() => expect(pending.length).toBe(1));
+
+      notifyStoreWatchers();
+      await waitFor(() => expect(pending.length).toBe(2));
+      pending[0]({
+        data: {
+          findGalleries: {
+            galleries: [{ custom_fields: { [FIELD_NAME]: "ja" } }],
+          },
+        },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(
+        first.textContent,
+        "the refreshed request is still loading unrestricted options"
+      ).toContain("Korean");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("clears narrowed options while a new scope is loading", async () => {
+    const { pending, spy } = pendingQueries();
+    try {
+      const view = render(
+        React.createElement(SidebarLanguageFilter, {
+          filter: makeFilterModel(),
+        })
+      );
+      openSidebarSection(view.container);
+      await waitFor(() => expect(pending.length).toBe(1));
+      pending[0]({
+        data: {
+          findGalleries: {
+            galleries: [{ custom_fields: { [FIELD_NAME]: "ja" } }],
+          },
+        },
+      });
+      await waitFor(() => {
+        expect(view.container.textContent).not.toContain("Korean");
+      });
+
+      view.rerender(
+        React.createElement(SidebarLanguageFilter, {
+          filter: makeFilterModel([
+            customFieldsCriterion([groupConditionsOf("EQUALS", ["4K"])]),
+          ]),
+        })
+      );
+      expect(
+        view.container.textContent,
+        "the old scope's narrowing is gone before the next answer"
+      ).toContain("Korean");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

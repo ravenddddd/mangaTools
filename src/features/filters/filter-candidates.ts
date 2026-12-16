@@ -63,6 +63,17 @@ const inFlightCandidates = new Map<
 let lastCandidateKey = "";
 let lastCandidateRequest: Promise<CandidateGallery[] | null> | null = null;
 let candidateQuery: unknown = null;
+/** Bumped on invalidation so in-flight requests cannot repopulate the cache. */
+let candidateEpoch = 0;
+
+/** One answer identity shared by the cache and the hook. */
+function candidateRequestKey(
+  epoch: number,
+  q: string,
+  scope: Record<string, unknown>
+): string {
+  return JSON.stringify([epoch, q, scope]);
+}
 
 function getCandidateQuery(): unknown {
   if (candidateQuery) return candidateQuery;
@@ -84,6 +95,7 @@ function getCandidateQuery(): unknown {
 
 /** Drops both the in-flight and the settled answer, for a changed library */
 export function forgetCandidateAnswers(): void {
+  candidateEpoch += 1;
   lastCandidateKey = "";
   lastCandidateRequest = null;
   inFlightCandidates.clear();
@@ -95,7 +107,8 @@ function fetchCandidates(
   scope: Record<string, unknown>,
   q: string
 ): Promise<CandidateGallery[] | null> {
-  const key = JSON.stringify([q, scope]);
+  const epoch = candidateEpoch;
+  const key = candidateRequestKey(epoch, q, scope);
   if (lastCandidateRequest && lastCandidateKey === key) {
     return lastCandidateRequest;
   }
@@ -114,6 +127,7 @@ function fetchCandidates(
     })
     .then(
       (res) => {
+        if (epoch !== candidateEpoch) return null;
         const data = res?.data as CandidatesPayload | undefined;
         if (!data?.findGalleries) return null;
         return data.findGalleries.galleries || [];
@@ -126,7 +140,10 @@ function fetchCandidates(
 
   inFlightCandidates.set(key, request);
   request.then((galleries) => {
-    inFlightCandidates.delete(key);
+    if (inFlightCandidates.get(key) === request) {
+      inFlightCandidates.delete(key);
+    }
+    if (epoch !== candidateEpoch) return;
     if (!galleries) {
       if (lastCandidateKey === key) {
         lastCandidateKey = "";
@@ -208,26 +225,42 @@ export function useFieldCandidates(
   scopeRef.current = scope;
   // The query depends on the scope's contents, not the filter object: a page,
   // sort or display-mode change clones the model but asks the same question.
-  const scopeKey = scope ? JSON.stringify([searchTerm, scope]) : "";
-  const [values, setValues] = React.useState<Set<string> | null>(null);
+  const epochState = React.useState(candidateEpoch);
+  const epoch = epochState[0];
+  const setEpoch = epochState[1];
+  React.useEffect(() => watchStore(() => setEpoch(candidateEpoch)), []);
+  const queryKey =
+    scope && key
+      ? key + "|" + candidateRequestKey(epoch, searchTerm, scope)
+      : "";
+  const answerState = React.useState<{
+    key: string;
+    values: Set<string> | null;
+  }>({ key: "", values: null });
+  const answer = answerState[0];
+  const setAnswer = answerState[1];
 
   React.useEffect(() => {
     if (!active || !key) return;
     const currentScope = scopeRef.current;
-    if (!currentScope || !scopeKey) {
-      setValues(null);
+    if (!currentScope) {
+      setAnswer({ key: "", values: null });
       return;
     }
 
     let alive = true;
+    setAnswer({ key: queryKey, values: null });
     fetchCandidates(currentScope, searchTerm).then((galleries) => {
       if (!alive) return;
-      setValues(galleries ? candidateValues(key, galleries) : null);
+      setAnswer({
+        key: queryKey,
+        values: galleries ? candidateValues(key, galleries) : null,
+      });
     });
     return () => {
       alive = false;
     };
-  }, [active, key, scopeKey, searchTerm]);
+  }, [active, key, queryKey]);
 
-  return values;
+  return answer.key === queryKey ? answer.values : null;
 }
