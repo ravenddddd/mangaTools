@@ -34,16 +34,16 @@
  * that same mark's icon at the end of its popover row, which is what says which
  * kind a card is without opening anything.
  *
- * `languages.ts` holds the codes and their flags, `censorship.tsx` the
- * censorship vocabulary and its icons, `fields.ts` the field names and the
- * generic read/write helpers, and `store.ts` the state every other module reads —
- * the store, the fetch and the poll behind it, the settings, and the
- * subscription a surface redraws off. Filtering is spread across four modules —
- * `filter-model.ts` the criterion read/write logic, `filter-ui.tsx` the rows
- * both surfaces share, `sidebar-filter.tsx` the five sidebar sections, and
- * `dialog-filter.tsx` the dialog's filter cards. `fields-ui.tsx` and `icons.tsx`
- * hold the small pieces more than one surface draws, `mark.ts` the mark and the
- * one write path, and `hosts.ts` the mount points every portal goes through.
+ * `languages.ts` holds the language codes and flags, `censorship.ts` the
+ * censorship vocabulary, `fields.ts` the field names and the generic read/write
+ * helpers, and `store.ts` the state every other module reads — the store, the
+ * fetch and the poll behind it, the settings, and the subscription a surface
+ * redraws off. Filtering is spread across four modules — `filter-model.ts` the
+ * criterion read/write logic, `filter-ui.tsx` the rows both surfaces share,
+ * `sidebar-filter.tsx` the five sidebar sections, and `dialog-filter.tsx` the
+ * dialog's filter cards. `features/fields/` and `icons.tsx` hold the small
+ * pieces more than one surface draws, `mark.ts` the mark and the one write path,
+ * and `hosts.ts` the mount points every portal goes through.
  *
  * Every surface is a module of its own from there: the card's badge and mark
  * (cards.tsx), the toolbar switch (toolbar.tsx), the details tab's block

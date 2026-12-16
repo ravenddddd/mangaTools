@@ -1770,6 +1770,7 @@ mangaTools/
 │   ├── core/                 The logic every surface reads — no UI, no drawing
 │   │   ├── plugin-api.ts     Stash's API as far as either half uses it, and the one gql lookup
 │   │   ├── languages.ts      Codes, flags, and the name lookup (pure, no DOM)
+│   │   ├── censorship.ts     The censorship values and normalization (pure, no DOM)
 │   │   ├── gallery-files.ts  Stash's file API: what pages a gallery physically has
 │   │   ├── store.ts          The store, the fetch behind it, and the settings
 │   │   ├── fields.ts         The custom fields this plugin owns, and how to
@@ -1805,9 +1806,10 @@ mangaTools/
 │   │   ├── reader.css        The lightbox the reader draws
 │   │   └── reader-overrides.css  Rules that hide or re-place Stash's own lightbox
 │   └── features/           The surfaces, grouped by the feature they draw
-│       ├── fields/               The four fields, as they are shown
-│       │   ├── fields-ui.tsx     The flag, the badge chip, the select resolver, the option formatter
-│       │   └── censorship.tsx    The censorship vocabulary and its icons
+│       ├── fields/               The fields, as they are shown
+│       │   ├── language.tsx      Flags, the no-language mark, badge and language dropdown options
+│       │   ├── group.tsx         Translation group dropdown options and hints
+│       │   └── censorship.tsx    Censorship icons, labels and dropdown options
 │       ├── filters/              The gallery list's filters
 │       │   ├── filter-model.ts   Criterion read/write for every field (pure, no DOM)
 │       │   ├── filter-ui.tsx     The dialog's rows and the tag DOM both surfaces share
@@ -1829,6 +1831,7 @@ mangaTools/
 │       │   ├── cards.tsx         The cover badge and the mark on the card's popover row
 │       │   ├── toolbar.tsx       The manga switch in the gallery toolbar, and the question before it
 │       │   ├── bulk.tsx          The bulk edit dialog's rows, their pending state and the mutation hookup
+│       │   ├── native-field.ts   Reading Stash's native form-row classes
 │       │   ├── hosts.ts          The mount points: the anchors, the host nodes, and the hook that finds them
 │       │   └── diag.ts           `MangaTools.diag()`: the inputs the guards read, for a console
 │       ├── physical/             Reading by the files a gallery actually contains

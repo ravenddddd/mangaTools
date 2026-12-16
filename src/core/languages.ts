@@ -76,7 +76,7 @@ export const LANGUAGES: { [code: string]: MangaToolsLanguage } = {
   // and the plugin acts on that: see isNoLanguage.
   //
   // No flag, because there is no country to draw one of; the mark drawn in a flag's
-  // place is in fields-ui.tsx. The name is not here either — Intl.DisplayNames knows
+  // place is in features/fields/language.tsx. The name is not here either — Intl.DisplayNames knows
   // this code, so it reads "No linguistic content" / "无语言内容" / 言語的内容なし
   // without a string of ours.
   zxx: { flag: null },

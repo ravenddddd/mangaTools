@@ -18,8 +18,8 @@
  * Both are **hooks that are called rather than components that are rendered**:
  * they read the section's open state and repair its tag row, so they have to be
  * hooks, and being called keeps the element tree flat, which is what the section
- * tests navigate. See the note on languageChip in fields-ui.tsx for the same rule
- * where no hook is involved.
+ * tests navigate. See the note on languageChip in fields/language.tsx for the
+ * same rule where no hook is involved.
  *
  * The three valued sections were one section written three times until they
  * became this, and writing them once turned up two places where they did not
@@ -834,7 +834,7 @@ export function SidebarCensorshipFilter(props: {
  * open state and repairs the tag row — and the lint rule that insists on it is
  * right: called from anywhere but a component or a hook, those calls are a bug.
  * It is *called* rather than rendered for the reason languageChip gives in
- * fields-ui.tsx: the element tree is what the section tests navigate, and a
+ * fields/language.tsx: the element tree is what the section tests navigate, and a
  * component boundary here would be one more level between a section and the
  * shell it draws.
  */

@@ -3,7 +3,7 @@ import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { describe, findCanonical } from "@/core/languages";
 import { requirePluginApi } from "@/core/plugin-api";
-import { languageChip } from "@/features/fields/fields-ui";
+import { languageChip } from "@/features/fields/language";
 import { MangaIcon } from "@/features/icons/icons";
 import { useIntl } from "@/native/stash";
 

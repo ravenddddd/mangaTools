@@ -8,9 +8,9 @@
  * custom fields — never through Stash's.
  *
  * It is kept whole here rather than split: the block, the group-priority memory it
- * owns, and the option it offers are one feature, and the pieces that are *not* —
- * the flag, the option formatter, the class-name reader — are in fields-ui.tsx,
- * where the bulk dialog can reach them as well.
+ * owns, and the option it offers are one feature; the shared language and group
+ * presentation lives under features/fields/, and the native class-name reader
+ * in native-field.ts.
  *
  * See manage.tsx for the CustomFieldsInput patch that renders it, and for why that
  * patch is what publishes the open form rather than this block.
@@ -20,16 +20,15 @@ import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useHost } from "@/ui/use-host";
 import {
-  Flag,
+  type MangaToolsGroupOption,
   formatGroupOption,
-  formatLanguageOption,
-  readNativeFieldClasses,
-} from "@/features/fields/fields-ui";
-import { resolveSelect } from "@/native/stash";
+} from "@/features/fields/group";
+import { Flag, formatLanguageOption } from "@/features/fields/language";
 import {
   censorshipOptions,
   formatCensorshipOption,
 } from "@/features/fields/censorship";
+import { readNativeFieldClasses } from "./native-field";
 import { fieldLabel } from "@/features/filters/filter-model";
 import { SteakIcon } from "@/features/icons/icons";
 import { EDIT_ANCHOR, ensureFieldHost } from "./hosts";
@@ -49,9 +48,8 @@ import {
   useGlobalVersion,
 } from "@/core/store";
 import { requirePluginApi } from "@/core/plugin-api";
-import { useIntl } from "@/native/stash";
+import { resolveSelect, useIntl } from "@/native/stash";
 import type { CustomFieldsMap } from "@/core/store";
-import type { MangaToolsGroupOption } from "@/features/fields/fields-ui";
 import type { MangaToolsOption } from "@/core/plugin-api";
 import { settings } from "@/core/settings";
 import {

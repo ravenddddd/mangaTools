@@ -19,7 +19,7 @@ import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useHost } from "@/ui/use-host";
 import { CensorshipIcon } from "@/features/fields/censorship";
-import { Flag, noLanguageMark } from "@/features/fields/fields-ui";
+import { Flag, noLanguageMark } from "@/features/fields/language";
 import { fieldLabel } from "@/features/filters/filter-model";
 import { ensureDetailHost } from "./hosts";
 import {

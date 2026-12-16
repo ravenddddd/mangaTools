@@ -6,7 +6,7 @@ import "./fakes/intl";
 import { render } from "@testing-library/react";
 import * as React from "react";
 import { settings } from "../../src/core/settings";
-import { noLanguageMark } from "../../src/features/fields/fields-ui";
+import { noLanguageMark } from "../../src/features/fields/language";
 
 const api = window.PluginApi as {
   libraries: { FontAwesomeSolid: Record<string, unknown> };

@@ -7,8 +7,8 @@
  * GalleryCard.Popovers.
  *
  * The badge sits on the bottom of the cover: the language as a flag, or as its
- * name when the flags are turned off, in the chip fields-ui.tsx draws for the
- * settings page's example as well. It reads the store and nothing else, so it
+ * name when the flags are turned off, in the chip fields/language.tsx draws for
+ * the settings page's example as well. It reads the store and nothing else, so it
  * costs no request on a list of a hundred cards.
  *
  * The mark sits at the end of the card's popover row, and says at a glance which
@@ -27,7 +27,7 @@ import {
   storedIsManga,
   useGlobalVersion,
 } from "@/core/store";
-import { languageChip } from "@/features/fields/fields-ui";
+import { languageChip } from "@/features/fields/language";
 import { MangaIcon } from "@/features/icons/icons";
 import { settings } from "@/core/settings";
 import { describe } from "@/core/languages";

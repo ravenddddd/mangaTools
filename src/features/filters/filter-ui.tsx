@@ -13,7 +13,7 @@
  */
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
-import { Flag, noLanguageMark } from "@/features/fields/fields-ui";
+import { Flag, noLanguageMark } from "@/features/fields/language";
 import { keyboardClickHandler } from "@/native/utils/keyboard";
 import { getLocale, tn } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
@@ -120,7 +120,7 @@ export function flagOf(option: MangaToolsOption): string | null {
  *
  * Spread onto a LanguageRow, so it says `flag` for every language and `leading` for
  * the one that has none; a value the table cannot name gets neither, which is what
- * such a value has always got. See noLanguageMark in fields-ui.tsx.
+ * such a value has always got. See noLanguageMark in fields/language.tsx.
  */
 export function languageMark(option: MangaToolsOption): {
   flag?: string | null;

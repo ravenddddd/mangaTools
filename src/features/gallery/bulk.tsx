@@ -30,11 +30,11 @@ import {
   formatCensorshipOption,
 } from "@/features/fields/censorship";
 import {
+  type MangaToolsGroupOption,
   formatGroupOption,
-  formatLanguageOption,
-  readNativeFieldClasses,
-} from "@/features/fields/fields-ui";
-import { resolveSelect } from "@/native/stash";
+} from "@/features/fields/group";
+import { formatLanguageOption } from "@/features/fields/language";
+import { readNativeFieldClasses } from "./native-field";
 import { fieldLabel } from "@/features/filters/filter-model";
 import { SteakIcon } from "@/features/icons/icons";
 import {
@@ -62,8 +62,7 @@ import {
 } from "./bulk-link";
 export { captureSelection } from "./bulk-link";
 import { bulk } from "./bulk-state";
-import { useIntl } from "@/native/stash";
-import type { MangaToolsGroupOption } from "@/features/fields/fields-ui";
+import { resolveSelect, useIntl } from "@/native/stash";
 import { settings } from "@/core/settings";
 import {
   fieldShowing,

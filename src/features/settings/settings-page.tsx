@@ -22,7 +22,7 @@ import {
 import { SidebarFiltersSetting } from "./sidebar-filters-setting";
 import { ClearFieldsSetting } from "./clear-fields";
 import { saveSettings, useGlobalVersion } from "@/core/store";
-import { formatLanguageOption } from "@/features/fields/fields-ui";
+import { formatLanguageOption } from "@/features/fields/language";
 import { fieldLabel } from "@/features/filters/filter-model";
 import { ShopsSetting } from "@/features/shops/shop-editor";
 import { IconsSetting } from "@/features/icons/icon-settings";
