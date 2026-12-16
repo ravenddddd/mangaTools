@@ -4,7 +4,14 @@
  * Kept apart from the two halves that use them — labels and query writing — so
  * neither has to import the other.
  */
-import { ownField } from "@/core/fields";
+import {
+  CENSORSHIP_FIELD_NAME,
+  FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+  ownField,
+} from "@/core/fields";
 import type {
   MangaToolsCriterionOption,
   MangaToolsCustomFieldCondition,
@@ -40,11 +47,23 @@ export const FIELD_CARD_TYPES: { [name: string]: string } = {
   original: "mangaTools_original",
 };
 
-export const EMPTY_SELECTION: MangaToolsLanguageSelection = {
-  modifier: "",
-  included: [],
-  excluded: [],
-};
+/** Canonical stored keys of the five fields this plugin filters on. */
+const FILTER_FIELD_KEYS = new Set([
+  FIELD_NAME,
+  CENSORSHIP_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+]);
+
+export function isFilterFieldKey(key: string): boolean {
+  return FILTER_FIELD_KEYS.has(key);
+}
+
+/** A fresh empty selection; callers may mutate the one they receive. */
+export function emptySelection(): MangaToolsLanguageSelection {
+  return { modifier: "", included: [], excluded: [] };
+}
 
 /** One of the list model's registered criterion options, by type */
 export function findCriterionOption(

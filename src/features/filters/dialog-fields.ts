@@ -1,6 +1,6 @@
 /** Field descriptors and card working-copy helpers for the filter dialog. */
 import {
-  EMPTY_SELECTION,
+  emptySelection,
   FIELD_CARD_TYPES,
   presenceConditions,
   readCensorshipFilter,
@@ -113,43 +113,42 @@ export type ValuedChoices = {
 export type PresenceChoices = { [K in PresenceName]: MangaToolsMangaState };
 export type Choices = { valued: ValuedChoices; presence: PresenceChoices };
 
-export function emptyValued(): MangaToolsLanguageSelection {
-  return EMPTY_SELECTION;
-}
-
 export function emptyChoices(): Choices {
-  return {
-    valued: {
-      language: emptyValued(),
-      censorship: emptyValued(),
-      translationGroup: emptyValued(),
-    },
-    presence: { manga: "", original: "" },
+  const choices: Choices = {
+    valued: {} as ValuedChoices,
+    presence: {} as PresenceChoices,
   };
+  for (const field of DIALOG_FIELDS) {
+    if (field.kind === "valued") choices.valued[field.name] = emptySelection();
+    else choices.presence[field.name] = "";
+  }
+  return choices;
 }
 
 export function readChoices(filter: MangaToolsFilterModel): Choices {
-  return {
-    valued: {
-      language: readLanguageFilter(filter),
-      censorship: readCensorshipFilter(filter),
-      translationGroup: readGroupFilter(filter),
-    },
-    presence: {
-      manga: readMangaFilter(filter),
-      original: readOriginalFilter(filter),
-    },
+  const choices: Choices = {
+    valued: {} as ValuedChoices,
+    presence: {} as PresenceChoices,
   };
+  for (const field of DIALOG_FIELDS) {
+    if (field.kind === "valued")
+      choices.valued[field.name] = field.read(filter);
+    else choices.presence[field.name] = field.read(filter);
+  }
+  return choices;
 }
 
 export function sameChoices(a: Choices, b: Choices): boolean {
-  return (
-    sameSelection(a.valued.language, b.valued.language) &&
-    sameSelection(a.valued.censorship, b.valued.censorship) &&
-    sameSelection(a.valued.translationGroup, b.valued.translationGroup) &&
-    a.presence.manga === b.presence.manga &&
-    a.presence.original === b.presence.original
-  );
+  for (const field of DIALOG_FIELDS) {
+    if (
+      field.kind === "valued"
+        ? !sameSelection(a.valued[field.name], b.valued[field.name])
+        : a.presence[field.name] !== b.presence[field.name]
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function choiceConditions(
@@ -224,6 +223,6 @@ export function clearFieldInChoices(choices: Choices, name: string): Choices {
   }
   return {
     ...choices,
-    valued: { ...choices.valued, [field.name]: emptyValued() },
+    valued: { ...choices.valued, [field.name]: emptySelection() },
   };
 }

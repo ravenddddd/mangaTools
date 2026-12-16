@@ -23,7 +23,7 @@ import {
 export * from "./filter-labels";
 export * from "./filter-query";
 export {
-  EMPTY_SELECTION,
+  emptySelection,
   FIELD_CARD_TYPES,
   LANGUAGE_TYPE,
 } from "./filter-types";

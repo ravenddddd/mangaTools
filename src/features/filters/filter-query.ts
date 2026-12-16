@@ -17,10 +17,10 @@ import type {
 } from "@/core/plugin-api";
 import {
   CUSTOM_FIELDS_TYPE,
-  EMPTY_SELECTION,
   LANGUAGE_TYPE,
   conditionValues,
   customFieldsCriterion,
+  emptySelection,
   findCriterionOption,
   isConditionOf,
 } from "./filter-types";
@@ -117,13 +117,9 @@ function readValued(
   key: string
 ): MangaToolsLanguageSelection {
   const criterion = customFieldsCriterion(filter);
-  if (!criterion?.value) return EMPTY_SELECTION;
+  if (!criterion?.value) return emptySelection();
 
-  const selection: MangaToolsLanguageSelection = {
-    modifier: "",
-    included: [],
-    excluded: [],
-  };
+  const selection = emptySelection();
 
   criterion.value.forEach((condition) => {
     if (!isConditionOf(key, condition)) return;
@@ -600,112 +596,52 @@ function applyQuery(
   replaceSearch(history, search);
 }
 
-/** The query parameters for the filter with this language selection applied */
-export function languageFilterQuery(
-  filter: MangaToolsFilterModel,
-  selection: MangaToolsLanguageSelection
-): string | null {
-  return queryFor(
-    filter,
-    FIELD_NAME,
-    valuedConditions(FIELD_NAME, selection),
-    true
+function fieldOps<T>(
+  query: (filter: MangaToolsFilterModel, value: T) => string | null,
+  what: string
+) {
+  return {
+    query,
+    apply: (
+      filter: MangaToolsFilterModel,
+      history: MangaToolsHistory,
+      value: T
+    ) => applyQuery(history, query(filter, value), what),
+  };
+}
+
+function valuedFieldOps(key: string, what: string, adopt = false) {
+  return fieldOps(
+    (filter: MangaToolsFilterModel, selection: MangaToolsLanguageSelection) =>
+      queryFor(filter, key, valuedConditions(key, selection), adopt),
+    what
   );
 }
 
-/** Reports a language change the way Stash does it: by replacing the URL */
-export function applyLanguage(
-  filter: MangaToolsFilterModel,
-  history: MangaToolsHistory,
-  selection: MangaToolsLanguageSelection
-): void {
-  applyQuery(history, languageFilterQuery(filter, selection), "language");
-}
-
-/** The query parameters for the filter with this censorship selection applied */
-export function censorshipFilterQuery(
-  filter: MangaToolsFilterModel,
-  selection: MangaToolsLanguageSelection
-): string | null {
-  return queryFor(
-    filter,
-    CENSORSHIP_FIELD_NAME,
-    valuedConditions(CENSORSHIP_FIELD_NAME, selection),
-    false
+function presenceFieldOps(key: string, what: string) {
+  return fieldOps(
+    (filter: MangaToolsFilterModel, state: MangaToolsMangaState) =>
+      queryFor(filter, key, presenceConditions(key, state), false),
+    what
   );
 }
 
-/** Reports a censorship change the way applyLanguage does, by replacing the URL */
-export function applyCensorship(
-  filter: MangaToolsFilterModel,
-  history: MangaToolsHistory,
-  selection: MangaToolsLanguageSelection
-): void {
-  applyQuery(history, censorshipFilterQuery(filter, selection), "censorship");
-}
+const LANGUAGE_OPS = valuedFieldOps(FIELD_NAME, "language", true);
+const CENSORSHIP_OPS = valuedFieldOps(CENSORSHIP_FIELD_NAME, "censorship");
+const GROUP_OPS = valuedFieldOps(
+  TRANSLATION_GROUP_FIELD_NAME,
+  "translation group"
+);
+const MANGA_OPS = presenceFieldOps(MANGA_FIELD_NAME, "manga");
+const ORIGINAL_OPS = presenceFieldOps(ORIGINAL_FIELD_NAME, "raw");
 
-/** The query parameters for the filter with this group selection applied */
-export function groupFilterQuery(
-  filter: MangaToolsFilterModel,
-  selection: MangaToolsLanguageSelection
-): string | null {
-  return queryFor(
-    filter,
-    TRANSLATION_GROUP_FIELD_NAME,
-    valuedConditions(TRANSLATION_GROUP_FIELD_NAME, selection),
-    false
-  );
-}
-
-/** Reports a group change the way applyLanguage does, by replacing the URL */
-export function applyGroup(
-  filter: MangaToolsFilterModel,
-  history: MangaToolsHistory,
-  selection: MangaToolsLanguageSelection
-): void {
-  applyQuery(history, groupFilterQuery(filter, selection), "translation group");
-}
-
-/** The query parameters for the filter with this manga state applied */
-export function mangaFilterQuery(
-  filter: MangaToolsFilterModel,
-  state: MangaToolsMangaState
-): string | null {
-  return queryFor(
-    filter,
-    MANGA_FIELD_NAME,
-    presenceConditions(MANGA_FIELD_NAME, state),
-    false
-  );
-}
-
-/** Reports a manga change the way applyLanguage does, by replacing the URL */
-export function applyManga(
-  filter: MangaToolsFilterModel,
-  history: MangaToolsHistory,
-  state: MangaToolsMangaState
-): void {
-  applyQuery(history, mangaFilterQuery(filter, state), "manga");
-}
-
-/** The query parameters for the filter with this raw state applied */
-export function originalFilterQuery(
-  filter: MangaToolsFilterModel,
-  state: MangaToolsMangaState
-): string | null {
-  return queryFor(
-    filter,
-    ORIGINAL_FIELD_NAME,
-    presenceConditions(ORIGINAL_FIELD_NAME, state),
-    false
-  );
-}
-
-/** Reports a raw change the way applyLanguage does, by replacing the URL */
-export function applyOriginal(
-  filter: MangaToolsFilterModel,
-  history: MangaToolsHistory,
-  state: MangaToolsMangaState
-): void {
-  applyQuery(history, originalFilterQuery(filter, state), "raw");
-}
+export const languageFilterQuery = LANGUAGE_OPS.query;
+export const applyLanguage = LANGUAGE_OPS.apply;
+export const censorshipFilterQuery = CENSORSHIP_OPS.query;
+export const applyCensorship = CENSORSHIP_OPS.apply;
+export const groupFilterQuery = GROUP_OPS.query;
+export const applyGroup = GROUP_OPS.apply;
+export const mangaFilterQuery = MANGA_OPS.query;
+export const applyManga = MANGA_OPS.apply;
+export const originalFilterQuery = ORIGINAL_OPS.query;
+export const applyOriginal = ORIGINAL_OPS.apply;

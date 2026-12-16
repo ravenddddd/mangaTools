@@ -21,12 +21,12 @@ import { React } from "@/ui/react";
 import { gqlDoc } from "@/core/plugin-api";
 import { censorshipOf, pickLanguage, stashClient } from "@/core/store";
 import { galleryFilterWithoutField } from "./filter-model";
+import { isFilterFieldKey } from "./filter-types";
 import { watchStore } from "@/core/store-bridge";
 import {
   CENSORSHIP_FIELD_NAME,
   FIELD_NAME,
   MANGA_FIELD_NAME,
-  ORIGINAL_FIELD_NAME,
   TRANSLATION_GROUP_FIELD_NAME,
   isManga,
   isOriginal,
@@ -160,16 +160,7 @@ function fetchCandidates(
 /** The canonical key of a field the sidebar draws, or "" for any other */
 function candidateKey(fieldKey: string): string {
   const key = ownField(fieldKey);
-  if (
-    key === FIELD_NAME ||
-    key === CENSORSHIP_FIELD_NAME ||
-    key === TRANSLATION_GROUP_FIELD_NAME ||
-    key === MANGA_FIELD_NAME ||
-    key === ORIGINAL_FIELD_NAME
-  ) {
-    return key;
-  }
-  return "";
+  return key && isFilterFieldKey(key) ? key : "";
 }
 
 /** The values a field takes among the galleries a query returned */
