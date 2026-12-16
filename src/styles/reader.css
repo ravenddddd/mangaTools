@@ -855,6 +855,7 @@
   transform: translate(-50%, -50%);
   transition:
     left 0.15s ease,
+    top 0.15s ease,
     opacity 0.15s ease;
 }
 
@@ -870,8 +871,7 @@
  * and the handle settles onto the page they chose.
  */
 
-.manga-reader-progress.is-scrubbing .manga-reader-progress-read,
-.manga-reader-progress.is-scrubbing .manga-reader-progress-thumb {
+.manga-reader-progress.is-scrubbing .manga-reader-progress-read {
   transition: none;
 }
 

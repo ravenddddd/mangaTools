@@ -231,7 +231,12 @@ interface ProgressView {
 }
 
 /** What the last pass saw, so the node list and the wake follow real changes */
-let drawn: { nodes: string; at: number; total: number } | null = null;
+let drawn: {
+  nodes: string;
+  at: number;
+  total: number;
+  idleMs: number;
+} | null = null;
 let nodeList: ProgressNode[] = [];
 let widthStyle: string | undefined;
 
@@ -377,6 +382,8 @@ let pointer: number | null = null;
 /** Which page the drag is asking for, and when the last jump was sent */
 let target = 0;
 let lastJump = 0;
+let lastSent: number | null = null;
+let activePointer: number | null = null;
 let pending: number | null = null;
 /** The timer that will put the bar to sleep */
 let idle: number | null = null;
@@ -494,6 +501,8 @@ export function removeProgress(lightbox: Element): void {
   pointer = null;
   target = 0;
   lastJump = 0;
+  lastSent = null;
+  activePointer = null;
   pressed = false;
   onTrack = false;
   // The width remembered for the pages and the wake that was owed are both the
@@ -625,7 +634,13 @@ function update(state: ProgressState): void {
 
   const moved =
     drawn !== null && (drawn.at !== state.at || drawn.total !== state.total);
-  drawn = { nodes: key, at: state.at, total: state.total };
+  const idleChanged = drawn !== null && drawn.idleMs !== state.idleMs;
+  drawn = {
+    nodes: key,
+    at: state.at,
+    total: state.total,
+    idleMs: state.idleMs,
+  };
 
   // A tick's name is about where the reader was, and the book can move under a
   // pointer that has not — the bar's width changes with the screen. Then the bubble
@@ -653,8 +668,9 @@ function update(state: ProgressState): void {
   ) {
     owed = false;
     wake();
+  } else if (moved || (idleChanged && !asleep)) {
+    wake();
   }
-  if (moved) wake();
 
   flushSyncWork(() => {
     root?.render(
@@ -721,8 +737,14 @@ function onLeaveTrack(): void {
 
   // With no lingering allowed the pointer *is* the bar's visibility: it leaves, and the
   // bar goes with it. Every other setting has a clock to wait on instead — see wake.
-  if (!pressed && latest?.idleMs === PROGRESS_HOLD_MS) asleep = true;
+  syncHoldVisibility();
   redraw();
+}
+
+function syncHoldVisibility(): void {
+  if (latest?.idleMs === PROGRESS_HOLD_MS) {
+    asleep = !(onTrack || pressed);
+  }
 }
 
 /**
@@ -781,7 +803,7 @@ function wake(): void {
   // called this is a turn that would be showing a bar to nobody. See onLeaveTrack, which
   // is the other half of it.
   if (idleMs === PROGRESS_HOLD_MS) {
-    asleep = !onTrack;
+    syncHoldVisibility();
     return;
   }
 
@@ -797,11 +819,21 @@ function wake(): void {
   }, idleMs);
 }
 
+function cancelPending(): void {
+  if (pending !== null) window.clearTimeout(pending);
+  pending = null;
+}
+
 function stopTimers(): void {
   if (idle !== null) window.clearTimeout(idle);
-  if (pending !== null) window.clearTimeout(pending);
   idle = null;
-  pending = null;
+  cancelPending();
+}
+
+function sendSeek(page: number): void {
+  lastJump = Date.now();
+  lastSent = page;
+  latest?.handlers.onSeek(page);
 }
 
 /** Whether a pointer is down on the bar */
@@ -867,6 +899,7 @@ function pressAt(event: React.MouseEvent<HTMLDivElement>): void {
   onTrack = true;
 
   pressed = true;
+  lastSent = null;
 
   // A press on a chapter's tick is that chapter, and it goes on the press: the same
   // rule as a press anywhere else on the line, which goes to where it landed. What is
@@ -877,11 +910,10 @@ function pressAt(event: React.MouseEvent<HTMLDivElement>): void {
     const fraction = Number(tick.dataset?.fraction || 0);
     target = Number(tick.dataset?.at || 0);
     pointer = fraction;
-    lastJump = Date.now();
     // Said here as well as on the hover, because a finger never hovers: a press that
     // arrived without one would otherwise be a jump to a chapter that says nothing.
     setBubble({ page: "", chapter: tick.dataset?.name || "", fraction });
-    latest?.handlers.onSeek(target);
+    sendSeek(target);
     redraw();
   } else {
     // Whatever the pointer was over, it is dragging now.
@@ -897,10 +929,13 @@ function pressAt(event: React.MouseEvent<HTMLDivElement>): void {
  * listeners — this one returns for it, so a press with a mouse is not handled twice.
  */
 function onPointerDown(event: React.PointerEvent<HTMLDivElement>): void {
-  if (event.pointerType === "mouse" || !track) return;
+  if (event.pointerType === "mouse" || !track || activePointer !== null) {
+    return;
+  }
 
   event.preventDefault();
   event.stopPropagation();
+  activePointer = event.pointerId;
   pressAt(event);
 
   document.addEventListener("pointermove", onPointerMove);
@@ -910,7 +945,7 @@ function onPointerDown(event: React.PointerEvent<HTMLDivElement>): void {
 
 function onPointerMove(event: Event): void {
   const move = event as PointerEvent;
-  if (move.pointerType === "mouse") return;
+  if (move.pointerType === "mouse" || move.pointerId !== activePointer) return;
   onMove(event);
 }
 
@@ -922,10 +957,12 @@ function detachPointerDrag(): void {
 
 function onPointerRelease(event: Event): void {
   const up = event as PointerEvent;
-  if (up.pointerType === "mouse") return;
+  if (up.pointerType === "mouse" || up.pointerId !== activePointer) return;
 
+  activePointer = null;
   detachPointerDrag();
-  onRelease();
+  onTrack = false;
+  finishDrag(up.type !== "pointercancel");
 }
 
 function onMove(event: Event): void {
@@ -940,9 +977,7 @@ function detachMouseDrag(): void {
 
 function onRelease(): void {
   detachMouseDrag();
-
-  pressed = false;
-  settle();
+  finishDrag(true);
 }
 
 /**
@@ -962,39 +997,34 @@ function scrubTo(fraction: number): void {
   redraw();
 
   // Already over the page the book is open at — which for a two-page screen is
-  // either of its pages, so a drag across a pair asks for nothing.
-  if (!latest || target === latest.at) return;
+  // either of its pages, so a drag across a pair asks for nothing — or already sent.
+  cancelPending();
+  if (!latest || target === latest.at || target === lastSent) return;
 
   const since = Date.now() - lastJump;
-  if (pending !== null) {
-    window.clearTimeout(pending);
-    pending = null;
-  }
-
   if (since >= PROGRESS_SCRUB_MS) {
-    lastJump = Date.now();
-    latest.handlers.onSeek(target);
+    sendSeek(target);
   } else {
+    const scheduled = target;
     pending = window.setTimeout(() => {
       pending = null;
-      lastJump = Date.now();
-      latest?.handlers.onSeek(target);
+      sendSeek(scheduled);
     }, PROGRESS_SCRUB_MS - since);
   }
 }
 
 /** Letting go: the handle settles on the page the reader chose, and stays there */
-function settle(): void {
-  if (pending !== null) {
-    window.clearTimeout(pending);
-    pending = null;
-  }
+function finishDrag(seek: boolean): void {
+  cancelPending();
 
   lastJump = Date.now();
-  const wanted = target;
+  pressed = false;
   pointer = null;
-
-  latest?.handlers.onSeek(wanted);
+  if (seek && lastSent !== target && target !== latest?.at) {
+    sendSeek(target);
+  }
+  lastSent = null;
+  syncHoldVisibility();
   // The drag is over, so its bubble is too: what it was saying was where the drag was
   // going, and the reader has arrived.
   takeBubbleDown();

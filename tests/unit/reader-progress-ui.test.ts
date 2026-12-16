@@ -6,7 +6,8 @@
  * setting is written but that the *drawing* stops: a switch that writes a setting
  * nobody reads is a switch that does nothing.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent } from "@testing-library/react";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { mutations } from "./fakes/plugin-api";
@@ -98,5 +99,75 @@ describe("the progress bar's switches", () => {
     await settle();
     expect(bar()).toBeNull();
     expect(readSettings().showProgress).toBe(false);
+  });
+
+  it("reschedules the idle clock when the setting changes", async () => {
+    const world = await startReader({
+      galleryId: "31",
+      ids: IDS,
+      at: 1,
+      mode: "scroll",
+      profile: { progressIdleMs: -1 },
+    });
+    await settle();
+
+    const bar = world.box.lightbox.querySelector(
+      ".manga-reader-progress"
+    ) as HTMLElement;
+    expect(
+      bar.classList.contains("is-idle"),
+      "a never-hide bar is out at once"
+    ).toBe(false);
+    const slider = world.box.lightbox.querySelector(
+      "#manga-reader-idle"
+    ) as HTMLInputElement;
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(slider, { target: { value: "1" } });
+      await vi.advanceTimersByTimeAsync(650);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(
+      bar.classList.contains("is-idle"),
+      "the new finite clock puts the bar away"
+    ).toBe(true);
+  });
+
+  it("restarts a running idle clock when the duration changes", async () => {
+    const world = await startReader({
+      galleryId: "31",
+      ids: IDS,
+      at: 1,
+      mode: "scroll",
+      profile: { progressIdleMs: -1 },
+    });
+    await settle();
+
+    const bar = world.box.lightbox.querySelector(
+      ".manga-reader-progress"
+    ) as HTMLElement;
+    const slider = world.box.lightbox.querySelector(
+      "#manga-reader-idle"
+    ) as HTMLInputElement;
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(slider, { target: { value: "2" } });
+      await vi.advanceTimersByTimeAsync(700);
+      fireEvent.change(slider, { target: { value: "1" } });
+      await vi.advanceTimersByTimeAsync(350);
+      expect(
+        bar.classList.contains("is-idle"),
+        "the old one-second clock did not put it away"
+      ).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(bar.classList.contains("is-idle")).toBe(true);
   });
 });
