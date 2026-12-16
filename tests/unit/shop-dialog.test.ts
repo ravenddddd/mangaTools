@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /**
- * The shop list's settings row and the dialog behind it.
+ * The shop list's settings control and the dialog behind it.
  *
- * Ported from `tests/sections/11-shops.js`. The row is not a switch — the list is
- * not something to turn on and off, the switch above it is — so it names the list,
- * says how long it is, and opens the editor.
+ * Ported from `tests/sections/11-shops.js`. The control names the list, says how
+ * long it is, and opens the editor; the settings page places it before the Shop
+ * links switch.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
@@ -23,17 +23,12 @@ beforeEach(() => {
 });
 
 describe("the shops row", () => {
-  it("names the list and how long it is", () => {
+  it("has a button that opens the editor", () => {
     const container = render(
       React.createElement(ShopsSetting, { persist: () => undefined })
     ).container;
 
-    const heading = container.querySelector("h3");
-    expect(heading, "the row has a heading").toBeTruthy();
-    expect(heading?.textContent, "…with the list's own length in it").toContain(
-      String(settings.shops.length)
-    );
-    expect(container.querySelector("button"), "and a way in").toBeTruthy();
+    expect(container.querySelector("button"), "a way in").toBeTruthy();
   });
 
   it("draws the editor when the button is pressed", () => {

@@ -186,8 +186,6 @@
   "mangaTools.settings.sections.shops": "Shops",
   "mangaTools.settings.shopLinks.description": "Recognise links to the shops in the list below — an icon in the link field, and a badge with the product code in the Manga info block. The links stay in Stash's own list; nothing is stored or changed.",
   "mangaTools.settings.shopLinks.heading": "Shop links",
-  "mangaTools.settings.shops.heading": "Recognised shops",
-  "mangaTools.settings.shops.titleWithCount": "Recognised shops ({n})",
   "mangaTools.settings.showCoverBadge.description": "The badge in the bottom-right of a gallery's cover. With flags turned off it shows the language name instead of a flag.",
   "mangaTools.settings.showCoverBadge.heading": "Show the language on gallery covers",
   "mangaTools.settings.showCoverBadge.help": "This is only about drawing the badge: turned off, a cover carries no language. Nothing is cleared from the gallery, which keeps the value and shows it again the moment this is back on.",

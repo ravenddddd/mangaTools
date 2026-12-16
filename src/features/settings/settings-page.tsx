@@ -159,18 +159,18 @@ export function MangaToolsSettings() {
       </SettingsSection>
 
       <SettingsSection heading={t("mangaTools.settings.sections.shops")}>
-        {/* One row under the switch: the list itself, with the dialog behind it.
-          No style to choose — one icon per shop is both the edit form's square
-          head and the manga-info badge. */}
+        {/* The list editor sits in the switch row, left of the switch, the way
+          discoverLite places a provider's Settings button beside its select. */}
         <SettingSwitch
           id="mangaTools-shopLinks"
           heading={t("mangaTools.settings.shopLinks.heading")}
           subHeading={t("mangaTools.settings.shopLinks.description")}
           checked={settings.shopLinks}
           onChange={writeFlag("shopLinks")}
-        >
-          <ShopsSetting persist={persist} />
-        </SettingSwitch>
+          leading={
+            settings.shopLinks ? <ShopsSetting persist={persist} /> : null
+          }
+        />
       </SettingsSection>
 
       <SettingsSection heading={t("mangaTools.settings.sections.fields")}>

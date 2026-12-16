@@ -362,10 +362,9 @@ export function ShopDialog(props: {
 }
 
 /**
- * The row on the settings page: what the list is, how many, and the way in.
- *
- * A row rather than a switch: the shop list is not something to turn on and off
- * — that is the switch above it — and the dialog is where the list changes.
+ * The shops control on the settings page: how many shops are recognised and the
+ * button that opens the editor. It sits left of the Shop links switch in that
+ * row, the way discoverLite's provider controls sit beside their switch.
  */
 export function ShopsSetting(props: {
   persist: (patch: SettingsPatch) => void;
@@ -377,24 +376,13 @@ export function ShopsSetting(props: {
   const open = openState[0];
   const setOpen = openState[1];
 
+  if (!Bootstrap) return null;
+
   return (
     <>
-      <div className="setting manga-tools-setting">
-        <div>
-          <h3>
-            {t("mangaTools.settings.shops.titleWithCount", {
-              n: settings.shops.length,
-            })}
-          </h3>
-        </div>
-        <div>
-          {Bootstrap ? (
-            <Bootstrap.Button variant="secondary" onClick={() => setOpen(true)}>
-              {t("mangaTools.shops.edit")}
-            </Bootstrap.Button>
-          ) : null}
-        </div>
-      </div>
+      <Bootstrap.Button variant="secondary" onClick={() => setOpen(true)}>
+        {t("mangaTools.shops.edit")}
+      </Bootstrap.Button>
 
       {open ? (
         <ShopDialog

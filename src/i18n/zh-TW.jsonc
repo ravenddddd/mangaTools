@@ -185,8 +185,6 @@
   "mangaTools.settings.sections.shops": "商店",
   "mangaTools.settings.shopLinks.description": "辨識下表中各商店的連結：編輯頁的連結輸入框前顯示圖示，漫畫資訊裡顯示圖示和商品編號。連結仍保存在 Stash 自己的列表裡，不另存、不修改。",
   "mangaTools.settings.shopLinks.heading": "商店連結",
-  "mangaTools.settings.shops.heading": "已辨識的商店",
-  "mangaTools.settings.shops.titleWithCount": "已辨識的商店（{n} 個）",
   "mangaTools.settings.showCoverBadge.description": "畫廊封面右下角的徽章。關掉國旗時顯示語言名稱而不是國旗。",
   "mangaTools.settings.showCoverBadge.heading": "在封面顯示語言",
   "mangaTools.settings.showCoverBadge.help": "只決定畫不畫：關掉後封面不帶語言。畫廊上的值一個都不會少，重新打開就還在。",

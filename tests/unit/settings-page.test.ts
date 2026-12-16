@@ -141,6 +141,28 @@ describe("the settings page", () => {
     expect(slot?.querySelector(".setting-group-collapse-button")).toBeNull();
   });
 
+  it("draws the shop list editor before the Shop links switch", () => {
+    settings.shopLinks = true;
+    const container = page();
+    const input = container.querySelector(
+      "#mangaTools-shopLinks"
+    ) as HTMLInputElement;
+    const row = input.closest(".setting") as HTMLElement;
+    const controls = row.querySelector(
+      ".manga-tools-setting-controls"
+    ) as HTMLElement;
+    const children = [...controls.children];
+    const buttonAt = children.findIndex((child) => child.tagName === "BUTTON");
+    const switchAt = children.findIndex(
+      (child) => child.id === "mangaTools-shopLinks"
+    );
+    expect(
+      buttonAt,
+      "the editor button is in the switch row"
+    ).toBeGreaterThanOrEqual(0);
+    expect(buttonAt, "and sits before the switch").toBeLessThan(switchAt);
+  });
+
   it("draws the rows in Stash's settings sections, one card each", () => {
     const container = page();
     const sections = [...container.querySelectorAll(".setting-section")];

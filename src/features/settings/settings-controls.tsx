@@ -49,6 +49,11 @@ export function BooleanSetting(props: {
    */
   help?: { text: string; example: HelpExample };
   /**
+   * A control before the switch in the same cell (a dialog button, as
+   * discoverLite puts its provider settings button beside the select).
+   */
+  leading?: ReactNode;
+  /**
    * A control after the switch in the same cell (the fold caret of a switch
    * whose rows can be folded while the switch is on). The slot is drawn whether
    * or not this is present, so every switch lines up across rows.
@@ -88,6 +93,7 @@ export function BooleanSetting(props: {
         ) : null}
       </div>
       <div className="manga-tools-setting-controls">
+        {props.leading}
         <Bootstrap.Form.Switch
           id={props.id}
           checked={props.checked}
@@ -184,6 +190,8 @@ export function SettingSwitch(props: {
   help?: { text: string; example: HelpExample };
   checked: boolean;
   onChange: (next: boolean) => void;
+  /** A control before the switch in the same cell */
+  leading?: ReactNode;
   /** The rows under it, drawn only while `checked` */
   children?: ReactNode;
 }) {
@@ -218,6 +226,7 @@ export function SettingSwitch(props: {
         help={props.help}
         checked={props.checked}
         onChange={props.onChange}
+        leading={props.leading}
         trailing={
           caret && Button ? (
             <Button
