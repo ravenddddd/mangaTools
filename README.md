@@ -838,7 +838,8 @@ sub-rows appear only while the switch they belong to is on**:
 | **Reader** | the lightbox takeover switch and, under it, physical pages; a boxed note says the lightbox's own settings are changed on the lightbox |
 | **Chapters** | the Chapters-tab switch, and — inside its description — a boxed note on what it commits to: from then on, editing chapters does not touch Stash's own chapter rows |
 | **Shops** | the shop-links switch and, under it, the recognised-shop list with its editor |
-| **Fields** | the master switch; then one switch per field, with the language's own settings under it; then a heading for the rows that are not fields — how each of the two Manga info blocks opens, the performers field on the edit page, whether a disabled field is Stash's to draw, and the sidebar filters |
+| **Fields** | the master switch; one switch per field, with the language's own settings under it; and the sidebar filters last |
+| **How the manga info is shown** | how each of the two Manga info blocks opens, and whether the edit page hides the performers field |
 | **Mark and icons** | three siblings under a heading — unmarking, what unmarking clears, the mark on covers — and the row that opens the icon dialog |
 | **Maintenance** | the row that queues the task removing this plugin's fields |
 
@@ -949,8 +950,8 @@ at least one field is on: a page the plugin draws no fields on is a page those t
 are not about either, and the performers row is left alone with them.
 
 **Two settings, two questions: which fields the plugin manages, and which filters the
-sidebar offers.** `sidebarFilters` (0.9.56) is the second, under 漫画信息的显示, drawn as
-the same multiselect the enabled languages use. They are separate because they are
+sidebar offers.** `sidebarFilters` (0.9.56) is the second, the last row under 自定义字段,
+drawn as the same multiselect the enabled languages use. They are separate because they are
 separate answers — a reader who wants a field but no box for it on the list had to
 switch the *field* off before this, which is how you lose data — and where they
 disagree the rule is one line: a filter whose field is off **cannot be shown**, so the

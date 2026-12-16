@@ -286,14 +286,17 @@ export function MangaToolsSettings() {
             t("mangaTools.original.heading"),
             "fieldOriginal"
           )}
+
+          {/* Last under the fields switch: with the custom fields off there is
+            nothing for the sidebar filters to filter. */}
+          <SidebarFiltersSetting persist={persist} />
         </SettingSwitch>
       </SettingsSection>
 
       <SettingsSection heading={t("mangaTools.settings.display.heading")}>
         {/* How the manga info blocks look and behave, rather than which custom
           fields exist. Its own section so turning the custom fields off does
-          not hide it; the sidebar filter row still hides itself when no field
-          is showing.
+          not hide it.
 
           The first two have no description, which is not an oversight: the
           heading already says what the switch does ("start expanded", "start
@@ -338,8 +341,6 @@ export function MangaToolsSettings() {
           checked={settings.showDisabledFields}
           onChange={writeFlag("showDisabledFields")}
         />
-
-        <SidebarFiltersSetting persist={persist} />
       </SettingsSection>
 
       <SettingsSection heading={t("mangaTools.settings.sections.mark")}>

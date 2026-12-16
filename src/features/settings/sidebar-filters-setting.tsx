@@ -39,11 +39,11 @@ export function SidebarFiltersSetting(props: {
   const persist = props.persist;
   if (!Select) return null;
 
-  // Drawn only while some field is showing, like the performers setting on the same
-  // page and for the same reason: with all four off there is nothing for a sidebar
-  // filter to be about, and an empty list of nothing to choose from is worse than
-  // no row. The setting itself is not forgotten — it is read again the moment a
-  // field is back on.
+  // The parent custom-fields switch hides this row with the master off; this
+  // guard covers the remaining case where the master is on but all four
+  // individual fields are off. With nothing to filter, an empty list of nothing
+  // to choose from is worse than no row. The setting itself is not forgotten —
+  // it is read again the moment a field is back on.
   if (!anyFieldShowing()) return null;
 
   const available = SIDEBAR_FILTERS.filter((name) =>

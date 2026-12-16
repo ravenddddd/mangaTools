@@ -141,6 +141,16 @@ describe("the settings page", () => {
     expect(slot?.querySelector(".setting-group-collapse-button")).toBeNull();
   });
 
+  it("puts the sidebar filters under the custom fields switch", () => {
+    const container = page();
+    const sidebar = container.querySelector("#mangaTools-sidebarFilters");
+    expect(sidebar).toBeTruthy();
+    expect(
+      sidebar?.closest("#mangaTools-fields-rows"),
+      "inside the custom fields switch's rows"
+    ).not.toBeNull();
+  });
+
   it("draws the shop list editor before the Shop links switch", () => {
     settings.shopLinks = true;
     const container = page();
