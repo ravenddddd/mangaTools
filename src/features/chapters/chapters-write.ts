@@ -1,13 +1,6 @@
 /**
- * Writing a gallery's chapters, and saying so.
- *
- * The editor ends here, which is the point: one place that knows how a change is
- * announced. It is not part of chapters.ts because that file is the *format* — what
- * a chapter list is, what it means, and the arithmetic of changing one — while this
- * is what happens to a library when that list changes.
- *
- * The write itself is core/mark's (`writeChapters` there). This half owns the
- * format, so it hands the mutation an already serialised string.
+ * Writing a gallery's chapters and announcing the change. Serialises the format
+ * from chapters.ts and hands it to core/mark's write.
  */
 import { type MangaReaderChapter, serializeChapters } from "./chapters";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
@@ -40,16 +33,8 @@ export function writeChapters(
 }
 
 /**
- * Hears about a gallery's chapters changing, and stops hearing when the returned
- * function is called. The same shape the tools half uses for its store, and for
- * the same reason: the surfaces that draw chapters each keep their own copy,
- * and a copy nobody tells about a change is a surface that keeps showing the old
- * list.
- *
- * **The new list comes with the news**, rather than only the gallery it belongs to.
- * A listener that was told just *which* gallery changed would have to fetch the
- * value back to have anything to draw — and what was written is known exactly here,
- * so a fetch would be a round trip to learn something the writer already had.
+ * Subscribes to chapter changes for a gallery, returning an unsubscribe function.
+ * The written list is passed directly so listeners need no follow-up fetch.
  */
 export function watchChapters(
   fn: (galleryId: string, chapters: MangaReaderChapter[]) => void

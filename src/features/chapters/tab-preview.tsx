@@ -8,15 +8,8 @@ import { pageIndexAt } from "./tab-dom";
 import type { ChaptersInHand } from "./tab-state";
 
 /**
- * The button that shows the page a number points at, and the box it shows it in.
- *
- * Hovering draws the picture above the place the button is; clicking opens the
- * lightbox at that page — the same call a chapter row makes, and the same page the
- * number means when the form is saved.
- *
- * The box is only built once the pointer reaches the button: one of the two callers
- * is every row of a table that can hold sixty, and none of those should load a
- * picture to be looked at.
+ * Shows the page a number points at: hovering previews it, clicking opens the
+ * lightbox there. The image loads only once the pointer reaches the button.
  */
 export function PagePreview(props: { gallery: ChaptersInHand; value: string }) {
   const [preview, setPreview] = React.useState<string | null>(null);

@@ -19,17 +19,8 @@ import { readingPageIdNow } from "@/features/lightbox/takeover";
 import { toast } from "@/ui/toast";
 
 /**
- * The form, in place of the rows.
- *
- * Stash's shape: two `form-group` rows with a label column and a field column, and a
- * buttons row under them. The column widths are written out rather than copied off a
- * native field row — this tab has none to copy from: the form's own rows are Stash's
- * edit page, which is on another tab and not in the document. `col-sm-3`/`col-sm-9`
- * is the split Stash's `renderInputField` uses.
- *
- * The title and the index live in the component's own state, so a failed validation
- * or a write in flight keeps what the reader typed. Opening another chapter mounts a
- * fresh form, and closing unmounts it.
+ * The single-chapter form, in place of the rows. Mirrors Stash's form layout; its
+ * local state survives validation and failed writes while the form stays mounted.
  */
 export function ChapterForm(props: {
   gallery: ChaptersInHand;
@@ -126,15 +117,7 @@ export function ChapterForm(props: {
   );
 }
 
-/**
- * Save: one of the four edits, and a write.
- *
- * A new chapter is one of them; an edit is up to two — a title and a start are
- * different things and either may be what changed — applied one after the other to
- * the same list. What each of them refuses comes back as null, and a refusal is
- * shown in the form rather than written: "already a chapter there" is something the
- * reader can fix, and a field written with the value it already had is noise.
- */
+/** Saves a new chapter, or renames and/or moves an existing one, then writes. */
 function submitForm(
   gallery: ChaptersInHand,
   current: ChapterFormState,
@@ -192,11 +175,8 @@ function deleteChapter(
 ): void {
   if (!current.startPageId) return;
 
-  // **By where the chapter begins, not by a page it holds.** The form was opened
-  // on a chapter whose start was this page; if the list changed under it (another
-  // surface moved or deleted that chapter), the page may now sit inside a
-  // different one, and removing by containment would delete a chapter the reader
-  // never opened. A start that begins nothing is a stale form, and says so.
+  // Match the chapter's recorded start, not the page it now holds, so a stale form
+  // cannot delete a different chapter.
   const next = removeChapterStartingAt(
     gallery.stored,
     gallery.pages.map((page) => page.id),
@@ -211,14 +191,7 @@ function deleteChapter(
   applyEdit(gallery, next);
 }
 
-/**
- * Writes one change and closes the form.
- *
- * What comes back of it is not this function's business: the write announces itself,
- * and the announcement is what asks the server for the list again — for this surface
- * and for any other that was drawing the same gallery. So the tab does not patch its
- * own copy here.
- */
+/** Writes one change; success closes the editor, failure leaves it open and toasts. */
 export function applyEdit(
   gallery: ChaptersInHand,
   next: MangaReaderChapter[]
@@ -249,12 +222,8 @@ function closeForm(): void {
 }
 
 /**
- * The form, opened on a chapter or on nothing.
- *
- * Stash's own form opens with the index at 1 whatever the reader was looking at.
- * This one opens on the page they are on, when they are on one of this gallery's
- * pages in the lightbox — the same two fields and the same three buttons, with the
- * one default that somebody reading a book can actually mean.
+ * Opens the form on a chapter's start, or for a new chapter on the page being read
+ * (page 1 when the reader is not in this gallery).
  */
 export function openForm(chapter: MangaReaderPlacedChapter | null): void {
   const store = useChaptersTab.getState();
@@ -264,8 +233,6 @@ export function openForm(chapter: MangaReaderPlacedChapter | null): void {
   store.showForm({
     startPageId: chapter ? (gallery.pages[chapter.at]?.id ?? null) : null,
     initialTitle: chapter?.title ?? "",
-    // Both are one-based already: a chapter's index is where it begins counted from
-    // one, and the reading page comes back that way too.
     initialIndex: chapter
       ? String(chapter.at + 1)
       : String(indexOfReadingPage(gallery)),
@@ -274,8 +241,8 @@ export function openForm(chapter: MangaReaderPlacedChapter | null): void {
 
 /** Where the reader is in this gallery, one-based, or 1 when they are not in it */
 function indexOfReadingPage(gallery: ChaptersInHand): number {
-  // Asked of the reading half rather than read from the page: the lightbox's own
-  // counter is Stash's, and counts in whatever order the lightbox was opened with.
+  // Ask the reading half: Stash's counter counts in the order the lightbox was
+  // opened, not this gallery's path order.
   const id = readingPageIdNow?.(gallery.id);
   if (!id) return 1;
 

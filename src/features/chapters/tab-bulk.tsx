@@ -18,21 +18,9 @@ interface BulkRow {
 }
 
 /**
- * The bulk editor, in place of the rows.
- *
- * **The two halves are one-way: the box writes the table, and the table writes
- * nothing.** The list is parsed as the box is typed in and the table is rebuilt
- * under it — with the numbers already typed put back, so fixing a typo in the list
- * does not cost the work done below it — and a keystroke in the box *is* the pasted
- * text, so what it says is what the table says. Nothing in the table reaches back
- * up: deleting a row leaves the box alone, and a line deleted that way is gone from
- * the table until the box is edited again, which builds the table from the list
- * afresh. The other way round would mean the table quietly rewriting somebody's
- * pasted text — normalising its bullets away and dropping the lines it did not make
- * rows of — which is not something a box somebody pasted into should do behind them.
- *
- * The validity column, and the Create button's count and disabled state, come from
- * the rows on each render.
+ * The bulk editor. The paste box rebuilds the table one way only, preserving page
+ * numbers typed by line; edits in the table never rewrite the pasted text. Row
+ * validity, the Create count and its disabled state come from the rows on render.
  */
 export function BulkEditor(props: { gallery: ChaptersInHand }) {
   const { gallery } = props;
@@ -267,15 +255,8 @@ function rowIssue(
 }
 
 /**
- * The list as chapters: one write, so one undo.
- *
- * The pages are handed over as positions in the order the tab fetched them, which is
- * what the `#N` on every row counts in — the numbers the reader typed are one-based
- * and this is the only place they become ids.
- *
- * `addChaptersAt` writes nothing at all when any one of them cannot be cut, and the
- * table has already refused every case it can see; this is here for the one it
- * cannot — two surfaces changing the list between a keystroke and the click.
+ * Creates the listed chapters in one write. Page numbers are one-based positions in
+ * the order the tab fetched; `addChaptersAt` aborts the whole list on a conflict.
  */
 function createFromList(
   gallery: ChaptersInHand,

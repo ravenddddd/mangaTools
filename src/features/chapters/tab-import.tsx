@@ -89,14 +89,7 @@ function shouldShow(state: {
   );
 }
 
-/**
- * The import control: a box of this plugin's own under the list, and the button in
- * it.
- *
- * It sits **after** Stash's container rather than inside it: `findPanel` knows the
- * panel by the button immediately before it, and leaving the control outside keeps
- * the panel's own children to this plugin's panel root.
- */
+/** Mounts the import control after Stash's container, keeping that panel's children ours. */
 export function syncImport(panel: HTMLElement | null): void {
   const parent = panel?.parentNode;
   if (!panel || !parent || !shouldShow(useChaptersTab.getState())) {
@@ -127,12 +120,8 @@ export function syncImport(panel: HTMLElement | null): void {
 }
 
 /**
- * The import that was asked for: the write, or a second question first.
- *
- * A gallery with no list of this plugin's own has nothing to lose, so the import
- * goes. One that already has a list is about to have it written over, and — since
- * the field is hidden from Stash's own custom-field editor — that list is not
- * visible anywhere but here. So it is asked for twice.
+ * Imports directly when there is no own list; otherwise asks first. The own list is
+ * hidden from Stash's custom-field editor, so overwriting it here is irreversible.
  */
 function askToImport(target: ChaptersInHand): void {
   const store = useChaptersTab.getState();
@@ -146,14 +135,7 @@ function askToImport(target: ChaptersInHand): void {
   importChapters(target);
 }
 
-/**
- * Writes Stash's chapters into this plugin's own field.
- *
- * **Through `writeChapters`, the one that also announces (see chapters-write.ts).**
- * The announcement is what tells every surface drawing this gallery — the reader's
- * own cached list included, which otherwise keeps the chapters it read when the
- * lightbox was opened. A write that bypasses it is a write only the tab knows about.
- */
+/** Writes Stash's chapters through the announcing write path (see chapters-write.ts). */
 function importChapters(target: ChaptersInHand): void {
   const store = useChaptersTab.getState();
   if (store.busy) return;
@@ -161,8 +143,6 @@ function importChapters(target: ChaptersInHand): void {
   store.beginImport();
   writeChapters(target.id, target.importable, target.pages).then(
     () => {
-      // The announce listener updates the copy in hand (stored/chapters/own);
-      // this is only the control's own state.
       useChaptersTab.getState().finishImport(target.id);
     },
     (e: unknown) => {
@@ -176,7 +156,7 @@ function importChapters(target: ChaptersInHand): void {
   );
 }
 
-/** Puts the import control away while the form is on top of the list */
+/** Puts the import control away while either editor is open. */
 export function hideImport(): void {
   cleanup();
 }

@@ -1,29 +1,12 @@
-/*
- * Stash's own controls that this plugin stands in for.
- *
- * The chapters tab's Create button, while this plugin's chapter form is open:
- * Stash replaces its panel with the form — button and all — so there is no
- * button to press. This markup is React's and comes back on the next render, so
- * it is put out of *sight* rather than away: hidden by a class of this plugin's
- * own, which keeps `findPanel` able to find the panel at all.
- */
+/* Hides Stash's Create button while either editor is open; findPanel still needs
+   the button in the DOM. */
 
 .manga-reader-chapters-editing {
   display: none;
 }
 
-/* The page field of the single-chapter form — the same question the bulk table's page
-   column asks, so the same button stands beside it (see .manga-reader-page-peek-box).
- *
- * `.form-control` is a block that takes the whole column, which would put the button on
- * a line of its own below it; the last 44px of the field are the button's, and the
- * number — four digits of a page — does not need the rest. The spin buttons go for the
- * same reason they go in the table: this is a number somebody reads off a page and
- * types, and the arrows on the keyboard still step it.
- *
- * `position: relative` is what the preview's box is measured from. Bootstrap's own
- * columns happen to be positioned, which is why this looks like it would work without
- * it — relying on that would be relying on somebody else's rule staying true. */
+/* Page field: leave room for the preview button, hide spin buttons, and position
+   the preview box from this field. */
 
 .manga-reader-chapter-page {
   position: relative;
@@ -44,27 +27,15 @@
   margin: 0;
 }
 
-/* The gap from the number to its button, carried by the button: it is the field's own
-   right-hand end, and a margin on the input would be a margin on every other field. */
-
 .manga-reader-chapter-page .manga-reader-page-peek {
   margin-left: 4px;
 }
-
-/* …and in the table the same button is the first of the row's two, so its gap is on the
-   other side, from the delete that follows it. */
 
 .manga-reader-bulk-acts .manga-reader-page-peek {
   margin-right: 4px;
 }
 
-/* The bulk editor's table: one row per pasted line, with validity first, the title,
-   the page the chapter would begin at, and a delete.
- *
- * Nothing here is a colour of Stash's: the ✓ and the ✕ are Stash's own `$success` and
- * `$danger` from `_theme.scss`, and the rest is spacing. The table is this plugin's
- * own markup — Stash has no table on that tab to copy — so it borrows the form's
- * widths instead: `.form-control` for the inputs, as the single-chapter form uses. */
+/* Bulk table: validity, title, page number, actions. */
 
 .manga-reader-bulk-table {
   width: 100%;
@@ -86,47 +57,18 @@
   border-bottom: 1px solid rgba(0, 0, 0, 0.15);
 }
 
-/* The validity column, and the one thing in the table that is a colour: a row nobody
-   can create is the row to look at, so it says so where the eye already is. The page
-   column is a number and never needs the width a title does.
- *
- * The tick and the cross are Stash's own icons, drawn through Stash's own component,
- * rather than the two text glyphs this started with: a glyph is a
- * different font at a different size, and an icon is a shade wider than a glyph, which
- * is what the column's width is for. */
-
+/* Validity column. */
 .manga-reader-bulk-valid {
   width: 28px;
   text-align: center;
 }
 
-/* Stash's index.scss carries `.fa-icon { margin: 0 0.4rem }` unscoped, so every icon
-   on the page is spaced on both sides unless something takes it off — and this one is
-   in a column twenty-eight pixels wide, where the margin is most of the room and
-   pushes the mark off centre. Zeroed rather than replaced: the column's own
-   `text-align: center` is what places it.
- *
- * The two buttons in the next cell need nothing: Stash exempts an icon that is the
- * only child of a `.btn` (`.btn .fa-icon { &:last-child:first-child { margin: 0 } }`),
- * which is what each of them holds. */
-
-/* The header's "?" is three classes deep against this one, which is a different
-   element on a different part of the page — the two share the `.fa-icon` they
-   end in and nothing else. That rule lives with the reader now, so there is no
-   file-local sequence to guard. */
-
+/* Stash's unscoped .fa-icon margin is most of this narrow column. */
 .manga-reader-bulk-valid .fa-icon {
   margin: 0;
 }
 
-/* The number, and nothing else — so the spin buttons come off. Stash's own number
-   fields keep them, and here they are fifteen pixels of a column four digits wide,
-   standing where the page number is meant to be typed; the up and down arrows on the
-   keyboard step it either way, so what goes is only the pair of buttons.
- *
- * `appearance: textfield` is the standard-ish spelling both engines answer, and the two
- * `::-webkit-` rules are what Chrome and Safari actually read. Without the spinners the
- * column gives back the room they were taking, which goes to the title. */
+/* Page column: hide spin buttons so the number keeps the width. */
 
 .manga-reader-bulk-page {
   width: 76px;
@@ -143,17 +85,7 @@
   margin: 0;
 }
 
-/* The row's two buttons, in a column of their own: a look at the page the number
-   points at, and taking the row out. Sharing the number's cell instead would make that
-   column a number *and* a button, and the two buttons of a twenty-row table are the one
-   thing worth having line up down its side.
- *
- * **`position: relative` or the picture is drawn somewhere else entirely.** The box is
- * absolutely positioned and measured from its nearest positioned ancestor; with none
- * here that is whatever Stash's own layout happens to have positioned, so `bottom:
- * 100%` is the bottom of a column, or of the page, and the picture lands off the screen
- * rather than above the row. The same fault, and the same fix, as the header's options
- * box — see .manga-reader-options-anchor. */
+/* Row actions; relative so the preview box anchors above the row. */
 
 .manga-reader-bulk-acts {
   width: 84px;
@@ -171,25 +103,14 @@
   cursor: help;
 }
 
-/* **This plugin's own bubble, not the browser's.** A `title` is drawn by the browser,
-   in the browser's colours, after the browser's delay, and cannot be styled at all —
-   which is why the reason is carried on `data-why` and put on screen here instead:
-   `attr()` reads it out of the markup, so there is no JavaScript in it and nothing to
-   keep in step. `$secondary` is Stash's own, so the bubble is the colour of the
-   popovers it already draws. */
+/* Error bubble via data-why, left-aligned so it stays on screen. max-content keeps
+   it from shrinking to the icon's ten-pixel containing block. */
 
 .manga-reader-bulk-bad[data-why]:hover::after {
   content: attr(data-why);
   position: absolute;
   bottom: 100%;
-  /* **Anchored at the left, not centred**: the ✕ is the first column, so a bubble
-     centred on it hangs off the left of the screen — which is what it did. */
   left: 0;
-  /* **`max-content` or it is a column of single characters.** Absolutely positioned
-     with only `left`, the bubble's width is shrunk to fit its *containing block* —
-     and that is the ✕ itself, ten pixels wide, so a sentence wraps one character at a
-     time. `max-content` asks for the width the text needs and `max-width` is what stops
-     a long one running off the right. */
   width: max-content;
   max-width: 22em;
   margin-bottom: 4px;
@@ -202,14 +123,7 @@
   z-index: 10;
 }
 
-/* The page a number points at, shown on the way in. `hidden` is the one thing that
-   changes, so nothing here is rebuilt to show or hide it. **One rule for both editors**
-   — the bulk table's rows and the single-chapter form's page field share the button and
-   its box, because it is the same question about the same number.
- *
- * Anchored by its **right** edge and growing left: in both places the button stands at
- * the right-hand end of the field, so a box anchored by its left would run off that end,
- * while to the left there is the width of the field to stand in. */
+/* Page preview shared by both editors; right-aligned and growing left. */
 
 .manga-reader-page-peek-box {
   position: absolute;

@@ -1,98 +1,47 @@
 /**
- * Manga Reader — where a gallery's chapters are, in the order it is being read.
+ * Where a gallery's chapters are, in the order it is being read.
  *
- * Pure data plus pure functions: no PluginAPI, no DOM. Same arrangement as
- * spreads.ts, and for the same reason — the rules are what is worth pinning down,
- * and the code that draws them is DOM surgery inside Stash's own lightbox.
+ * Pure data and pure functions: no PluginAPI, no DOM. Each chapter is a name and
+ * a set of page ids under `plugin.mangaTools.chapters`, because Stash's
+ * `image_index` counts path order and breaks under any other sort.
  *
- * **A CHAPTER IS A NAME AND A SET OF IMAGES, NOT A NUMBER.** Stash keeps a chapter
- * as `GalleryChapter { title, image_index }`, an integer that means "the Nth image"
- * — and the N counts in path order, because that is the order Stash's own lightbox
- * reads a gallery in. Everything else follows from that. Sort the same gallery by
- * title and the integer points somewhere else; add an image near the front and
- * every chapter after it is off by one. Stash's own code says as much by refusing
- * to hand its chapters to a lightbox that is not in path order.
- *
- * So this half keeps its own list, under `plugin.mangaTools.chapters`: each chapter
- * is a name and the ids of the images in it. Identity does not move when the order
- * does, so the same list is right in every sort, and survives images being added
- * and removed around it.
- *
- * **Which images are in a chapter is a fact about the images, so it is stored; what
- * order they are in is a fact about the view, so it is not.** The ids are written
- * in path order only to keep the file stable and diffable — the reader places each
- * chapter wherever its *earliest* image lands on screen, so the same list reads
- * correctly under a title sort, a path sort, or anything else.
- *
- * An image in no chapter is normal rather than a gap to be filled: a cover, a
- * divider, a page somebody has not decided about yet. Which is also why a chapter
- * does not "run to wherever the next one starts" any more — its pages are the ones
- * that say they are its, and a page that says nothing is in none of them.
- *
- * A gallery with no such field is read the old way, by expanding Stash's integer
- * runs into those sets — see chaptersFromStash. Reading writes nothing: a gallery
- * stays on Stash's numbers until its chapters are imported into the field from
- * the Chapters tab. So opening a gallery still changes nothing, which is what
- * makes this safe to have on a library that has chapters already.
+ * Membership is stored; display order is not. The reader places a chapter at its
+ * earliest page on screen, so the same list works in every sort. A page in no
+ * chapter is normal. A gallery without a stored field falls back to Stash's
+ * integer runs (see chaptersFromStash); reading writes nothing.
  */
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 
-/** A chapter as this plugin stores it: a name, and the images that are in it. */
+/** A chapter as this plugin stores it: a name and the ids of its pages. */
 export interface MangaReaderChapter {
-  /** May be empty — Stash allows a chapter with no name, and so does this. */
+  /** May be empty; Stash allows an unnamed chapter. */
   title: string;
   /**
-   * The ids of this chapter's pages, as strings — in the **identity in use**.
-   *
-   * Image ids when "physical pages" is off, and file ids when it is on: a chapter
-   * is a set of pages, and which id names a page is what that setting decides. The
-   * name is the one the field has always had; in physical mode it holds file ids.
-   * parseField and serializeChapters are what translate to and from the stored
+   * Page ids in the identity in use: image ids normally, file ids in physical
+   * mode. A set, not a sequence; parseField and serializeChapters map the stored
    * `images` / `files` keys.
-   *
-   * A set, not a sequence: the order they are written in is not read as meaning
-   * anything. See the note at the top of the file.
    */
   images: string[];
 }
 
 /** A chapter placed in the order currently on screen. */
 export interface MangaReaderPlacedChapter extends MangaReaderChapter {
-  /** Index into the page list on screen of this chapter's *earliest* page */
+  /** Index of its earliest page on screen */
   at: number;
-  /**
-   * …and of its *latest* one, which is the other end of the range the chapter menu
-   * shows.
-   *
-   * Measured off the chapter's own images rather than off where the next chapter
-   * begins. The two agree for every list this plugin has written and for every
-   * Stash list it has imported — both are contiguous runs — but they part company
-   * the moment a chapter in the middle is deleted, because a deletion leaves its
-   * pages unowned: the run would go on claiming them, and its own images would not.
-   */
+  /** Index of its latest page, measured from its own images */
   to: number;
 }
 
 /**
- * The only version of the stored shape this plugin understands.
- *
- * Written into everything it writes, and required of everything it reads: the
- * field is meant to sit in a library for years, and the day something needs to be
- * added to the shape (an explicit end, a spread hint) the reader has to be able
- * to tell the two apart rather than guess. A value with any other version is
- * treated as unreadable — see parseField — which means falling back to Stash's
+ * Stored shape version. Any other value is unreadable and falls back to Stash's
  * chapters rather than acting on a shape this build does not know.
  */
 export const CHAPTERS_VERSION = 1;
 
 /**
- * The file-identity version, written while "physical pages" is on.
- *
- * `v: 2` chapters carry **both** identities: `files` (one id per occurrence, the
- * precise one) and `images` (the deduplicated set, derived from the files). Keeping
- * `images` is what lets a reader with the setting off draw a v2 field without
- * fetching the file list, and what makes turning the setting back off harmless. A
- * field is only ever written as the version the setting in use asks for.
+ * File-identity version used while physical pages are on. Rows carry both `files`
+ * (file occurrences) and derived `images`, so readers with physical mode off can
+ * still draw them.
  */
 export const CHAPTERS_VERSION_FILES = 2;
 
@@ -117,16 +66,8 @@ interface ParsedField {
 /**
  * A stored chapters field as far as it can be read, or null when it is not ours.
  *
- * Null covers everything that is not a list this plugin wrote: an absent field, a
- * value somebody edited by hand, a version from a newer plugin. The caller's
- * answer to null is to fall back to Stash's own chapters, which is always
- * available and never wrong — while an empty *array* is a gallery whose chapters
- * were deliberately cleared, and is meant to draw nothing.
- *
- * Entries are kept as far as they can be read: a chapter with no name is a
- * chapter, and one with no images is kept too — it has a name and a place in the
- * list, and drawing it is the caller's decision rather than this function's. What
- * is dropped is what cannot be an id at all.
+ * Null covers an absent, hand-edited or unknown-version value; an empty array is
+ * a deliberately cleared gallery. Entries are kept as far as they can be read.
  */
 function parseField(raw: string | null, physical: boolean): ParsedField | null {
   if (!raw) return null;
@@ -152,10 +93,8 @@ function parseField(raw: string | null, physical: boolean): ParsedField | null {
     if (!entry || typeof entry !== "object") continue;
     const row = entry as StoredChapterRow;
 
-    // Which set names this chapter's pages. A v2 row read in physical mode uses
-    // `files`; every other combination uses `images`, and a v1 row read in
-    // physical mode is converted by readChapters afterwards. A v2 row missing
-    // `files` falls back to `images` rather than losing the chapter.
+    // v2 in physical mode reads `files`; other combinations read `images`. A v2
+    // row without `files` falls back to `images` rather than losing the chapter.
     const source =
       physical && version === CHAPTERS_VERSION_FILES && Array.isArray(row.files)
         ? row.files
@@ -179,11 +118,8 @@ function parseField(raw: string | null, physical: boolean): ParsedField | null {
 }
 
 /**
- * A stored chapters field as the current mode reads it, or null when it is unreadable.
- *
- * The one entry point the surfaces use, so that "v1 in physical mode" is converted
- * in exactly one place. `pages` are the pages in the identity in use — file
- * occurrences when `physical` is true.
+ * A stored chapters field as the current mode reads it, or null when unreadable.
+ * Converts v1 image ids to file ids when `physical` is true.
  */
 export function readChapters(
   raw: string | null,
@@ -201,14 +137,8 @@ export function readChapters(
 }
 
 /**
- * Image-id chapters as file-id chapters: each image becomes its **first**
- * occurrence in this gallery's page list.
- *
- * That is the only faithful translation. An image-level chapter could only ever
- * have meant "this image", and Stash's own chapter jump lands on the first
- * occurrence; there is no information in the old field that could prefer another.
- * Pages the list does not name are dropped from the membership, because there is
- * no file to point at — the chapter itself is kept.
+ * Image-id chapters as file-id chapters: each image becomes its first occurrence
+ * in the page list. Unmatched ids are dropped from the membership, not the chapter.
  */
 export function toFileChapters(
   chapters: MangaReaderChapter[],
@@ -232,17 +162,8 @@ export function toFileChapters(
 }
 
 /**
- * A chapter list as the field's own JSON string — the inverse of parseField.
- *
- * The keys are written in a literal order rather than a sorted one, so the same
- * chapters always come out as the same bytes: a value whose spelling shifted on
- * every write would be a write that looks like an edit.
- *
- * Nothing is validated and nothing is dropped. This is handed a list that is
- * already this plugin's own shape — deciding what belongs in one is
- * chaptersFromStash's business, upstream of here. parseField is the tolerant
- * half of the pair, and the two are tested against each other rather than each on
- * its own: see the round-trip and fixed-point laws in the reader suite.
+ * A chapter list as the field's own JSON string, the inverse of parseField. Keys
+ * are written in a fixed order so the same chapters always produce the same bytes.
  */
 export function serializeChapters(
   chapters: MangaReaderChapter[],
@@ -286,23 +207,9 @@ export function serializeChapters(
 }
 
 /**
- * Stash's own chapters, translated into this plugin's shape.
- *
- * `pathIds` is the gallery's image ids in path order — the order `image_index`
- * counts in, and the whole reason the caller has to fetch that list.
- *
- * Stash's shape gives each chapter a start and nothing else, so a chapter's images
- * are the run from its own start up to the next one's: the ranges Stash infers at
- * read time, written out once. Expanding them here rather than inferring them
- * later is what lets one rule — "the chapter that lists this image" — serve both
- * sources, and it is what the stored form of a translated gallery would look like.
- *
- * Entries whose start falls outside `pathIds` are dropped: that is a chapter whose
- * images are no longer in the gallery, and there is nothing to point at.
- *
- * This translates and writes nothing itself. Its two callers are the tab's own
- * rows, which are drawn from it, and the import, which stores what it returns —
- * and a gallery nobody imports is never written to at all.
+ * Stash's chapter rows translated to runs of path-ordered image ids. Each row runs
+ * from its start to the next start (or the end); rows whose start falls outside
+ * `pathIds` are dropped. Pure translation; writes nothing.
  */
 export function chaptersFromStash(
   rows: { title?: unknown; image_index?: unknown }[] | null | undefined,
@@ -338,25 +245,8 @@ export function chaptersFromStash(
 }
 
 /**
- * Where each chapter falls in the order on screen.
- *
- * A chapter is placed at its **earliest** page in this order — the page a jump to
- * it should land on, and the page the menu has to point at. Everything after it
- * belongs to it or does not, and that is a fact the chapter already holds.
- *
- * Its **latest** page comes back with it, so the menu can say what range a chapter
- * covers without a second walk over the pages. See `to` on the placed shape for why
- * that end is measured off the chapter's own images.
- *
- * Chapters with nothing on screen at all are dropped: an image that has left the
- * gallery, or one another entry point is showing instead. The caller can say so;
- * what it must not do is place them somewhere plausible, because a boundary drawn
- * at the wrong page is worse than one that is missing.
- *
- * Ties keep the input order — the stored order for this plugin's own list, and
- * Stash's order for a translated one — so two chapters that begin on the same page
- * are shown in the order they were written rather than in whatever order a sort
- * happens to leave them.
+ * Places each chapter at its earliest page in this order and records its latest
+ * page. Chapters with no page on screen are dropped; ties keep input order.
  */
 export function placeChapters(
   chapters: MangaReaderChapter[],
@@ -386,15 +276,7 @@ export function placeChapters(
   return placed;
 }
 
-/**
- * Where each page sits in an order, by id.
- *
- * A page the order does not name answers `MAX_SAFE_INTEGER`: last, and tying with
- * every other page like it. That is the one place these edits and `placeChapters`
- * disagree, and on purpose — placing drops a chapter with nothing on screen, which
- * is right for drawing, while an edit that dropped one would be an edit that threw
- * a chapter away because a page of it had gone missing.
- */
+/** Page id to position; unknown ids sort last rather than being dropped. */
 function positionsIn(order: string[]): (id: string) => number {
   const position = new Map<string, number>();
   for (let i = 0; i < order.length; i++) {
@@ -419,14 +301,9 @@ function startOf(
 }
 
 /**
- * The chapters again, each one's images in the order given and the chapters
- * themselves by where they begin.
- *
- * Written order is kept where the order cannot say: pages it does not name stay in
- * the order they were written, at the end of their chapter, and a chapter with
- * nothing in the order at all keeps its place among the ones that tie with it.
- * Nothing is dropped and nothing is merged — the only additions and removals are
- * the ones an edit asked for.
+ * Sorts each chapter's pages into `order` and the chapters by where they begin.
+ * Pages absent from `order` stay at the end of their chapter in written order;
+ * tied chapters keep written order; nothing is dropped or merged.
  */
 function inOrder(
   chapters: MangaReaderChapter[],
@@ -446,16 +323,9 @@ function inOrder(
 }
 
 /**
- * A chapter beginning at this page, or null when there is nothing to make.
- *
- * The pages it takes are the run from here to the next chapter's start, out of
- * whatever held them — so one call covers both halves of what the reader means:
- * splitting a chapter in two, and claiming an unowned run (the pages before the
- * first chapter, or the ones a delete released).
- *
- * Null when the page is not one this gallery has, and when a chapter already
- * begins there: a chapter with no pages is not a chapter, it is a row that draws
- * nothing and cannot be clicked.
+ * Adds a chapter at this page, taking the run up to the next chapter's start or
+ * the end of the gallery. Null when the page is unknown or a chapter already
+ * begins there.
  */
 export function addChapterAt(
   chapters: MangaReaderChapter[],
@@ -488,14 +358,7 @@ export function addChapterAt(
   return inOrder([...rest, { title, images: order.slice(at, end) }], position);
 }
 
-/**
- * The same list with the chapter starting at this page renamed, or null when no
- * chapter begins there.
- *
- * Only the title is touched. Renaming is not a reason to re-cut anything, and an
- * edit that quietly re-flowed the pages while somebody was typing a name would be
- * the worst kind of surprise.
- */
+/** Renames the chapter beginning at this page without changing its pages. */
 export function renameChapterAt(
   chapters: MangaReaderChapter[],
   order: string[],
@@ -517,19 +380,11 @@ export function renameChapterAt(
 }
 
 /**
- * The chapter that begins at `fromPageId` beginning at `toPageId` instead, or null
- * when there is no such chapter or nowhere to move it to.
- *
- * The chapters are re-cut as runs between their starts, which is what the reader
- * is saying when they change this number: the pages the chapter gives up go to the
- * chapter before it — the earlier chapter runs up to this one's start, the way a
- * chapter's pages always have — and if the new start lands before another
- * chapter's, the two change places rather than fighting over the same pages.
- *
- * A page nobody owns is the one thing this cannot produce: that is what `remove`
- * is for. Where the list already had one (a chapter that was deleted), the run it
- * falls in comes back to the chapter before it — the starts say where the chapters
- * are, and re-cutting is the price of moving one.
+ * Moves the chapter starting at `fromPageId` to start at `toPageId`, re-cutting
+ * chapters into runs between their starts. Null if either page is unknown, the
+ * chapter does not start at `fromPageId`, another chapter starts at `toPageId`, or
+ * the destination is its current start. Re-cutting absorbs an unowned gap into the
+ * preceding chapter, unlike a plain removal.
  */
 export function moveChapterStart(
   chapters: MangaReaderChapter[],
@@ -582,17 +437,9 @@ export function moveChapterStart(
 }
 
 /**
- * The same list without the chapter that begins at this page, or null when no
- * chapter begins there.
- *
- * Only a chapter starting at this page is removed: the form names the chapter it
- * was opened on by its start, and if the list changed under it, the old start may
- * point inside a different chapter. Removing whatever holds it would delete a
- * chapter the reader never opened. A stale start returns null.
- *
- * The removed chapter's pages become unowned — a state this format has and Stash's
- * numbers cannot. They are not given to the chapter before, because deleting a
- * chapter and moving a boundary are different things.
+ * Removes the chapter beginning at this page; its pages become unowned rather than
+ * joining the previous chapter. Only an exact start matches, so a stale form
+ * cannot delete a different chapter.
  */
 export function removeChapterStartingAt(
   chapters: MangaReaderChapter[],
@@ -612,16 +459,8 @@ export function removeChapterStartingAt(
 }
 
 /**
- * The characters a pasted list decorates a line with.
- *
- * Measured rather than guessed: across the 244 galleries of the user's library whose
- * description lists what the volume contains, the entries begin with a middle dot
- * (U+30FB), with a filled square (U+25A0), or with nothing at all. The rest of the set
- * is what a hand-made list tends to use.
- *
- * **Nothing beyond this is touched.** The tail of a line is content — a product code
- * like `(RJ242738)`, a length like `(10P)`, a bracketed remark, a count of instalments
- * — and a parser that decided those were decoration would be editing the title.
+ * Leading decorations a pasted list may use. Only the prefix is stripped; the rest
+ * of the line (product codes, lengths, remarks) is content.
  */
 const BULLETS = "・･•‣∙-–—*+■□●○◎※>";
 
@@ -659,19 +498,8 @@ function unwrapped(line: string): string {
 }
 
 /**
- * The titles in a pasted list, one per line, with the decoration taken off.
- *
- * **Decoration only.** A leading bullet goes, and the brackets a line is wholly
- * wrapped in go, over and over until neither is there — and that is the whole of it.
- * Nothing here decides what a title is, drops a line for looking odd, or reads
- * anything out of what follows the title; the reader's own list is what makes this
- * workable, and the block it comes from is not something this plugin can parse: over
- * 244 galleries the heading line took a dozen shapes, the items three prefixes, and
- * a block ran straight on into prose.
- *
- * Blank lines are dropped, which is what makes a pasted block with air in it behave
- * like one without. A line left empty by the unwrapping — a pair of brackets with
- * nothing between them — is dropped too: there is no such title.
+ * Titles from a pasted list, one per line, with leading bullets and whole-line
+ * bracket wrappers removed. Blank lines and lines emptied by unwrapping are dropped.
  */
 export function parseChapterList(text: string): string[] {
   const out: string[] = [];
@@ -698,16 +526,8 @@ export function parseChapterList(text: string): string[] {
 }
 
 /**
- * Several chapters at once — or none at all.
- *
- * Cut one at a time through addChapterAt and thrown away whole if any of them cannot
- * be: pages that are not this gallery's, a position two of them want, a position an
- * existing chapter already begins at. Half a list of chapters is worse than none,
- * because the reader cannot tell which half arrived.
- *
- * The order the entries are given in does not matter: a chapter's pages are the run
- * from its start to the *next* boundary, so the result is decided by the set of
- * positions rather than by the order they were cut in.
+ * Adds several chapters atomically: if any start is invalid, duplicated or already
+ * taken, nothing is returned. The result does not depend on entry order.
  */
 export function addChaptersAt(
   chapters: MangaReaderChapter[],
@@ -730,13 +550,7 @@ export function addChaptersAt(
   return next;
 }
 
-/**
- * The chapter an image is in, or null when it is in none.
- *
- * Comes from the chapter's own list of images, not from where the image sits
- * between its neighbours — a page between Stash's chapter ranges is in the one
- * before it, which is why Stash's own header cannot answer this.
- */
+/** The placed chapter listing this page, or null when none does. */
 export function chapterAt(
   placed: MangaReaderPlacedChapter[],
   pageId: string

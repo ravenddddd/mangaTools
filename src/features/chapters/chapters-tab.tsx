@@ -1,10 +1,8 @@
 /**
- * The gallery page's Chapters tab, rendered from this plugin's chapters.
+ * The gallery page's Chapters tab takeover.
  *
- * The panel is taken over through the DOM: this file watches the document, finds
- * Stash's panel, takes its Create button over and mounts a React root inside it for
- * the rows, the single-chapter form and the bulk editor. The import control is a
- * second root beside the panel.
+ * Watches the document, takes over Stash's panel and Create button, and mounts a
+ * React root for the rows and editors. The import control is a second root.
  */
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
@@ -85,12 +83,8 @@ function cleanupBulk(): void {
 }
 
 /**
- * One pass over the document: is a Chapters tab on screen, and does it say what
- * this plugin's chapters are?
- *
- * Called from the same observer as the reader, which sees every change in the page.
- * Everything expensive is behind a query for the panel and a gallery-id check, and
- * the fetch happens once per gallery.
+ * One pass over the document: finds the Chapters panel, renders it from the
+ * gallery in hand, and fetches once per gallery. Called from the reader observer.
  */
 export function syncChaptersTab(): void {
   const id = galleryIdFromPath(window.location.pathname);
@@ -203,12 +197,7 @@ function ensureRoot(panel: HTMLElement): ReactRoot | null {
   return root;
 }
 
-/**
- * Mounts the panel from the gallery in hand.
- *
- * Observer passes call this only when the panel or gallery changed: the React
- * root subscribes to the store, so ordinary UI changes redraw themselves.
- */
+/** Mounts the panel for the gallery in hand; React redraws from the store. */
 function render(panel: HTMLElement, gallery: ChaptersInHand): void {
   if (renderedGalleryId === gallery.id && hostIn(panel)) return;
   panelInHand = panel;
@@ -227,16 +216,9 @@ function render(panel: HTMLElement, gallery: ChaptersInHand): void {
 }
 
 /**
- * Takes over Stash's own Create button, which is what opens the form.
- *
- * **Stopped in the capture phase**, because Stash's handler is React's: React listens
- * at the root and in the bubbling phase, so a listener on the button that stops the
- * event on its way *down* never reaches it. The button then does exactly what this
- * plugin says and nothing else.
- *
- * The button is *not* hidden: leaving it visible is also what keeps `findPanel` able
- * to find this panel on every pass — it recognises the panel by the button before
- * it, and a hidden button is one it refuses.
+ * Takes over Stash's Create button so it opens this plugin's form. The listener
+ * runs in the capture phase to stop React's bubbling handler; the button stays in
+ * the DOM (only class-hidden while an editor is open) so `findPanel` can find it.
  */
 function takeOverCreate(panel: HTMLElement): void {
   const button = stashButtonBefore(panel);
@@ -277,14 +259,8 @@ function releaseDom(): void {
 }
 
 /**
- * The way into the bulk editor: a button of this plugin's own beside Stash's Create.
- *
- * Inserted **between** Stash's button and the panel, so the two buttons sit together.
- * `stashButtonBefore` steps over this button by its id, which is what keeps `findPanel`
- * and `takeOverCreate` able to find Stash's button on every pass.
- *
- * It is put away while either editor is up, for the same reason the import is: an
- * editor on top of the rows is not a place to offer another way to write them.
+ * Inserts the bulk-editor button between Stash's Create and the panel, hidden while
+ * an editor is open. `stashButtonBefore` steps over it when finding Stash's button.
  */
 function ensureBulkButton(panel: HTMLElement): void {
   const owner = stashButtonBefore(panel);
@@ -312,10 +288,8 @@ function ensureBulkButton(panel: HTMLElement): void {
   }
   placeBulkHost(owner, bulkHost);
 
-  // **Copied off Stash's own button** rather than written out: it has to look like the
-  // Create beside it, and a class list taken from the thing itself cannot drift from
-  // it. The editing class is the one exception: it hides Stash's button while an
-  // editor is open, and the bulk button has `hidden` of its own for that.
+  // Copy Stash's class list so the two buttons stay in step; the editing class is
+  // handled by the bulk button's own `hidden`.
   const wanted =
     owner.className
       .split(/\s+/)
@@ -334,14 +308,7 @@ function openBulk(): void {
   store.setBulk(true);
 }
 
-/**
- * Stash's own Create button, out of the way while the form it opens is open.
- *
- * Stash replaces its whole panel with the form — button, rows and all — so while the
- * form is up there is no button to press. This half cannot take Stash's markup away:
- * it is React's, and the next render puts it back. So it is put out of *sight*, by a
- * class of this plugin's own.
- */
+/** Hides Stash's Create button while either editor is open. */
 function toggleCreate(panel: HTMLElement, shown: boolean): void {
   const button = stashButtonBefore(panel);
   if (!isStashButton(button)) return;
@@ -357,12 +324,7 @@ useChaptersTab.subscribe((state) => {
   syncImport(panel);
 });
 
-/**
- * A change to a gallery's chapters was written — by this tab, or by the reading half.
- *
- * Draw from what was written rather than fetching it back: the news carries the
- * list exactly, so the copy in hand cannot go stale waiting for a query.
- */
+/** Updates the copy in hand from the list that was just written. */
 watchChapters((galleryId, chapters) => {
   useChaptersTab.getState().chaptersWritten(galleryId, chapters);
 });
