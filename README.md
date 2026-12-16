@@ -202,7 +202,7 @@ which is reachable through the model even though `EditFilterDialog`,
 patched. The Language card is registered under its own type; the other four use
 placeholder criteria (a plain object Stash's editor dispatch ignores) so the card
 exists with an empty editor box, into which this plugin portals its own card
-(`dialog-filter.tsx`) — the same pattern stashDiscoverLite's filter card uses.
+(`dialog-cards.tsx`) — the same pattern stashDiscoverLite's filter card uses.
 Each card keeps its own selection and merges it into the URL when **Apply** is
 pressed, exactly as the sidebar does, with every card's edit written in one URL
 change; `src/filter-model.ts` holds the operations the two surfaces share, so a
@@ -329,7 +329,7 @@ beside a UI glyph — and the circled question mark it replaced is the universal
 "help" mark, in a toolbar, which is a thing people click by mistake. A board with
 nothing on it is also just true: nothing has been marked. It looks a little like
 the mosaic the other two are named after, which the dimmed grey helps along. The
-name needs no fallback, unlike `faXmark` in `dialog-filter.tsx`: `chess-board`
+name needs no fallback, unlike `faXmark` in `dialog-cards.tsx`: `chess-board`
 has been spelled that way in every FontAwesome since 5.
 
 **Only "not marked" has a colour of its own** — it is dimmed, so the button reads
@@ -1815,7 +1815,7 @@ mangaTools/
 │       │   ├── filter-ui.tsx     The dialog's rows and the tag DOM both surfaces share
 │       │   ├── filter-candidates.ts  The values present in the current filter's galleries
 │       │   ├── sidebar-filter.tsx  The five sidebar filter sections
-│       │   └── dialog-filter.tsx   The dialog's filter cards and their tags
+│       │   └── dialog-cards.tsx   The dialog's filter cards and their tags
 │       ├── icons/                The five icons this plugin draws
 │       │   ├── icons.tsx         The mark's icon and the two steaks
 │       │   ├── icon-model.ts     The presets, the validity rules, and what is stored

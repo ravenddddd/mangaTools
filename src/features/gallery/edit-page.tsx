@@ -299,7 +299,7 @@ export function MangaFieldBlock(props: {
   // the other honest choice and the wrong one, long enough to squeeze the field it
   // shares its column with, and saying what that field already says.
   //
-  // Same shape as the ✗ in dialog-filter.tsx and for the same reason: the name
+  // Same shape as the ✗ in dialog-cards.tsx and for the same reason: the name
   // differs between FontAwesome versions, and `Icon` throws *inside a render* on an
   // undefined icon, which would take the page rather than the glyph. So the chain
   // has two spellings of the wand, then a different glyph that is still true of

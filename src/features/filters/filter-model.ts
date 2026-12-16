@@ -110,7 +110,7 @@ export function registerLanguageCriterionOption(
  * empty editor area, and this plugin's own card is portalled into that area. The
  * criterion never enters a filter, so its `isValid` is false and it writes
  * nothing; the filter lives in the card's own state until Apply merges it into
- * the URL (see dialog-filter.tsx).
+ * the URL (see dialog-cards.tsx).
  *
  * The card's title is the localized heading itself used as the message id: Stash's
  * `t()` returns an unknown id as it stands, which is what makes the card localized
