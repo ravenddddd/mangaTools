@@ -12,16 +12,14 @@
  * so a change made in the dialog reaches every surface on the next redraw.
  */
 import { React } from "@/ui/react";
-import { requirePluginApi } from "@/core/plugin-api";
 import { settings } from "@/core/settings";
+import { Icon, hasIcon, regularGlyph, solidGlyph } from "@/native/stash";
 import {
   DEFAULT_ICONS,
   isUpload,
   parseChoice,
   type IconSlot,
 } from "./icon-model";
-
-const PluginApi = requirePluginApi();
 
 /** Names already reported, so a page of galleries does not print a page of logs. */
 const missingNames = new Set<string>();
@@ -42,12 +40,9 @@ export function iconDefinition(value: string): unknown {
   const choice = parseChoice(value);
   if (!choice) return null;
 
-  const library =
-    choice.style === "regular"
-      ? PluginApi.libraries.FontAwesomeRegular
-      : PluginApi.libraries.FontAwesomeSolid;
-  const icon = library ? library[choice.name] : undefined;
-  return icon || null;
+  return choice.style === "regular"
+    ? regularGlyph(choice.name)
+    : solidGlyph(choice.name);
 }
 
 function slotClassName(className?: string): string {
@@ -55,8 +50,7 @@ function slotClassName(className?: string): string {
 }
 
 function IconGlyph(props: { icon: unknown; className: string }) {
-  const Icon = PluginApi.components.Icon;
-  if (!Icon || !props.icon) return null;
+  if (!hasIcon() || !props.icon) return null;
 
   return (
     <span className={props.className} aria-hidden="true">

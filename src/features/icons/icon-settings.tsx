@@ -30,6 +30,7 @@ import {
   type IconSlot,
 } from "./icon-model";
 import { requirePluginApi } from "@/core/plugin-api";
+import { Button, FormControl, Icon, cx, solidGlyph } from "@/native/stash";
 import { settings, type SettingsPatch } from "@/core/settings";
 
 const PluginApi = requirePluginApi();
@@ -102,9 +103,6 @@ function IconLine(props: {
 }) {
   useLocale();
   const Bootstrap = PluginApi.libraries.Bootstrap;
-  const Form = Bootstrap ? Bootstrap.Form : null;
-  const Control = Form ? Form.Control : null;
-
   const [open, setOpen] = React.useState(false);
 
   const button = React.useRef<HTMLElement | null>(null);
@@ -118,12 +116,10 @@ function IconLine(props: {
   const Popover = Bootstrap ? Bootstrap.Popover : null;
   const Content = Popover ? Popover.Content : null;
 
-  const Button = Bootstrap ? Bootstrap.Button : null;
-
   const upload = isUpload(props.value);
 
   const suggestions =
-    Overlay && Popover && Content && Button ? (
+    Overlay && Popover && Content ? (
       <Popover
         id={"manga-tools-icons-" + props.slot}
         className="manga-tools-popover"
@@ -156,62 +152,56 @@ function IconLine(props: {
         <span className="manga-tools-icon-preview">
           <IconView value={props.value} />
         </span>
-        {Control ? (
-          <Control
-            className={"text-input" + (props.problem ? " is-invalid" : "")}
-            value={upload ? "" : props.value}
-            placeholder={
-              upload
-                ? t("mangaTools.icons.svg")
-                : t(
-                    props.slot === "mark"
-                      ? "mangaTools.icons.markHint"
-                      : "mangaTools.icons.emptyHint"
-                  )
-            }
-            aria-label={t(LABEL_OF[props.slot])}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              props.onChange(e.currentTarget.value)
-            }
-          />
-        ) : null}
-        {Bootstrap?.Button ? (
-          <>
-            <Bootstrap.Button
-              className="manga-tools-icon-upload"
-              variant="secondary"
-              onClick={() => fileInput.current?.click()}
-            >
-              {t("mangaTools.icons.upload")}
-            </Bootstrap.Button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept=".svg,image/svg+xml"
-              hidden
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                const input = e.currentTarget;
-                const file = input.files?.[0];
-                input.value = "";
-                if (!file) return;
-                const token = ++uploadToken.current;
-                svgDataUri(file, (value, tooLarge) => {
-                  if (token !== uploadToken.current) return;
-                  if (value) {
-                    props.onChange(value);
-                    return;
-                  }
-                  props.onProblem(
-                    tooLarge
-                      ? t("mangaTools.icons.tooLarge")
-                      : t("mangaTools.icons.notSvg")
-                  );
-                });
-              }}
-            />
-          </>
-        ) : null}
-        {suggestions && Button ? (
+        <FormControl
+          className={cx("text-input", { "is-invalid": Boolean(props.problem) })}
+          value={upload ? "" : props.value}
+          placeholder={
+            upload
+              ? t("mangaTools.icons.svg")
+              : t(
+                  props.slot === "mark"
+                    ? "mangaTools.icons.markHint"
+                    : "mangaTools.icons.emptyHint"
+                )
+          }
+          aria-label={t(LABEL_OF[props.slot])}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+            props.onChange(e.currentTarget.value)
+          }
+        />
+        <Button
+          className="manga-tools-icon-upload"
+          variant="secondary"
+          onClick={() => fileInput.current?.click()}
+        >
+          {t("mangaTools.icons.upload")}
+        </Button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".svg,image/svg+xml"
+          hidden
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+            const input = e.currentTarget;
+            const file = input.files?.[0];
+            input.value = "";
+            if (!file) return;
+            const token = ++uploadToken.current;
+            svgDataUri(file, (value, tooLarge) => {
+              if (token !== uploadToken.current) return;
+              if (value) {
+                props.onChange(value);
+                return;
+              }
+              props.onProblem(
+                tooLarge
+                  ? t("mangaTools.icons.tooLarge")
+                  : t("mangaTools.icons.notSvg")
+              );
+            });
+          }}
+        />
+        {suggestions ? (
           <>
             <span ref={button}>
               <Button variant="secondary" onClick={() => setOpen(!open)}>
@@ -231,23 +221,19 @@ function IconLine(props: {
             ) : null}
           </>
         ) : null}
-        {Bootstrap?.Button ? (
-          <Bootstrap.Button
-            variant="secondary"
-            className="manga-tools-icon-clear"
-            disabled={props.slot === "mark"}
-            title={
-              props.slot === "mark"
-                ? t("mangaTools.icons.markRequired")
-                : t("mangaTools.icons.clear")
-            }
-            onClick={props.onClear}
-          >
-            <PluginApi.components.Icon
-              icon={PluginApi.libraries.FontAwesomeSolid?.faTrashCan}
-            />
-          </Bootstrap.Button>
-        ) : null}
+        <Button
+          variant="secondary"
+          className="manga-tools-icon-clear"
+          disabled={props.slot === "mark"}
+          title={
+            props.slot === "mark"
+              ? t("mangaTools.icons.markRequired")
+              : t("mangaTools.icons.clear")
+          }
+          onClick={props.onClear}
+        >
+          <Icon icon={solidGlyph("faTrashCan")} />
+        </Button>
       </div>
       {props.problem ? (
         <div className="invalid-feedback d-block">{props.problem}</div>
@@ -345,21 +331,17 @@ export function IconsDialog(props: {
       <div className="modal-footer">
         <div />
         <div>
-          <Bootstrap.Button
-            className="ml-2"
-            variant="secondary"
-            onClick={props.onClose}
-          >
+          <Button className="ml-2" variant="secondary" onClick={props.onClose}>
             {t("mangaTools.icons.cancel")}
-          </Bootstrap.Button>
-          <Bootstrap.Button
+          </Button>
+          <Button
             className="ml-2"
             variant="primary"
             disabled={broken}
             onClick={() => props.onSave(draft)}
           >
             {t("mangaTools.icons.save")}
-          </Bootstrap.Button>
+          </Button>
         </div>
       </div>
     </Modal>
@@ -371,7 +353,6 @@ export function IconsSetting(props: {
   persist: (patch: SettingsPatch) => void;
 }) {
   useLocale();
-  const Bootstrap = PluginApi.libraries.Bootstrap;
   const [open, setOpen] = React.useState(false);
 
   return (
@@ -381,11 +362,9 @@ export function IconsSetting(props: {
           <h3>{t("mangaTools.icons.heading")}</h3>
         </div>
         <div>
-          {Bootstrap ? (
-            <Bootstrap.Button variant="secondary" onClick={() => setOpen(true)}>
-              {t("mangaTools.icons.edit")}
-            </Bootstrap.Button>
-          ) : null}
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            {t("mangaTools.icons.edit")}
+          </Button>
         </div>
       </div>
 

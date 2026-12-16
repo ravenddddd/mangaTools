@@ -86,7 +86,7 @@ export function regularGlyph(name: string): unknown {
 export function Icon(props: AnyProps): ReactElement | null {
   const api = requirePluginApi();
   const Component = api.components?.Icon as AnyComponent | undefined;
-  return Component
+  return Component && props.icon != null
     ? React.createElement(Component as never, props as never)
     : null;
 }
