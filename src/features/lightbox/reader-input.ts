@@ -1,6 +1,11 @@
 /** Keyboard, pointer, wheel and touch input for the reader takeover. */
 import type { MangaReaderWheelAction, MangaReaderWheelGesture } from "./types";
-import { wheelDelta, wheelEffect, wheelGesture } from "./input/wheel";
+import {
+  WHEEL_TURN,
+  wheelDelta,
+  wheelEffect,
+  wheelGesture,
+} from "./input/wheel";
 import {
   TOUCH_ZOOM,
   isDoubleTap,
@@ -44,7 +49,7 @@ export function keysBelongTo(target: HTMLElement | null): boolean {
   if (target.isContentEditable) return true;
 
   const tag = target.tagName;
-  if (tag === "TEXTAREA") return true;
+  if (tag === "TEXTAREA" || tag === "SELECT") return true;
   if (tag !== "INPUT") return false;
 
   const type = ((target as HTMLInputElement).type || "text").toLowerCase();
@@ -128,6 +133,12 @@ export function onKeyDown(event: KeyboardEvent): void {
   const gallery = current();
   if (!gallery) return;
 
+  // Modifier chords belong to the browser and to focused controls. A checkbox
+  // does not own the arrows — Stash leaves arrows for text fields and takes them
+  // from everything else — but an input, select or contenteditable does.
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (keysBelongTo(event.target as HTMLElement | null)) return;
+
   if (event.key === "o" || event.key === "O") {
     if (event.repeat) return;
     // The shift is a shift of the pairing, and the column has no pairing to shift.
@@ -148,10 +159,7 @@ export function onKeyDown(event: KeyboardEvent): void {
   // own, so the key is swallowed rather than misdirected; a reader who wants it can
   // read with Stash's lightbox. Nothing is bound to `d` on 0.31.1, so this is inert
   // there, and a focused text control keeps its own keys.
-  if (
-    (event.key === "d" || event.key === "D") &&
-    !keysBelongTo(event.target as HTMLElement | null)
-  ) {
+  if (event.key === "d" || event.key === "D") {
     event.preventDefault();
     event.stopPropagation();
     return;
@@ -163,12 +171,6 @@ export function onKeyDown(event: KeyboardEvent): void {
   // arrows: paging twice as fast while a key is held is not what it does, and this
   // plugin is not going to start.
   if (event.repeat) return;
-
-  // **The focused control owns the keys typed into it.** A checkbox is not one of
-  // these — Stash itself leaves the arrows for a text field and takes them from
-  // everything else — but a text field or a slider is, and the reader has no
-  // business turning a page while somebody is typing.
-  if (keysBelongTo(event.target as HTMLElement | null)) return;
 
   // Nothing that way: leave the event to Stash, which will do exactly as much,
   // which is nothing. Consuming it here would only be a lie about having moved.
@@ -436,15 +438,6 @@ export function onSpreadClick(event: Event): void {
   if (turnBy(lightbox, forward ? 1 : -1)) event.stopPropagation();
 }
 
-/**
- * How much wheel travel turns one screen.
- *
- * A mouse's own notch is about a hundred pixels, so a notch is a page and no more.
- * The number is what makes a *trackpad* usable: it sends a burst of small events for
- * one flick, and a page turn per event would cross a book in a flick.
- */
-export const WHEEL_TURN = 100;
-
 /** How long the wheel is still before what it has travelled is forgotten */
 export const WHEEL_REST_MS = 250;
 
@@ -517,7 +510,7 @@ export function onSpreadWheel(event: Event): void {
   // chord has been turned off: that is where a browser puts its own page zoom, and a reader
   // who has unbound it did not ask to zoom the whole interface instead.
   wheel.preventDefault();
-  if (effect === "none") return;
+  if (effect === "none" || delta === 0) return;
 
   if (effect === "zoom" && scrolling) {
     // Not the machinery the other two modes use, and it cannot be. There the zoom is a
@@ -545,7 +538,7 @@ export function onSpreadWheel(event: Event): void {
     reader.view = panned(
       reader.view,
       0,
-      delta < 0 ? -VIEW_PAN_STEP : VIEW_PAN_STEP
+      delta < 0 ? VIEW_PAN_STEP : -VIEW_PAN_STEP
     );
     applyView();
     redrawChrome();

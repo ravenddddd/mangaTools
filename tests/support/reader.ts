@@ -306,6 +306,9 @@ interface FakeKeyEvent {
   isTrusted: boolean;
   repeat: boolean;
   target: EventTarget | null;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
   defaultPrevented: boolean;
   cancelBubble: boolean;
   preventDefault(): void;
@@ -321,13 +324,21 @@ interface FakeKeyEvent {
 export function press(
   key: string,
   trusted = true,
-  target: EventTarget = document.body
+  target: EventTarget = document.body,
+  modifiers: {
+    ctrlKey?: boolean;
+    metaKey?: boolean;
+    altKey?: boolean;
+  } = {}
 ): FakeKeyEvent {
   const fake: FakeKeyEvent = {
     key,
     isTrusted: trusted,
     repeat: false,
     target,
+    ctrlKey: modifiers.ctrlKey ?? false,
+    metaKey: modifiers.metaKey ?? false,
+    altKey: modifiers.altKey ?? false,
     defaultPrevented: false,
     cancelBubble: false,
     preventDefault() {

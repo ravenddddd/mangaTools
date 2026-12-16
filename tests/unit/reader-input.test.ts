@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
+import { settings } from "../../src/core/settings";
 import {
   dispatchKey,
   drawn,
@@ -56,6 +57,32 @@ describe("the arrows", () => {
       "ArrowRight",
     ]);
     expect(untrusted.defaultPrevented, "and it is left alone").toBe(false);
+  });
+
+  it("leaves o to a focused text field", async () => {
+    await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
+    const before = settings.readerSettingsRaw;
+    press("o", true, document.createElement("input"));
+    expect(
+      settings.readerSettingsRaw,
+      "typing o does not shift the pairing"
+    ).toBe(before);
+  });
+
+  it("leaves the arrows to a focused select", async () => {
+    await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
+    const before = drawn();
+    const key = press("ArrowRight", true, document.createElement("select"));
+    expect(drawn(), "the control keeps the arrow").toStrictEqual(before);
+    expect(key.defaultPrevented).toBe(false);
+  });
+
+  it("leaves modified shortcuts to the browser", async () => {
+    await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
+    const before = settings.readerSettingsRaw;
+    const key = press("o", true, document.body, { ctrlKey: true });
+    expect(settings.readerSettingsRaw).toBe(before);
+    expect(key.defaultPrevented).toBe(false);
   });
 
   it("are not consumed at the end of the book", async () => {

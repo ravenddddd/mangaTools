@@ -15,9 +15,14 @@ import { drawn, settle, startReader } from "../support/reader";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
-const wheel = (container: Element, deltaY: number) =>
+const wheel = (container: Element, deltaY: number, init: WheelEventInit = {}) =>
   container.dispatchEvent(
-    new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true })
+    new WheelEvent("wheel", {
+      deltaY,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    })
   );
 
 beforeEach(() => {
@@ -25,6 +30,57 @@ beforeEach(() => {
 });
 
 describe("the wheel", () => {
+  it("turns one screen for a line-mode wheel notch", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    wheel(world.container as HTMLElement, 3, { deltaMode: 1 });
+    await settle();
+    expect(drawn()).toStrictEqual(["/image/402/image"]);
+  });
+
+  it("turns one screen for a page-mode wheel notch", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    wheel(world.container as HTMLElement, 1, { deltaMode: 2 });
+    await settle();
+    expect(drawn()).toStrictEqual(["/image/402/image"]);
+  });
+
+  it("leaves the view alone for a zero-length wheel event", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const view = world.container as HTMLElement;
+    const before = view.style.transform;
+    wheel(view, 0, { shiftKey: true });
+    await settle();
+    expect(view.style.transform).toBe(before);
+  });
+
+  it("pans the pages in the direction of the wheel", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const view = world.container as HTMLElement;
+    wheel(view, -120, { shiftKey: true });
+    await settle();
+    expect(view.style.transform).toContain("translate(0px, 75px)");
+  });
+
   it("turns a screen for one notch, and adds up a trackpad's small ones", async () => {
     const world = await startReader({
       galleryId: "8",
