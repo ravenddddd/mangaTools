@@ -13,7 +13,6 @@ interface ChaptersTabState {
   inHand: ChaptersInHand | null;
   form: ChapterFormState | null;
   formError: string;
-  formFailure: string;
   busy: boolean;
   confirming: boolean;
   bulk: boolean;
@@ -30,7 +29,7 @@ interface ChaptersTabStore extends ChaptersTabState {
   setBulk(bulk: boolean): void;
   beginWrite(): void;
   finishWrite(galleryId: string): void;
-  failEdit(galleryId: string, message: string): void;
+  failEdit(galleryId: string): void;
   beginImport(): void;
   finishImport(galleryId: string): void;
 }
@@ -39,7 +38,6 @@ const EMPTY_STATE: ChaptersTabState = {
   inHand: null,
   form: null,
   formError: "",
-  formFailure: "",
   busy: false,
   confirming: false,
   bulk: false,
@@ -55,7 +53,6 @@ function isEmpty(state: ChaptersTabState): boolean {
     state.inHand === null &&
     state.form === null &&
     state.formError === "" &&
-    state.formFailure === "" &&
     !state.busy &&
     !state.confirming &&
     !state.bulk
@@ -88,11 +85,11 @@ export const useChaptersTab = create<ChaptersTabStore>((set, get) => ({
   },
 
   showForm(form) {
-    set({ form, formError: "", formFailure: "" });
+    set({ form, formError: "" });
   },
 
   hideForm() {
-    set({ form: null, formError: "", formFailure: "" });
+    set({ form: null, formError: "" });
   },
 
   setFormError(error) {
@@ -108,17 +105,17 @@ export const useChaptersTab = create<ChaptersTabStore>((set, get) => ({
   },
 
   beginWrite() {
-    set({ busy: true, formFailure: "" });
+    set({ busy: true });
   },
 
   finishWrite(galleryId) {
     if (get().inHand?.id !== galleryId) return;
-    set({ busy: false, form: null, formError: "", formFailure: "" });
+    set({ busy: false, form: null, formError: "", bulk: false });
   },
 
-  failEdit(galleryId, message) {
+  failEdit(galleryId) {
     if (get().inHand?.id !== galleryId) return;
-    set({ busy: false, formFailure: message });
+    set({ busy: false });
   },
 
   beginImport() {

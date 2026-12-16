@@ -36,6 +36,7 @@ interface BulkRow {
  */
 export function BulkEditor(props: { gallery: ChaptersInHand }) {
   const { gallery } = props;
+  const busy = useChaptersTab((state) => state.busy);
   const [text, setText] = React.useState("");
   const [rows, setRows] = React.useState<BulkRow[]>([]);
   const [overLimit, setOverLimit] = React.useState(false);
@@ -85,14 +86,17 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
     title: row.title.trim(),
     page: row.page.trim(),
   }));
-  const seen = new Set<string>();
-  const duplicates = new Set<string>();
-  for (const row of clean) {
-    if (!row.page) continue;
-    if (seen.has(row.page)) duplicates.add(row.page);
-    else seen.add(row.page);
+  const pageIndexes = clean.map((row) => pageAt(row.page, gallery));
+  const seen = new Set<number>();
+  const duplicates = new Set<number>();
+  for (const at of pageIndexes) {
+    if (at < 0) continue;
+    if (seen.has(at)) duplicates.add(at);
+    else seen.add(at);
   }
-  const wrongs = clean.map((row) => wrongWith(gallery, row, duplicates));
+  const wrongs = clean.map((row, at) =>
+    wrongWith(gallery, row, pageIndexes[at], duplicates)
+  );
   const good = wrongs.filter((wrong) => !wrong).length;
   const okIcon = solidGlyph("faCheck");
   const badIcon = solidGlyph("faTimes");
@@ -135,6 +139,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
           className="text-input form-control"
           rows={8}
           value={text}
+          disabled={busy}
           onChange={(event) => onText(event.currentTarget.value)}
         />
         {overLimit ? (
@@ -178,6 +183,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
                       type="text"
                       className="text-input form-control"
                       value={row.title}
+                      disabled={busy}
                       onChange={(event) =>
                         setTitle(row.line, event.currentTarget.value)
                       }
@@ -188,6 +194,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
                       type="number"
                       className="text-input form-control"
                       value={row.page}
+                      disabled={busy}
                       onChange={(event) =>
                         setPage(row.line, event.currentTarget.value)
                       }
@@ -204,6 +211,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
                       className="btn btn-danger btn-sm"
                       aria-label={removeLabel}
                       title={removeLabel}
+                      disabled={busy}
                       onClick={() => removeRow(row.line)}
                     >
                       {trashIcon ? <Icon icon={trashIcon} /> : null}
@@ -222,7 +230,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
             type="button"
             id="manga-reader-bulk-create"
             className="btn btn-primary"
-            disabled={rows.length === 0 || good !== rows.length}
+            disabled={busy || rows.length === 0 || good !== rows.length}
             onClick={create}
           >
             {t("mangaReader.bulkCreate", { n: rows.length })}
@@ -230,6 +238,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
           <button
             type="button"
             className="ml-2 btn btn-secondary"
+            disabled={busy}
             onClick={() => useChaptersTab.getState().setBulk(false)}
           >
             {t("mangaReader.cancel")}
@@ -244,17 +253,13 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
 function wrongWith(
   gallery: ChaptersInHand,
   row: { title: string; page: string },
-  duplicates: Set<string>
+  at: number,
+  duplicates: Set<number>
 ): string {
   if (!row.title) return "mangaReader.bulkNoTitle";
   if (!row.page) return "mangaReader.bulkNoPage";
-
-  // Whole numbers only. A finite `2.5` passes a range test and then indexes
-  // nothing (`order[1.5]`), so Create would write nothing while looking valid —
-  // and the preview would index `pages[1.5]` and throw.
-  const at = pageAt(row.page, gallery);
   if (at < 0) return "mangaReader.bulkPageRange";
-  if (duplicates.has(row.page)) return "mangaReader.bulkPageTwice";
+  if (duplicates.has(at)) return "mangaReader.bulkPageTwice";
   if (gallery.chapters.some((c) => c.at === at)) {
     return "mangaReader.bulkPageTaken";
   }
@@ -291,5 +296,4 @@ function createFromList(
   }
 
   applyEdit(gallery, next);
-  useChaptersTab.getState().setBulk(false);
 }

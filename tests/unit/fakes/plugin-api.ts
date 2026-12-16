@@ -388,6 +388,13 @@ export const queries: {
 /** Every mutation the plugin sent, with its variables */
 export const mutations: { text: string; variables?: unknown }[] = [];
 
+/** Every toast the plugin asked Stash to show */
+export const toasts: {
+  content: unknown;
+  variant?: string;
+  delay?: number;
+}[] = [];
+
 /** Every patch the plugin registered, in the order it did */
 export const patches: {
   order: "before" | "instead" | "after";
@@ -685,6 +692,11 @@ api.hooks = {
   useLightbox: () => (request: unknown) => {
     lightboxShows.push(request);
   },
+  useToast: () => ({
+    toast: (item: { content: unknown; variant?: string; delay?: number }) => {
+      toasts.push(item);
+    },
+  }),
 };
 
 api.Event = {

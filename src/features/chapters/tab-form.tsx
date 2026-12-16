@@ -16,6 +16,7 @@ import { PagePreview } from "./tab-preview";
 import { useChaptersTab } from "./tab-store";
 import type { ChaptersInHand, ChapterFormState } from "./tab-state";
 import { readingPageIdNow } from "@/features/lightbox/takeover";
+import { toast } from "@/ui/toast";
 
 /**
  * The form, in place of the rows.
@@ -34,15 +35,14 @@ export function ChapterForm(props: {
   gallery: ChaptersInHand;
   form: ChapterFormState;
   error: string;
-  failure: string;
 }) {
-  const { gallery, form, error, failure } = props;
+  const { gallery, form, error } = props;
   const editing = form.startPageId !== null;
+  const busy = useChaptersTab((state) => state.busy);
   const [title, setTitle] = React.useState(form.initialTitle);
   const [index, setIndex] = React.useState(form.initialIndex);
   const dirty = title !== form.initialTitle || index !== form.initialIndex;
   const errorText = error ? t(error) : "";
-  const failureText = failure ? t(failure) : "";
 
   return (
     <form noValidate onSubmit={(event) => event.preventDefault()}>
@@ -59,6 +59,7 @@ export function ChapterForm(props: {
               type="text"
               placeholder={t("mangaReader.chapterTitle")}
               value={title}
+              disabled={busy}
               onChange={(event) => setTitle(event.currentTarget.value)}
             />
             <div className="invalid-feedback" />
@@ -82,6 +83,7 @@ export function ChapterForm(props: {
               type="number"
               placeholder={t("mangaReader.chapterIndex")}
               value={index}
+              disabled={busy}
               onChange={(event) => setIndex(event.currentTarget.value)}
             />
             <PagePreview gallery={gallery} value={index} />
@@ -91,14 +93,11 @@ export function ChapterForm(props: {
       </div>
 
       <div className="buttons-container px-3">
-        {failureText ? (
-          <div className="invalid-feedback d-block">{failureText}</div>
-        ) : null}
         <div className="d-flex">
           <button
             type="button"
             className="btn btn-primary"
-            disabled={editing && !dirty}
+            disabled={busy || (editing && !dirty)}
             onClick={() => submitForm(gallery, form, title, Number(index))}
           >
             {t("mangaReader.save")}
@@ -106,6 +105,7 @@ export function ChapterForm(props: {
           <button
             type="button"
             className="ml-2 btn btn-secondary"
+            disabled={busy}
             onClick={closeForm}
           >
             {t("mangaReader.cancel")}
@@ -114,6 +114,7 @@ export function ChapterForm(props: {
             <button
               type="button"
               className="ml-auto btn btn-danger"
+              disabled={busy}
               onClick={() => deleteChapter(gallery, form)}
             >
               {t("mangaReader.delete")}
@@ -222,17 +223,18 @@ export function applyEdit(
   gallery: ChaptersInHand,
   next: MangaReaderChapter[]
 ): void {
-  useChaptersTab.getState().beginWrite();
+  const store = useChaptersTab.getState();
+  if (store.busy) return;
+  store.beginWrite();
 
   writeChapters(gallery.id, next, gallery.pages).then(
     () => {
       useChaptersTab.getState().finishWrite(gallery.id);
     },
     (e: unknown) => {
-      // The form stays open, with what was typed, and says the write did not happen.
-      useChaptersTab
-        .getState()
-        .failEdit(gallery.id, "mangaReader.chapterWriteFailed");
+      // Both editors stay open with what was typed; the toast reports the failure.
+      useChaptersTab.getState().failEdit(gallery.id);
+      toast(t("mangaReader.chapterWriteFailed"), "danger");
       console.error(
         "[mangaReader] could not write this gallery's chapters:",
         e

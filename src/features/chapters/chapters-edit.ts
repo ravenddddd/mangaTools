@@ -24,8 +24,8 @@ const listeners: ((
 /**
  * Writes a gallery's chapters and announces them.
  *
- * Nothing is announced for a write that failed. What a caller does about a failure is
- * its own business — the tab says so in the console.
+ * Nothing is announced for a write that failed. Callers decide how to report
+ * the failure; the Chapters tab shows a toast and logs the error.
  */
 export function writeChapters(
   galleryId: string,

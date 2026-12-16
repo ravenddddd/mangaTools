@@ -15,7 +15,6 @@ export function ChaptersPanel() {
   const gallery = useChaptersTab((state) => state.inHand);
   const form = useChaptersTab((state) => state.form);
   const formError = useChaptersTab((state) => state.formError);
-  const formFailure = useChaptersTab((state) => state.formFailure);
   const bulk = useChaptersTab((state) => state.bulk);
 
   if (!gallery) return null;
@@ -27,7 +26,6 @@ export function ChaptersPanel() {
         gallery={gallery}
         form={form}
         error={formError}
-        failure={formFailure}
       />
     );
   }

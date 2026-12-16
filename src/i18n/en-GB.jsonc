@@ -37,6 +37,7 @@
   "mangaReader.groupReading": "Reading",
   "mangaReader.groupWheel": "Wheel",
   "mangaReader.importChapters": "Import Stash's chapters",
+  "mangaReader.importChaptersFailed": "The chapters were not imported. Try again",
   "mangaReader.importingChapters": "Importing…",
   "mangaReader.never": "Never",
   "mangaReader.offset": "Shift the pairing by one page",

@@ -9,13 +9,15 @@
  * takeover that listed chapters nobody could click would be worse than Stash's
  * own rows — so that is what the reader gives it here.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { patches } from "./fakes/plugin-api";
+import { answers, patches, toasts } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
+import { forgetChaptersTab } from "../../src/features/chapters/chapters-tab";
+import { installToastBridge } from "../../src/ui/toast";
 import { settle, startReader } from "../support/reader";
 
 /**
@@ -37,6 +39,20 @@ function mountBridge(): void {
   render(React.createElement(React.Fragment, null, element));
 }
 
+/** Mounts Stash's toast provider bridge so toast() reaches the fake */
+function mountToastBridge(): void {
+  installToastBridge();
+  const patch = patches
+    .filter((entry) => entry.order === "before" && entry.target === "App")
+    .pop();
+  if (!patch) throw new Error("the toast bridge patch was never registered");
+  const result = (patch.fn as (...args: unknown[]) => unknown)(
+    { children: null },
+    null
+  ) as [{ children?: React.ReactNode }];
+  render(React.createElement(React.Fragment, null, result[0].children));
+}
+
 const IDS = ["401", "402", "403", "404", "405", "406", "407", "408"];
 const CHAPTERS = JSON.stringify({
   v: 1,
@@ -56,27 +72,52 @@ function chaptersPanel(): HTMLElement {
   return wrapper;
 }
 
+async function openTab(
+  options: {
+    customFields?: { [key: string]: string };
+    stashChapters?: { title: string; image_index: number }[];
+    toast?: boolean;
+  } = {}
+): Promise<HTMLElement> {
+  if (options.toast) {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mountToastBridge();
+  }
+  await startReader({
+    galleryId: "31",
+    ids: IDS,
+    at: 1,
+    mode: "double",
+    customFields: options.customFields,
+  });
+  if (options.stashChapters && answers.readerGallery) {
+    answers.readerGallery.chapters = options.stashChapters;
+  }
+  mountBridge();
+  await settle();
+
+  const wrapper = chaptersPanel();
+  // A mutation the reader's observer sees: the tab is synced on every pass.
+  document.body.appendChild(document.createElement("span"));
+  await settle();
+  return wrapper;
+}
+
 beforeEach(() => {
   resetClient();
 });
 
+afterEach(() => {
+  forgetChaptersTab();
+  cleanup();
+  vi.restoreAllMocks();
+});
+
 describe("the Chapters tab", () => {
   it("lists this plugin's chapters, and takes Stash's Create button over", async () => {
-    await startReader({
-      galleryId: "31",
-      ids: IDS,
-      at: 1,
-      mode: "double",
+    const wrapper = await openTab({
       customFields: { "plugin.mangaTools.chapters": CHAPTERS },
     });
-
-    mountBridge();
-    await settle();
-
-    const wrapper = chaptersPanel();
-    // A mutation the reader's observer sees: the tab is synced on every pass.
-    document.body.appendChild(document.createElement("span"));
-    await settle();
 
     const created = wrapper.querySelector("button.btn") as HTMLElement;
     expect(
@@ -94,5 +135,76 @@ describe("the Chapters tab", () => {
       rows.map((row) => row.textContent).join(" "),
       "named as the list names them"
     ).toContain("開幕");
+  });
+
+  it("marks page numbers that name the same page as duplicates", async () => {
+    const wrapper = await openTab({
+      customFields: {
+        "plugin.mangaTools.chapters": JSON.stringify({ v: 1, chapters: [] }),
+      },
+    });
+
+    fireEvent.click(
+      wrapper.querySelector("#manga-reader-chapters-bulk") as HTMLElement
+    );
+    fireEvent.change(document.querySelector("#chapter_list") as HTMLElement, {
+      target: { value: "A\nB" },
+    });
+    const inputs = [
+      ...document.querySelectorAll(".manga-reader-bulk-page input"),
+    ] as HTMLInputElement[];
+    fireEvent.change(inputs[0], { target: { value: "2" } });
+    fireEvent.change(inputs[1], { target: { value: "02" } });
+
+    expect(document.querySelectorAll(".manga-reader-bulk-bad").length).toBe(2);
+    expect(
+      (document.querySelector("#manga-reader-bulk-create") as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
+  });
+
+  it("keeps the bulk editor open and toasts a refused write", async () => {
+    const wrapper = await openTab({
+      customFields: {
+        "plugin.mangaTools.chapters": JSON.stringify({ v: 1, chapters: [] }),
+      },
+      toast: true,
+    });
+
+    fireEvent.click(
+      wrapper.querySelector("#manga-reader-chapters-bulk") as HTMLElement
+    );
+    fireEvent.change(document.querySelector("#chapter_list") as HTMLElement, {
+      target: { value: "A" },
+    });
+    fireEvent.change(
+      document.querySelector(".manga-reader-bulk-page input") as HTMLElement,
+      { target: { value: "2" } }
+    );
+    answers.failMutations = true;
+    fireEvent.click(
+      document.querySelector("#manga-reader-bulk-create") as HTMLElement
+    );
+    await settle(20);
+
+    expect(document.querySelector("#chapter_list")).toBeTruthy();
+    expect(toasts.some((entry) => entry.variant === "danger")).toBe(true);
+  });
+
+  it("toasts a refused import", async () => {
+    await openTab({
+      stashChapters: [{ title: "stash", image_index: 1 }],
+      toast: true,
+    });
+
+    const importer = document.querySelector(
+      ".btn.btn-secondary.btn-sm"
+    ) as HTMLButtonElement;
+    expect(importer, "the import control is offered").toBeTruthy();
+    answers.failMutations = true;
+    fireEvent.click(importer);
+    await settle(20);
+
+    expect(toasts.some((entry) => entry.variant === "danger")).toBe(true);
   });
 });

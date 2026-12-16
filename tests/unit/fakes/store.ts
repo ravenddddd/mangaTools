@@ -18,6 +18,7 @@ import {
   lightboxShows,
   mutations,
   queries,
+  toasts,
 } from "./plugin-api";
 import { refreshAfterWrite, store } from "../../../src/core/store";
 import { resetPluginSettingsCache } from "../../../src/core/plugin-settings";
@@ -72,6 +73,7 @@ export function resetClient(): void {
   answers.strict = true;
   queries.length = 0;
   mutations.length = 0;
+  toasts.length = 0;
   lightboxShows.length = 0;
   historyReplaces.length = 0;
   for (const name of Object.keys(eventListeners)) delete eventListeners[name];

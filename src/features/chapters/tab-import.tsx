@@ -6,6 +6,7 @@ import { React } from "@/ui/react";
 import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
 import { writeChapters } from "./chapters-edit";
+import { toast } from "@/ui/toast";
 import { editorsOpen, useChaptersTab } from "./tab-store";
 import type { ChaptersInHand } from "./tab-state";
 
@@ -166,6 +167,7 @@ function importChapters(target: ChaptersInHand): void {
     },
     (e: unknown) => {
       useChaptersTab.getState().finishImport(target.id);
+      toast(t("mangaReader.importChaptersFailed"), "danger");
       console.error(
         "[mangaReader] could not import this gallery's chapters:",
         e
