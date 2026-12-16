@@ -6,11 +6,10 @@
  * what a reader changes here is rare, and each row is a name, a preview and three
  * buttons — too much furniture for a settings page that is already long.
  *
- * **Two sources per slot.** A Font Awesome name typed into the field (solid, or
- * `regular:` for the outlined set — brands are not offered), or an SVG uploaded
- * and kept in the settings as a data URI. The editor checks a typed name against
- * the very library Stash hands the plugin, so a name that would draw nothing is
- * refused here rather than discovered later on a card.
+ * **Two sources per slot.** A Font Awesome name typed into the field, or an SVG
+ * uploaded and kept in the settings as a data URI. The editor checks a typed name
+ * against the very library Stash hands the plugin, so a name that would draw
+ * nothing is refused here rather than discovered later on a card.
  *
  * **The mark cannot be emptied.** A gallery's "is this manga" toggle with nothing
  * drawn is a control nobody can find, so its row keeps the clear button, disabled.
@@ -88,8 +87,6 @@ function svgDataUri(
   reader.onerror = () => done(null, false);
   reader.readAsText(file);
 }
-
-/** Opens the file picker for one slot. */
 
 /** One row: preview, name, upload, suggestions and the clear button. */
 function IconLine(props: {
@@ -380,5 +377,3 @@ export function IconsSetting(props: {
     </>
   );
 }
-
-// Exported for the unit tests, which reach the tools half directly.

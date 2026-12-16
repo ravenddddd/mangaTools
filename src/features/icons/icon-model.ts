@@ -13,9 +13,8 @@
  *     a data URI and drawn as a **mask** (its shape in the surrounding colour, no
  *     colours of its own — which is also why it cannot carry script or fetch
  *     anything);
- *   - `name` / `regular:name` — one of the Font Awesome icons Stash ships, as the
- *     site lists it (`square`, `chess-board`), solid by default and `regular:` for
- *     the outlined set.
+ *   - an icon name — one of the Font Awesome icons Stash ships, in any spelling
+ *     `parseChoice` accepts.
  *
  * Absent reads as the default, so a library that never opens the settings draws
  * what it always drew; `""` is a choice, not an absence, and survives a restart.
@@ -90,11 +89,9 @@ export function exportName(raw: string): string {
 }
 
 /**
- * A Font Awesome name and the style it belongs to, or null for anything else.
- *
- * `regular:` is the only prefix there is: the plugin draws marks, and a brand's
- * logo is not a mark — allowing `brands:` would be three lookups and a fourth
- * kind of disagreement for something nobody asked for.
+ * A Font Awesome name and its style (`solid` by default; a `solid:` or `regular:`
+ * prefix picks the style explicitly), or null for anything else. Brands are not
+ * accepted: the plugin draws marks, not logos.
  */
 export function parseChoice(
   value: string

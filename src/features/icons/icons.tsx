@@ -128,8 +128,6 @@ export function MangaIcon() {
   return <SlotIcon slot="mark" className="manga-tools-manga-icon" />;
 }
 
-// Exported for the unit tests, which reach the tools half directly.
-
 /** The two states of the original text: as written, and translated. */
 export function SteakIcon(props: { raw: boolean }) {
   return (
