@@ -104,13 +104,16 @@ function ReaderStage(props: { view: StageView }) {
 }
 
 let active: { container: HTMLElement; root: ReactRoot } | null = null;
+let failureReported = false;
 
 /** Mounts the root on the reader's container, or reuses the one already there */
 export function mountStage(container: HTMLElement): ReactRoot | null {
   if (active?.container === container) return active.root;
+  if (failureReported) return null;
   unmountStage();
   const root = mountRoot(container);
   if (!root) {
+    failureReported = true;
     console.error(
       "[mangaReader] ReactDOMClient is unavailable, so the reader pages cannot render"
     );

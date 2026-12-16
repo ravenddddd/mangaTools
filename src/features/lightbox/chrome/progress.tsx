@@ -216,6 +216,7 @@ let latest: ProgressState | null = null;
 let host: HTMLElement | null = null;
 let owner: Element | null = null;
 let root: ReactRoot | null = null;
+let failureReported = false;
 let bar: HTMLElement | null = null;
 let track: HTMLElement | null = null;
 
@@ -419,6 +420,7 @@ export function ensureProgress(
   lightbox: Element,
   state: ProgressState
 ): HTMLElement | null {
+  if (failureReported) return null;
   latest = state;
 
   // A gallery of one page has no progress to show, and a bar across the bottom of a
@@ -437,18 +439,12 @@ export function ensureProgress(
   }
 
   if (!host) build();
-  // React owns the lightbox's children and can take this row away with them; the
-  // observer puts it back, the same way the pages' container is put back.
-  place(parent);
   if (!host) return null;
-  owner = lightbox;
-
   if (!root) {
     root = mountRoot(host);
     if (!root) {
-      host.remove();
       host = null;
-      owner = null;
+      failureReported = true;
       console.error(
         "[mangaReader] ReactDOMClient is unavailable, so the progress bar cannot render"
       );
@@ -456,6 +452,10 @@ export function ensureProgress(
     }
   }
 
+  // React owns the lightbox's children and can take this row away with them; the
+  // observer puts it back, the same way the pages' container is put back.
+  place(parent);
+  owner = lightbox;
   update(state);
 
   return bar ?? host;
