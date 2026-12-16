@@ -218,7 +218,7 @@ Stash's Language option, so its tag opens our card and its ✗ clears the filter
 and the tag's wording is replaced in the DOM with the same sentence the sidebar
 would use. The repair is in the DOM because Stash draws its tag row *before* this
 plugin is mounted, so nothing attached at render time can reach it (see
-`relabelTags`). All three of this plugin's fields share that one criterion, so a
+`relabelListTags`). All three of this plugin's fields share that one criterion, so a
 filter with two of them set is one criterion carrying a condition for each: what a
 tag is worded from is the field's own conditions, never the criterion as a whole,
 or a filter with two fields in it leaves both tags in Stash's raw wording (see
@@ -1816,6 +1816,7 @@ mangaTools/
 │       │   ├── filter-labels.ts  Field tables and tag wording
 │       │   ├── filter-types.ts   Shared criterion lookups and constants
 │       │   ├── filter-ui.tsx     The dialog's rows and the tag DOM both surfaces share
+│       │   ├── filter-tags.ts    The list's tag row wording and remove interception
 │       │   ├── filter-candidates.ts  The values present in the current filter's galleries
 │       │   ├── sidebar-filter.tsx  The five sidebar filter sections
 │       │   └── dialog-cards.tsx   The dialog's filter cards and their tags

@@ -49,31 +49,25 @@ import {
   readLanguageFilter,
   readMangaFilter,
   readOriginalFilter,
-  removeConditionQuery,
-  replaceSearch,
   toggleExcluded,
   toggleIncluded,
   withModifier,
   withoutModifier,
 } from "./filter-query";
 import {
-  TAG_SELECTOR,
   censorshipLeading,
   flagElement,
   flagOf,
   isChosen,
-  isTagOf,
   languageMark,
   matchesQuery,
   narrowOptions,
   presenceFilterOptions,
   selectableOptions,
-  tagPosition,
-  taggedField,
   translationGroupOptions,
   visibleOptions,
-  writeTagLabels,
 } from "./filter-ui";
+import { relabelListTags } from "./filter-tags";
 import { censorshipOptions } from "@/features/fields/censorship";
 import {
   CandidateList,
@@ -127,150 +121,6 @@ const ORIGINAL_SECTION_STATE_KEY = "mangaToolsOriginalOpen";
  */
 function isTouchDevice(): boolean {
   return window.matchMedia("(pointer: coarse)").matches;
-}
-
-/**
- * The tags in the list's own row — that is, everything outside the dialog — that
- * a given predicate recognises.
- *
- * The dialog's row is excluded on purpose, because the two rows mean different
- * things: this one reports the filter the list is *applied* to, which is what the
- * labels this plugin builds describe, while the dialog's reports the dialog's
- * working copy, which may be ahead of it. See manageDialogFieldTags in
- * dialog-tags.tsx for that one.
- */
-function listFieldTags(isField: (tag: Element) => boolean): Element[] {
-  const all = document.querySelectorAll(TAG_SELECTOR);
-  const ours: Element[] = [];
-
-  for (let i = 0; i < all.length; i++) {
-    if (all[i].closest(".edit-filter-dialog")) continue;
-    if (isField(all[i])) ours.push(all[i]);
-  }
-
-  return ours;
-}
-
-/** The tags in the list's own row that belong to one field */
-function listTagsOf(name: string): Element[] {
-  return listFieldTags((tag) => isTagOf(name, tag));
-}
-
-/**
- * Re-words the tags in the list's row, which report the applied filter.
- *
- * Stash draws one tag per condition of the criterion, worded from the criterion's
- * own `getLabel` — which for a custom field is the generic sentence with the raw
- * field name in it, "plugin.mangaTools.language (custom field) is ja, en".
- * Everything else about the tag is right: it opens our card, its ✗ removes the
- * filter (see adoptLanguageCriterion). Only the words are wrong, so only the words
- * are replaced, by fieldTagLabels — one tag per condition of that field, in the
- * same order.
- *
- * In the DOM rather than through getLabel, because of *when* each is read. Stash
- * renders its tag row before this plugin is mounted — that row belongs to the
- * component that owns the filter, and this plugin mounts inside the list, which
- * itself only renders once the first query has come back. An override attached
- * during our render therefore cannot affect the tag already built in that same
- * pass, and nothing would re-render it afterwards to pick the override up. A
- * layout effect, by contrast, runs after React has written the DOM and before the
- * browser paints, which is the one moment that can still change what is on
- * screen. (It cannot change the first paint of a page *load*, which happens
- * before this plugin is mounted at all: the tag is briefly Stash's own wording
- * and is corrected when the list appears.)
- *
- * React does not undo this. On a later render it compares its own previous output
- * with the new one, so while the label it computes is unchanged it never touches
- * the text node we rewrote; and when the label does change it writes its own
- * version, which the next layout effect repairs in the same commit.
- *
- * Labels are taken in order, one per tag, because that is how Stash draws them: a
- * tag for each of the criterion's conditions, in their order.
- */
-export function relabelTags(labels: string[]): void {
-  writeTagLabels(listTagsOf("language"), labels, taggedField("language").mark);
-}
-
-/** Re-words the censorship tags in the list's row. See relabelTags. */
-export function relabelCensorshipTags(labels: string[]): void {
-  writeTagLabels(
-    listTagsOf("censorship"),
-    labels,
-    taggedField("censorship").mark
-  );
-}
-
-/** Re-words the manga tags in the list's row. See relabelTags. */
-export function relabelMangaTags(labels: string[]): void {
-  writeTagLabels(listTagsOf("manga"), labels, taggedField("manga").mark);
-}
-
-/** Re-words the translation group tags in the list's row. See relabelTags. */
-export function relabelGroupTags(labels: string[]): void {
-  writeTagLabels(
-    listTagsOf("translationGroup"),
-    labels,
-    taggedField("translationGroup").mark
-  );
-}
-
-/** Re-words the raw tags in the list's row. See relabelTags. */
-export function relabelOriginalTags(labels: string[]): void {
-  writeTagLabels(listTagsOf("original"), labels, taggedField("original").mark);
-}
-
-/**
- * Keeps the list's tag row honest about the custom-fields criterion.
- *
- * All five fields share Stash's one custom-fields criterion, and Stash draws one
- * tag per condition — but its list toolbar's remove handler drops that criterion
- * by type, ignoring the click's condition index (unlike the dialog's own tag row,
- * which honours it). So pressing the ✗ on one of our tags removed every field's
- * condition at once: language and translation group went together.
- *
- * The click is caught in the document's capture phase — before Stash's React
- * handler at the root sees it — and the single condition is removed by replacing
- * the URL, the same route the sidebar's changes take. The dialog's row is left
- * alone: Stash there already removes by index.
- */
-export function ListTagRemoval(props: { filter: MangaToolsFilterModel }) {
-  const history = PluginApi.libraries.ReactRouterDOM.useHistory();
-  const filterRef = React.useRef(props.filter);
-  filterRef.current = props.filter;
-
-  React.useEffect(() => {
-    function onClick(event: Event) {
-      const clicked = event.target as Element | null;
-      if (!clicked || typeof clicked.closest !== "function") return;
-      if (clicked.closest(".edit-filter-dialog")) return;
-
-      const button = clicked.closest(TAG_SELECTOR + " button");
-      if (!button) return;
-      const tag = button.closest(TAG_SELECTOR);
-      if (!tag) return;
-
-      const position = tagPosition(tag, listTagsOf);
-      if (!position) return;
-
-      const search = removeConditionQuery(
-        filterRef.current,
-        position.key,
-        position.index
-      );
-      if (search === null) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-      replaceSearch(history, search);
-    }
-
-    document.addEventListener("click", onClick, true);
-    return () => {
-      document.removeEventListener("click", onClick, true);
-    };
-  }, [history]);
-
-  return null;
 }
 
 /**
@@ -461,7 +311,6 @@ type ValuedSectionProps = {
     history: MangaToolsHistory,
     selection: MangaToolsLanguageSelection
   ) => void;
-  relabel: (labels: string[]) => void;
   options: (selection: MangaToolsLanguageSelection) => MangaToolsOption[];
   /** A chess icon where a flag would go, for the field whose values are not languages */
   leading?: (option: MangaToolsOption) => ReactElement | null;
@@ -509,11 +358,11 @@ function useValuedSection(props: ValuedSectionProps) {
   // Both of the repairs to the filter Stash owns happen here, in the one surface
   // that is mounted for as long as the list is: the criterion is handed over to
   // Stash's controls (see adoptLanguageCriterion) and its tag is re-worded (see
-  // relabelTags). Every change to the filter decodes into fresh criterion objects,
-  // so both are repeated on each commit.
+  // relabelListTags). Every change to the filter decodes into fresh criterion
+  // objects, so both are repeated on each commit.
   React.useLayoutEffect(() => {
     if (props.adopt) props.adopt(props.filter);
-    if (tagLabelsFor) props.relabel(tagLabelsFor);
+    if (tagLabelsFor) relabelListTags(props.fieldKey, tagLabelsFor);
   });
 
   function update(next: MangaToolsLanguageSelection) {
@@ -728,7 +577,6 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       what: "language",
       read: readLanguageFilter,
       apply: applyLanguage,
-      relabel: relabelTags,
       options: visibleOptions,
       search: true,
       adopt: adoptLanguageCriterion,
@@ -743,7 +591,6 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       what: "censorship",
       read: readCensorshipFilter,
       apply: applyCensorship,
-      relabel: relabelCensorshipTags,
       options: () => censorshipOptions(),
       leading: (o) => censorshipLeading(o.value),
     },
@@ -754,7 +601,6 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       what: "translation group",
       read: readGroupFilter,
       apply: applyGroup,
-      relabel: relabelGroupTags,
       options: translationGroupOptions,
       search: true,
     },
@@ -837,7 +683,6 @@ type PresenceSectionProps = {
     history: MangaToolsHistory,
     state: MangaToolsMangaState
   ) => void;
-  relabel: (labels: string[]) => void;
 };
 
 function usePresenceSection(props: PresenceSectionProps) {
@@ -849,7 +694,7 @@ function usePresenceSection(props: PresenceSectionProps) {
   const tagLabelsFor = fieldTagLabels(props.filter, props.fieldKey);
 
   React.useLayoutEffect(() => {
-    if (tagLabelsFor) props.relabel(tagLabelsFor);
+    if (tagLabelsFor) relabelListTags(props.fieldKey, tagLabelsFor);
   });
 
   const options = narrowOptions(
@@ -916,7 +761,6 @@ const PRESENCE_SECTIONS: {
     what: "manga",
     read: readMangaFilter,
     apply: applyManga,
-    relabel: relabelMangaTags,
   },
   original: {
     fieldKey: ORIGINAL_FIELD_NAME,
@@ -925,7 +769,6 @@ const PRESENCE_SECTIONS: {
     what: "raw",
     read: readOriginalFilter,
     apply: applyOriginal,
-    relabel: relabelOriginalTags,
   },
 };
 

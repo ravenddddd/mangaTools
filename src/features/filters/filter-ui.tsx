@@ -413,6 +413,11 @@ export function taggedField(name: string): TaggedField {
   return field;
 }
 
+/** One entry above, by its stored field key */
+export function taggedFieldByKey(key: string): TaggedField | null {
+  return TAGGED_FIELDS.find((entry) => entry.key === key) ?? null;
+}
+
 /** Is this tag Stash's tag for that field? */
 export function isTagOf(name: string, tag: Element): boolean {
   const field = taggedField(name);

@@ -84,7 +84,7 @@ export function languageCriterionOf(
  * That it can be attached this late — after Stash has long since drawn its tag —
  * is the point: what it changes is read when the user *clicks*, not when Stash
  * renders. The tag's wording cannot rely on that and is repaired in the DOM
- * instead; see relabelTags.
+ * instead; see relabelListTags.
  */
 export function adoptLanguageCriterion(filter: MangaToolsFilterModel): void {
   const criterion = languageCriterionOf(filter);

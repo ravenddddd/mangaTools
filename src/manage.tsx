@@ -40,8 +40,9 @@
  * fetch and the poll behind it, the settings, and the subscription a surface
  * redraws off. Filtering is spread across modules — `filter-query.ts` the
  * criterion read/write logic, `filter-registration.ts` the dialog's card
- * options, `filter-ui.tsx` the rows both surfaces share, `sidebar-filter.tsx`
- * the five sidebar sections, and `dialog-cards.tsx` the dialog's filter cards.
+ * options, `filter-ui.tsx` the rows both surfaces share, `filter-tags.ts` the
+ * list's tag row, `sidebar-filter.tsx` the five sidebar sections, and
+ * `dialog-cards.tsx` the dialog's filter cards.
  * `features/fields/` and `icons.tsx` hold the small
  * pieces more than one surface draws, `mark.ts` the mark and the one write path,
  * and `hosts.ts` the mount points every portal goes through.
@@ -67,9 +68,9 @@ import "./core/fields";
 import { requirePluginApi } from "./core/plugin-api";
 import { DialogFilterCards } from "./features/filters/dialog-cards";
 import { registerDialogCriterionOptions } from "./features/filters/filter-registration";
+import { ListTagRemoval } from "./features/filters/filter-tags";
 import { getLocale } from "./i18n";
 import {
-  ListTagRemoval,
   SidebarCensorshipFilter,
   SidebarLanguageFilter,
   SidebarMangaFilter,

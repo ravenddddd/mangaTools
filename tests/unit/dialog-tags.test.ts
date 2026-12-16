@@ -17,7 +17,10 @@ import {
   manageDialogFieldTags,
 } from "../../src/features/filters/dialog-tags";
 import { isTagOf } from "../../src/features/filters/filter-ui";
-import { relabelTags } from "../../src/features/filters/sidebar-filter";
+import { relabelListTags } from "../../src/features/filters/filter-tags";
+import { FIELD_NAME } from "../../src/core/fields";
+
+const relabelTags = (labels: string[]) => relabelListTags(FIELD_NAME, labels);
 
 const manageDialogTags = (labels: string[]) =>
   manageDialogFieldTags("language", labels);
