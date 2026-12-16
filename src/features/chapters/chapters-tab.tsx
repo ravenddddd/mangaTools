@@ -48,6 +48,8 @@ interface Mounted {
 let mounted: Mounted | null = null;
 let bulkHost: HTMLElement | null = null;
 let bulkRoot: ReactRoot | null = null;
+let bulkClassName: string | null = null;
+let bulkOwnerClass: string | null = null;
 let panelInHand: HTMLElement | null = null;
 let renderedGalleryId: string | null = null;
 let pendingLoad: { id: string } | null = null;
@@ -80,6 +82,8 @@ function cleanupBulk(): void {
   bulkRoot = null;
   bulkHost?.remove();
   bulkHost = null;
+  bulkClassName = null;
+  bulkOwnerClass = null;
 }
 
 /**
@@ -197,22 +201,25 @@ function ensureRoot(panel: HTMLElement): ReactRoot | null {
   return root;
 }
 
-/** Mounts the panel for the gallery in hand; React redraws from the store. */
+/**
+ * Syncs the tab controls and mounts or redraws the panel for the gallery in hand;
+ * React redraws from the store.
+ */
 function render(panel: HTMLElement, gallery: ChaptersInHand): void {
-  if (renderedGalleryId === gallery.id && hostIn(panel)) return;
   panelInHand = panel;
+  const owner = stashButtonBefore(panel);
+  interceptCreateButton(owner);
+  ensureBulkButton(owner);
+  toggleCreate(owner, !editorsOpen(useChaptersTab.getState()));
+  syncImport(panel);
 
-  interceptCreateButton(panel);
-  ensureBulkButton(panel);
-  toggleCreate(panel, !editorsOpen(useChaptersTab.getState()));
+  if (renderedGalleryId === gallery.id && hostIn(panel)) return;
 
   const root = ensureRoot(panel);
   renderedGalleryId = gallery.id;
   if (root) {
     flushSyncWork(() => root.render(<ChaptersPanel />));
   }
-
-  syncImport(panel);
 }
 
 /**
@@ -220,8 +227,7 @@ function render(panel: HTMLElement, gallery: ChaptersInHand): void {
  * runs in the capture phase to stop React's bubbling handler; the button stays in
  * the DOM (only class-hidden while an editor is open) so `findPanel` can find it.
  */
-function interceptCreateButton(panel: HTMLElement): void {
-  const button = stashButtonBefore(panel);
+function interceptCreateButton(button: Element | null): void {
   if (!isStashButton(button)) return;
   if (createButton?.button === button) return;
 
@@ -258,8 +264,7 @@ function releaseDom(): void {
  * Inserts the bulk-editor button between Stash's Create and the panel, hidden while
  * an editor is open. `stashButtonBefore` steps over it when finding Stash's button.
  */
-function ensureBulkButton(panel: HTMLElement): void {
-  const owner = stashButtonBefore(panel);
+function ensureBulkButton(owner: Element | null): void {
   if (!isStashButton(owner)) return;
 
   if (
@@ -284,6 +289,16 @@ function ensureBulkButton(panel: HTMLElement): void {
   }
   placeBulkHost(owner, bulkHost);
 
+  const existing = bulkHost.querySelector("#" + BULK_ID);
+  if (
+    bulkClassName !== null &&
+    bulkOwnerClass === owner.className &&
+    existing
+  ) {
+    return;
+  }
+  bulkOwnerClass = owner.className;
+
   // Copy Stash's class list so the two buttons stay in step; Bootstrap adds `btn`,
   // and the bulk button's own `hidden` handles the editing class.
   const wanted =
@@ -292,9 +307,11 @@ function ensureBulkButton(panel: HTMLElement): void {
       .filter((name) => name && name !== "btn" && name !== CLASS_EDITING)
       .join(" ") + " ml-2";
 
+  if (bulkClassName === wanted && existing) return;
   flushSyncWork(() => {
     bulkRoot?.render(<BulkButton className={wanted} />);
   });
+  bulkClassName = wanted;
 }
 
 /** Opens the bulk editor on an empty paste box */
@@ -305,8 +322,7 @@ function openBulk(): void {
 }
 
 /** Hides Stash's Create button while either editor is open. */
-function toggleCreate(panel: HTMLElement, shown: boolean): void {
-  const button = stashButtonBefore(panel);
+function toggleCreate(button: Element | null, shown: boolean): void {
   if (!isStashButton(button)) return;
   if (button.classList.contains(CLASS_EDITING) === !shown) return;
 
@@ -316,7 +332,7 @@ function toggleCreate(panel: HTMLElement, shown: boolean): void {
 useChaptersTab.subscribe((state) => {
   const panel = panelInHand;
   if (!panel) return;
-  toggleCreate(panel, !editorsOpen(state));
+  toggleCreate(stashButtonBefore(panel), !editorsOpen(state));
   syncImport(panel);
 });
 

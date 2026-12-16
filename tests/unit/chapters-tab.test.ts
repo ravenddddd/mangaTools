@@ -237,6 +237,53 @@ describe("the Chapters tab", () => {
     );
   });
 
+  it("re-attaches to a replaced Create button while the panel stays", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    const old = wrapper.querySelector("button.btn") as HTMLButtonElement;
+    const fresh = old.cloneNode(true) as HTMLButtonElement;
+    fresh.removeAttribute("data-manga-reader-taken");
+    old.replaceWith(fresh);
+    document.body.appendChild(document.createElement("span"));
+    await settle();
+
+    expect(fresh.hasAttribute("data-manga-reader-taken")).toBe(true);
+    fireEvent.click(fresh);
+    expect(document.querySelector('input[name="title"]')).toBeTruthy();
+  });
+
+  it("keeps the tab controls across repeated observer passes", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    const create = wrapper.querySelector("button.btn");
+    const bulk = wrapper.querySelector("#manga-reader-chapters-bulk");
+
+    for (let pass = 0; pass < 3; pass++) {
+      document.body.appendChild(document.createElement("span"));
+      await settle(10);
+    }
+
+    expect(wrapper.querySelector("button.btn")).toBe(create);
+    expect(wrapper.querySelector("#manga-reader-chapters-bulk")).toBe(bulk);
+  });
+
+  it("recreates the bulk button when its host is removed", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    const bulk = wrapper.querySelector(
+      "#manga-reader-chapters-bulk"
+    ) as HTMLElement;
+    const host = bulk.parentElement as HTMLElement;
+    host.remove();
+    document.body.appendChild(document.createElement("span"));
+    await settle();
+
+    expect(wrapper.querySelector("#manga-reader-chapters-bulk")).toBeTruthy();
+  });
+
   it("releases the takeover when the gallery stops being manga", async () => {
     const wrapper = await openTab({
       customFields: { "plugin.mangaTools.chapters": CHAPTERS },
