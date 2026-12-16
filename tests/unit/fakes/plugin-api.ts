@@ -3,19 +3,21 @@
  *
  * The plugin reaches Stash's React, Bootstrap, Font Awesome and Intl through
  * `window.PluginApi`; a test that renders one of its surfaces has to answer for
- * every one of those. **The components are markers, not copies**: a marker is a
- * custom element (`x-button`, `x-control`) whose props are readable off the DOM
- * node, which is what an assertion wants — "was this a Button, and what did it
- * say" — without pretending to be Bootstrap's markup.
+ * every one of those.
  *
- * Lowercase on purpose: React treats an unknown capitalised type as a tag name
- * too, and `<Button>` would lower-case to a real `<button>` in the document and
- * stop being a marker.
+ * Bootstrap components come from the real `react-bootstrap` package, pinned to
+ * Stash's 1.6.6 version, for authentic markup and classes. Interaction pieces
+ * whose portals and transitions jsdom cannot mirror (`Modal`, `Collapse`,
+ * `Overlay`, `Popover`, `Nav`) stay simplified `x-*` markers. Other markers are
+ * custom elements whose props are readable off the DOM node. Markers are
+ * lowercase on purpose: React treats an unknown capitalised type as a tag name
+ * too, and `<Button>` would lower-case to a real `<button>`.
  *
  * Installed on import, merging into whatever the setup file put there, so a
  * file's import order decides nothing.
  */
 import * as React from "react";
+import * as ReactBootstrap from "react-bootstrap";
 import { createPortal } from "react-dom";
 import { setLocale, setNativeFormatter } from "../../../src/i18n";
 
@@ -23,23 +25,6 @@ type Props = Record<string, unknown>;
 
 /** A custom element with this name — found by tag, props readable as attributes */
 const marker = (tag: string) => tag;
-
-/** The classes react-bootstrap gives a Button/Badge from its props. */
-function bootstrapClasses(
-  base: string,
-  variant: unknown,
-  size: unknown,
-  className: unknown
-): string {
-  return [
-    base,
-    variant ? `${base}-${String(variant)}` : "",
-    size ? `${base}-${String(size)}` : "",
-    typeof className === "string" ? className : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
 
 /** A marker that renders as its tag with every prop it was given */
 const wrapper = (tag: string) =>
@@ -204,79 +189,12 @@ function SelectControl(props: {
 }
 
 const Bootstrap = {
-  Form: {
-    Label: marker("x-form-label"),
-    Group: marker("x-form-group"),
-    // A real checkbox: Bootstrap's switch is one, and a test has to be able to
-    // toggle it and watch the page react.
-    Switch: (props: Props) =>
-      React.createElement("input", {
-        type: "checkbox",
-        id: props.id,
-        className: "form-check-input",
-        checked: props.checked,
-        onChange: props.onChange,
-      }),
-    // forwardRef, because a controlled input's ref is how Stash's ClearableInput
-    // clears, blurs and re-focuses it; without it React drops the ref with a
-    // warning and the tests cannot drive the field. `as` swaps the element, as
-    // react-bootstrap's Form.Control does, and defaults to an input.
-    Control: React.forwardRef(function Control(
-      props: Props,
-      ref: React.Ref<HTMLElement>
-    ) {
-      const { as, ...rest } = props;
-      const tag = typeof as === "string" ? as : "input";
-      if (tag === "input" || tag === "textarea" || tag === "select") {
-        return React.createElement(tag as never, { ...rest, ref } as never);
-      }
-      return React.createElement("x-control", { ...props, ref } as never);
-    }),
-  },
-  // A real button: Bootstrap draws one, and className/disabled then behave
-  // as they do in a page (a custom element would keep them as raw attributes).
-  Button: (props: Props) => {
-    // react-bootstrap's `as` swaps the element; the fake honours it so a test
-    // sees the anchor (or marker) the product draws, not always a button.
-    const { as, variant, size, className, ...rest } = props;
-    const tag =
-      typeof as === "string" || typeof as === "function" ? as : "button";
-    return React.createElement(tag as never, {
-      ...rest,
-      className: bootstrapClasses("btn", variant, size, className),
-    });
-  },
-  // A real span with the classes react-bootstrap gives a Badge, so a test can
-  // find the native pill shell and its variant.
-  Badge: (props: Props) => {
-    const { variant, className, children, ...rest } = props;
-    return React.createElement(
-      "span",
-      {
-        ...rest,
-        className: bootstrapClasses("badge", variant, null, className),
-      },
-      children as React.ReactNode
-    );
-  },
-  // The card a settings section's rows sit in. Faithful about the one thing
-  // that matters: react-bootstrap draws a `div.card`, and a test reads the
-  // sections off those.
-  Card: (props: Props) =>
-    React.createElement(
-      "div",
-      { className: "card" },
-      props.children as React.ReactNode
-    ),
-  Nav: { Link: wrapper("x-nav-link") },
-  // Faithful about the one thing that matters here: a collapsed section draws no
-  // children, so a test that reads its rows has to open it first.
+  ...ReactBootstrap,
+  // Test-simplified interaction components keep their marker shapes.
   Collapse: (props: Props) =>
     props.in ? React.createElement("x-collapse", props) : null,
   Modal: XModal,
-  FormGroup: marker("x-form-group"),
-  Row: marker("x-row"),
-  Col: marker("x-col"),
+  Nav: { Link: wrapper("x-nav-link") },
   // A container prop is a portal target, as react-bootstrap's Overlay does.
   Overlay: (props: Props): React.ReactElement => {
     const { children, container, ...rest } = props;

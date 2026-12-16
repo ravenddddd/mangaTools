@@ -163,8 +163,8 @@ describe("the settings page", () => {
     ) as HTMLElement;
     const children = [...controls.children];
     const buttonAt = children.findIndex((child) => child.tagName === "BUTTON");
-    const switchAt = children.findIndex(
-      (child) => child.id === "mangaTools-shopLinks"
+    const switchAt = children.findIndex((child) =>
+      child.querySelector("#mangaTools-shopLinks")
     );
     expect(
       buttonAt,
