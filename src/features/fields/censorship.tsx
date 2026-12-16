@@ -21,6 +21,8 @@
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { SlotIcon } from "@/features/icons/icons";
+import type { MangaToolsOption } from "@/core/plugin-api";
+
 /**
  * The values the field takes, in the order the selector lists them.
  *
@@ -29,7 +31,9 @@ import { SlotIcon } from "@/features/icons/icons";
  * key holding junk would then have to be told apart, and only the first is a state
  * the reader chose.
  */
-export const CENSORSHIP_VALUES = ["censored", "uncensored"];
+export const CENSORSHIP_VALUES = ["censored", "uncensored"] as const;
+
+export type CensorshipValue = (typeof CENSORSHIP_VALUES)[number];
 
 /**
  * Normalises a stored value to one of CENSORSHIP_VALUES, or "" when it is not one
@@ -41,16 +45,15 @@ export const CENSORSHIP_VALUES = ["censored", "uncensored"];
  * the gallery until something writes over it — the plugin never rewrites data it
  * did not put there.
  */
-export const normalizeCensorship = (raw: unknown): string => {
-  if (raw === null || raw === undefined) return "";
-  const s = String(raw).trim().toLowerCase();
-  if (s === "") return "";
-
-  const values = CENSORSHIP_VALUES;
-  for (let i = 0; i < values.length; i++) {
-    if (values[i] === s) return values[i];
+export const normalizeCensorship = (raw: unknown): CensorshipValue | "" => {
+  if (typeof raw === "string") {
+    const exact = CENSORSHIP_VALUES.find((value) => value === raw);
+    if (exact) return exact;
   }
-  return "";
+  const s = String(raw ?? "")
+    .trim()
+    .toLowerCase();
+  return CENSORSHIP_VALUES.find((value) => value === s) ?? "";
 };
 
 /**
@@ -63,24 +66,28 @@ export const normalizeCensorship = (raw: unknown): string => {
  * only ones this field has.
  */
 export function CensorshipIcon(props: { value: string }) {
-  const slot =
-    props.value === "censored"
-      ? "censored"
-      : props.value === "uncensored"
-        ? "uncensored"
-        : null;
-
-  return slot ? (
-    <SlotIcon slot={slot} className="manga-tools-censorship-icon" />
+  const value = normalizeCensorship(props.value);
+  return value ? (
+    <SlotIcon slot={value} className="manga-tools-censorship-icon" />
   ) : null;
 }
 
 /** The plugin's own word for a state, for a tooltip or a label */
 export const censorshipLabel = (value: string): string => {
-  if (value === "censored") return t("mangaTools.censorship.censored");
-  if (value === "uncensored") return t("mangaTools.censorship.uncensored");
+  const normalized = normalizeCensorship(value);
+  if (normalized === "censored") return t("mangaTools.censorship.censored");
+  if (normalized === "uncensored") return t("mangaTools.censorship.uncensored");
   return t("mangaTools.censorship.unset");
 };
+
+/** The selector's two options, shared by every surface that offers the field. */
+export function censorshipOptions(): MangaToolsOption[] {
+  return CENSORSHIP_VALUES.map((value) => ({
+    value,
+    label: censorshipLabel(value),
+    flag: null,
+  }));
+}
 
 /**
  * One option of the selector: the state's icon, then its name.

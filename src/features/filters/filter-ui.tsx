@@ -13,7 +13,6 @@
  */
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
-import { CensorshipIcon } from "@/features/fields/censorship";
 import { noLanguageMark } from "@/features/fields/fields-ui";
 import { keyboardClickHandler } from "@/native/utils/keyboard";
 import { getLocale, tn } from "@/i18n";
@@ -29,10 +28,7 @@ import {
   ORIGINAL_FIELD_NAME,
   TRANSLATION_GROUP_FIELD_NAME,
 } from "@/core/fields";
-import {
-  CENSORSHIP_VALUES,
-  censorshipLabel,
-} from "@/features/fields/censorship";
+import { CensorshipIcon } from "@/features/fields/censorship";
 import type {
   MangaToolsLanguageSelection,
   MangaToolsMangaState,
@@ -132,16 +128,6 @@ export function languageMark(option: MangaToolsOption): {
 } {
   const mark = noLanguageMark(option.value);
   return mark ? { leading: mark } : { flag: flagOf(option) };
-}
-
-/** The censorship field's two values as options, in the order censorship.tsx lists them */
-export function censorshipFilterOptions(): MangaToolsOption[] {
-  return CENSORSHIP_VALUES.map((value) => ({
-    value,
-    label: censorshipLabel(value),
-    // No flag: the row draws a chess piece instead, via censorshipLeading.
-    flag: null,
-  }));
 }
 
 /** The censorship icon for a value, drawn where a language row draws its flag */

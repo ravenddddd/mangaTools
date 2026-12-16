@@ -23,6 +23,10 @@ import {
   customFieldsCriterion,
   isConditionOf,
 } from "./filter-types";
+import {
+  type CensorshipValue,
+  normalizeCensorship,
+} from "@/features/fields/censorship";
 
 /**
  * Is this criterion, as a whole, the language filter?
@@ -180,7 +184,16 @@ export function readLanguageFilter(
 export function readCensorshipFilter(
   filter: MangaToolsFilterModel
 ): MangaToolsLanguageSelection {
-  return readValued(filter, CENSORSHIP_FIELD_NAME);
+  const selection = readValued(filter, CENSORSHIP_FIELD_NAME);
+  const canonical = (values: string[]): CensorshipValue[] =>
+    values
+      .map(normalizeCensorship)
+      .filter((value): value is CensorshipValue => value !== "");
+  return {
+    ...selection,
+    included: canonical(selection.included),
+    excluded: canonical(selection.excluded),
+  };
 }
 
 /** Reads the translation group selection from the filter. See readValued */

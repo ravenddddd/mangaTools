@@ -25,7 +25,10 @@ import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useHost } from "@/ui/use-host";
-import { formatCensorshipOption } from "@/features/fields/censorship";
+import {
+  censorshipOptions,
+  formatCensorshipOption,
+} from "@/features/fields/censorship";
 import {
   formatGroupOption,
   formatLanguageOption,
@@ -389,13 +392,7 @@ export function BulkFieldsRow() {
     </div>
   );
 
-  const censorshipOptions = [
-    { value: "censored", label: t("mangaTools.censorship.censored") },
-    {
-      value: "uncensored",
-      label: t("mangaTools.censorship.uncensored"),
-    },
-  ];
+  const markOptions = censorshipOptions();
 
   const censoredShown =
     bulk.censorship?.kind === "set"
@@ -429,7 +426,7 @@ export function BulkFieldsRow() {
           menuPortalTarget={document.body}
           placeholder={t("mangaTools.censorship.unset")}
           value={censoredSelected}
-          options={[...censorshipOptions, removeOption]}
+          options={[...markOptions, removeOption]}
           formatOptionLabel={formatCensorshipWithRemove}
           components={{ IndicatorSeparator: () => null }}
           onChange={(opt: { value: string } | null) => {

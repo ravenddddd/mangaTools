@@ -26,7 +26,10 @@ import {
   readNativeFieldClasses,
   resolveSelect,
 } from "@/features/fields/fields-ui";
-import { formatCensorshipOption } from "@/features/fields/censorship";
+import {
+  censorshipOptions,
+  formatCensorshipOption,
+} from "@/features/fields/censorship";
 import { fieldLabel } from "@/features/filters/filter-model";
 import { SteakIcon } from "@/features/icons/icons";
 import { EDIT_ANCHOR, ensureFieldHost } from "./hosts";
@@ -393,13 +396,7 @@ export function MangaFieldBlock(props: {
   // has to name every state it can reach. A selector does not: not marked *is*
   // nothing selected.
   const mark = censorshipOf(props.values);
-  const markOptions = [
-    { value: "censored", label: t("mangaTools.censorship.censored") },
-    {
-      value: "uncensored",
-      label: t("mangaTools.censorship.uncensored"),
-    },
-  ];
+  const markOptions = censorshipOptions();
   const markSelected = markOptions.find((o) => o.value === mark) || null;
 
   const markField = (

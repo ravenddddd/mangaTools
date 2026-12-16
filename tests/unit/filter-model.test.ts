@@ -357,6 +357,18 @@ describe("the censorship filter", () => {
     ).toStrictEqual(sel("", ["censored"]));
   });
 
+  it("canonicalises read values and drops unknown ones", () => {
+    expect(
+      readCensorshipFilter(
+        makeFilterModel([
+          customFieldsCriterion([
+            censorshipConditionsOf("EQUALS", ["Censored", "maybe"]),
+          ]),
+        ])
+      )
+    ).toStrictEqual(sel("", ["censored"]));
+  });
+
   it("writes its own condition and keeps the other fields'", () => {
     const w = written((model) =>
       censorshipFilterQuery(model, sel("", ["censored"]))

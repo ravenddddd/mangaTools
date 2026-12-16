@@ -13,12 +13,12 @@ import {
   withoutModifier,
 } from "./filter-model";
 import {
-  censorshipFilterOptions,
   censorshipLeading,
   languageMark,
   translationGroupOptions,
   visibleOptions,
 } from "./filter-ui";
+import { censorshipOptions } from "@/features/fields/censorship";
 import type { ReactElement } from "react";
 import {
   CENSORSHIP_FIELD_NAME,
@@ -82,7 +82,7 @@ export const DIALOG_FIELDS: DialogField[] = [
     name: "censorship",
     key: CENSORSHIP_FIELD_NAME,
     read: readCensorshipFilter,
-    options: () => censorshipFilterOptions(),
+    options: () => censorshipOptions(),
     rowMark: (option) => ({ leading: censorshipLeading(option.value) }),
     search: false,
   },

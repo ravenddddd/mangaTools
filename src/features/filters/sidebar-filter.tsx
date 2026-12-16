@@ -64,7 +64,6 @@ import {
 } from "./filter-model";
 import {
   TAG_SELECTOR,
-  censorshipFilterOptions,
   censorshipLeading,
   flagElement,
   flagOf,
@@ -81,6 +80,7 @@ import {
   visibleOptions,
   writeTagLabels,
 } from "./filter-ui";
+import { censorshipOptions } from "@/features/fields/censorship";
 import {
   CandidateList,
   SelectedList,
@@ -758,7 +758,7 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       read: readCensorshipFilter,
       apply: applyCensorship,
       relabel: relabelCensorshipTags,
-      options: () => censorshipFilterOptions(),
+      options: () => censorshipOptions(),
       leading: (o) => censorshipLeading(o.value),
     },
     translationGroup: {
