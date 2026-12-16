@@ -669,7 +669,7 @@ export function placeOf(
  * long as it exists, which is what makes this feature safe to have on a library that
  * has chapters already: opening one changes nothing, and the plugin's own list
  * appears only for a gallery whose chapters somebody has actually imported — see
- * chapters-import.ts for the write and chapters-tab.tsx for the button.
+ * chapters-tab.tsx for the button.
  *
  * Stash's numbers count in path order, so they are translated against the ids
  * fetched in that order. When the pages on screen *are* that order — every entry

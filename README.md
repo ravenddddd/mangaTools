@@ -1578,10 +1578,7 @@ imported: translating those gives an empty list, and writing an empty list would
 *clearing* that gallery's chapters, which an import must never do.
 
 **Nothing of Stash's is changed.** Its own chapter rows are read and left exactly as
-they are, so the two lists can be compared as long as you like. The settings job can
-be run again at any time: galleries it has already imported are left alone unless
-you ask it to replace them, which also makes an interrupted run a matter of running
-it again.
+they are, so the two lists can be compared as long as you like.
 
 ### Editing them
 
@@ -1849,7 +1846,6 @@ mangaTools/
 │       ├── chapters/             The chapter list both halves use
 │       │   ├── chapters.ts       What a chapter is, and the arithmetic of changing one (pure, no DOM)
 │       │   ├── chapters-edit.ts  The write path, and who is told about it
-│       │   ├── chapters-import.ts  Copying Stash's own chapter rows, for a whole library
 │       │   └── chapters-tab.ts   The gallery page's Chapters tab, rendered from this list
 │       └── lightbox/             The reading half
 │           ├── takeover.ts       The reader itself: the observer, the drawing, the keys

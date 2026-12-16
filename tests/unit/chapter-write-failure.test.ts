@@ -3,8 +3,8 @@
  * A chapter write the server refuses.
  *
  * Ported from `11d2` of `tests/sections/08-card.js`. The rejection reaches
- * whoever asked for the write — the tab says so in the console, the importer
- * counts it and carries on — and nothing is announced for a write that failed.
+ * whoever asked for the write — the tab says so in the console — and nothing is
+ * announced for a write that failed.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";

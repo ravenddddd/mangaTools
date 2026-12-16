@@ -31,10 +31,9 @@
  *
  * A gallery with no such field is read the old way, by expanding Stash's integer
  * runs into those sets — see chaptersFromStash. Reading writes nothing: a gallery
- * stays on Stash's numbers until its chapters are *imported* into the field, which
- * is a button in the Chapters tab for one gallery and a job on the settings page
- * for all of them (chapters-import.ts). So opening a gallery still changes nothing,
- * which is what makes this safe to have on a library that has chapters already.
+ * stays on Stash's numbers until its chapters are imported into the field from
+ * the Chapters tab. So opening a gallery still changes nothing, which is what
+ * makes this safe to have on a library that has chapters already.
  */
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 

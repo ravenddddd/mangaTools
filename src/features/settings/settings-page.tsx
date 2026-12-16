@@ -12,7 +12,6 @@
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
-import { ChapterImportSetting } from "./chapter-import";
 import {
   BooleanSetting,
   SelectSetting,
@@ -154,7 +153,6 @@ export function MangaToolsSettings() {
           checked={settings.manageChapters}
           onChange={writeFlag("manageChapters")}
         />
-        <ChapterImportSetting />
       </SettingsSection>
 
       <SettingsSection heading={t("mangaTools.settings.sections.shops")}>

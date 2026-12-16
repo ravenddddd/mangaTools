@@ -365,18 +365,6 @@
   margin-top: 0.75rem;
 }
 
-.manga-tools-settings-progress {
-  display: inline-block;
-  padding: 0.25rem 0;
-}
-
-.manga-tools-settings-check {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.5rem;
-}
-
 /*
  * The settings multiselect holds several selected tags, so it can grow wider
  * than the edit-page dropdown. Cap it so it does not stretch the whole setting

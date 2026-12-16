@@ -467,4 +467,4 @@ export function firstFileByImage(
 // document a real Stash would reject — a renamed field, a wrong argument, a
 // changed sort — passes every test and fails only in the browser: the grid keeps
 // the deduplicated list and the reader turns itself off, silently. Pinning the
-// load-bearing fragments is the same discipline CHAPTERS_QUERY_TEXT already has.
+// load-bearing fragments is the same discipline the chapter queries follow.

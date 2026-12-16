@@ -1,10 +1,10 @@
 /**
  * Writing a gallery's chapters, and saying so.
  *
- * The editor and the importer both end here, which is the point: one place that knows
- * how a change is announced. It is not part of chapters.ts because that file is the
- * *format* — what a chapter list is, what it means, and the arithmetic of changing
- * one — while this is what happens to a library when that list changes.
+ * The editor ends here, which is the point: one place that knows how a change is
+ * announced. It is not part of chapters.ts because that file is the *format* — what
+ * a chapter list is, what it means, and the arithmetic of changing one — while this
+ * is what happens to a library when that list changes.
  *
  * The write itself is the tools half's (`writeMarkChapters`). The format is this
  * half's, so this half hands over a *string*, and the half that owns the mutation
@@ -25,8 +25,7 @@ const listeners: ((
  * Writes a gallery's chapters and announces them.
  *
  * Nothing is announced for a write that failed. What a caller does about a failure is
- * its own business — the tab says so in the console, the importer counts it and
- * carries on with the rest.
+ * its own business — the tab says so in the console.
  */
 export function writeChapters(
   galleryId: string,
