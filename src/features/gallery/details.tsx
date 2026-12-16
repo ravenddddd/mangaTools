@@ -1,6 +1,5 @@
 /**
- * The manga block in the details tab, and the boundary that keeps it from taking
- * the page with it.
+ * The manga block in the details tab.
  *
  * The gallery's manga attributes, as a collapsible block in the details tab — a
  * disclosure rather than a tab this plugin injects into Stash's tab bar: it owns
@@ -14,10 +13,6 @@
  * component on that page with the gallery's custom fields in hand. A row is drawn
  * for a value that is set and whose field is on, and the whole block is dropped
  * when there is nothing to say — see MangaDetailsPanel.
- *
- * guardedBlock is here rather than in patches.ts because it has exactly one
- * caller, the block below. What makes it lazy is about this half's load, which is
- * the block's business as well.
  */
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
@@ -37,71 +32,12 @@ import type { CustomFieldsMap } from "@/core/store";
 import { ShopBadges, shopsIn } from "@/features/shops/shops";
 import { requirePluginApi } from "@/core/plugin-api";
 import { useIntl } from "@/native/stash";
-import type { ReactNode } from "react";
 import { settings } from "@/core/settings";
 import { fieldShowing, isRaw, translationGroupOf } from "@/core/fields";
 import { describe, isNoLanguage } from "@/core/languages";
 import { censorshipLabel } from "@/features/fields/censorship";
 
 const PluginApi = requirePluginApi();
-
-/**
- * Renders nothing rather than taking the page with it, and says so.
- *
- * For the block this plugin adds to the details tab, so that a mistake in it
- * costs one section rather than the whole page: React 17 answers a throw inside a
- * render by unmounting the tree, which is what left the app sitting on "Loading"
- * while this was being built. A boundary turns that into a log line naming the
- * block.
- *
- * Built on first use rather than where it is written, and that is about the
- * bundle rather than about React. A class body is evaluated where it stands, so
- * `extends React.Component` resolves the API *while the file loads* — and this
- * half shares a bundle with the reader's, whose half must not be taken down by
- * anything that happens during this one's load. Inside a render, a throw costs
- * one block; at load it costs both halves.
- */
-export type GuardedBlockProps = { name: string; children?: ReactNode };
-export type GuardedBlockState = { failed: boolean };
-
-let guardedBlockClass: React.ComponentClass<
-  GuardedBlockProps,
-  GuardedBlockState
-> | null = null;
-
-/** The error boundary, made once and reused. Call it from inside a render. */
-export function guardedBlock(): React.ComponentClass<
-  GuardedBlockProps,
-  GuardedBlockState
-> {
-  if (guardedBlockClass) return guardedBlockClass;
-
-  guardedBlockClass = class extends (
-    React.Component<GuardedBlockProps, GuardedBlockState>
-  ) {
-    state = { failed: false };
-
-    static getDerivedStateFromError() {
-      return { failed: true };
-    }
-
-    componentDidCatch(error: unknown) {
-      console.error(
-        "[mangaTools] the " +
-          this.props.name +
-          " threw while rendering, so it is " +
-          "not on the page. Everything else the plugin does is unaffected.",
-        error
-      );
-    }
-
-    render() {
-      return this.state.failed ? null : this.props.children;
-    }
-  };
-
-  return guardedBlockClass;
-}
 
 /**
  * The gallery's manga attributes, as labelled rows.

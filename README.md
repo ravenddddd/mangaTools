@@ -1781,6 +1781,12 @@ mangaTools/
 │   │   └── components/
 │   │       ├── Shared/ClearableInput.tsx          The search box: clear, Escape, IME guard
 │   │       └── List/Filters/SidebarListFilter.tsx  The selected and candidate row lists
+│   ├── ui/                   Shared runtime pieces for the plugin's surfaces
+│   │   ├── react.ts          Stash's React, reached lazily through PluginApi
+│   │   ├── react-dom.ts      Stash's ReactDOM, for portals and createRoot
+│   │   ├── toast.tsx         Stash's toast API, behind an imperative helper
+│   │   ├── use-host.ts       A DOM mount point ensured after React commits
+│   │   └── guarded-block.tsx Error boundary that drops one failing block
 │   ├── i18n/
 │   │   ├── index.ts          Both halves' strings, resolved per key from the catalogs beside it
 │   │   ├── en-GB.json        One catalog per Stash interface tag: en-GB / zh-CN / zh-TW
@@ -1818,7 +1824,7 @@ mangaTools/
 │       │   └── shop-editor.tsx   The dialog that edits the list
 │       ├── gallery/              What appears on a gallery, or around one
 │       │   ├── edit-page.tsx     The manga block on Stash's gallery edit form, and its group memory
-│       │   ├── details.tsx       The manga block in the details tab, and the boundary around it
+│       │   ├── details.tsx       The manga block in the details tab
 │       │   ├── cards.tsx         The cover badge and the mark on the card's popover row
 │       │   ├── toolbar.tsx       The manga switch in the gallery toolbar, and the question before it
 │       │   ├── bulk.tsx          The bulk edit dialog's rows, their pending state and the mutation hookup
@@ -1918,7 +1924,7 @@ rule that moves and loses its effect is a failing test, not a visual accident.
 time and each inside its own guard.** What that guard cannot catch is anything
 evaluated in a module *body* — a class derived from `React.Component` at the top
 of a file, a startup call made where it stands — so neither half resolves Stash's
-API there. That is the whole reason `guardedBlock` in `features/gallery/details.tsx` is a
+API there. That is the whole reason `guardedBlock` in `ui/guarded-block.tsx` is a
 factory rather than a class.
 
 `languages.ts` and `fields.ts` publish one namespace object at

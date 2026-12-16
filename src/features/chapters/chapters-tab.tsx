@@ -10,6 +10,7 @@ import { Button } from "@/native/stash";
 import { React } from "@/ui/react";
 import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
+import { guardedBlock } from "@/ui/guarded-block";
 import {
   BULK_HOST,
   BULK_ID,
@@ -217,7 +218,14 @@ function render(panel: HTMLElement, gallery: ChaptersInHand): void {
   const root = ensureRoot(panel);
   renderedGalleryId = gallery.id;
   if (root) {
-    flushSyncWork(() => root.render(<ChaptersPanel />));
+    const Guard = guardedBlock();
+    flushSyncWork(() =>
+      root.render(
+        <Guard key={gallery.id} name="chapters tab">
+          <ChaptersPanel />
+        </Guard>
+      )
+    );
   }
 }
 

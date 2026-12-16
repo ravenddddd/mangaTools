@@ -89,7 +89,8 @@ import {
 import type { CustomFieldsMap } from "./core/store";
 import { installSettingsCardLink } from "./features/settings/settings-card";
 import { MangaFieldBlock } from "./features/gallery/edit-page";
-import { MangaDetailsPanel, guardedBlock } from "./features/gallery/details";
+import { MangaDetailsPanel } from "./features/gallery/details";
+import { guardedBlock } from "./ui/guarded-block";
 import { LanguageBadge, withMangaPopoverMark } from "./features/gallery/cards";
 import { CAN_WRITE, GalleryToolbar } from "./features/gallery/toolbar";
 import { noteFired, registerPatch } from "./core/patches";
