@@ -23,9 +23,6 @@ import { setLocale, setNativeFormatter } from "../../../src/i18n";
 
 type Props = Record<string, unknown>;
 
-/** A custom element with this name — found by tag, props readable as attributes */
-const marker = (tag: string) => tag;
-
 /** A marker that renders as its tag with every prop it was given */
 const wrapper = (tag: string) =>
   function Marker(props: Props): React.ReactElement {
@@ -589,7 +586,14 @@ export const client = {
 
 api.components = {
   ...(api.components as Record<string, unknown>),
-  Icon: marker("x-icon"),
+  Icon: (props: Props): React.ReactElement => {
+    const { className, icon: _icon, ...rest } = props;
+    return React.createElement("svg", {
+      ...rest,
+      className:
+        "svg-inline--fa fa-icon" + (className ? " " + String(className) : ""),
+    });
+  },
   GridCard: (props: Props): React.ReactElement =>
     React.createElement(
       "div",

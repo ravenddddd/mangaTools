@@ -201,7 +201,7 @@ describe("the dialog", () => {
         "the late upload does not overwrite the newer value"
       ).toBe("torii-gate");
       expect(
-        container.querySelector(".manga-tools-slot-icon > svg.is-mask"),
+        container.querySelector("svg.manga-tools-slot-icon.is-mask"),
         "the upload is dropped rather than drawn"
       ).toBeNull();
     } finally {

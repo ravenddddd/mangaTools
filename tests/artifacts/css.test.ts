@@ -129,12 +129,16 @@ const TOOLS_RULES: [RegExp, string][] = [
     "the hint gives way when the row runs out of room, clipped rather than wrapped",
   ],
   [
-    /\.manga-tools-slot-icon\s*\{[^}]*height:\s*1em[^}]*width:\s*1em/,
-    "the five icons share a 1em box, so a glyph and an uploaded SVG come out the same size",
+    /:where\(\.manga-tools-slot-icon\)\s*\{[^}]*height:\s*1em[^}]*width:\s*1em/,
+    "the five icons share a 1em svg, so a glyph and an uploaded SVG come out the same size without blocking host sizing",
   ],
   [
-    /\.manga-tools-slot-icon\s*>\s*\.fa-icon\.is-mask\s*\{[^}]*background-color:\s*currentColor[^}]*mask:\s*var\(--manga-tools-icon\)/,
-    "an uploaded SVG masks the file's shape onto the same inner svg as a glyph and takes the colour from the text around it",
+    /svg\.manga-tools-slot-icon\s*\{[^}]*margin:\s*0/,
+    "the slot svg zeroes Stash's unscoped .fa-icon margin of its own",
+  ],
+  [
+    /\.manga-tools-slot-icon\.is-mask\s*\{[^}]*background-color:\s*currentColor[^}]*mask:\s*var\(--manga-tools-icon\)/,
+    "an uploaded SVG masks the file's shape onto its own svg and takes the colour from the text around it",
   ],
   [
     /\.manga-tools-original\s+\.manga-tools-raw-icon[^{]*\{[^}]*width:\s*1\.15em/,

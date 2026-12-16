@@ -63,10 +63,8 @@
  * FontAwesome's baseline nudge, which is right for an icon in a row of icons and
  * leaves a stroked shape sitting low against a word.
  *
- * The margin is Stash's own icon margin (the `.fa-icon { margin: 0 0.4rem }` its
- * index.scss sets unscoped) — written here rather than inherited because this is a
- * span and not an `<i>`, so that rule never reaches it, and the heading would
- * otherwise end flush against the icon.
+ * The margin is written here because the slot resets Stash's unscoped `.fa-icon
+ * { margin: 0 0.4rem }`; the heading would otherwise end flush against the icon.
  */
 
 .sidebar-list-filter .manga-tools-sidebar-mark {

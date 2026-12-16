@@ -320,8 +320,7 @@
 }
 
 .manga-tools-popover .btn.minimal .manga-tools-shop-icon,
-.manga-tools-popover .btn.minimal .manga-tools-shop-letter,
-.manga-tools-popover .btn.minimal .manga-tools-slot-icon {
+.manga-tools-popover .btn.minimal .manga-tools-shop-letter {
   flex-shrink: 0;
   margin-right: 0.4rem;
 }

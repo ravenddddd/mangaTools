@@ -197,33 +197,33 @@
  */
 
 /*
- * One box per slot, 1em square, in the colour of whatever it sits in. A Font
- * Awesome glyph fills it; an uploaded SVG fills an svg.fa-icon the same way, with
- * the file's shape applied as a mask and the colour coming from here. A mask is
- * an image, and an image cannot run script, which is what keeps an uploaded file
- * harmless.
+ * The slot's svg: 1em square by default, in the colour of whatever it sits in.
+ * The `:where()` keeps that default out of the way of any host rule for
+ * `.fa-icon` or a wider context, so a surface that sizes icons itself can resize
+ * it the way it sizes Stash's own icons.
+ *
+ * A Font Awesome glyph fills it with its path; an uploaded SVG fills it by
+ * masking the file's shape onto the same element and taking the colour from
+ * here. A mask is an image, and an image cannot run script, which is what keeps
+ * an uploaded file harmless.
  */
 
-.manga-tools-slot-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+:where(.manga-tools-slot-icon) {
+  display: inline-block;
   height: 1em;
   width: 1em;
   vertical-align: -0.125em;
 }
 
-/* The glyph fills the box rather than a line: the box is 1em by default, and the
- * sidebar draws the same icon at 0.8em — an icon sized in em of its own would
- * overflow the smaller box. */
+/* Stash's index.scss has an unscoped `.fa-icon { margin: 0 0.4rem }`; the slot
+ * carries no margin of its own. Context rules with a parent selector can still
+ * add one. */
 
-.manga-tools-slot-icon > .fa-icon {
-  height: 100%;
+svg.manga-tools-slot-icon {
   margin: 0;
-  width: 100%;
 }
 
-.manga-tools-slot-icon > .fa-icon.is-mask {
+.manga-tools-slot-icon.is-mask {
   background-color: currentColor;
   -webkit-mask: var(--manga-tools-icon) center / contain no-repeat;
   mask: var(--manga-tools-icon) center / contain no-repeat;

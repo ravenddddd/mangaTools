@@ -97,9 +97,7 @@ describe("the details block", () => {
     // repeat what the name has just said.
     expect(row.textContent).not.toContain("(raw)");
     expect(
-      // The fake's Icon is Stash's component as a tag, so its class is the
-      // `classname` attribute React gives a custom element rather than `class`.
-      row.querySelector('[classname*="manga-tools-language-mark"]'),
+      row.querySelector(".manga-tools-language-mark"),
       "this plugin's own mark where a flag would go"
     ).toBeTruthy();
   });

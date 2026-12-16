@@ -48,6 +48,17 @@ function find(
   return find(element.props?.children, pred);
 }
 
+/** Unwraps function components to the first element React would mount */
+function top(node: unknown): Element | null {
+  let current = node;
+  while (current && typeof current === "object") {
+    const element = current as Element;
+    if (typeof element.type !== "function") return element;
+    current = (element.type as (props: unknown) => unknown)(element.props);
+  }
+  return null;
+}
+
 const api = (window as unknown as { PluginApi: Record<string, unknown> })
   .PluginApi;
 
@@ -79,25 +90,25 @@ describe("a value is drawn as a glyph, a mask, or nothing", () => {
     expect(glyph?.props.icon, "the prefix chooses the library").toBe(REGULAR);
   });
 
-  it("draws an upload as a mask inside the same wrapper as a glyph", () => {
+  it("draws an upload as a bare masked svg carrying the same slot classes as a glyph", () => {
     const upload = "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E";
     settings.icons = { ...DEFAULT_ICONS, mark: upload };
-    const uploadWrapper = find(
-      SlotIcon({ slot: "mark", className: "manga-tools-manga-icon" }),
-      (n) => n.type === "span"
+    const mask = top(
+      SlotIcon({ slot: "mark", className: "manga-tools-manga-icon" })
     );
     settings.icons = { ...DEFAULT_ICONS, mark: "faFont" };
-    const glyphWrapper = find(
-      SlotIcon({ slot: "mark", className: "manga-tools-manga-icon" }),
-      (n) => n.type === "span"
+    const glyph = top(
+      SlotIcon({ slot: "mark", className: "manga-tools-manga-icon" })
     );
-    expect(uploadWrapper?.props.className).toBe(glyphWrapper?.props.className);
-    expect(uploadWrapper?.props.className).toBe(
+    expect(mask?.type, "the upload is a bare svg, not wrapped").toBe("svg");
+    expect(glyph?.type, "the glyph is a bare Icon, not wrapped").toBe("Icon");
+    if (!mask || !glyph) throw new Error("both values draw an element");
+    expect(glyph.props.className).toBe(
       "manga-tools-slot-icon manga-tools-manga-icon"
     );
-    const mask = find(uploadWrapper?.props.children, (n) => n.type === "svg");
-    if (!mask) throw new Error("an upload is drawn as an svg");
-    expect(mask.props.className).toBe("svg-inline--fa fa-icon is-mask");
+    expect(mask.props.className).toBe(
+      "svg-inline--fa fa-icon is-mask " + String(glyph.props.className)
+    );
     expect(
       (mask.props.style as { [key: string]: string })["--manga-tools-icon"]
     ).toBe(`url("${upload}")`);
