@@ -47,7 +47,7 @@ export interface MangaReaderChapter {
    * Image ids when "physical pages" is off, and file ids when it is on: a chapter
    * is a set of pages, and which id names a page is what that setting decides. The
    * name is the one the field has always had; in physical mode it holds file ids.
-   * parseChapters and serializeChapters are what translate to and from the stored
+   * parseField and serializeChapters are what translate to and from the stored
    * `images` / `files` keys.
    *
    * A set, not a sequence: the order they are written in is not read as meaning
@@ -80,7 +80,7 @@ export interface MangaReaderPlacedChapter extends MangaReaderChapter {
  * field is meant to sit in a library for years, and the day something needs to be
  * added to the shape (an explicit end, a spread hint) the reader has to be able
  * to tell the two apart rather than guess. A value with any other version is
- * treated as unreadable — see parseChapters — which means falling back to Stash's
+ * treated as unreadable — see parseField — which means falling back to Stash's
  * chapters rather than acting on a shape this build does not know.
  */
 export const CHAPTERS_VERSION = 1;
@@ -109,8 +109,13 @@ interface StoredChapterRow {
   files?: unknown;
 }
 
+interface ParsedField {
+  version: typeof CHAPTERS_VERSION | typeof CHAPTERS_VERSION_FILES;
+  chapters: MangaReaderChapter[];
+}
+
 /**
- * A gallery's stored chapters, or null when there are none this build can read.
+ * A stored chapters field as far as it can be read, or null when it is not ours.
  *
  * Null covers everything that is not a list this plugin wrote: an absent field, a
  * value somebody edited by hand, a version from a newer plugin. The caller's
@@ -123,10 +128,7 @@ interface StoredChapterRow {
  * list, and drawing it is the caller's decision rather than this function's. What
  * is dropped is what cannot be an id at all.
  */
-export function parseChapters(
-  raw: string | null,
-  physical = false
-): MangaReaderChapter[] | null {
+function parseField(raw: string | null, physical: boolean): ParsedField | null {
   if (!raw) return null;
 
   let stored: StoredChapters | null = null;
@@ -173,30 +175,7 @@ export function parseChapters(
     });
   }
 
-  return chapters;
-}
-
-/**
- * The version a stored field declares, or null when it is not one this build reads.
- *
- * Separate from parseChapters because *which* ids to convert depends on it: a v1
- * field read in physical mode is image ids and needs toFileChapters, where a v2
- * field is already file ids.
- */
-export function parseChapterFieldVersion(raw: string | null): number | null {
-  if (!raw) return null;
-
-  try {
-    const stored = JSON.parse(raw) as StoredChapters;
-    if (!stored || typeof stored !== "object") return null;
-    if (stored.v === CHAPTERS_VERSION || stored.v === CHAPTERS_VERSION_FILES) {
-      return stored.v;
-    }
-  } catch {
-    // Same as parseChapters: not ours.
-  }
-
-  return null;
+  return { version, chapters };
 }
 
 /**
@@ -211,14 +190,14 @@ export function readChapters(
   pages: MangaReaderPage[],
   physical: boolean
 ): MangaReaderChapter[] | null {
-  const parsed = parseChapters(raw, physical);
+  const parsed = parseField(raw, physical);
   if (!parsed) return null;
 
-  if (physical && parseChapterFieldVersion(raw) === CHAPTERS_VERSION) {
-    return toFileChapters(parsed, pages);
+  if (physical && parsed.version === CHAPTERS_VERSION) {
+    return toFileChapters(parsed.chapters, pages);
   }
 
-  return parsed;
+  return parsed.chapters;
 }
 
 /**
@@ -253,7 +232,7 @@ export function toFileChapters(
 }
 
 /**
- * A chapter list as the field's own JSON string — the inverse of parseChapters.
+ * A chapter list as the field's own JSON string — the inverse of parseField.
  *
  * The keys are written in a literal order rather than a sorted one, so the same
  * chapters always come out as the same bytes: a value whose spelling shifted on
@@ -261,7 +240,7 @@ export function toFileChapters(
  *
  * Nothing is validated and nothing is dropped. This is handed a list that is
  * already this plugin's own shape — deciding what belongs in one is
- * chaptersFromStash's business, upstream of here. parseChapters is the tolerant
+ * chaptersFromStash's business, upstream of here. parseField is the tolerant
  * half of the pair, and the two are tested against each other rather than each on
  * its own: see the round-trip and fixed-point laws in the reader suite.
  */
@@ -270,11 +249,8 @@ export function serializeChapters(
   physical = false,
   pages: MangaReaderPage[] = []
 ): string {
-  // Callers pass the pages they drew from; a caller with none (or with something
-  // that is not a list) still gets a field written, just without an `images` map.
-  const list = Array.isArray(pages) ? pages : [];
   const imageOf = new Map<string, string>();
-  for (const page of list) imageOf.set(page.id, page.imageId || page.id);
+  for (const page of pages) imageOf.set(page.id, page.imageId || page.id);
 
   return JSON.stringify({
     v: physical ? CHAPTERS_VERSION_FILES : CHAPTERS_VERSION,
@@ -292,13 +268,13 @@ export function serializeChapters(
       // a reader with the setting off draws — and what keeps the field usable if
       // the setting is turned back off. A file the page list does not name has no
       // image to record, so it contributes none.
-      const images: string[] = [];
-      for (const id of ids) {
-        const imageId = imageOf.get(id);
-        if (imageId !== undefined && !images.includes(imageId)) {
-          images.push(imageId);
-        }
-      }
+      const images = [
+        ...new Set(
+          ids
+            .map((id) => imageOf.get(id))
+            .filter((imageId): imageId is string => imageId !== undefined)
+        ),
+      ];
 
       return {
         title: typeof chapter.title === "string" ? chapter.title : "",
@@ -606,44 +582,17 @@ export function moveChapterStart(
 }
 
 /**
- * The same list without the chapter holding this page, or null when no chapter
- * holds it.
+ * The same list without the chapter that begins at this page, or null when no
+ * chapter begins there.
  *
- * Its pages are in no chapter afterwards — a state this format has and Stash's
- * numbers cannot: an image nobody claimed, like the cover before a first chapter.
- * They are not given to the chapter before, because deleting a chapter and moving
- * a boundary are different things, and only one of them is about where a boundary
- * goes. That makes this the one edit that can leave pages owned by nobody.
- */
-export function removeChapterAt(
-  chapters: MangaReaderChapter[],
-  order: string[],
-  pageId: string
-): MangaReaderChapter[] | null {
-  const position = positionsIn(order);
-  const at = position(pageId);
-  if (at === Number.MAX_SAFE_INTEGER) return null;
-
-  const found = chapters.findIndex((chapter) =>
-    chapter.images.some((id) => position(id) === at)
-  );
-  if (found < 0) return null;
-
-  return chapters.filter((_, index) => index !== found);
-}
-
-/**
- * The same list without the chapter that **begins** at this page, or null when
- * no chapter begins there.
+ * Only a chapter starting at this page is removed: the form names the chapter it
+ * was opened on by its start, and if the list changed under it, the old start may
+ * point inside a different chapter. Removing whatever holds it would delete a
+ * chapter the reader never opened. A stale start returns null.
  *
- * The difference from `removeChapterAt` is the whole of this function's reason to
- * exist, and it is about who is asking. `removeChapterAt` answers "which chapter
- * holds this page" — the question the lightbox and the header ask. A form names
- * the chapter it was *opened on*, by that chapter's start, and if the list changed
- * under the form (another surface moved or deleted it), the old start may now be
- * in the middle of a different chapter. Removing whatever holds it would delete a
- * chapter the reader never opened. A start that no longer begins anything is a
- * stale form, and the answer is null — the caller shows "no chapter begins here".
+ * The removed chapter's pages become unowned — a state this format has and Stash's
+ * numbers cannot. They are not given to the chapter before, because deleting a
+ * chapter and moving a boundary are different things.
  */
 export function removeChapterStartingAt(
   chapters: MangaReaderChapter[],

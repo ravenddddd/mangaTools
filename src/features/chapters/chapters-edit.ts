@@ -6,13 +6,12 @@
  * a chapter list is, what it means, and the arithmetic of changing one — while this
  * is what happens to a library when that list changes.
  *
- * The write itself is the tools half's (`writeMarkChapters`). The format is this
- * half's, so this half hands over a *string*, and the half that owns the mutation
- * never has to know what a chapter is.
+ * The write itself is core/mark's (`writeChapters` there). This half owns the
+ * format, so it hands the mutation an already serialised string.
  */
 import { type MangaReaderChapter, serializeChapters } from "./chapters";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
-import { writeChapters as writeMarkChapters } from "@/core/mark";
+import { writeChapters as writeFieldChapters } from "@/core/mark";
 import { physicalPageMode } from "@/core/fields";
 
 /** Who wants to hear that a gallery's chapters have changed, and what to */
@@ -32,7 +31,10 @@ export function writeChapters(
   next: MangaReaderChapter[],
   pages: MangaReaderPage[] = []
 ): Promise<void> {
-  return write(galleryId, next, pages).then(() => {
+  return writeFieldChapters(
+    galleryId,
+    serializeChapters(next, physicalPageMode(), pages)
+  ).then(() => {
     announce(galleryId, next);
   });
 }
@@ -58,30 +60,6 @@ export function watchChapters(
     const at = listeners.indexOf(fn);
     if (at >= 0) listeners.splice(at, 1);
   };
-}
-
-/** The tools half's write, or a rejection naming the half that is missing */
-function write(
-  galleryId: string,
-  chapters: MangaReaderChapter[],
-  pages: MangaReaderPage[]
-): Promise<void> {
-  const write = writeMarkChapters;
-  if (typeof write !== "function") {
-    return Promise.reject(
-      new Error(
-        "[mangaReader] the tools half is not running, so chapters cannot be written"
-      )
-    );
-  }
-
-  // The setting decides which identity is written — and with it the version and,
-  // for v2, the `images` derived from the page list. Never the other way round: a
-  // write does not change the setting.
-  return write(
-    galleryId,
-    serializeChapters(chapters, physicalPageMode(), pages)
-  );
 }
 
 /** Tells everyone, over a copy of the listeners: one may unsubscribe as it runs */

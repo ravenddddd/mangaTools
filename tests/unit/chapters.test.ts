@@ -13,10 +13,8 @@ import {
   chaptersFromStash,
   moveChapterStart,
   parseChapterList,
-  parseChapters,
   placeChapters,
   readChapters,
-  removeChapterAt,
   removeChapterStartingAt,
   renameChapterAt,
   serializeChapters,
@@ -30,7 +28,8 @@ const page = (id: string): MangaReaderPage => ({
   height: 1500,
 });
 const pagesOf = (...ids: string[]) => ids.map((id) => page(String(id)));
-const stored = (value: unknown) => parseChapters(JSON.stringify(value));
+const stored = (value: unknown) =>
+  readChapters(JSON.stringify(value), [], false);
 
 /** A list as `title:images` — the shape the editing assertions read */
 const shape = (
@@ -72,15 +71,15 @@ describe("a stored chapter list", () => {
         "does not lose the chapters"
     ).toStrictEqual([{ title: "", images: ["1"] }]);
     expect(
-      parseChapters(JSON.stringify(value), true),
+      readChapters(JSON.stringify(value), [], true),
       "…and with them on it uses the files"
     ).toStrictEqual([{ title: "", images: ["11"] }]);
   });
 
   it("is null when there is nothing readable to read", () => {
-    expect(parseChapters(null)).toBeNull();
-    expect(parseChapters("")).toBeNull();
-    expect(parseChapters("not json")).toBeNull();
+    expect(readChapters(null, [], false)).toBeNull();
+    expect(readChapters("", [], false)).toBeNull();
+    expect(readChapters("not json", [], false)).toBeNull();
   });
 
   it("keeps a chapter as far as it can be read", () => {
@@ -185,9 +184,10 @@ describe("writing a list", () => {
   });
 
   it("round-trips, and is a fixed point", () => {
-    expect(parseChapters(serializeChapters(list))).toStrictEqual(list);
+    const parsed = readChapters(serializeChapters(list), [], false);
+    expect(parsed).toStrictEqual(list);
     expect(
-      serializeChapters(parseChapters(serializeChapters(list))!),
+      serializeChapters(parsed!),
       "a second edit of the same gallery is a no-op rather than a rewrite"
     ).toBe(serializeChapters(list));
   });
@@ -266,24 +266,12 @@ describe("editing a list, as arithmetic", () => {
     expect(moveChapterStart(list(), order, "4", "99")).toBeNull();
   });
 
-  it("removes a chapter, releasing its pages to no chapter at all", () => {
-    const removed = removeChapterAt(list(), order, "5");
+  it("removes the chapter beginning at a page and releases its pages", () => {
+    const removed = removeChapterStartingAt(list(), order, "4");
     expect(
       shape(removed),
       "deleting a chapter is not moving a boundary"
     ).toStrictEqual(["A:1,2,3", "C:7,8,9,10"]);
-    expect(removed?.some((chapter) => chapter.images.includes("5"))).toBe(
-      false
-    );
-    expect(removeChapterAt(list(), order, "99")).toBeNull();
-    expect(removeChapterAt(gapped, order, "5")).toBeNull();
-  });
-
-  it("removes by start when the form asks what it was opened on", () => {
-    expect(shape(removeChapterStartingAt(list(), order, "4"))).toStrictEqual([
-      "A:1,2,3",
-      "C:7,8,9,10",
-    ]);
     expect(
       removeChapterStartingAt(list(), order, "5"),
       "a page no chapter begins at is not a chapter to delete, though B holds it"
@@ -422,11 +410,11 @@ describe("the field's two identities", () => {
         '"images":["901","903"]}]}'
     );
     expect(
-      parseChapters(v2, true),
+      readChapters(v2, PAGES, true),
       "with physical pages on, the files are the membership"
     ).toStrictEqual([{ title: "b", images: ["f3", "f4"] }]);
     expect(
-      parseChapters(v2, false),
+      readChapters(v2, PAGES, false),
       "with them off, the images are"
     ).toStrictEqual([{ title: "b", images: ["901", "903"] }]);
   });

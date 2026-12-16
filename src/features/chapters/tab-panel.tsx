@@ -67,7 +67,7 @@ function ChapterRow(props: {
         </button>
         <button
           type="button"
-          className="btn btn-link ml-auto manga-reader-chapter-edit"
+          className="btn btn-link ml-auto"
           onClick={() => openForm(chapter)}
         >
           {t("mangaReader.editChapter")}
