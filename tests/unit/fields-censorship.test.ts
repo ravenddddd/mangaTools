@@ -5,11 +5,11 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { render } from "@testing-library/react";
 import * as React from "react";
+import { normalizeCensorship } from "../../src/core/censorship";
 import {
   CensorshipIcon,
   censorshipLabel,
   censorshipOptions,
-  normalizeCensorship,
 } from "../../src/features/fields/censorship";
 
 describe("the censorship field", () => {

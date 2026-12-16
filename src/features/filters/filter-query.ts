@@ -23,10 +23,7 @@ import {
   customFieldsCriterion,
   isConditionOf,
 } from "./filter-types";
-import {
-  type CensorshipValue,
-  normalizeCensorship,
-} from "@/features/fields/censorship";
+import { type CensorshipValue, normalizeCensorship } from "@/core/censorship";
 
 /**
  * Is this criterion, as a whole, the language filter?

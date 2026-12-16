@@ -32,7 +32,7 @@ import {
   pickField,
   translationGroupOf,
 } from "./fields";
-import { normalizeCensorship } from "@/features/fields/censorship";
+import { normalizeCensorship } from "./censorship";
 import { setMarkedLookup } from "./store-bridge";
 import { gqlDoc, requirePluginApi } from "./plugin-api";
 import { emit } from "./events";
