@@ -511,6 +511,8 @@ export interface GalleryAnswer {
   images: LightboxImage[];
   /** This gallery's custom fields, as Stash holds them */
   customFields: unknown;
+  /** Whether the pages are file occurrences rather than deduplicated images. */
+  physical: boolean;
   /** Stash's own chapters, in the shape its own field has */
   stashChapters: { title?: string; image_index?: number }[];
   /**
@@ -721,6 +723,7 @@ async function fetchPhysicalGallery(galleryId: string): Promise<GalleryAnswer> {
     pages,
     images,
     customFields: gallery?.custom_fields,
+    physical: true,
     stashChapters: gallery?.chapters || [],
     pathIds: (data?.byPath?.images || []).map((image) => String(image.id)),
     fileScope: scope,
@@ -839,6 +842,7 @@ export async function fetchGallery(
     pages,
     images,
     customFields: data?.findGallery?.custom_fields || {},
+    physical: false,
     stashChapters: data?.findGallery?.chapters || [],
     pathIds: pathIdsNeeded
       ? (data?.byPath?.images || []).map((image) => String(image.id))

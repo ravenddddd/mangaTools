@@ -1,16 +1,10 @@
 /** Gallery lookup, loading, revalidation and the per-pass decision in the reader. */
-import { CHAPTER_FIELD_NAME, pickField } from "@/core/fields";
 import { fetchGalleryFileCount } from "@/core/gallery-files";
 import { settings as pluginSettings } from "@/core/settings";
 import { markedInStore } from "@/core/store-bridge";
 import { syncChaptersTab } from "@/features/chapters/chapters-tab";
-import {
-  type MangaReaderChapter,
-  chaptersFromStash,
-  placeChapters,
-  readChapters,
-  toFileChapters,
-} from "@/features/chapters/chapters";
+import { placeChapters } from "@/features/chapters/chapters";
+import { chaptersOf } from "@/features/chapters/chapters-source";
 import { bridged, takeOver } from "./stash/bridge";
 import { layout } from "./layout/spreads";
 import {
@@ -403,7 +397,7 @@ export function galleryFrom(
     order,
     pairedWith: pairingKey(),
     screens: laidOut(answer.pages),
-    chapters: placeChapters(chaptersOf(answer), answer.pages),
+    chapters: placeChapters(chaptersOf(answer).chapters, answer.pages),
     fileScope: answer.fileScope,
     fileTotal: answer.fileTotal,
   };
@@ -659,51 +653,6 @@ export function placeOf(
   }
 
   return -1;
-}
-
-/**
- * A gallery's chapters, from this plugin's own list or from Stash's.
- *
- * Ours when it is there, Stash's when it is not — and *nothing is written* by
- * reading either way. A gallery nobody has imported stays on Stash's numbers for as
- * long as it exists, which is what makes this feature safe to have on a library that
- * has chapters already: opening one changes nothing, and the plugin's own list
- * appears only for a gallery whose chapters somebody has actually imported — see
- * chapters-tab.tsx for the button.
- *
- * Stash's numbers count in path order, so they are translated against the ids
- * fetched in that order. When the pages on screen *are* that order — every entry
- * but a sorted list — those ids were not asked for twice; see fetchGallery.
- */
-export function chaptersOf(answer: GalleryAnswer): MangaReaderChapter[] {
-  // **The identity is a property of the pages in hand, not of the setting.** The
-  // setting decides whether `fetchGallery` *asks* for file occurrences, and it only
-  // does so for a path-ascending list; opened from any other sort, the pages are
-  // the deduplicated images. Reading a v2 field as "files" against those would
-  // match no page and drop every chapter — and because `readChapters` returns an
-  // empty list rather than null, the fallback to Stash's own rows below would not
-  // run either. `fileScope` is set exactly when the answer is a file list (see
-  // fetchGallery), which is the fact this needs.
-  const physicalPages = answer.fileScope !== undefined;
-
-  // readChapters converts a v1 field to file ids when the pages are file
-  // occurrences; a v2 field read against deduplicated pages uses `images`.
-  const own = readChapters(
-    pickField(answer.customFields, CHAPTER_FIELD_NAME) || null,
-    answer.pages,
-    physicalPages
-  );
-  if (own) return own;
-
-  if (answer.stashChapters.length === 0) return [];
-
-  // Stash counts deduplicated images in path order. Physical pages are file
-  // occurrences, so the translation is against the deduped ids and then moved onto
-  // each image's first occurrence.
-  const pathIds =
-    answer.pathIds || answer.pages.map((page) => page.imageId || page.id);
-  const translated = chaptersFromStash(answer.stashChapters, pathIds);
-  return physicalPages ? toFileChapters(translated, answer.pages) : translated;
 }
 
 export function remember(id: string, gallery: MangaReaderGallery): void {

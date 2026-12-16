@@ -16,7 +16,6 @@ import type { ChaptersInHand } from "./tab-state";
 import {
   BULK_HOST,
   BULK_ID,
-  chaptersOf,
   findPanel,
   isStashButton,
   placeBulkHost,
@@ -27,11 +26,11 @@ import { hideImport, syncImport } from "./tab-import";
 import { ChaptersPanel } from "./tab-panel";
 import { editorsOpen, useChaptersTab } from "./tab-store";
 import { bridged } from "@/features/lightbox/stash/bridge";
-import { chaptersFromStash, placeChapters, toFileChapters } from "./chapters";
+import { placeChapters } from "./chapters";
+import { chaptersOf } from "./chapters-source";
 import { watchChapters } from "./chapters-edit";
 import { settings } from "@/core/settings";
 import { markedInStore } from "@/core/store-bridge";
-import { physicalPageMode } from "@/core/fields";
 import {
   fetchGallery,
   galleryIdFromPath,
@@ -141,29 +140,16 @@ export function syncChaptersTab(): void {
       // Another gallery, or another page, while that was in flight.
       if (galleryIdFromPath(window.location.pathname) !== id) return;
 
-      const own = chaptersOf(answer);
-      // Stash's rows count in the deduped path order; the pages on screen may be
-      // file occurrences. `pathIds` is that deduped order when it was fetched,
-      // and the pages' image ids are it when it was not.
-      const inherited = chaptersFromStash(
-        answer.stashChapters,
-        answer.pathIds || answer.pages.map((page) => page.imageId || page.id)
-      );
+      const read = chaptersOf(answer);
 
       useChaptersTab.getState().setGallery({
         id,
         images: answer.images,
         pages: answer.pages,
-        stored: own.chapters,
-        chapters: placeChapters(own.chapters, answer.pages),
-        // The list an import would write, which is the same translation the tab
-        // is showing for a gallery that has no list of this plugin's own.
-        // Computed from the rows rather than from what is on screen: it is what
-        // would be *written*, so it cannot depend on how the screen is ordered.
-        importable: physicalPageMode()
-          ? toFileChapters(inherited, answer.pages)
-          : inherited,
-        own: own.own,
+        stored: read.chapters,
+        chapters: placeChapters(read.chapters, answer.pages),
+        importable: read.importable,
+        own: read.own,
       });
       syncChaptersTab();
     })

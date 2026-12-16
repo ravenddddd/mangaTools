@@ -1,12 +1,4 @@
 /** Panel lookup and the page arithmetic both chapter editors share. */
-import { CHAPTER_FIELD_NAME, physicalPageMode, pickField } from "@/core/fields";
-import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
-import {
-  type MangaReaderChapter,
-  chaptersFromStash,
-  readChapters,
-  toFileChapters,
-} from "./chapters";
 import type { ChaptersInHand } from "./tab-state";
 
 /** The bulk-create button inserted before Stash's panel */
@@ -14,49 +6,6 @@ export const BULK_ID = "manga-reader-chapters-bulk";
 
 /** Marks the host of the bulk entry root between Stash's button and the panel */
 export const BULK_HOST = "data-manga-reader-bulk-host";
-
-/**
- * The gallery's chapters, from this plugin's list or from Stash's own rows.
- *
- * The same rule the reader uses, and the same reason: a gallery with no list of
- * its own is read from Stash's numbers, translated against path order. Which here is
- * the order that was fetched, so the translation costs nothing extra.
- */
-export function chaptersOf(answer: {
-  customFields: unknown;
-  stashChapters: { title?: string; image_index?: number }[];
-  pages: MangaReaderPage[];
-  pathIds?: string[] | null;
-}): { chapters: MangaReaderChapter[]; own: boolean } {
-  // readChapters is the one place that converts a v1 field to file ids when
-  // physical pages are on; a v2 field already holds the right identity.
-  const own = readChapters(
-    pickField(answer.customFields, CHAPTER_FIELD_NAME) || null,
-    answer.pages,
-    physicalPageMode()
-  );
-
-  // A list this plugin wrote may be empty on purpose — an empty array is a gallery
-  // whose chapters were cleared — and it wins over Stash's rows exactly as a full
-  // one does. Only *null* (no field, or a value this build cannot read) falls
-  // through to Stash's numbers.
-  if (own) return { chapters: own, own: true };
-
-  // Stash's numbers count the deduplicated images in path order. In physical mode
-  // the caller fetched that list (`pathIds`); without it the pages themselves are
-  // that list, and their image ids are what to translate against.
-  const translated = chaptersFromStash(
-    answer.stashChapters,
-    answer.pathIds || answer.pages.map((page) => page.imageId || page.id)
-  );
-
-  return {
-    chapters: physicalPageMode()
-      ? toFileChapters(translated, answer.pages)
-      : translated,
-    own: false,
-  };
-}
 
 /**
  * Stash's panel, or null when it is not on screen.

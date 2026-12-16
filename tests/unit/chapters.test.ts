@@ -22,6 +22,7 @@ import {
   serializeChapters,
 } from "../../src/features/chapters/chapters";
 import type { MangaReaderPage } from "../../src/features/lightbox/layout/spreads";
+import { PAGES } from "../support/chapters";
 
 const page = (id: string): MangaReaderPage => ({
   id,
@@ -394,12 +395,6 @@ describe("the field's two identities", () => {
   // reader with the setting off still draws the right chapters. The conversion is
   // one-way-safe: each image becomes its first occurrence, because an
   // image-level chapter could only ever have meant "this image".
-  const PAGES: MangaReaderPage[] = [
-    { id: "f1", imageId: "901", width: 1000, height: 1500 },
-    { id: "f2", imageId: "902", width: 1000, height: 1500 },
-    { id: "f3", imageId: "901", width: 1000, height: 1500 },
-    { id: "f4", imageId: "903", width: 1000, height: 1500 },
-  ];
   const v1 = JSON.stringify({
     v: 1,
     chapters: [{ title: "a", images: ["901", "903"] }],
