@@ -65,8 +65,8 @@ describe("the dialog's Language card", () => {
       document.querySelector(".modal-footer button.btn-primary") as Element
     );
 
-    // The Apply commits nothing else in this test, so the selection is merged
-    // into the model as it stands once the bounded wait has passed.
+    // The Apply commits nothing else in this test, so the selection merges into
+    // the model as it stands in the next microtask.
     await waitFor(
       () => {
         expect(historyReplaces.length).toBeGreaterThan(0);
@@ -75,6 +75,65 @@ describe("the dialog's Language card", () => {
     );
     const last = historyReplaces[historyReplaces.length - 1];
     expect(String(last.search), "the language is in the URL").toContain("ja");
+  });
+
+  it("waits for a delayed model after Apply instead of merging into the stale one", async () => {
+    installDialogDom();
+    const before = makeFilterModel([
+      customFieldsCriterion([conditionsOf("EQUALS", ["ja"])]),
+    ]);
+    const after = makeFilterModel([
+      {
+        criterionOption: { type: "tags" },
+        value: [{ field: "tags", modifier: "EQUALS", value: ["x"] }],
+      },
+      customFieldsCriterion([conditionsOf("EQUALS", ["ja"])]),
+    ]);
+    const view = render(
+      React.createElement(DialogFilterCards, { filter: before })
+    );
+
+    const card = document.querySelector(
+      ".manga-tools-dialog-card"
+    ) as HTMLElement | null;
+    const input = card?.querySelector(
+      "input.clearable-text-field"
+    ) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "Korean" } });
+    const row = Array.from(
+      card?.querySelectorAll("li.unselected-object") ?? []
+    ).find((li) => (li.textContent || "").includes("Korean")) as
+      | HTMLElement
+      | undefined;
+    fireEvent.click(row?.querySelector("a") as Element);
+
+    // Stash's Apply writes the changed filter's URL immediately; its model prop
+    // follows later, here deliberately slower than the old fixed wait.
+    const applyButton = document.querySelector(
+      ".modal-footer button.btn-primary"
+    ) as HTMLElement;
+    const writeURL = () => {
+      fakeHistory.location.search = "?changed=1";
+    };
+    applyButton.addEventListener("click", writeURL);
+    fireEvent.click(applyButton);
+    applyButton.removeEventListener("click", writeURL);
+
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(historyReplaces, "no early merge into the stale model").toHaveLength(
+      0
+    );
+
+    view.rerender(React.createElement(DialogFilterCards, { filter: after }));
+    await waitFor(() => {
+      expect(historyReplaces.length).toBeGreaterThan(0);
+    });
+    const last = historyReplaces[historyReplaces.length - 1];
+    expect(
+      String(last.search),
+      "the merge keeps Stash's other criteria"
+    ).toContain("tags");
+    expect(String(last.search), "and adds the card's language").toContain("ko");
   });
 
   it("does not overwrite a field changed outside the card on Apply", async () => {

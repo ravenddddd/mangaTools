@@ -78,9 +78,6 @@ import type {
 
 const PluginApi = requirePluginApi();
 
-/** How long Apply waits for Stash to commit a changed model before merging as-is. */
-const APPLY_SETTLE_MS = 200;
-
 /** One valued field's card: include/exclude over the field's options. */
 function ValuedDialogCard(props: {
   field: ValuedField;
@@ -308,9 +305,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
    * means.
    */
   const applyPending = React.useRef(false);
-  /** The bounded wait that merges a card-only edit; see the Apply click. */
-  const applyTimer = React.useRef<number | null>(null);
-  /** The latest working copy, for the timer and the render effect to read. */
+  /** The latest working copy, for the merge paths to read. */
   const choicesRef = React.useRef(choices);
   choicesRef.current = choices;
   /** The choices as the dialog opened; only fields changed from these merge. */
@@ -416,20 +411,20 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
       // which case it sees nothing pending and the merge never happens again.
       if (clicked.closest(".modal-footer button.btn-primary")) {
         applyPending.current = true;
-        if (applyTimer.current !== null)
-          window.clearTimeout(applyTimer.current);
+        const search = history.location.search || "";
 
-        // When Apply committed other criteria too, the list's model prop becomes
-        // the committed copy a commit later and the render effect below merges
-        // then. When only our cards changed, Stash's filter did not change at
-        // all and there is no new model to wait for — so this is a bounded wait.
-        applyTimer.current = window.setTimeout(() => {
-          applyTimer.current = null;
+        // When Apply committed other criteria too, Stash writes a new URL in the
+        // bubble handler and the list's model prop follows a commit later; the
+        // render effect below merges then. When only our cards changed, Stash
+        // writes the same URL and there is no new model to wait for, so merge
+        // in the next microtask, after the click's own handlers have run.
+        queueMicrotask(() => {
           if (!applyPending.current) return;
+          if ((history.location.search || "") !== search) return;
           applyPending.current = false;
           const model = lastModel.current;
           if (model) merge(model, choicesRef.current);
-        }, APPLY_SETTLE_MS);
+        });
       }
 
       // Every way Stash itself takes a condition away — "clear all" — empties
@@ -496,7 +491,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     return () => {
       document.removeEventListener("click", onClick, true);
     };
-  }, [merge, clearQuery]);
+  }, [merge, clearQuery, history]);
 
   /**
    * The merge when Apply committed other criteria too.
@@ -510,8 +505,8 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
    * reconciliation cannot tell a different filter from a correction, so the URL
    * and the filter state would go on rewriting each other.
    *
-   * If the model never changes (only our cards were edited), the bounded timer
-   * set on the Apply click does the merge instead.
+   * If the model never changes (only our cards were edited), the microtask
+   * scheduled on the Apply click does the merge instead.
    */
   React.useEffect(() => {
     const model = props.filter;
@@ -527,19 +522,8 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     if (!previous || previous === model) return;
 
     applyPending.current = false;
-    if (applyTimer.current !== null) {
-      window.clearTimeout(applyTimer.current);
-      applyTimer.current = null;
-    }
     merge(model, choicesRef.current);
   });
-
-  // A dialog closed with an Apply still settling takes its timer with it.
-  React.useEffect(() => {
-    return () => {
-      if (applyTimer.current !== null) window.clearTimeout(applyTimer.current);
-    };
-  }, []);
 
   const dialog = document.querySelector(".edit-filter-dialog");
   const preparedState = React.useState<{
@@ -644,6 +628,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     syncedRef.current = sessionRef.current;
 
     const next = readChoices(props.filter);
+    applyPending.current = false;
     baselineChoices.current = next;
     tagOrders.current = Object.fromEntries(
       DIALOG_FIELDS.map((field) => [
