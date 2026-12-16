@@ -8,8 +8,7 @@ import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
 import { toast } from "@/ui/toast";
 import { writeChapters } from "../chapters-write";
-import type { ChaptersInHand } from "./state";
-import { editorsOpen, useChaptersTab } from "./store";
+import { type ChaptersInHand, editorsOpen, useChaptersTab } from "./store";
 
 let active: {
   panel: HTMLElement;

@@ -6,8 +6,29 @@
  * fetching and writing stay in the controller.
  */
 import { create } from "zustand";
-import { placeChapters, type MangaReaderChapter } from "../chapters";
-import type { ChaptersInHand, ChapterFormState } from "./state";
+import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
+import type { LightboxImage } from "@/features/lightbox/stash/stash-lightbox";
+import {
+  placeChapters,
+  type MangaReaderChapter,
+  type MangaReaderPlacedChapter,
+} from "../chapters";
+
+export interface ChaptersInHand {
+  id: string;
+  images: LightboxImage[];
+  pages: MangaReaderPage[];
+  stored: MangaReaderChapter[];
+  chapters: MangaReaderPlacedChapter[];
+  importable: MangaReaderChapter[];
+  hasOwn: boolean;
+}
+
+export interface ChapterFormState {
+  startPageId: string | null;
+  initialTitle: string;
+  initialIndex: string;
+}
 
 interface ChaptersTabState {
   inHand: ChaptersInHand | null;

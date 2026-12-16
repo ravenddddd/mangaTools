@@ -8,8 +8,7 @@ import { openReader } from "@/features/lightbox/stash/bridge";
 import type { MangaReaderPlacedChapter } from "../chapters";
 import { BulkEditor } from "./bulk";
 import { ChapterForm, openForm } from "./form";
-import type { ChaptersInHand } from "./state";
-import { useChaptersTab } from "./store";
+import { type ChaptersInHand, useChaptersTab } from "./store";
 
 export function ChaptersPanel() {
   useLocale();

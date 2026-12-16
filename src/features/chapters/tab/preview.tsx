@@ -5,7 +5,7 @@ import { React } from "@/ui/react";
 import { openReader } from "@/features/lightbox/stash/bridge";
 import { pageUrl } from "@/features/lightbox/layout/spreads";
 import { pageIndexAt } from "./dom";
-import type { ChaptersInHand } from "./state";
+import type { ChaptersInHand } from "./store";
 
 /**
  * Shows the page a number points at: hovering previews it, clicking opens the

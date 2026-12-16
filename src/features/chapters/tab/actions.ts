@@ -3,8 +3,7 @@ import { t } from "@/i18n";
 import { toast } from "@/ui/toast";
 import type { MangaReaderChapter } from "../chapters";
 import { writeChapters } from "../chapters-write";
-import type { ChaptersInHand } from "./state";
-import { useChaptersTab } from "./store";
+import { type ChaptersInHand, useChaptersTab } from "./store";
 
 /** Writes one change; success closes the editor, failure leaves it open and toasts. */
 export function applyEdit(

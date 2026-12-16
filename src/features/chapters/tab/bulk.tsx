@@ -6,8 +6,7 @@ import { addChaptersAt, parseChapterList } from "../chapters";
 import { applyEdit } from "./actions";
 import { pageIndexAt } from "./dom";
 import { PagePreview } from "./preview";
-import type { ChaptersInHand } from "./state";
-import { useChaptersTab } from "./store";
+import { type ChaptersInHand, useChaptersTab } from "./store";
 
 const BULK_LIMIT = 64;
 

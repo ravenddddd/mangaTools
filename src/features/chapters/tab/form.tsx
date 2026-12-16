@@ -14,8 +14,11 @@ import { readingPageIdNow } from "@/features/lightbox/reader-state";
 import { applyEdit } from "./actions";
 import { pageIndexAt } from "./dom";
 import { PagePreview } from "./preview";
-import type { ChaptersInHand, ChapterFormState } from "./state";
-import { useChaptersTab } from "./store";
+import {
+  type ChapterFormState,
+  type ChaptersInHand,
+  useChaptersTab,
+} from "./store";
 
 /**
  * The single-chapter form, in place of the rows. Mirrors Stash's form layout; its
