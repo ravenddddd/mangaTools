@@ -13,7 +13,11 @@ import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { DialogFilterCards } from "../../src/features/filters/dialog-filter";
 import { installDialogDom } from "./fakes/dialog";
-import { makeFilterModel } from "./fakes/filter-model";
+import {
+  conditionsOf,
+  customFieldsCriterion,
+  makeFilterModel,
+} from "./fakes/filter-model";
 import { settings } from "../../src/core/settings";
 
 beforeEach(() => {
@@ -71,5 +75,29 @@ describe("the dialog's Language card", () => {
     );
     const last = historyReplaces[historyReplaces.length - 1];
     expect(String(last.search), "the language is in the URL").toContain("ja");
+  });
+
+  it("does not overwrite a field changed outside the card on Apply", async () => {
+    installDialogDom();
+    const before = makeFilterModel([
+      customFieldsCriterion([conditionsOf("EQUALS", ["ja"])]),
+    ]);
+    const after = makeFilterModel([
+      customFieldsCriterion([conditionsOf("EQUALS", ["ko"])]),
+    ]);
+    const view = render(
+      React.createElement(DialogFilterCards, { filter: before })
+    );
+    view.rerender(React.createElement(DialogFilterCards, { filter: after }));
+
+    fireEvent.click(
+      document.querySelector(".modal-footer button.btn-primary") as Element
+    );
+    await new Promise((resolve) => setTimeout(resolve, 250));
+
+    expect(
+      historyReplaces,
+      "the untouched card does not write its stale value over the change"
+    ).toHaveLength(0);
   });
 });

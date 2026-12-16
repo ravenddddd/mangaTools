@@ -62,16 +62,25 @@ export function dialogLanguageTags(): HTMLElement[] {
   return dialogFieldTags("language");
 }
 
-/** The mount points for open cards, created on first use, keyed by card type */
-export function dialogHosts(dialog: Element): { [type: string]: Element } {
-  const hosts: { [type: string]: Element } = {};
+/** Open editor boxes of cards this plugin draws, in DOM order. */
+function dialogCardBoxes(
+  dialog: Element
+): Array<{ box: Element; type: string }> {
   const boxes = dialog.querySelectorAll(EDITOR_BOX_SELECTOR);
-
+  const cardBoxes: Array<{ box: Element; type: string }> = [];
   for (let i = 0; i < boxes.length; i++) {
     const box = boxes[i];
     const type = box.closest("[data-type]")?.getAttribute("data-type");
-    if (!type || !CARD_TYPES.has(type)) continue;
+    if (type && CARD_TYPES.has(type)) cardBoxes.push({ box, type });
+  }
+  return cardBoxes;
+}
 
+/** The mount points for open cards, created on first use, keyed by card type */
+export function dialogHosts(dialog: Element): { [type: string]: Element } {
+  const hosts: { [type: string]: Element } = {};
+
+  for (const { box, type } of dialogCardBoxes(dialog)) {
     let host = box.querySelector("." + DIALOG_HOST_CLASS);
     if (!host) {
       host = document.createElement("div");
@@ -298,12 +307,11 @@ export function dialogDomState(): string {
   const dialog = document.querySelector(".edit-filter-dialog");
   if (!dialog) return "";
 
-  const open: string[] = [];
-  const boxes = dialog.querySelectorAll(EDITOR_BOX_SELECTOR);
-  for (let i = 0; i < boxes.length; i++) {
-    const type = boxes[i].closest("[data-type]")?.getAttribute("data-type");
-    if (type && CARD_TYPES.has(type)) open.push(type);
-  }
+  const open = dialogCardBoxes(dialog).map(
+    ({ box, type }) =>
+      type +
+      (box.firstElementChild?.classList.contains(DIALOG_HOST_CLASS) ? "+" : "")
+  );
   return (
     "dialog|" +
     open.join(",") +

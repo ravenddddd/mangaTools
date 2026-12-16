@@ -180,6 +180,27 @@ describe("the censorship card", () => {
     ]);
   });
 
+  it("restores its host when Stash replaces the editor box contents", async () => {
+    dialogWith(FIELD_CARD_TYPES.censorship);
+    render(
+      React.createElement(DialogFilterCards, { filter: makeFilterModel() })
+    );
+    const box = document.querySelector(
+      `[data-type="${FIELD_CARD_TYPES.censorship}"] .criterion-editor`
+    ) as HTMLElement;
+    expect(box.querySelector(".manga-tools-dialog-host")).toBeTruthy();
+    box.querySelector(".manga-tools-dialog-host")?.remove();
+
+    document.body.appendChild(document.createElement("span"));
+    await waitFor(() => {
+      expect(box.querySelector(".manga-tools-dialog-host")).toBeTruthy();
+    });
+    expect(
+      box.querySelector(".manga-tools-dialog-card"),
+      "the card is mounted in the restored host"
+    ).toBeTruthy();
+  });
+
   it("starts from the conditions already applied", () => {
     dialogWith(FIELD_CARD_TYPES.censorship);
     render(

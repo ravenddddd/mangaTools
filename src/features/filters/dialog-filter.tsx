@@ -331,6 +331,8 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   /** The latest working copy, for the timer and the render effect to read. */
   const choicesRef = React.useRef(choices);
   choicesRef.current = choices;
+  /** The choices as the dialog opened; only fields changed from these merge. */
+  const baselineChoices = React.useRef<Choices | null>(null);
   /** The list's model as of the last render; see the merge effect. */
   const lastModel = React.useRef<MangaToolsFilterModel | null>(null);
 
@@ -338,12 +340,13 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
    * Writes the cards' edits into a filter model and back to the URL.
    *
    * The URL is the route in: Stash reads it on every navigation, so this is the
-   * same path the sidebar takes. Only fields whose card differs from the model
-   * are written; a field left as it was is not touched, so a criterion Stash's
-   * own controls changed on Apply stays changed.
+   * same path the sidebar takes. Only fields changed in our cards are written;
+   * fields left alone keep whatever Stash's own controls committed on Apply.
    */
   const merge = React.useCallback(
     (model: MangaToolsFilterModel, current: Choices) => {
+      const baseline = baselineChoices.current;
+      if (!baseline) return;
       const updates: {
         field: string;
         conditions: MangaToolsCustomFieldCondition[];
@@ -352,14 +355,14 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
       for (const field of DIALOG_FIELDS) {
         if (field.kind === "valued") {
           const choice = current.valued[field.name];
-          if (sameSelection(choice, field.read(model))) continue;
+          if (sameSelection(choice, baseline.valued[field.name])) continue;
           updates.push({
             field: field.key,
             conditions: valuedConditions(field.key, choice),
           });
         } else {
           const choice = current.presence[field.name];
-          if (choice === field.read(model)) continue;
+          if (choice === baseline.presence[field.name]) continue;
           updates.push({
             field: field.key,
             conditions: presenceConditions(field.key, choice),
@@ -381,6 +384,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
       }
 
       replaceSearch(history, search);
+      baselineChoices.current = current;
     },
     [history]
   );
@@ -538,16 +542,22 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   }, []);
 
   const dialog = document.querySelector(".edit-filter-dialog");
+  const preparedState = React.useState<{
+    dialog: Element | null;
+    hosts: { [type: string]: Element };
+    row: Element | null;
+  }>({ dialog: null, hosts: {}, row: null });
+  const prepared = preparedState[0];
+  const setPrepared = preparedState[1];
+  const hosts = dialog && prepared.dialog === dialog ? prepared.hosts : {};
 
   // What each field's tags should say, from the card's working copy rather than
   // from the applied filter: the dialog's row reports the working copy. Nothing
-  // is read or written while the dialog is closed, which is most of the page's
-  // life — this component is mounted for as long as the gallery list is.
+  // is written while rendering; the layout effect below creates missing hosts
+  // and the fallback row, then words the tags.
   const fieldLabels: { [name: string]: string[] } = {};
   const fieldTags: { [name: string]: HTMLElement[] } = {};
   const ownTags: { name: string; index: number; label: string }[] = [];
-  const hosts = dialog ? dialogHosts(dialog) : {};
-  let ownTagsRow: Element | null = null;
 
   if (dialog) {
     const rowTags = dialogRowTags(dialog);
@@ -567,8 +577,9 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
         ownTags.push({ name: field.name, index: i, label: labels[i] });
       }
     }
-    if (ownTags.length) ownTagsRow = dialogTagsRow(dialog);
   }
+  const ownTagsRow =
+    ownTags.length && prepared.dialog === dialog ? prepared.row : null;
 
   /**
    * The dialog's tags, worded from the cards — and Stash's row taken away again
@@ -581,8 +592,24 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   React.useLayoutEffect(() => {
     if (!dialog) {
       dropFallbackRow();
+      if (prepared.dialog !== null || prepared.row !== null) {
+        setPrepared({ dialog: null, hosts: {}, row: null });
+      }
       return;
     }
+
+    const nextHosts = dialogHosts(dialog);
+    const nextRow = ownTags.length ? dialogTagsRow(dialog) : null;
+    if (!ownTags.length) dropFallbackRow();
+
+    const hostKeys = Object.keys(nextHosts);
+    const changed =
+      prepared.dialog !== dialog ||
+      prepared.row !== nextRow ||
+      hostKeys.length !== Object.keys(prepared.hosts).length ||
+      hostKeys.some((type) => prepared.hosts[type] !== nextHosts[type]);
+    if (changed) setPrepared({ dialog, hosts: nextHosts, row: nextRow });
+
     for (const field of DIALOG_FIELDS) {
       manageDialogFieldTags(
         field.name,
@@ -590,7 +617,6 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
         fieldTags[field.name] || []
       );
     }
-    if (!ownTagsRow) dropFallbackRow();
   });
 
   /**
@@ -620,6 +646,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     syncedRef.current = sessionRef.current;
 
     const next = readChoices(props.filter);
+    baselineChoices.current = next;
     setChoices((previous) => (sameChoices(previous, next) ? previous : next));
     setQueries({});
   });
