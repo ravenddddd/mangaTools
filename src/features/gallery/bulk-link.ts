@@ -17,15 +17,16 @@ import {
   ORIGINAL_FIELD_NAME,
   ORIGINAL_VALUE,
   TRANSLATION_GROUP_FIELD_NAME,
+  allFieldsToClear,
   fieldsToClear,
   isManga,
-  isOriginal,
+  isRaw,
   sameTranslationGroup,
   translationGroupOf,
 } from "@/core/fields";
-import { isNoLanguage } from "@/core/languages";
+import { isNoLanguage, normalize } from "@/core/languages";
 import type { MangaToolsApolloOperation } from "@/core/plugin-api";
-import { bulk } from "./bulk-state";
+import { bulk, resetBulkPending } from "./bulk-state";
 
 const PluginApi = requirePluginApi();
 
@@ -73,9 +74,12 @@ export function captureSelection(selectedIds: unknown): void {
 export function selectedLanguageAggregate(): string | null {
   if (!bulk.selectedIds.length) return null;
 
-  const first = pickLanguage(store?.get(bulk.selectedIds[0]));
+  const firstRaw = pickLanguage(store?.get(bulk.selectedIds[0]));
+  const first = normalize(firstRaw);
   for (let i = 1; i < bulk.selectedIds.length; i++) {
-    if (pickLanguage(store?.get(bulk.selectedIds[i])) !== first) return null;
+    const raw = pickLanguage(store?.get(bulk.selectedIds[i]));
+    if (raw === firstRaw) continue;
+    if (normalize(raw) !== first) return null;
   }
 
   return first || null;
@@ -132,7 +136,7 @@ export function selectedOriginalAggregate(): "all" | "none" | "mixed" {
   let anyRaw = false;
   let anyOther = false;
   for (let i = 0; i < bulk.selectedIds.length; i++) {
-    if (isOriginal(store?.get(bulk.selectedIds[i]))) anyRaw = true;
+    if (isRaw(store?.get(bulk.selectedIds[i]))) anyRaw = true;
     else anyOther = true;
     if (anyRaw && anyOther) return "mixed";
   }
@@ -175,17 +179,16 @@ function isGalleryBulkUpdate(query: unknown): boolean {
     : null;
   if (!defs?.length) return false;
 
-  const op = defs[0] as {
-    kind?: string;
-    selectionSet?: { selections?: Array<{ name?: { value?: string } }> };
-  };
-  if (op?.kind !== "OperationDefinition") return false;
-
-  const selections = op.selectionSet?.selections;
-  if (!selections?.length) return false;
-
-  const first = selections[0];
-  return !!(first?.name && first.name.value === "bulkGalleryUpdate");
+  return defs.some((raw) => {
+    const op = raw as {
+      kind?: string;
+      selectionSet?: { selections?: Array<{ name?: { value?: string } }> };
+    };
+    if (op?.kind !== "OperationDefinition") return false;
+    return !!op.selectionSet?.selections?.some(
+      (selection) => selection?.name?.value === "bulkGalleryUpdate"
+    );
+  });
 }
 
 /**
@@ -209,13 +212,15 @@ function isGalleryBulkUpdate(query: unknown): boolean {
  * which is exactly what should go.
  */
 function bulkUnmarkKeys(): string[] {
+  if (store === null) return allFieldsToClear();
+
   const keys: string[] = [];
-  const seen: { [key: string]: true } = {};
+  const seen = new Set<string>();
 
   for (const id of bulk.selectedIds) {
-    for (const key of fieldsToClear(store?.get(id))) {
-      if (seen[key]) continue;
-      seen[key] = true;
+    for (const key of fieldsToClear(store.get(id))) {
+      if (seen.has(key)) continue;
+      seen.add(key);
       keys.push(key);
     }
   }
@@ -370,9 +375,7 @@ export function installBulkLink(): void {
         // Cleared only once the update actually succeeded, so a failed Apply
         // can simply be retried with the row still filled in.
         return forward(operation).map((result) => {
-          bulk.language = null;
-          bulk.censorship = null;
-          bulk.manga = null;
+          resetBulkPending();
 
           // The badges read the plugin's own store, which this update has just
           // invalidated. Without this the covers keep the old flag until the

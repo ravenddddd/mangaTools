@@ -16,6 +16,9 @@ import {
 } from "../../src/core/languages";
 import {
   FIELD_NAME,
+  MANGA_FIELD_NAME,
+  OWN_FIELD_NAMES,
+  allFieldsToClear,
   anyFieldShowing,
   fieldShowing,
   ownField,
@@ -28,6 +31,20 @@ beforeEach(() => {
   settings.fieldCensorship = true;
   settings.fieldTranslationGroup = true;
   settings.fieldOriginal = true;
+});
+
+describe("clearing fields for an unknown gallery", () => {
+  it("removes every own field when the setting says so", () => {
+    settings.deleteOnUnmark = true;
+    expect(allFieldsToClear().sort()).toStrictEqual(
+      [...OWN_FIELD_NAMES].sort()
+    );
+  });
+
+  it("removes only the mark when the setting keeps values", () => {
+    settings.deleteOnUnmark = false;
+    expect(allFieldsToClear()).toStrictEqual([MANGA_FIELD_NAME]);
+  });
 });
 
 describe("the enabled-languages setting", () => {

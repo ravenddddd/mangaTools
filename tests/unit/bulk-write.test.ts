@@ -72,7 +72,7 @@ const MANGA = { "plugin.mangaTools.manga": "true" };
 
 /** Runs the dialog's own Apply through the chain the plugin installed, and
  * returns what it merged into the operation's custom fields */
-function applyCustomFields(): unknown {
+function applyCustomFields(op: unknown = operation()): unknown {
   const chain = client.link as { __chain: unknown[] };
   const link = chain.__chain[0] as {
     request: (op: unknown, forward: unknown) => unknown;
@@ -82,7 +82,7 @@ function applyCustomFields(): unknown {
     forwarded = op;
     return { map: (fn: (value: unknown) => unknown) => fn({ data: {} }) };
   };
-  link.request(operation(), forward);
+  link.request(op, forward);
   return (
     forwarded as {
       variables?: { input?: { custom_fields?: unknown } };
@@ -189,6 +189,46 @@ describe("the bulk write", () => {
       applyCustomFields(),
       "the pending value is dropped, so a second Apply sends nothing"
     ).toBeUndefined();
+  });
+
+  it("drops group and original pendings after a successful update", async () => {
+    await openFor(
+      ["1"],
+      [
+        {
+          id: "1",
+          custom_fields: {
+            ...MANGA,
+            "plugin.mangaTools.translationGroup": "Lily Manga",
+          },
+        },
+      ]
+    );
+    pick("manga_tools_translation_group", "Lily Manga");
+    expect(applyCustomFields()).toStrictEqual({
+      partial: { "plugin.mangaTools.translationGroup": "Lily Manga" },
+      remove: ["plugin.mangaTools.original"],
+    });
+
+    expect(
+      applyCustomFields(),
+      "the group and original pendings are cleared too"
+    ).toBeUndefined();
+  });
+
+  it("finds the bulk operation after another definition in the document", async () => {
+    await openFor(["1"], [{ id: "1", custom_fields: MANGA }]);
+    pick("manga_tools_language", "ja");
+
+    const withFragment = operation();
+    (withFragment.query.definitions as unknown[]).unshift({
+      kind: "FragmentDefinition",
+      name: { value: "GalleryFields" },
+    });
+
+    expect(applyCustomFields(withFragment)).toStrictEqual({
+      partial: { "plugin.mangaTools.language": "ja" },
+    });
   });
 
   it("writes the mark and a picked value in one update", async () => {

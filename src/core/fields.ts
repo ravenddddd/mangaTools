@@ -443,25 +443,27 @@ export const anyFieldShowing = (): boolean =>
   fieldShowing("translationGroup") ||
   fieldShowing("original");
 
+/** Every custom-field key this plugin owns, in canonical spelling. */
+export const OWN_FIELD_NAMES = [
+  FIELD_NAME,
+  CENSORSHIP_FIELD_NAME,
+  MANGA_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  // Recognised but never drawn: no row, no sidebar section, no bulk entry.
+  // What it means is the reader half's business — a key of this plugin's must
+  // not be left behind in Stash's own custom-field rows either way.
+  CHAPTER_FIELD_NAME,
+] as const;
+
 export const ownField = (key: unknown): string => {
   const k = String(key ?? "")
     .trim()
     .toLowerCase();
   if (k === "") return "";
 
-  const names = [
-    FIELD_NAME,
-    CENSORSHIP_FIELD_NAME,
-    MANGA_FIELD_NAME,
-    TRANSLATION_GROUP_FIELD_NAME,
-    ORIGINAL_FIELD_NAME,
-    // Recognised but never drawn: no row, no sidebar section, no bulk entry.
-    // What it means is the reader half's business — a key of this plugin's must
-    // not be left behind in Stash's own custom-field rows either way.
-    CHAPTER_FIELD_NAME,
-  ];
-  for (let i = 0; i < names.length; i++) {
-    if (names[i].toLowerCase() === k) return names[i];
+  for (let i = 0; i < OWN_FIELD_NAMES.length; i++) {
+    if (OWN_FIELD_NAMES[i].toLowerCase() === k) return OWN_FIELD_NAMES[i];
   }
   return "";
 };
@@ -498,6 +500,10 @@ export const fieldsToClear = (customFields: unknown): string[] => {
     ? mine
     : mine.filter((key) => ownField(key) === MANGA_FIELD_NAME);
 };
+
+/** All fields to clear when a gallery's current map is unknown. */
+export const allFieldsToClear = (): string[] =>
+  settings.deleteOnUnmark ? [...OWN_FIELD_NAMES] : [MANGA_FIELD_NAME];
 
 /**
  * A copy of a custom_fields map with every one of this plugin's fields removed

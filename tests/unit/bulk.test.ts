@@ -253,6 +253,56 @@ describe("the rows' prefill", () => {
     ).toBe("");
   });
 
+  it("treats case variants of one language as the same value", async () => {
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: { ...MANGA, "plugin.mangaTools.language": "ja" },
+      },
+      {
+        id: "2",
+        custom_fields: { ...MANGA, "plugin.mangaTools.language": "JA" },
+      },
+    ]);
+    captureSelection(new Set(["1", "2"]));
+    bulkForm();
+    render(React.createElement(BulkFieldsRow));
+
+    expect(
+      (
+        document.querySelector(
+          'select[id="manga_tools_language"]'
+        ) as HTMLSelectElement
+      ).value,
+      "the shared canonical language is prefilled"
+    ).toBe("ja");
+  });
+
+  it("treats a no-language gallery as raw", async () => {
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: { ...MANGA, "plugin.mangaTools.language": "zxx" },
+      },
+    ]);
+    captureSelection(new Set(["1"]));
+    bulkForm();
+    render(React.createElement(BulkFieldsRow));
+
+    expect(
+      document.querySelector(".manga-tools-original")?.className,
+      "the raw chip agrees with the edit and details panels"
+    ).toContain("active");
+    expect(
+      (
+        document.querySelector(
+          'select[id="manga_tools_translation_group"]'
+        ) as HTMLSelectElement
+      ).disabled,
+      "and the group cannot be set on a gallery with no language"
+    ).toBe(true);
+  });
+
   it("offers the remove entry at the end of every row", async () => {
     await storeOf([{ id: "1", custom_fields: MANGA }]);
     captureSelection(new Set(["1"]));

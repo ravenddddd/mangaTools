@@ -3,13 +3,22 @@ export type BulkValuePending =
   | { kind: "set"; value: string }
   | { kind: "remove" };
 
-export const bulk = {
+const EMPTY_PENDING = {
   language: null as BulkValuePending | null,
   censorship: null as BulkValuePending | null,
   group: null as BulkValuePending | null,
   manga: null as "mark" | "unmark" | null,
   original: null as "raw" | "notRaw" | null,
   groupBeforeRaw: null as { pending: BulkValuePending | null } | null,
+};
+
+export const bulk = {
+  ...EMPTY_PENDING,
   selectedIds: [] as string[],
   linkInstalled: false,
 };
+
+/** Clears every pending bulk field change, leaving selection and link state. */
+export function resetBulkPending(): void {
+  Object.assign(bulk, EMPTY_PENDING);
+}

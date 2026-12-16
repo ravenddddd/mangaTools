@@ -61,7 +61,7 @@ import {
   selectedOriginalAggregate,
 } from "./bulk-link";
 export { captureSelection } from "./bulk-link";
-import { bulk } from "./bulk-state";
+import { bulk, resetBulkPending } from "./bulk-state";
 import { resolveSelect, useIntl } from "@/native/stash";
 import { settings } from "@/core/settings";
 import {
@@ -138,14 +138,7 @@ export function BulkFieldsRow() {
   // unrelated re-render cannot throw them away while the dialog is open.
   React.useEffect(
     () => () => {
-      if (!bulkAnchor()) {
-        bulk.language = null;
-        bulk.censorship = null;
-        bulk.group = null;
-        bulk.original = null;
-        bulk.groupBeforeRaw = null;
-        bulk.manga = null;
-      }
+      if (!bulkAnchor()) resetBulkPending();
     },
     []
   );
