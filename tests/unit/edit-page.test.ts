@@ -105,6 +105,19 @@ describe("the edit form's manga block", () => {
     ).not.toBeNull();
   });
 
+  it("gives the standalone original switch the normal tooltip when enabled", () => {
+    settings.fieldTranslationGroup = false;
+    editForm();
+    const host = block({ "plugin.mangaTools.language": "ja" }) as HTMLElement;
+    const original = host.querySelector(
+      "#manga_tools_original"
+    ) as HTMLInputElement;
+    expect(original.disabled).toBe(false);
+    expect(original.title).toBe(
+      "Mark as raw: the original text, no translation group"
+    );
+  });
+
   it("draws nothing when every field is switched off", () => {
     editForm();
     settings.fieldLanguage = false;
@@ -129,6 +142,53 @@ describe("the edit form's manga block", () => {
     settings.hidePerformers = true;
     const host = block({ "plugin.mangaTools.language": "ja" });
     expect(host?.classList.contains("hide-performers")).toBe(true);
+  });
+
+  it("removes the hide-performers class when the block unmounts", () => {
+    editForm();
+    settings.hidePerformers = true;
+    const view = render(
+      React.createElement(MangaFieldBlock, {
+        values: { [MANGA]: "true" },
+        onChange: () => undefined,
+      })
+    );
+    const host = document.querySelector(
+      ".manga-tools-field-host"
+    ) as HTMLElement;
+    expect(host.classList.contains("hide-performers")).toBe(true);
+    view.unmount();
+    expect(
+      host.classList.contains("hide-performers"),
+      "an unmarked page no longer hides Stash's performers row"
+    ).toBe(false);
+  });
+
+  it("follows the open setting when it changes after mount", () => {
+    settings.openEditBlock = false;
+    editForm();
+    const values = { [MANGA]: "true" };
+    const view = render(
+      React.createElement(MangaFieldBlock, {
+        values,
+        onChange: () => undefined,
+      })
+    );
+    expect(
+      document.querySelector("#manga_tools_language"),
+      "starts collapsed"
+    ).toBeNull();
+    settings.openEditBlock = true;
+    view.rerender(
+      React.createElement(MangaFieldBlock, {
+        values,
+        onChange: () => undefined,
+      })
+    );
+    expect(
+      document.querySelector("#manga_tools_language"),
+      "opens when the setting arrives"
+    ).toBeTruthy();
   });
 });
 
@@ -285,5 +345,46 @@ describe("the translation group's row", () => {
 
     fireEvent.click(chip);
     expect(edits[0]["plugin.mangaTools.language"]).toBe("ja");
+  });
+
+  it("applies the no-language side effects when the suggestion is zxx", async () => {
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: {
+          [MANGA]: "true",
+          [TG]: "Lily Manga",
+          "plugin.mangaTools.language": "zxx",
+        },
+      },
+      {
+        id: "2",
+        custom_fields: {
+          [MANGA]: "true",
+          [TG]: "Lily Manga",
+          "plugin.mangaTools.language": "zxx",
+        },
+      },
+    ]);
+    editForm();
+    const edits: Values[] = [];
+    const host = block(
+      {
+        [TG]: "Lily Manga",
+        "plugin.mangaTools.language": "ja",
+        other: "x",
+      },
+      (next) => edits.push(next)
+    ) as HTMLElement;
+
+    const chip = host.querySelector(
+      ".manga-tools-chip:not(.manga-tools-original)"
+    ) as HTMLElement;
+    fireEvent.click(chip);
+    expect(edits[0]["plugin.mangaTools.language"]).toBe("zxx");
+    expect(edits[0][ORIGINAL]).toBe("true");
+    expect(TG in edits[0], "the group goes with the no-language choice").toBe(
+      false
+    );
   });
 });

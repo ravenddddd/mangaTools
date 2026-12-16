@@ -14,10 +14,12 @@
  * for a value that is set and whose field is on, and the whole block is dropped
  * when there is nothing to say — see MangaDetailsPanel.
  */
+// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useHost } from "@/ui/use-host";
+import { useDefaultOpen } from "@/ui/use-default-open";
 import { CensorshipIcon } from "@/features/fields/censorship";
 import { Flag, noLanguageMark } from "@/features/fields/language";
 import { fieldLabel } from "@/features/filters/filter-labels";
@@ -54,9 +56,7 @@ export function MangaDetailsPanel(props: {
   useGlobalVersion();
 
   const intl = useIntl();
-  const state = React.useState(settings.openDetailsBlock);
-  const open = state[0];
-  const setOpen = state[1];
+  const [open, toggleOpen] = useDefaultOpen(settings.openDetailsBlock);
 
   // Each value is read only if its field is drawn, so a field that is off cannot
   // reach the panel through the back door — a row whose value happens to be set on
@@ -210,7 +210,7 @@ export function MangaDetailsPanel(props: {
           <Button
             className="minimal collapse-button"
             aria-expanded={open}
-            onClick={() => setOpen(!open)}
+            onClick={toggleOpen}
           >
             <Icon
               icon={open ? Solid.faChevronDown : Solid.faChevronRight}

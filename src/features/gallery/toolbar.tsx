@@ -33,6 +33,7 @@
  */
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
+import type { ReactNode } from "react";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
@@ -58,6 +59,7 @@ import {
   MANGA_VALUE,
   clearFields,
   fieldsToClear,
+  pickField,
   setField,
 } from "@/core/fields";
 
@@ -97,10 +99,11 @@ if (!CAN_WRITE) {
  * through here.
  */
 export function ConfirmDialog(props: {
-  children: unknown;
+  children: ReactNode;
   confirmLabel: string;
   cancelLabel: string;
   variant: string;
+  confirmDisabled?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -116,7 +119,11 @@ export function ConfirmDialog(props: {
         <Button variant="secondary" onClick={props.onCancel}>
           {props.cancelLabel}
         </Button>
-        <Button variant={props.variant} onClick={props.onConfirm}>
+        <Button
+          variant={props.variant}
+          disabled={props.confirmDisabled}
+          onClick={props.onConfirm}
+        >
           {props.confirmLabel}
         </Button>
       </Modal.Footer>
@@ -139,8 +146,9 @@ export function ConfirmDialog(props: {
 export function ConfirmUnmark(props: {
   onCancel: () => void;
   onConfirm: () => void;
-  /** Whether the edit form is holding unsaved changes the write will reset */
-  resetsForm: boolean;
+  busy?: boolean;
+  /** Whether the edit form is holding unsaved changes the write will touch */
+  formDirty: boolean;
 }) {
   useLocale();
 
@@ -149,19 +157,29 @@ export function ConfirmUnmark(props: {
       variant="danger"
       confirmLabel={t("mangaTools.manga.confirmOk")}
       cancelLabel={t("mangaTools.manga.confirmCancel")}
+      confirmDisabled={props.busy}
       onCancel={props.onCancel}
       onConfirm={props.onConfirm}
     >
       <div>{t("mangaTools.manga.confirm")}</div>
-      {/* Taking the mark off removes the language and the censorship with it,
-          which the details panel draws — so the cache has to follow, and Stash's
-          edit form reinitialises itself when it does. Marking is the other way
-          round and is written quietly, so this only ever applies here. */}
-      {props.resetsForm ? (
-        <div>{t("mangaTools.manga.confirmResetsForm")}</div>
+      {props.formDirty ? (
+        <div>{t("mangaTools.manga.confirmUnsavedForm")}</div>
       ) : null}
     </ConfirmDialog>
   );
+}
+
+function restoreFormFields(
+  galleryId: string,
+  previous: { [name: string]: string }
+): void {
+  const form = editFormFor(galleryId);
+  if (!form) return;
+  let next = form.values;
+  for (const [name, value] of Object.entries(previous)) {
+    next = setField(next, name, value);
+  }
+  form.onChange(next);
 }
 
 export function GalleryToolbar(props: {
@@ -205,7 +223,7 @@ export function GalleryToolbar(props: {
    * for now clearing unconditionally, behind the question above, is the honest
    * default: the alternative silently keeps data the reader cannot see.)
    */
-  const write = (fields: Record<string, unknown>) => {
+  const write = (fields: { remove: string[] }) => {
     // Taking the mark off takes this plugin's fields with it, so the gallery
     // stops being one of its own: out of the store now, not after the round trip.
     // Everything drawn from it — the badge, the details panel, the switch — goes
@@ -218,6 +236,14 @@ export function GalleryToolbar(props: {
     // click is what the form has to agree with, and the published form can have
     // changed since (the edit tab opening or closing).
     const form = editFormFor(props.galleryId);
+    const previous: { [name: string]: string } | null = form
+      ? Object.fromEntries(
+          fieldsToClear(form.values).map((name) => [
+            name,
+            pickField(form.values, name),
+          ])
+        )
+      : null;
     if (form) {
       // The form's copy loses them too, and this is not symmetry for its own sake:
       // the map a Save sends back is the *whole* of the custom fields, so a form
@@ -248,6 +274,7 @@ export function GalleryToolbar(props: {
       (e: unknown) => {
         setBusy(false);
         setConfirming(false);
+        if (previous) restoreFormFields(props.galleryId, previous);
         console.error("[mangaTools] could not write the manga mark:", e);
         // The store has been emptied and the page has been told, but the server
         // never heard: ask it what the truth is, exactly as marking does. Without
@@ -296,6 +323,9 @@ export function GalleryToolbar(props: {
     // Read at click time, not on the render that drew the switch, so the form
     // written to is the one on screen now.
     const form = editFormFor(props.galleryId);
+    const previous: { [name: string]: string } | null = form
+      ? { [MANGA_FIELD_NAME]: pickField(form.values, MANGA_FIELD_NAME) }
+      : null;
     if (form) {
       // The form gets the mark because the map its Save sends back is the *whole*
       // of it (`custom_fields: { full: … }`): a form that did not know about the
@@ -328,6 +358,7 @@ export function GalleryToolbar(props: {
       },
       (e: unknown) => {
         setBusy(false);
+        if (previous) restoreFormFields(props.galleryId, previous);
         console.error("[mangaTools] could not write the manga mark:", e);
         // The server never heard about it, so what is on screen is wrong: ask the
         // server what the truth is. Deferred like the other one, for the same
@@ -370,9 +401,10 @@ export function GalleryToolbar(props: {
         <ConfirmUnmark
           onCancel={() => setConfirming(false)}
           onConfirm={onConfirmUnmark}
+          busy={busy}
           /* Read here, as the question is drawn: a value captured on the render
              that drew the switch can be stale by the time it is shown. */
-          resetsForm={editFormIsDirty()}
+          formDirty={editFormIsDirty()}
         />
       ) : null}
     </>,

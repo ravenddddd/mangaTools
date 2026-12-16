@@ -119,7 +119,7 @@
   "mangaTools.manga.confirm": "Are you sure you want to stop managing this gallery? Its language, censorship and translation group values will be removed.",
   "mangaTools.manga.confirmCancel": "Cancel",
   "mangaTools.manga.confirmOk": "Unmark",
-  "mangaTools.manga.confirmResetsForm": "The edit form has unsaved changes, and taking the mark off will reset it.",
+  "mangaTools.manga.confirmUnsavedForm": "The edit form has unsaved changes; taking the mark off will clear this plugin's fields from it.",
   "mangaTools.manga.isManga": "Is manga",
   "mangaTools.manga.mark": "Mark as manga",
   "mangaTools.manga.marked": "Manga",

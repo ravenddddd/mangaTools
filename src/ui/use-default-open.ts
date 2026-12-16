@@ -1,0 +1,8 @@
+/** A disclosure's open state, following its default until the reader toggles it. */
+import { React } from "./react";
+
+export function useDefaultOpen(defaultOpen: boolean): [boolean, () => void] {
+  const [override, setOverride] = React.useState<boolean | null>(null);
+  const open = override ?? defaultOpen;
+  return [open, () => setOverride(!open)];
+}

@@ -114,4 +114,27 @@ describe("the details block", () => {
       "an unknown code has no flag, and the row must not leave a gap for one"
     ).toBeNull();
   });
+
+  it("follows the open setting when it changes after mount", () => {
+    settings.openDetailsBlock = false;
+    document.body.innerHTML =
+      '<div class="gallery-details"><h4>Details</h4></div>';
+    const panel = document.querySelector(".gallery-details") as HTMLElement;
+    const element = () =>
+      React.createElement(MangaDetailsPanel, {
+        values: { [MANGA]: "true", "plugin.mangaTools.language": "ja" },
+        galleryId: "1",
+      });
+    const view = render(element());
+    expect(
+      panel.querySelector(".manga-tools-panel-body"),
+      "starts collapsed"
+    ).toBeNull();
+    settings.openDetailsBlock = true;
+    view.rerender(element());
+    expect(
+      panel.querySelector(".manga-tools-panel-body"),
+      "opens when the setting arrives"
+    ).toBeTruthy();
+  });
 });

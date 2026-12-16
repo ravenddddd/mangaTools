@@ -206,4 +206,99 @@ describe("unmarking from the toolbar", () => {
       before
     );
   });
+
+  it("restores the edit form fields when an unmark write fails", async () => {
+    settings.deleteOnUnmark = true;
+    answers.failMutations = true;
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: { [MANGA]: "true", [LANGUAGE]: "ja" },
+      },
+    ]);
+    const written: Record<string, string>[] = [];
+    setEditForm({
+      galleryId: "1",
+      values: { [MANGA]: "true", [LANGUAGE]: "ja", other: "x" },
+      onChange: (values) => written.push(values as Record<string, string>),
+    });
+    toolbar();
+
+    fireEvent.click(toggle() as HTMLElement);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const last = written[written.length - 1];
+    expect(last[MANGA], "the failed unmark is rolled back in the form").toBe(
+      "true"
+    );
+    expect(last[LANGUAGE], "and its fields are restored").toBe("ja");
+    expect(last.other, "while other unsaved edits are kept").toBe("x");
+  });
+
+  it("restores the edit form when a mark write fails", async () => {
+    answers.failMutations = true;
+    await storeOf([{ id: "2", custom_fields: { [MANGA]: "true" } }]);
+    const written: Record<string, string>[] = [];
+    setEditForm({
+      galleryId: "1",
+      values: { other: "x" },
+      onChange: (values) => written.push(values as Record<string, string>),
+    });
+    toolbar();
+
+    fireEvent.click(toggle() as HTMLElement);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const last = written[written.length - 1];
+    expect(last[MANGA] ?? "", "the failed mark is rolled back").toBe("");
+    expect(last.other, "while other unsaved edits are kept").toBe("x");
+  });
+
+  it("disables the confirmation while unmark is in flight", async () => {
+    settings.confirmUnmark = true;
+    await storeOf([{ id: "1", custom_fields: { [MANGA]: "true" } }]);
+    toolbar();
+
+    fireEvent.click(toggle() as HTMLElement);
+    const confirm = document.querySelector(
+      "x-modal-footer button.btn-danger"
+    ) as HTMLButtonElement;
+    expect(confirm, "the confirmation is shown").toBeTruthy();
+    fireEvent.click(confirm);
+    expect(confirm.disabled, "a second click is blocked while busy").toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  it("does not portal into a detached toolbar host", async () => {
+    await storeOf([{ id: "1", custom_fields: { [MANGA]: "true" } }]);
+    document.body.innerHTML =
+      '<div class="gallery-toolbar"><span><button class="organized-button">organized</button></span></div>';
+    const element = () =>
+      React.createElement(GalleryToolbar, {
+        galleryId: "1",
+        values: {},
+      });
+    const view = render(element());
+    const host = document.querySelector(
+      ".manga-tools-toolbar-host"
+    ) as HTMLElement;
+    host.parentElement?.remove();
+
+    view.rerender(element());
+    expect(
+      host.querySelector(".manga-tools-manga-toggle"),
+      "nothing is drawn into a detached host"
+    ).toBeNull();
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "gallery-toolbar";
+    toolbar.innerHTML =
+      '<span><button class="organized-button">organized</button></span>';
+    document.body.appendChild(toolbar);
+    view.rerender(element());
+    expect(
+      document.querySelector(".manga-tools-manga-toggle"),
+      "and it comes back with the toolbar"
+    ).toBeTruthy();
+  });
 });

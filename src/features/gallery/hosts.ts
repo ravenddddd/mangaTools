@@ -148,6 +148,7 @@ let toolbarHost: HTMLElement | null = null;
  * same class, different place — is never mistaken for it.
  */
 export function ensureToolbarHost(): HTMLElement | null {
+  if (toolbarHost && !toolbarHost.isConnected) toolbarHost = null;
   const button = document.querySelector(".gallery-toolbar .organized-button");
 
   // The button is not always there, and its absence is not the toolbar's: Stash
@@ -158,7 +159,7 @@ export function ensureToolbarHost(): HTMLElement | null {
   // Nothing about the button's absence says anything about the host.
   if (!button) return toolbarHost;
 
-  const anchor = (button?.parentNode || null) as HTMLElement | null;
+  const anchor = button.parentElement;
   if (!anchor?.parentNode) {
     toolbarHost = null;
     return null;

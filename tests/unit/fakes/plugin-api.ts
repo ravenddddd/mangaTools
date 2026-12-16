@@ -32,8 +32,11 @@ const wrapper = (tag: string) =>
     return React.createElement(tag, props);
   };
 
-const XModal = (props: Props): React.ReactElement =>
-  React.createElement("x-modal", props);
+const XModal = Object.assign(wrapper("x-modal"), {
+  Body: wrapper("x-modal-body"),
+  Footer: wrapper("x-modal-footer"),
+  Header: wrapper("x-modal-header"),
+});
 
 /** The message catalogues Stash's own strings come from, per UI language */
 export const MESSAGES: { [locale: string]: { [id: string]: string } } = {

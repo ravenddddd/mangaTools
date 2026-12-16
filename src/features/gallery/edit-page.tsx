@@ -19,6 +19,7 @@ import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useHost } from "@/ui/use-host";
+import { useDefaultOpen } from "@/ui/use-default-open";
 import {
   type MangaToolsGroupOption,
   formatGroupOption,
@@ -107,9 +108,7 @@ export function MangaFieldBlock(props: {
 
   const intl = useIntl();
   const Select = resolveSelect();
-  const state = React.useState(settings.openEditBlock);
-  const open = state[0];
-  const setOpen = state[1];
+  const [open, toggleOpen] = useDefaultOpen(settings.openEditBlock);
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};
   const Icon = PluginApi.components.Icon;
   const Button = PluginApi.libraries.Bootstrap?.Button;
@@ -118,37 +117,27 @@ export function MangaFieldBlock(props: {
   // CustomFieldsInput sits at the end of the edit form, so on first mount its
   // anchor has not reached the DOM during render.
   const galleryPage = isGalleryContext();
+  const fieldsShowing = anyFieldShowing();
   const host = useHost(() => {
     if (!galleryPage) return null;
-    const current = ensureFieldHost();
-
-    // A manga gallery rarely has performers, so the row Stash draws for them
-    // steps aside when the setting asks it to — see .hide-performers in
-    // mangaTools.css. Hidden rather than not rendered, because the row is
-    // Stash's: its value stays in Stash's form, so a gallery that does have
-    // performers keeps them on save, and nothing here can lose data. The class
-    // goes on this plugin's own node, which React does not manage, so a
-    // re-render of Stash's form cannot undo it.
-    //
-    // Asked together with whether any field is drawn, because the two are the
-    // same question: with all four fields turned off this block does not exist,
-    // and a page the plugin draws nothing on is a page whose fields it should
-    // not be hiding either. The setting itself is not forgotten — it is read
-    // again the moment one field is back on.
-    if (current) {
-      current.classList.toggle(
-        "hide-performers",
-        settings.hidePerformers && anyFieldShowing()
-      );
-    }
-
-    return current;
+    return ensureFieldHost();
   }, galleryPage);
+
+  // A manga gallery rarely has performers, so Stash's performer row steps aside
+  // when the setting asks and this block is actually drawn. Hidden rather than
+  // not rendered: the value stays in Stash's form. The class lives on this
+  // plugin's own host node and is removed whenever that host or the block goes.
+  React.useEffect(() => {
+    if (!host) return;
+    const hide = fieldsShowing && settings.hidePerformers;
+    host.classList.toggle("hide-performers", hide);
+    return () => host.classList.remove("hide-performers");
+  }, [host, fieldsShowing, settings.hidePerformers]);
 
   // No fields drawn means no block. An empty fold whose heading opens onto nothing
   // is worse than no fold at all, and the edit page is then Stash's own — which is
   // exactly what a reader who turned all four off asked for.
-  if (!galleryPage || !Select || !host || !anyFieldShowing()) {
+  if (!galleryPage || !Select || !host || !fieldsShowing) {
     return null;
   }
 
@@ -237,6 +226,15 @@ export function MangaFieldBlock(props: {
     !!originalGroupTaken &&
     originalGroupTaken.galleryId === currentGalleryId() &&
     !!originalGroupTaken.group;
+  const originalTitle = t(
+    noLanguage
+      ? "mangaTools.translationGroup.originalNoLanguage"
+      : isOriginal
+        ? restoresGroup
+          ? "mangaTools.translationGroup.originalOffRestore"
+          : "mangaTools.translationGroup.originalOff"
+        : "mangaTools.translationGroup.originalOn"
+  );
 
   const current = describe(pickLanguage(props.values), intl.locale);
   let options: MangaToolsOption[] = languageOptions(intl.locale).filter((o) => {
@@ -328,7 +326,7 @@ export function MangaFieldBlock(props: {
         className="btn btn-secondary manga-tools-chip"
         aria-label={chipTitle}
         title={chipTitle}
-        onClick={() => write(FIELD_NAME, offered.code)}
+        onClick={() => writeLanguage(offered.code)}
       >
         {settings.showFlags && offeredInfo.flag ? (
           <Flag flag={offeredInfo.flag} className="manga-tools-flag" />
@@ -558,15 +556,7 @@ export function MangaFieldBlock(props: {
       }
       aria-pressed={isOriginal}
       aria-label={originalLabel}
-      title={t(
-        noLanguage
-          ? "mangaTools.translationGroup.originalNoLanguage"
-          : isOriginal
-            ? restoresGroup
-              ? "mangaTools.translationGroup.originalOffRestore"
-              : "mangaTools.translationGroup.originalOff"
-            : "mangaTools.translationGroup.originalOn"
-      )}
+      title={originalTitle}
       disabled={noLanguage}
       onClick={toggleOriginal}
     >
@@ -598,7 +588,7 @@ export function MangaFieldBlock(props: {
             id="manga_tools_original"
             checked={isOriginal}
             disabled={noLanguage}
-            title={t("mangaTools.translationGroup.originalNoLanguage")}
+            title={originalTitle}
             onChange={toggleOriginal}
           />
         </div>
@@ -690,7 +680,7 @@ export function MangaFieldBlock(props: {
               <Button
                 className="minimal collapse-button"
                 aria-expanded={open}
-                onClick={() => setOpen(!open)}
+                onClick={toggleOpen}
               >
                 <Icon
                   icon={open ? Solid.faChevronDown : Solid.faChevronRight}
