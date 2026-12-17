@@ -5,8 +5,6 @@ import type { ReactNode } from "react";
 import { HelpIcon } from "./settings-help";
 import type { HelpExample } from "./settings-help";
 
-const PluginApi = requirePluginApi();
-
 /**
  * A remark under a setting's description: the next line of Stash's own
  * sub-heading, muted with Bootstrap's text utility. Stash's settings page has no
@@ -18,8 +16,9 @@ const PluginApi = requirePluginApi();
  * opens a help panel, where the glyph *is* the affordance.
  */
 export function SettingsNote(props: { children: ReactNode }) {
-  const Solid = PluginApi.libraries.FontAwesomeSolid || {};
-  const Icon = PluginApi.components.Icon;
+  const api = requirePluginApi();
+  const Solid = api.libraries.FontAwesomeSolid || {};
+  const Icon = api.components.Icon;
   const icon = Solid.faInfoCircle || null;
 
   return (
@@ -61,7 +60,7 @@ export function BooleanSetting(props: {
    */
   trailing?: ReactNode;
 }) {
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const Bootstrap = requirePluginApi().libraries.Bootstrap;
   if (!Bootstrap) {
     console.error(
       "[mangaTools] react-bootstrap not available, cannot render the settings switches"
@@ -128,7 +127,7 @@ export function SelectSetting(props: {
   options: { value: string; label: string }[];
   onChange: (next: string) => void;
 }) {
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const Bootstrap = requirePluginApi().libraries.Bootstrap;
   if (!Bootstrap?.Form?.Control) {
     console.error(
       "[mangaTools] react-bootstrap has no Form.Control, so the group order " +
@@ -198,11 +197,12 @@ export function SettingSwitch(props: {
   /** The rows under it, drawn only while `checked` */
   children?: ReactNode;
 }) {
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const api = requirePluginApi();
+  const Bootstrap = api.libraries.Bootstrap;
   const Collapse = Bootstrap?.Collapse;
   const Button = Bootstrap?.Button;
-  const Icon = PluginApi.components.Icon;
-  const Solid = PluginApi.libraries.FontAwesomeSolid || {};
+  const Icon = api.components.Icon;
+  const Solid = api.libraries.FontAwesomeSolid || {};
   const rowsId = props.id + "-rows";
 
   // Folding is a view choice while the switch is on; turning it off hides the
@@ -274,7 +274,7 @@ export function SettingsSection(props: {
   heading: string;
   children: ReactNode;
 }) {
-  const Card = PluginApi.libraries.Bootstrap?.Card;
+  const Card = requirePluginApi().libraries.Bootstrap?.Card;
 
   return (
     <div className="setting-section">

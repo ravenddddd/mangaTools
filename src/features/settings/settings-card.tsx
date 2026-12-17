@@ -58,8 +58,7 @@ function isOurCard(children: unknown): boolean {
 
 function SettingsLink(): ReactElement | null {
   useLocale();
-  const api = requirePluginApi();
-  const NavLink = api.libraries.ReactRouterDOM.NavLink;
+  const NavLink = requirePluginApi().libraries.ReactRouterDOM?.NavLink;
   if (!NavLink) return null;
 
   return (

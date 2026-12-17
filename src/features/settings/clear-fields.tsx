@@ -24,8 +24,7 @@ import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
-
-const PluginApi = requirePluginApi();
+import { stashClient } from "@/core/client";
 
 /** This plugin's id, as Stash names it — the manifest's filename */
 const PLUGIN_ID = "mangaTools";
@@ -114,7 +113,7 @@ function queueClear(
   args: Record<string, string>,
   description: string
 ): Promise<boolean> {
-  const client = PluginApi.utils.StashService.getClient();
+  const client = stashClient();
   if (!client) return Promise.resolve(false);
 
   if (!runTaskDocument) {
@@ -193,7 +192,7 @@ export function scanFrom(data: unknown): ClearFieldTotals {
 
 /** The numbers for the dialog, or null while they are on their way */
 function loadTotals(): Promise<ClearFieldTotals | null> {
-  const client = PluginApi.utils.StashService.getClient();
+  const client = stashClient();
   if (!client) return Promise.resolve(null);
 
   const query = gqlDoc(scanQuery(), "build the clear-fields scan query");
@@ -212,7 +211,7 @@ function SwitchRow(props: {
   checked: boolean;
   onChange: (next: boolean) => void;
 }) {
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const Bootstrap = requirePluginApi().libraries.Bootstrap;
   if (!Bootstrap) return null;
 
   return (
@@ -233,7 +232,7 @@ function SwitchRow(props: {
 
 export function ClearFieldsSetting() {
   useLocale();
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const Bootstrap = requirePluginApi().libraries.Bootstrap;
 
   const openState = React.useState(false);
   const open = openState[0];

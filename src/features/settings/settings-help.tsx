@@ -7,8 +7,6 @@ import { languageChip } from "@/features/fields/language";
 import { MangaIcon } from "@/features/icons/icons";
 import { useIntl } from "@/native/stash";
 
-const PluginApi = requirePluginApi();
-
 /** Which part of the example card a setting's help panel is about */
 export type HelpExample = "badge" | "mark";
 
@@ -68,9 +66,10 @@ let gridCardLoad: Promise<void> | null = null;
  * One shared promise, since several help icons can ask for it.
  */
 function loadGridCard(): Promise<void> {
-  if (PluginApi.components.GridCard) return Promise.resolve();
-  const galleries = PluginApi.loadableComponents?.Galleries;
-  const loadComponents = PluginApi.utils?.loadComponents;
+  const api = requirePluginApi();
+  if (api.components.GridCard) return Promise.resolve();
+  const galleries = api.loadableComponents?.Galleries;
+  const loadComponents = api.utils?.loadComponents;
   if (!galleries || !loadComponents) return Promise.resolve();
   if (!gridCardLoad) {
     gridCardLoad = loadComponents([galleries]).catch((e: unknown) => {
@@ -91,18 +90,19 @@ function loadGridCard(): Promise<void> {
  */
 export function HelpExampleCard(props: { highlight: HelpExample }) {
   const intl = useIntl();
-  const Solid = PluginApi.libraries.FontAwesomeSolid || {};
-  const Icon = PluginApi.components.Icon;
+  const api = requirePluginApi();
+  const Solid = api.libraries.FontAwesomeSolid || {};
+  const Icon = api.components.Icon;
 
   const [ready, setReady] = React.useState(
-    () => typeof PluginApi.components.GridCard === "function"
+    () => typeof api.components.GridCard === "function"
   );
 
   React.useEffect(() => {
     if (ready) return;
     let live = true;
     void loadGridCard().then(() => {
-      if (live && PluginApi.components.GridCard) setReady(true);
+      if (live && requirePluginApi().components.GridCard) setReady(true);
     });
     return () => {
       live = false;
@@ -167,7 +167,7 @@ export function HelpExampleCard(props: { highlight: HelpExample }) {
     </>
   );
 
-  const GridCard = ready ? PluginApi.components.GridCard : undefined;
+  const GridCard = ready ? api.components.GridCard : undefined;
   const card = GridCard ? (
     <GridCard
       className="gallery-card zoom-1"
@@ -221,10 +221,11 @@ const HOVER_DELAY = 200;
  * flash it. The wording is the button's own name; the example is `aria-hidden`.
  */
 export function HelpIcon(props: { text: string; example: HelpExample }) {
-  const Solid = PluginApi.libraries.FontAwesomeSolid || {};
-  const Icon = PluginApi.components.Icon;
+  const api = requirePluginApi();
+  const Solid = api.libraries.FontAwesomeSolid || {};
+  const Icon = api.components.Icon;
   const icon = Solid.faQuestionCircle || null;
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const Bootstrap = api.libraries.Bootstrap;
   const Overlay = Bootstrap ? Bootstrap.Overlay : null;
   const Popover = Bootstrap ? Bootstrap.Popover : null;
 
