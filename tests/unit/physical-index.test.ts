@@ -56,6 +56,19 @@ describe("the count line", () => {
     expect(rewritePhysicalIndex("1-3 of 3")).toBe(false);
     expect(restorePhysicalIndex()).toBe(false);
   });
+
+  it("does not restore one line's text into another line", () => {
+    const first = line("1-9 of 9");
+    rewritePhysicalIndex("1-3 of 3");
+    expect(first.firstChild?.nodeValue).toBe("1-3 of 3");
+
+    const second = line("1-3 of 3");
+    expect(
+      restorePhysicalIndex(),
+      "the new span has not been owned by this module"
+    ).toBe(false);
+    expect(second.firstChild?.nodeValue).toBe("1-3 of 3");
+  });
 });
 
 describe("the line after React has redrawn it", () => {

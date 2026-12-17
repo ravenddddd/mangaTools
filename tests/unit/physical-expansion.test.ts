@@ -410,6 +410,37 @@ describe("the expansion's memo", () => {
   });
 });
 
+describe("the ImageCard patch", () => {
+  it("puts the real image id back and keeps every argument", () => {
+    const patch = patches.find(
+      (entry) => entry.target === "ImageCard" && entry.order === "before"
+    );
+    expect(patch, "a before-patch on ImageCard").toBeTruthy();
+    const fn = patch?.fn as (...args: unknown[]) => unknown[];
+    const props = { image: { id: "1001::p1" }, title: "keep me" };
+    const context = { legacy: true };
+    const extra = "third";
+
+    const result = fn(props, context, extra);
+    expect(result).toHaveLength(3);
+    expect(result[0]).toStrictEqual({
+      image: { id: "1001" },
+      title: "keep me",
+    });
+    expect(result[1]).toBe(context);
+    expect(result[2]).toBe(extra);
+
+    const plain = { image: { id: "1001" } };
+    const untouched = fn(plain, context);
+    expect(untouched[0]).toBe(plain);
+    expect(untouched[1]).toBe(context);
+    expect(
+      fn(undefined, context),
+      "a missing props passes through"
+    ).toStrictEqual([undefined, context]);
+  });
+});
+
 describe("the file cache", () => {
   it("does not keep every gallery", () => {
     const cache = new Map<string, GalleryGrid>();

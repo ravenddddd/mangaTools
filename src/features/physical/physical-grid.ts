@@ -274,10 +274,13 @@ export function physicalIndexText(
  */
 const INDEX_SELECTOR = ".pagination-index-container .paginationIndex";
 
-/** The text this module last put in the line, or null when the line is Stash's. */
-let indexOwned: string | null = null;
-/** What the line said before this module took it over, for putting it back. */
-let indexStashed = "";
+/** What this module wrote into one line, and what Stash had there before. */
+interface IndexOwnership {
+  owned: string;
+  stashed: string;
+}
+
+const indexOwnership = new WeakMap<Element, IndexOwnership>();
 
 /** The line's own text: its first child is the text node React draws. */
 function indexTextOf(span: Element): string {
@@ -323,10 +326,19 @@ export function rewritePhysicalIndex(text: string): boolean {
   if (!span) return false;
 
   const current = indexTextOf(span);
-  if (indexOwned === null || current !== indexOwned) indexStashed = current;
+  const known = indexOwnership.get(span);
+  if (!known) {
+    writeIndexText(span, text);
+    indexOwnership.set(span, { owned: text, stashed: current });
+    return true;
+  }
 
-  writeIndexText(span, text);
-  indexOwned = text;
+  const stashed = current === known.owned ? known.stashed : current;
+  if (current !== known.owned || text !== known.owned) {
+    writeIndexText(span, text);
+    known.owned = text;
+    known.stashed = stashed;
+  }
   return true;
 }
 
@@ -341,14 +353,14 @@ export function restorePhysicalIndex(): boolean {
   const span = document.querySelector(INDEX_SELECTOR);
   if (!span) return false;
 
-  const current = indexTextOf(span);
-  if (indexOwned === null || current !== indexOwned) {
-    indexOwned = null;
-    return false;
-  }
+  const known = indexOwnership.get(span);
+  if (!known) return false;
+  indexOwnership.delete(span);
 
-  writeIndexText(span, indexStashed);
-  indexOwned = null;
+  const current = indexTextOf(span);
+  if (current !== known.owned) return false;
+
+  writeIndexText(span, known.stashed);
   return true;
 }
 
@@ -715,19 +727,22 @@ function registerListPatch(): void {
 /** The card's link is `/images/<id>` — the real image, not the occurrence. */
 function registerCardPatch(): void {
   registerPatch("before", "ImageCard", (...args: unknown[]) => {
-    const props = args[0] as { image?: { id?: string } };
+    const props = args[0] as { image?: { id?: string } } | undefined;
     noteFired("ImageCard");
 
-    const image = props.image;
+    const image = props?.image;
     if (
+      !props ||
       !image ||
       typeof image.id !== "string" ||
       !image.id.includes(OCCURRENCE_SEPARATOR)
     ) {
-      return [props];
+      return args;
     }
 
-    return [{ ...props, image: { ...image, id: realImageId(image.id) } }];
+    const out = args.slice();
+    out[0] = { ...props, image: { ...image, id: realImageId(image.id) } };
+    return out;
   });
 }
 
