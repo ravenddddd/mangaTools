@@ -8,7 +8,10 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { HelpIcon } from "../../src/features/settings/settings-help";
+import {
+  HelpIcon,
+  sampleLanguageCode,
+} from "../../src/features/settings/settings-help";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -56,5 +59,16 @@ describe("the help panel", () => {
       vi.advanceTimersByTime(200);
     });
     expect(document.querySelector(".manga-tools-help-card")).toBeNull();
+  });
+});
+
+describe("the sample language", () => {
+  it("maps a Stash UI locale to a language-table code", () => {
+    expect(sampleLanguageCode("zh-CN")).toBe("zh-Hans");
+    expect(sampleLanguageCode("zh-TW")).toBe("zh-Hant");
+    expect(sampleLanguageCode("zh-Hant-HK")).toBe("zh-Hant");
+    expect(sampleLanguageCode("ja-JP")).toBe("ja");
+    expect(sampleLanguageCode("en-US")).toBe("en");
+    expect(sampleLanguageCode("xx-YY")).toBe("");
   });
 });

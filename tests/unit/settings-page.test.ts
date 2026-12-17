@@ -23,6 +23,7 @@ import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { MangaToolsSettings } from "../../src/features/settings/settings-page";
 import { settings } from "../../src/core/settings";
+import { requirePluginApi } from "../../src/core/plugin-api";
 import { saveSettings } from "../../src/core/store";
 
 beforeEach(() => {
@@ -54,6 +55,27 @@ const write = () =>
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("the settings page", () => {
+  it("keeps rendering switches when react-select is unavailable", () => {
+    const libraries = requirePluginApi().libraries as unknown as {
+      ReactSelect?: unknown;
+    };
+    const had = "ReactSelect" in libraries;
+    const select = libraries.ReactSelect;
+    delete libraries.ReactSelect;
+    try {
+      const container = page();
+      expect(
+        container.querySelector("#mangaTools-readerTakeover")
+      ).toBeTruthy();
+      expect(container.querySelector("#mangaTools-fields")).toBeTruthy();
+      expect(container.querySelector("#mangaTools-fieldLanguage")).toBeTruthy();
+      expect(container.querySelector("#mangaTools-sidebarFilters")).toBeNull();
+      expect(container.textContent).not.toContain("Enabled languages");
+    } finally {
+      if (had) libraries.ReactSelect = select;
+    }
+  });
+
   it("draws a switch for each feature", () => {
     const text = page().textContent || "";
     expect(text).toContain("Take over Stash's lightbox");
