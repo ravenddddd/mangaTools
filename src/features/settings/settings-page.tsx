@@ -12,6 +12,7 @@
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
 import {
   BooleanSetting,
   SelectSetting,
@@ -26,7 +27,7 @@ import { formatLanguageOption } from "@/features/fields/language";
 import { fieldLabel } from "@/features/filters/filter-labels";
 import { ShopsSetting } from "@/features/shops/shop-editor";
 import { IconsSetting } from "@/features/icons/icon-settings";
-import { resolveSelect, useIntl } from "@/native/stash";
+import { resolveSelect } from "@/native/stash";
 import {
   settings,
   type PluginSettings,
@@ -45,8 +46,8 @@ type BooleanSettingKey = {
 
 export function MangaToolsSettings() {
   useGlobalVersion();
+  const locale = useLocale();
 
-  const intl = useIntl();
   const Select = resolveSelect();
 
   /**
@@ -62,17 +63,16 @@ export function MangaToolsSettings() {
     return (next: boolean) => persist({ [key]: next } as SettingsPatch);
   }
 
-  const options: MangaToolsOption[] = languageOptions(intl.locale);
+  // The rows are only meaningful once the stored map has been read; drawing
+  // defaults before that would invite a click that can only be refused.
+  if (!settings.settingsLoaded) return null;
+
+  const options: MangaToolsOption[] = languageOptions(locale);
   const enabled = settings.enabledLanguages;
   // null (no restriction) renders an empty box whose placeholder reads
   // "All languages", rather than filling the box with every tag. A non-empty
   // selection renders exactly those tags.
-  const value = enabled ? options.filter((o) => enabled?.has(o.value)) : [];
-
-  if (!Select) return null;
-  // The rows are only meaningful once the stored map has been read; drawing
-  // defaults before that would invite a click that can only be refused.
-  if (!settings.settingsLoaded) return null;
+  const value = enabled ? options.filter((o) => enabled.has(o.value)) : [];
 
   // No description on a field's own switch: heading and switch is the whole of
   // what it has to say, and what turning one off does — including that the values
@@ -180,40 +180,42 @@ export function MangaToolsSettings() {
             checked={settings.fieldLanguage}
             onChange={writeFlag("fieldLanguage")}
           >
-            <div className="setting manga-tools-settings">
-              <div className="manga-tools-settings-block">
-                <h3>{t("mangaTools.settings.enabledLanguages.heading")}</h3>
-                <div className="sub-heading">
-                  {t("mangaTools.settings.enabledLanguages.description")}
-                </div>
-                <div className="manga-tools-settings-control">
-                  <Select
-                    className="manga-tools-settings-select"
-                    classNamePrefix="react-select"
-                    isMulti
-                    isClearable
-                    // Flip the menu above the control when there is not enough room
-                    // below (the plugin is usually the last entry on the page).
-                    menuPlacement="auto"
-                    placeholder={t(
-                      "mangaTools.settings.enabledLanguages.placeholder"
-                    )}
-                    value={value}
-                    options={options}
-                    formatOptionLabel={formatLanguageOption}
-                    components={{ IndicatorSeparator: () => null }}
-                    onChange={(selected: MangaToolsOption[] | null) => {
-                      const codes = (selected || []).map((o) => o.value);
-                      persist({
-                        enabledLanguages: parseEnabledLanguages(
-                          serializeEnabledLanguages(codes)
-                        ),
-                      });
-                    }}
-                  />
+            {Select ? (
+              <div className="setting manga-tools-settings">
+                <div className="manga-tools-settings-block">
+                  <h3>{t("mangaTools.settings.enabledLanguages.heading")}</h3>
+                  <div className="sub-heading">
+                    {t("mangaTools.settings.enabledLanguages.description")}
+                  </div>
+                  <div className="manga-tools-settings-control">
+                    <Select
+                      className="manga-tools-settings-select"
+                      classNamePrefix="react-select"
+                      isMulti
+                      isClearable
+                      // Flip the menu above the control when there is not enough room
+                      // below (the plugin is usually the last entry on the page).
+                      menuPlacement="auto"
+                      placeholder={t(
+                        "mangaTools.settings.enabledLanguages.placeholder"
+                      )}
+                      value={value}
+                      options={options}
+                      formatOptionLabel={formatLanguageOption}
+                      components={{ IndicatorSeparator: () => null }}
+                      onChange={(selected: MangaToolsOption[] | null) => {
+                        const codes = (selected || []).map((o) => o.value);
+                        persist({
+                          enabledLanguages: parseEnabledLanguages(
+                            serializeEnabledLanguages(codes)
+                          ),
+                        });
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : null}
 
             <BooleanSetting
               id="mangaTools-showFlags"
