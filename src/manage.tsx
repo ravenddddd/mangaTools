@@ -604,9 +604,8 @@ registerPatch("after", "RatingSystem", (...args: unknown[]) => {
 
 // 12. The gallery's Images tab, when it is read by physical pages.
 //
-//     Four patches, and the module says why they are these four: the list both
-//     display modes render from, the card's link, and the two pagination
-//     components. They do nothing at all while the setting is off.
+//     Two patches: the shared image list and the card's link. The list is left to
+//     Stash while the setting is off.
 registerPhysicalPagePatches();
 
 /**

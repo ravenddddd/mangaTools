@@ -9,21 +9,14 @@
  * shows the state and is the fix: pressed means the mode is in force, unpressed
  * means one click puts the list in the state it needs.
  *
- * **It replaces the count line's hint, not the count line.** The line keeps
- * Stash's numbers in Stash's shape (see physical-grid.ts, which rewrites only its
- * text); what the gallery actually holds — files, and how many of them repeat an
- * image — is in the button's tooltip, where it is useful rather than in the way.
+ * **The button only sets the filter.** physical-grid.ts rewrites the count line;
+ * the tooltip reports how many pages repeat an image.
  *
  * **Fixed to path ascending.** Any other order would need an occurrence ordering
  * the pinned rules do not have: two occurrences of one image share every sort key
  * they could be given, so their order would have to be invented, and the reader's
  * chapters count in path order regardless. Ascending only is the version with no
  * invented rules in it.
- *
- * The mount point is the end of the list's toolbar, after the zoom slider — the
- * same place Stash's own list-level controls end. The toolbar is rendered by the
- * component this patch wraps, so its lookup waits for the commit through
- * `useHost`; on a fresh tab the toolbar is in the document by then.
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
@@ -191,6 +184,3 @@ export function PhysicalPagesButton(props: {
     host
   );
 }
-
-// Exported for the tests, which import this module directly —
-// see the notes on the exported helpers above.

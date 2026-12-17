@@ -19,9 +19,8 @@
  * They are one plugin and one bundle because they keep arriving at the same
  * questions — which image is this, what order are the pages in, what does this
  * gallery say about itself — and two answers to those is the bug that takes
- * longest to find. What the two halves keep is separate: the tools half's settings
- * are Stash configuration, because they describe a library; the reader half's are
- * this browser's, because they describe how somebody likes to read (see
+ * longest to find. Both halves keep their settings in the plugin's configuration
+ * in Stash, so every browser shares them (see `core/settings.ts` and
  * `src/features/lightbox/settings.ts`).
  *
  * **One bundle means one load, so each half is installed inside its own guard.** A

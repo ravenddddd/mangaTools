@@ -4,8 +4,8 @@
  * Stash's image list is `SELECT DISTINCT images.id`: content that appears four
  * times in one archive is one card, at one position. With "physical pages" on,
  * this module replaces the list the two views receive (the grid and the wall) with
- * the file occurrences the gallery actually holds — and patches the two pagination
- * components so the page count and the "N–M of T" line describe what is on screen.
+ * the file occurrences the gallery actually holds, and patches the card link so
+ * each occurrence points at its real image.
  *
  * **Why `ImageList` and not `ImageCardGrid`.** `ImageList` is the one component
  * both display modes are rendered from, and it is the one that builds the
@@ -16,18 +16,15 @@
  * **The page numbers stay Stash's, capped by the files.** `FilteredImageList`
  * fetches image pages and `useEnsureValidPage` clamps the page number to the image
  * page count. Adding physical pages beyond that count would make them unreachable,
- * so the files are divided into the *same* number of pages
- * (`Q = max(page size, ceil(files / pages))`) and the same page number is rendered
- * from the file list. When the file list is shorter than the image list, Stash's
- * count is capped to what the files can fill — the alternative is an empty page.
- * The only visible cost in the other direction is that a page can hold slightly
- * more cards than the page-size selector says.
+ * so the files are divided into the same number of pages, or fewer when they fill
+ * fewer. Pages 1 to P−1 hold the chosen page size and the last page takes the
+ * remainder, however long.
  *
  * **Rendering is still Stash's.** The occurrence entries are clones of the image
  * objects Stash would have rendered, with a synthetic id (unique React key) and
- * the occurrence's own file in `visual_files`. Everything the card draws — tags,
- * performers, the date, the popovers — comes from the clone. The real image id is
- * put back for the card's link by the `ImageCard` patch.
+ * the occurrence's own file in `visual_files`. Live metadata from the list's own
+ * images replaces the cached clone when available. The real image id is put back
+ * for the card's link by the `ImageCard` patch.
  *
  * Down, never sideways: this reads the shared `gallery-files` module and Stash's
  * libraries, and nothing from the reader half.
@@ -194,16 +191,9 @@ function load(galleryId: string): Promise<GalleryFileList> {
  * one prop both versions give, so it is what this plans with.
  *
  * The page size is the reader's, exactly: pages 1 … P−1 hold `userPerPage` files
- * and the **last page takes the remainder**. Stash's count is the ceiling — a
- * higher number would be clamped away by `useEnsureValidPage` — but it is not
- * always reachable: when the file list is shorter than the image list (a file
- * outside the gallery's folder, an image added by hand), Stash offers pages the
- * files cannot fill, and the old arithmetic drew one of them **empty**. The
- * files therefore set a floor under the count; a gallery with more files than
- * images still gets Stash's count, and its last page the long remainder.
- *
- * Exported for the unit tests: the arithmetic is where a page that cannot be
- * reached would come from, and it is the cheapest part of this module to pin.
+ * and the **last page takes the remainder**. Stash's count is the ceiling
+ * (`useEnsureValidPage` clamps higher pages away), and the files cap it, since a
+ * page they cannot fill would be empty.
  */
 export function physicalPagePlan(
   imagePages: number,

@@ -164,10 +164,10 @@ describe("the physical page plan", () => {
     });
   });
 
-  it("does not offer a page the files cannot fill, nor raise the count", () => {
+  it("caps the count at what the files can fill", () => {
     expect(
       physicalPagePlan(2, 2, 2),
-      "the files set a floor under the count, not a ceiling over it"
+      "the count is capped at what the files can fill"
     ).toStrictEqual({ pages: 1, perPage: 2 });
     expect(physicalPagePlan(2, 2, 3)).toStrictEqual({ pages: 2, perPage: 2 });
   });

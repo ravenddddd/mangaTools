@@ -1184,7 +1184,7 @@ browser's own scrollbar is hidden there — which is why this is a switch a read
 deliberately rather than a default.
 
 The last two of the reading group are **stored settings that had no control until
-now**: the pairing has read `coverAlone` and `detectSpreads` from the browser's
+now**: the pairing has read `coverAlone` and `detectSpreads` from the plugin's
 settings since the mode was written, and nothing could change them. Turning either
 off re-lays the pages there and then — as the single/double pair does — because a
 switch that writes a setting the screen does not obey is worse than no switch.
@@ -1333,7 +1333,7 @@ While the pairing is on, and while you are reading a **gallery**:
 | **Clicks** | Clicking a page turns it, right half forward and left half back, exactly as Stash's own image click does. Clicking the space around the pages still closes the lightbox |
 | **Zoom** | `Ctrl` + the wheel by default, and **any chord can be bound to it** in the options panel — as can turning and scrolling. Away from you to zoom in, towards you to zoom out. **Not Stash's own arrangement** — its wheel zooms and its `Shift`+wheel scrolls, by its `scrollMode` default — but a browser puts its own page zoom on `Ctrl`+wheel, so that chord is taken rather than passed on. A whole screen zooms at once, so a pair zooms together, and the zoom is cut off at the edge of the picture area rather than scaled over the header — which is what Stash's own slides do, by containment rather than by a clip. The header offers a reset while there is a zoom to put back |
 | **Pan** | Press and drag to move the pages — as far as you take them, past the edge of the screen and all, exactly as Stash's own image does; turning the page is what puts them back in the middle. A drag never turns the page, and a click never moves it. Nor does a press held longer than a click: Stash's own other half of the test, so a press you thought better of sends you nowhere |
-| **Shift the pairing** | Its own switch in the options panel — in the reading group, and there while a pairing is — or `O`, for pages that are grouped wrongly. Remembered for the browser, like every other switch in that panel |
+| **Shift the pairing** | Its own switch in the options panel — in the reading group, and there while a pairing is — or `O`, for pages that are grouped wrongly. Remembered with the library, like every other switch in that panel |
 | **The chapter menu** | The header's chapter control opens a list of the chapters, each with the **range of pages it covers** — its own first and last page on screen, so a cover in no chapter is not claimed by the one after it. The chapter being read is marked down its side, and the list has a heading that stays put while the list scrolls under it |
 | **The progress bar** | Its own line between the picture and the footer, as wide as the pages it is measuring — so a spread's bar is wider than a lone page's, and it never lies across the picture: how far through the book you are, with a tick where each chapter begins. A page still on its way does not shrink it — half a pair is not the width of a pair — so the bar holds the width it had until both of the pages are there. Drag it to cross four hundred pages in one gesture — the handle follows your hand exactly, while the pictures follow as fast as they can be fetched — and letting go lands you on the page you were nearest. Hover a tick to see which chapter it is, in the bar's own bubble — at once, rather than after the second a browser's tooltip takes — and click it to jump straight there. It is out of the way to begin with, fades again after a couple of seconds, and the pointer reaching the bar is what brings it back — and the whole of it, ticks included, can be switched off in the options panel |
 | **The change of screen** | Fades in rather than snapping — briefly, and never at the cost of a wait. Two buttons in the options panel choose whether, and how long is the plugin's own answer (200 ms): the length was a slider, and what a reader did with it was look for the one that stopped being noticeable. Nothing is animated for a reader who has asked their system for less motion |
@@ -1656,13 +1656,15 @@ so it uses deduplicated image ids as its canonical pages.
   Legacy image-only rows are read by mapping each image to its first occurrence
   when the pages are file occurrences. Pre-release `v: 2` rows are also read, with
   `files` used directly. Reading never rewrites the field.
-- **The page count stays Stash's.** `useEnsureValidPage` clamps the page number to
-  the image page count, so physical pages past it would be unreachable. That count
-  is read from the **`pageCount` prop**: Stash v0.31.1 hands `ImageList` a
-  `pageCount` and no `totalCount` at all, and deriving it from the missing total
-  made every file share one page. The chosen page size is kept exactly: pages
-  1 … P−1 hold it, and the **last page takes the remainder** (52 files over 51
-  pages at 1/page is 1, 1, …, 2). The "N–M of T" line says **the files'** numbers.
+- **The page count stays Stash's, capped by the files.** `useEnsureValidPage`
+  clamps the page number to the image page count, so physical pages past it would
+  be unreachable, and the count is capped to what the files can fill so no page is
+  drawn empty. That count is read from the **`pageCount` prop**: Stash v0.31.1
+  hands `ImageList` a `pageCount` and no `totalCount` at all, and deriving it from
+  the missing total made every file share one page. The chosen page size is kept
+  exactly: pages 1 … P−1 hold it, and the **last page takes the remainder** (52
+  files over 51 pages at 1/page is 1, 1, …, 2). The "N–M of T" line says **the
+  files'** numbers.
   Stash draws that line in `ImageList`'s own render, above the list, so a
   subscription in `Pagination`/`PaginationIndex` was tried first and removed: it
   produced an update loop (React error #185). The list patch instead rewrites the
@@ -1842,7 +1844,7 @@ mangaTools/
 │       │   └── hosts.ts          The mount points: the anchors, the host nodes, and the hook that finds them
 │       ├── physical/             Reading by the files a gallery actually contains
 │       │   ├── physical-grid.ts  The grid of occurrences, and the deduped one
-│       │   └── physical-button.tsx  The toggle beside it
+│       │   └── physical-button.tsx  The toolbar button that switches the list to that view
 │       ├── settings/             The plugin's own settings page
 │       │   ├── settings-page.tsx   The page, and the multiselect it draws
 │       │   ├── settings-card.tsx   The Settings link added to the plugin card
