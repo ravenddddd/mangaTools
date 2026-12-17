@@ -20,7 +20,7 @@ import { PLUGIN_ID } from "@/core/plugin-id";
 import { requirePluginApi } from "@/core/plugin-api";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { MANGA_SETTINGS_PATH } from "@/features/manga/paths";
+import { SETTINGS_PATH } from "./paths";
 
 interface SettingGroupProps {
   topLevel?: unknown;
@@ -65,7 +65,7 @@ function SettingsLink(): ReactElement | null {
 
   return (
     <NavLink
-      to={MANGA_SETTINGS_PATH}
+      to={SETTINGS_PATH}
       className="btn btn-primary btn-sm"
       title={t("mangaPage.settings.title")}
     >

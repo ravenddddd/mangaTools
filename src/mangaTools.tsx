@@ -36,7 +36,7 @@ import { requirePluginApi } from "./core/plugin-api";
 import { installToastBridge } from "./ui/toast";
 import { install as installReader } from "./features/lightbox/reader";
 import { install as installTools } from "./manage";
-import { installMangaPage } from "./features/manga/page";
+import { installSettingsRoute } from "./features/settings/route";
 
 // Throws if Stash has not injected its API, and that one is worth being loud
 // about: it is the only failure both halves share, and a plugin that quietly did
@@ -67,4 +67,4 @@ isolate("interface language", installIntlBridge);
 isolate("toast bridge", installToastBridge);
 isolate("tools half", installTools);
 isolate("reader half", installReader);
-isolate("settings page", installMangaPage);
+isolate("settings page", installSettingsRoute);

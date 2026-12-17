@@ -9,6 +9,7 @@ import { render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import * as React from "react";
 import "../../src/manage";
+import { SETTINGS_PATH } from "../../src/features/settings/paths";
 import { patches } from "./fakes/plugin-api";
 
 function cardOf(pluginID: string): Record<string, unknown> {
@@ -39,14 +40,14 @@ describe("the settings card link", () => {
     render(topLevel);
 
     const settings = screen.getByText("Settings").closest("a");
-    expect(settings?.getAttribute("href")).toBe("/plugins/mangaTools/settings");
+    expect(settings?.getAttribute("href")).toBe(SETTINGS_PATH);
     expect(settings?.className).toContain("btn");
 
     // Order: the manifest link, ours, then Enable/Disable.
     const anchors = Array.from(document.querySelectorAll("a"));
     expect(anchors.map((anchor) => anchor.getAttribute("href"))).toEqual([
       "/plugin/mangaTools",
-      "/plugins/mangaTools/settings",
+      SETTINGS_PATH,
     ]);
     expect(document.querySelector("button")?.textContent).toBe("Enable");
   });

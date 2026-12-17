@@ -1,6 +1,6 @@
 /**
  * The plugin's own settings page: the tools half's sections and rows, mounted at
- * the plugin's settings route (`features/manga/page.tsx`).
+ * the plugin's settings route (`route.tsx`).
  *
  * The stock Stash plugin-settings UI renders one input per setting, so this page
  * draws the switches, selects and dialogs itself. Values are read from the live

@@ -1846,10 +1846,9 @@ mangaTools/
 │       ├── settings/             The plugin's own settings page
 │       │   ├── settings-page.tsx   The page, and the multiselect it draws
 │       │   ├── settings-card.tsx   The Settings link added to the plugin card
+│       │   ├── route.tsx           Registration on Stash's route API, and the page wrapper
+│       │   ├── paths.ts            The plugin's route path
 │       │   └── clear-fields.tsx    The task and dialog that removes the plugin's fields
-│       ├── manga/              The settings page route, and where it is mounted
-│       │   ├── page.tsx        Registration on Stash's route API, and the page wrapper
-│       │   └── paths.ts       The plugin's route path
 │       ├── chapters/             The chapter list both halves use
 │       │   ├── chapters.ts       The stored format and editing arithmetic (pure, no DOM)
 │       │   ├── chapters-source.ts Reading a gallery's chapters from an answer

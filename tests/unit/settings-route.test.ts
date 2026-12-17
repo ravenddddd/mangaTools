@@ -8,17 +8,15 @@ import "./fakes/plugin-api";
 import { cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
 import type { ComponentType, ReactElement } from "react";
-import {
-  MANGA_SETTINGS_PATH,
-  installMangaPage,
-} from "../../src/features/manga/page";
+import { SETTINGS_PATH } from "../../src/features/settings/paths";
+import { installSettingsRoute } from "../../src/features/settings/route";
 import { routes } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { settings } from "../../src/core/settings";
 
 function routeElement(): ReactElement {
-  const route = routes.find((entry) => entry.path === MANGA_SETTINGS_PATH);
-  expect(route, MANGA_SETTINGS_PATH).toBeTruthy();
+  const route = routes.find((entry) => entry.path === SETTINGS_PATH);
+  expect(route, SETTINGS_PATH).toBeTruthy();
   const component = (route as { component: ComponentType }).component;
   return createElement(component);
 }
@@ -33,12 +31,12 @@ beforeEach(() => {
 
 describe("the settings page", () => {
   it("registers only the settings route", () => {
-    installMangaPage();
-    expect(routes.map((entry) => entry.path)).toEqual([MANGA_SETTINGS_PATH]);
+    installSettingsRoute();
+    expect(routes.map((entry) => entry.path)).toEqual([SETTINGS_PATH]);
   });
 
   it("draws the settings page", () => {
-    installMangaPage();
+    installSettingsRoute();
     const container = render(routeElement()).container;
 
     // Stash's settings layout: a centred column of titled cards, and no page
