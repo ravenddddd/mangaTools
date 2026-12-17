@@ -1,7 +1,5 @@
 // Simplified Chinese. See src/i18n/index.ts.
 {
-  "mangaPage.settings.button": "设置",
-  "mangaPage.settings.title": "设置",
   "mangaReader.bulkCreate": "创建 {n} 章",
   "mangaReader.bulkNoPage": "还没有页码 —— 每一章都得从某一页开始",
   "mangaReader.bulkNoTitle": "标题是空的",
@@ -129,6 +127,7 @@
   "mangaTools.physicalButton.repeats": "重复 {n} 页",
   "mangaTools.physicalButton.repeatsOne": "重复 1 页",
   "mangaTools.select.placeholder": "选择语言…",
+  "mangaTools.settings.button": "设置",
   "mangaTools.settings.clearFields.description": "删除本插件写在画廊上的自定义字段",
   "mangaTools.settings.clearFields.heading": "移除本插件的字段",
   "mangaTools.settings.confirmUnmark.heading": "取消漫画标记时确认",
@@ -180,6 +179,7 @@
   "mangaTools.settings.sidebarFilters.description": "画廊列表的侧栏里显示哪些筛选。字段关掉的筛选显示不出来，隐藏期间也不记状态——重新打开字段，它的筛选就回来。",
   "mangaTools.settings.sidebarFilters.heading": "侧栏筛选",
   "mangaTools.settings.sidebarFilters.placeholder": "不显示任何筛选",
+  "mangaTools.settings.title": "设置",
   "mangaTools.shops.add": "+ 添加商店",
   "mangaTools.shops.badPattern": "不是合法的正则表达式",
   "mangaTools.shops.builtin": "内置商店",

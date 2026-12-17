@@ -1,8 +1,6 @@
 // The plugin's own interface strings, in English. This is the complete catalog;
 // every other locale falls back to it. See src/i18n/index.ts.
 {
-  "mangaPage.settings.button": "Settings",
-  "mangaPage.settings.title": "Settings",
   "mangaReader.bulkCreate": "Create {n} chapters",
   "mangaReader.bulkNoPage": "No page yet — a chapter has to begin somewhere",
   "mangaReader.bulkNoTitle": "The title is empty",
@@ -130,6 +128,7 @@
   "mangaTools.physicalButton.repeats": "{n} pages repeat an image",
   "mangaTools.physicalButton.repeatsOne": "1 page repeats an image",
   "mangaTools.select.placeholder": "Select language…",
+  "mangaTools.settings.button": "Settings",
   "mangaTools.settings.clearFields.description": "Deletes the custom fields this plugin wrote to galleries.",
   "mangaTools.settings.clearFields.heading": "Remove this plugin's fields",
   "mangaTools.settings.confirmUnmark.heading": "Ask before unmarking",
@@ -181,6 +180,7 @@
   "mangaTools.settings.sidebarFilters.description": "Which of this plugin's filters the gallery list's sidebar offers. A filter whose field is switched off cannot be shown, and is not remembered while it is hidden — turning the field back on brings its filter back.",
   "mangaTools.settings.sidebarFilters.heading": "Sidebar filters",
   "mangaTools.settings.sidebarFilters.placeholder": "No filters",
+  "mangaTools.settings.title": "Settings",
   "mangaTools.shops.add": "Add shop",
   "mangaTools.shops.badPattern": "This is not a valid regular expression",
   "mangaTools.shops.builtin": "Built-in shops",

@@ -67,10 +67,10 @@ function SettingsLink(): ReactElement | null {
     <NavLink
       to={SETTINGS_PATH}
       className="btn btn-primary btn-sm"
-      title={t("mangaPage.settings.title")}
+      title={t("mangaTools.settings.title")}
     >
       {Icon && gear ? <Icon icon={gear} /> : null}
-      <span>{t("mangaPage.settings.button")}</span>
+      <span>{t("mangaTools.settings.button")}</span>
     </NavLink>
   );
 }
