@@ -13,8 +13,9 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { patches } from "./fakes/plugin-api";
-import { cleanup, render } from "@testing-library/react";
+import { answers, patches, queries } from "./fakes/plugin-api";
+import { resetClient } from "./fakes/store";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import * as React from "react";
 import {
   expandPhysicalPage,
@@ -113,14 +114,15 @@ const listProps = (over: Partial<ListProps> = {}): ListProps => ({
   ...over,
 });
 
-const ids = (page: { images: { id: string }[] } | null) =>
-  (page?.images || []).map((image) => image.id);
+const ids = (page: { images?: unknown[] } | null) =>
+  (page?.images || []).map((image) => (image as { id: string }).id);
 
 beforeAll(() => {
   registerPhysicalPagePatches();
 });
 
 beforeEach(() => {
+  resetClient();
   cleanup();
   document.body.innerHTML = "";
   window.history.replaceState({}, "", "/galleries/801");
@@ -390,6 +392,30 @@ describe("the expansion's memo", () => {
       (list.last().images || []).length,
       "and a cleared search is expanded again, not stuck at Stash's list"
     ).toBe(2);
+  });
+
+  it("loads a gallery's files through the scope and files queries", async () => {
+    window.history.replaceState({}, "", "/galleries/802");
+    answers.physicalGallery = {
+      id: "802",
+      folderId: "0",
+      zipId: "9001",
+      files: [
+        { fileId: "f2", imageId: "2001", path: "/zip/002.jpg" },
+        { fileId: "f1", imageId: "2001", path: "/zip/001.jpg" },
+      ],
+    };
+    const list = renderList(listProps({ pageCount: 1 }));
+
+    await waitFor(() => {
+      expect(ids(list.last())).toStrictEqual(["2001::f1", "2001::f2"]);
+    });
+    expect(queries.map((entry) => entry.text).join("\n")).toContain(
+      "MangaToolsGalleryScope"
+    );
+    expect(queries.map((entry) => entry.text).join("\n")).toContain(
+      "MangaToolsGalleryFiles"
+    );
   });
 
   it("forwards occurrence selection to the latest parent handler", () => {

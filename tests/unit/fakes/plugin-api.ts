@@ -380,6 +380,20 @@ export const answers: {
   strict: true,
 };
 
+/** The folder and zip file a physical gallery's scope is built from */
+function physicalGalleryAnchor(): {
+  folder: { id: string; path: string } | null;
+  files: { id: string }[];
+} {
+  const gallery = answers.physicalGallery;
+  return {
+    folder: gallery
+      ? { id: gallery.folderId || "0", path: "/data/comic" }
+      : null,
+    files: gallery ? [{ id: gallery.zipId || "9001" }] : [],
+  };
+}
+
 /** Every query the plugin ran, with the document it ran */
 export const queries: {
   text: string;
@@ -446,10 +460,7 @@ export const client = {
           findGallery: {
             id: gallery?.id || "",
             title: "",
-            folder: gallery
-              ? { id: gallery.folderId || "0", path: "/data/comic" }
-              : null,
-            files: gallery ? [{ id: gallery.zipId || "9001" }] : [],
+            ...physicalGalleryAnchor(),
             custom_fields: answers.readerGallery?.custom_fields || {
               "plugin.mangaTools.manga": "true",
             },
@@ -460,6 +471,20 @@ export const client = {
               id: file.imageId,
             })),
           },
+        },
+      });
+    }
+    if (text.includes("MangaToolsGalleryScope")) {
+      return Promise.resolve({
+        data: {
+          findGallery: answers.physicalGallery ? physicalGalleryAnchor() : null,
+        },
+      });
+    }
+    if (text.includes("MangaToolsGalleryFileCount")) {
+      return Promise.resolve({
+        data: {
+          findFiles: { count: answers.physicalGallery?.files.length ?? 0 },
         },
       });
     }

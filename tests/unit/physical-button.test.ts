@@ -1,12 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Reading a gallery by the files it actually contains: the three rules the
- * button is built on, and the button itself.
- *
- * Ported from the physical-page blocks of `tests/sections/10-physical-grid.js`.
- * The mode only does anything on an unfiltered list sorted by path ascending —
- * three conditions a reader can break without noticing — so the button both
- * says the state and is the fix.
+ * The physical-pages toolbar button: the filter rules it is built on and the
+ * button itself.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
@@ -21,11 +16,6 @@ import {
   physicalQuery,
   repeatingPages,
 } from "../../src/features/physical/physical-button";
-import {
-  physicalIndexRange,
-  physicalIndexText,
-  physicalPagePlan,
-} from "../../src/features/physical/physical-grid";
 
 const filter = (over: Record<string, unknown> = {}) =>
   ({ sortBy: "path", sortDirection: "ASC", ...over }) as never;
@@ -147,70 +137,5 @@ describe("the button", () => {
       React.createElement(PhysicalPagesButton, { filter: null, files: null })
     );
     expect(document.querySelector(".manga-tools-physical-button")).toBeNull();
-  });
-});
-
-describe("the physical page plan", () => {
-  // Stash's page count, capped to what the files can fill: a page Stash offers
-  // that the files cannot fill would be drawn empty.
-  it("keeps Stash's page count when the files fill it", () => {
-    expect(physicalPagePlan(4, 100, 316)).toStrictEqual({
-      pages: 4,
-      perPage: 100,
-    });
-    expect(physicalPagePlan(4, 100, 511)).toStrictEqual({
-      pages: 4,
-      perPage: 100,
-    });
-  });
-
-  it("caps the count at what the files can fill", () => {
-    expect(
-      physicalPagePlan(2, 2, 2),
-      "the count is capped at what the files can fill"
-    ).toStrictEqual({ pages: 1, perPage: 2 });
-    expect(physicalPagePlan(2, 2, 3)).toStrictEqual({ pages: 2, perPage: 2 });
-  });
-});
-
-describe("the count line's numbers", () => {
-  it("range Stash's way, with the file total in place of the image count", () => {
-    expect(physicalIndexRange(1, 100, 316, 4)).toStrictEqual({
-      first: 1,
-      last: 100,
-    });
-    expect(
-      physicalIndexRange(4, 100, 316, 4),
-      "the last page ends at the file total"
-    ).toStrictEqual({ first: 301, last: 316 });
-    expect(
-      physicalIndexRange(2, 2, 3, 2),
-      "a page with one file left"
-    ).toStrictEqual({
-      first: 3,
-      last: 3,
-    });
-    expect(
-      physicalIndexRange(9, 2, 4, 4),
-      "a page past the files reports the last one, which is Stash's clamp"
-    ).toStrictEqual({ first: 4, last: 4 });
-    expect(
-      physicalIndexRange(4, 100, 511, 4),
-      "the last page takes the whole remainder, even past one page size"
-    ).toStrictEqual({ first: 301, last: 511 });
-    expect(
-      physicalIndexRange(4, 100, 511, 6),
-      "a page before the last still stops at one page size"
-    ).toStrictEqual({ first: 301, last: 400 });
-  });
-
-  it("is written with the interface's number formatting when there is one", () => {
-    expect(
-      physicalIndexText({} as never, 4, 100, 316, 4),
-      "without react-intl's formatter the bare digits are written"
-    ).toBe("301-316 of 316");
-    expect(physicalIndexText({} as never, 4, 100, 511, 4)).toBe(
-      "301-511 of 511"
-    );
   });
 });
