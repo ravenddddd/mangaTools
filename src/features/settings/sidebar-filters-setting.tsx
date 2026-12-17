@@ -3,8 +3,11 @@
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { resolveSelect } from "@/native/stash";
-import { fieldLabel } from "@/features/filters/filter-labels";
+import {
+  censorshipHeading,
+  fieldLabel,
+  translationGroupHeading,
+} from "@/features/filters/filter-labels";
 import { settings, type SettingsPatch } from "@/core/settings";
 import {
   SIDEBAR_FILTERS,
@@ -13,7 +16,7 @@ import {
   parseSidebarFilters,
   serializeSidebarFilters,
 } from "@/core/fields";
-import type { MangaToolsFieldName, MangaToolsOption } from "@/core/plugin-api";
+import { MultiSelectSetting } from "./settings-controls";
 
 /**
  * Which of this plugin's filters the gallery list's sidebar offers.
@@ -35,9 +38,7 @@ export function SidebarFiltersSetting(props: {
   persist: (patch: SettingsPatch) => void;
 }) {
   useLocale();
-  const Select = resolveSelect();
   const persist = props.persist;
-  if (!Select) return null;
 
   // The parent custom-fields switch hides this row with the master off; this
   // guard covers the remaining case where the master is on but all four
@@ -46,15 +47,12 @@ export function SidebarFiltersSetting(props: {
   // it is read again the moment a field is back on.
   if (!anyFieldShowing()) return null;
 
-  const available = SIDEBAR_FILTERS.filter((name) =>
-    fieldShowing(name as MangaToolsFieldName)
-  );
+  const available = SIDEBAR_FILTERS.filter((name) => fieldShowing(name));
 
   const labelOf = (name: string): string => {
     if (name === "language") return fieldLabel();
-    if (name === "censorship") return t("mangaTools.censorship.heading");
-    if (name === "translationGroup")
-      return t("mangaTools.translationGroup.heading");
+    if (name === "censorship") return censorshipHeading();
+    if (name === "translationGroup") return translationGroupHeading();
     return t("mangaTools.filter.original.isOriginal");
   };
 
@@ -69,43 +67,25 @@ export function SidebarFiltersSetting(props: {
   );
 
   return (
-    <div className="setting manga-tools-settings">
-      <div className="manga-tools-settings-block">
-        <h3>{t("mangaTools.settings.sidebarFilters.heading")}</h3>
-        <div className="sub-heading">
-          {t("mangaTools.settings.sidebarFilters.description")}
-        </div>
-        <div className="manga-tools-settings-control">
-          <Select
-            className="manga-tools-settings-select"
-            classNamePrefix="react-select"
-            // An id, so the tests can find this box the way they find the switches
-            // rather than by reading its placeholder in one locale.
-            inputId="mangaTools-sidebarFilters"
-            isMulti
-            isClearable
-            menuPlacement="auto"
-            placeholder={t("mangaTools.settings.sidebarFilters.placeholder")}
-            value={value}
-            options={options}
-            components={{ IndicatorSeparator: () => null }}
-            onChange={(selected: MangaToolsOption[] | null) => {
-              const ticked = (selected || []).map((o) => o.value);
-              // The hidden ones are written back as on: see the note above.
-              const hidden = SIDEBAR_FILTERS.filter(
-                (name) => available.indexOf(name as MangaToolsFieldName) === -1
-              );
-              const all = ticked.concat(hidden as string[]);
-
-              persist({
-                sidebarFilters: parseSidebarFilters(
-                  serializeSidebarFilters(all)
-                ),
-              });
-            }}
-          />
-        </div>
-      </div>
-    </div>
+    <MultiSelectSetting
+      inputId="mangaTools-sidebarFilters"
+      heading={t("mangaTools.settings.sidebarFilters.heading")}
+      subHeading={t("mangaTools.settings.sidebarFilters.description")}
+      placeholder={t("mangaTools.settings.sidebarFilters.placeholder")}
+      value={value}
+      options={options}
+      onChange={(selected) => {
+        const ticked = (selected || []).map((o) => o.value);
+        // The hidden ones are written back as on: see the note above.
+        const hidden = SIDEBAR_FILTERS.filter(
+          (name) => !available.includes(name)
+        );
+        persist({
+          sidebarFilters: parseSidebarFilters(
+            serializeSidebarFilters([...ticked, ...hidden])
+          ),
+        });
+      }}
+    />
   );
 }

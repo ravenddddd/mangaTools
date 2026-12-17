@@ -7,8 +7,12 @@ import {
   FormControl,
   FormSwitch,
   Icon,
+  resolveSelect,
   solidGlyph,
 } from "@/native/stash";
+import type { MangaToolsOption } from "@/core/plugin-api";
+
+const SELECT_COMPONENTS = { IndicatorSeparator: () => null };
 import { HelpIcon } from "./settings-help";
 import type { HelpExample } from "./settings-help";
 
@@ -22,7 +26,7 @@ import type { HelpExample } from "./settings-help";
  * drawn without one rather than with a stand-in letter — unlike the "?" that
  * opens a help panel, where the glyph *is* the affordance.
  */
-export function SettingsNote(props: { children: ReactNode }) {
+export function SettingNote(props: { children: ReactNode }) {
   return (
     <span className="d-block text-muted mt-1">
       <Icon icon={solidGlyph("faInfoCircle")} />
@@ -150,6 +154,46 @@ export function SelectSetting(props: {
   );
 }
 
+/** One multi-choice setting over Stash's react-select. */
+export function MultiSelectSetting(props: {
+  inputId?: string;
+  heading: string;
+  subHeading?: string;
+  placeholder: string;
+  value: MangaToolsOption[];
+  options: MangaToolsOption[];
+  formatOptionLabel?: (option: MangaToolsOption) => ReactNode;
+  onChange: (selected: MangaToolsOption[] | null) => void;
+}) {
+  const Select = resolveSelect();
+  if (!Select) return null;
+
+  return (
+    <div className="setting manga-tools-settings">
+      <div className="manga-tools-settings-block">
+        <h3>{props.heading}</h3>
+        <div className="sub-heading">{props.subHeading}</div>
+        <div className="manga-tools-settings-control">
+          <Select
+            className="manga-tools-settings-select"
+            classNamePrefix="react-select"
+            inputId={props.inputId}
+            isMulti
+            isClearable
+            menuPlacement="auto"
+            placeholder={props.placeholder}
+            value={props.value}
+            options={props.options}
+            formatOptionLabel={props.formatOptionLabel}
+            components={SELECT_COMPONENTS}
+            onChange={props.onChange}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * A switch and the rows that only mean anything under it.
  *
@@ -245,7 +289,7 @@ export function SettingSwitch(props: {
  *
  * Pattern from stashDiscoverLite's `features/settings/fields/setting-section.tsx`.
  */
-export function SettingsSection(props: {
+export function SettingSection(props: {
   heading: string;
   children: ReactNode;
 }) {

@@ -15,10 +15,11 @@ import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import {
   BooleanSetting,
+  MultiSelectSetting,
   SelectSetting,
+  SettingNote,
+  SettingSection,
   SettingSwitch,
-  SettingsNote,
-  SettingsSection,
 } from "./settings-controls";
 import { SidebarFiltersSetting } from "./sidebar-filters-setting";
 import { ClearFieldsSetting } from "./clear-fields";
@@ -27,7 +28,6 @@ import { formatLanguageOption } from "@/features/fields/language";
 import { fieldLabel } from "@/features/filters/filter-labels";
 import { ShopsSetting } from "@/features/shops/shop-editor";
 import { IconsSetting } from "@/features/icons/icon-settings";
-import { resolveSelect } from "@/native/stash";
 import {
   settings,
   type PluginSettings,
@@ -47,8 +47,6 @@ type BooleanSettingKey = {
 export function MangaToolsSettings() {
   useGlobalVersion();
   const locale = useLocale();
-
-  const Select = resolveSelect();
 
   /**
    * Saves one patch through the serialized queue; the optimistic change, the
@@ -77,7 +75,7 @@ export function MangaToolsSettings() {
   // No description on a field's own switch: heading and switch is the whole of
   // what it has to say, and what turning one off does — including that the values
   // stay on the galleries — is said once, on the master switch above.
-  const field = (id: string, heading: string, key: BooleanSettingKey) => (
+  const fieldSwitch = (id: string, heading: string, key: BooleanSettingKey) => (
     <BooleanSetting
       id={id}
       heading={heading}
@@ -88,7 +86,7 @@ export function MangaToolsSettings() {
 
   return (
     <>
-      <SettingsSection heading={t("mangaTools.settings.sections.reader")}>
+      <SettingSection heading={t("mangaTools.settings.sections.reader")}>
         {/* One child: physical pages. It changes what a page *is* — a file
           occurrence instead of an image — and it only has anywhere to be read
           while this half draws the lightbox, which is why it is here and not
@@ -102,23 +100,23 @@ export function MangaToolsSettings() {
           subHeading={
             <>
               {t("mangaTools.settings.readerTakeover.description")}
-              <SettingsNote>
+              <SettingNote>
                 {t("mangaTools.settings.readerTakeover.note")}
-              </SettingsNote>
+              </SettingNote>
             </>
           }
           checked={settings.readerTakeover}
           onChange={writeFlag("readerTakeover")}
         >
-          <SettingSwitch
+          <BooleanSetting
             id="mangaTools-physicalPages"
             heading={t("mangaTools.settings.physicalPages.heading")}
             subHeading={
               <>
                 {t("mangaTools.settings.physicalPages.description")}
-                <SettingsNote>
+                <SettingNote>
                   {t("mangaTools.settings.physicalPages.note")}
-                </SettingsNote>
+                </SettingNote>
               </>
             }
             checked
@@ -126,9 +124,9 @@ export function MangaToolsSettings() {
             onChange={() => undefined}
           />
         </SettingSwitch>
-      </SettingsSection>
+      </SettingSection>
 
-      <SettingsSection heading={t("mangaTools.settings.sections.chapters")}>
+      <SettingSection heading={t("mangaTools.settings.sections.chapters")}>
         {/* No children, and a muted note inside the description — the same shape
           as the lightbox above, because it is the same kind of sentence: what
           this row is about, said in one more line. What it used to be was a row
@@ -141,17 +139,17 @@ export function MangaToolsSettings() {
           subHeading={
             <>
               {t("mangaTools.settings.manageChapters.description")}
-              <SettingsNote>
+              <SettingNote>
                 {t("mangaTools.settings.manageChapters.note")}
-              </SettingsNote>
+              </SettingNote>
             </>
           }
           checked={settings.manageChapters}
           onChange={writeFlag("manageChapters")}
         />
-      </SettingsSection>
+      </SettingSection>
 
-      <SettingsSection heading={t("mangaTools.settings.sections.shops")}>
+      <SettingSection heading={t("mangaTools.settings.sections.shops")}>
         {/* The list editor sits in the switch row, left of the switch, the way
           discoverLite places a provider's Settings button beside its select. */}
         <SettingSwitch
@@ -164,9 +162,9 @@ export function MangaToolsSettings() {
             settings.shopLinks ? <ShopsSetting persist={persist} /> : null
           }
         />
-      </SettingsSection>
+      </SettingSection>
 
-      <SettingsSection heading={t("mangaTools.settings.sections.fields")}>
+      <SettingSection heading={t("mangaTools.settings.sections.fields")}>
         <SettingSwitch
           id="mangaTools-fields"
           heading={t("mangaTools.settings.fields.heading")}
@@ -180,42 +178,24 @@ export function MangaToolsSettings() {
             checked={settings.fieldLanguage}
             onChange={writeFlag("fieldLanguage")}
           >
-            {Select ? (
-              <div className="setting manga-tools-settings">
-                <div className="manga-tools-settings-block">
-                  <h3>{t("mangaTools.settings.enabledLanguages.heading")}</h3>
-                  <div className="sub-heading">
-                    {t("mangaTools.settings.enabledLanguages.description")}
-                  </div>
-                  <div className="manga-tools-settings-control">
-                    <Select
-                      className="manga-tools-settings-select"
-                      classNamePrefix="react-select"
-                      isMulti
-                      isClearable
-                      // Flip the menu above the control when there is not enough room
-                      // below (the plugin is usually the last entry on the page).
-                      menuPlacement="auto"
-                      placeholder={t(
-                        "mangaTools.settings.enabledLanguages.placeholder"
-                      )}
-                      value={value}
-                      options={options}
-                      formatOptionLabel={formatLanguageOption}
-                      components={{ IndicatorSeparator: () => null }}
-                      onChange={(selected: MangaToolsOption[] | null) => {
-                        const codes = (selected || []).map((o) => o.value);
-                        persist({
-                          enabledLanguages: parseEnabledLanguages(
-                            serializeEnabledLanguages(codes)
-                          ),
-                        });
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            ) : null}
+            <MultiSelectSetting
+              heading={t("mangaTools.settings.enabledLanguages.heading")}
+              subHeading={t("mangaTools.settings.enabledLanguages.description")}
+              placeholder={t(
+                "mangaTools.settings.enabledLanguages.placeholder"
+              )}
+              value={value}
+              options={options}
+              formatOptionLabel={formatLanguageOption}
+              onChange={(selected) => {
+                const codes = (selected || []).map((o) => o.value);
+                persist({
+                  enabledLanguages: parseEnabledLanguages(
+                    serializeEnabledLanguages(codes)
+                  ),
+                });
+              }}
+            />
 
             <BooleanSetting
               id="mangaTools-showFlags"
@@ -238,7 +218,7 @@ export function MangaToolsSettings() {
             />
           </SettingSwitch>
 
-          {field(
+          {fieldSwitch(
             "mangaTools-fieldCensorship",
             t("mangaTools.censorship.heading"),
             "fieldCensorship"
@@ -275,7 +255,7 @@ export function MangaToolsSettings() {
             />
           </SettingSwitch>
 
-          {field(
+          {fieldSwitch(
             "mangaTools-fieldOriginal",
             // The field's own name, not the raw state's: this switch turns the
             // field on and off, and "Raw" is the name of one of its two values — the
@@ -289,9 +269,9 @@ export function MangaToolsSettings() {
             nothing for the sidebar filters to filter. */}
           <SidebarFiltersSetting persist={persist} />
         </SettingSwitch>
-      </SettingsSection>
+      </SettingSection>
 
-      <SettingsSection heading={t("mangaTools.settings.display.heading")}>
+      <SettingSection heading={t("mangaTools.settings.display.heading")}>
         {/* How the manga info blocks look and behave, rather than which custom
           fields exist. Its own section so turning the custom fields off does
           not hide it.
@@ -321,9 +301,9 @@ export function MangaToolsSettings() {
           checked={settings.hidePerformers}
           onChange={writeFlag("hidePerformers")}
         />
-      </SettingsSection>
+      </SettingSection>
 
-      <SettingsSection heading={t("mangaTools.settings.sections.mark")}>
+      <SettingSection heading={t("mangaTools.settings.sections.mark")}>
         {/* These three are siblings rather than a switch and its rows: there is no
           feature to own them. Two have no description — "ask before unmarking" and
           "the mark on a cover" are the whole of what their headings say. Only the
@@ -358,14 +338,14 @@ export function MangaToolsSettings() {
           what this plugin's symbols look like — and a heading above a row that
           already says "Icons" would be one layer more than the thing has. */}
         <IconsSetting persist={persist} />
-      </SettingsSection>
+      </SettingSection>
 
       {/* Last on the page: it is not part of how the plugin behaves, it is what to
           do with its data on the way out. The row only queues a task — see
           clear-fields.tsx for why that is a task and not a loop here. */}
-      <SettingsSection heading={t("mangaTools.settings.sections.maintenance")}>
+      <SettingSection heading={t("mangaTools.settings.sections.maintenance")}>
         <ClearFieldsSetting />
-      </SettingsSection>
+      </SettingSection>
     </>
   );
 }

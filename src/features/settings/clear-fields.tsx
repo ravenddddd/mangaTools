@@ -26,9 +26,15 @@ import { useLocale } from "@/i18n/use-locale";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import { stashClient } from "@/core/client";
 import { Button, FormSwitch } from "@/native/stash";
-
-/** This plugin's id, as Stash names it — the manifest's filename */
-const PLUGIN_ID = "mangaTools";
+import { PLUGIN_ID } from "@/core/plugin-id";
+import {
+  CENSORSHIP_FIELD_NAME,
+  CHAPTER_FIELD_NAME,
+  FIELD_NAME,
+  MANGA_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+} from "@/core/fields";
 
 /**
  * Must match the task's `name` in mangaTools.yml — the id Stash looks it up by.
@@ -49,12 +55,12 @@ export const CLEAR_FIELDS_TASK = "Survey the plugin's fields";
  * is why `all` is the manifest's default rather than this list being the whole truth.
  */
 export const CLEARABLE_FIELDS = [
-  "plugin.mangaTools.manga",
-  "plugin.mangaTools.language",
-  "plugin.mangaTools.censorship",
-  "plugin.mangaTools.original",
-  "plugin.mangaTools.translationGroup",
-  "plugin.mangaTools.chapters",
+  MANGA_FIELD_NAME,
+  FIELD_NAME,
+  CENSORSHIP_FIELD_NAME,
+  ORIGINAL_FIELD_NAME,
+  TRANSLATION_GROUP_FIELD_NAME,
+  CHAPTER_FIELD_NAME,
 ];
 
 /**
@@ -75,23 +81,23 @@ export function clearTaskArgs(
   fields: string[],
   dryRun: boolean
 ): Record<string, string> {
+  const all = CLEARABLE_FIELDS.every((field) => fields.includes(field));
+
   return {
     mode: "task",
-    fields:
-      fields.length === CLEARABLE_FIELDS.length ? "all" : fields.join(","),
+    fields: all ? "all" : fields.join(","),
     dryRun: dryRun ? "true" : "false",
   };
 }
 
 /** The message id for one field's label in the dialog */
 const LABEL_OF: Record<string, string> = {
-  "plugin.mangaTools.manga": "mangaTools.clearFields.manga",
-  "plugin.mangaTools.language": "mangaTools.clearFields.language",
-  "plugin.mangaTools.censorship": "mangaTools.clearFields.censorship",
-  "plugin.mangaTools.original": "mangaTools.clearFields.original",
-  "plugin.mangaTools.translationGroup":
-    "mangaTools.clearFields.translationGroup",
-  "plugin.mangaTools.chapters": "mangaTools.clearFields.chapters",
+  [MANGA_FIELD_NAME]: "mangaTools.clearFields.manga",
+  [FIELD_NAME]: "mangaTools.clearFields.language",
+  [CENSORSHIP_FIELD_NAME]: "mangaTools.clearFields.censorship",
+  [ORIGINAL_FIELD_NAME]: "mangaTools.clearFields.original",
+  [TRANSLATION_GROUP_FIELD_NAME]: "mangaTools.clearFields.translationGroup",
+  [CHAPTER_FIELD_NAME]: "mangaTools.clearFields.chapters",
 };
 
 const RUN_TASK_MUTATION = [
@@ -110,7 +116,7 @@ let runTaskDocument: unknown = null;
  * and the row has a line to say so. A rejected promise is the server's own answer
  * and is reported the same way by the caller.
  */
-function queueClear(
+function queueClearTask(
   args: Record<string, string>,
   description: string
 ): Promise<boolean> {
@@ -192,7 +198,7 @@ export function scanFrom(data: unknown): ClearFieldTotals {
 }
 
 /** The numbers for the dialog, or null while they are on their way */
-function loadTotals(): Promise<ClearFieldTotals | null> {
+function loadClearFieldTotals(): Promise<ClearFieldTotals | null> {
   const client = stashClient();
   if (!client) return Promise.resolve(null);
 
@@ -231,37 +237,31 @@ function SwitchRow(props: {
 export function ClearFieldsSetting() {
   useLocale();
 
-  const openState = React.useState(false);
-  const open = openState[0];
-  const setOpen = openState[1];
-
-  const chosenState = React.useState<string[]>(CLEARABLE_FIELDS.slice());
-  const chosen = chosenState[0];
-  const setChosen = chosenState[1];
-
-  const dryState = React.useState(true);
-  const dryRun = dryState[0];
-  const setDryRun = dryState[1];
-
-  const busyState = React.useState(false);
-  const busy = busyState[0];
-  const setBusy = busyState[1];
-
-  const noticeState = React.useState("");
-  const notice = noticeState[0];
-  const setNotice = noticeState[1];
+  const [open, setOpen] = React.useState(false);
+  const [chosen, setChosen] = React.useState<string[]>(() =>
+    CLEARABLE_FIELDS.slice()
+  );
+  const [dryRun, setDryRun] = React.useState(true);
+  const [busy, setBusy] = React.useState(false);
+  const [notice, setNotice] = React.useState("");
 
   // How many galleries carry each field, and how many in total, asked for when the
   // dialog opens so the switches say what choosing them would touch. Null until
   // the answer lands.
-  const totalsState = React.useState<ClearFieldTotals | null>(null);
-  const totals = totalsState[0];
-  const setTotals = totalsState[1];
+  const [totals, setTotals] = React.useState<ClearFieldTotals | null>(null);
+  const totalsRequest = React.useRef(0);
 
   const openDialog = () => {
+    const request = ++totalsRequest.current;
     setTotals(null);
     setOpen(true);
-    loadTotals().then(setTotals);
+    void loadClearFieldTotals().then((next) => {
+      if (totalsRequest.current === request) setTotals(next);
+    });
+  };
+
+  const closeDialog = () => {
+    setOpen(false);
   };
 
   /** Adds or removes one field, keeping the dialog's own order */
@@ -280,7 +280,7 @@ export function ClearFieldsSetting() {
   const confirm = () => {
     setBusy(true);
     setNotice("");
-    queueClear(
+    queueClearTask(
       clearTaskArgs(chosen, dryRun),
       t("mangaTools.clearFields.job")
     ).then(
@@ -290,7 +290,7 @@ export function ClearFieldsSetting() {
           setNotice(t("mangaTools.clearFields.failed"));
           return;
         }
-        setOpen(false);
+        closeDialog();
         setNotice(t("mangaTools.clearFields.queued"));
       },
       (e: unknown) => {
@@ -327,7 +327,7 @@ export function ClearFieldsSetting() {
       <Modal
         show
         onHide={() => {
-          if (!busy) setOpen(false);
+          if (!busy) closeDialog();
         }}
       >
         <div className="modal-header">
@@ -372,7 +372,7 @@ export function ClearFieldsSetting() {
               className="ml-2"
               variant="secondary"
               disabled={busy}
-              onClick={() => setOpen(false)}
+              onClick={closeDialog}
             >
               {t("mangaTools.clearFields.cancel")}
             </Button>
