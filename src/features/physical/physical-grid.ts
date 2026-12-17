@@ -218,18 +218,20 @@ export function physicalPagePlan(
  * Stash's own arithmetic (`PaginationIndex` in `List/Pagination.tsx`) with the
  * file total in place of the deduplicated one. Kept beside the plan because the
  * two have to agree: a page the plan clamps to must not report another page's
- * range, and the last page's M is the file total.
+ * range, and the last page takes the whole remainder, so its M is the file total.
  */
 export function physicalIndexRange(
   page: number,
   perPage: number,
-  total: number
+  total: number,
+  pages: number
 ): { first: number; last: number } {
   const size = Math.max(1, Math.floor(perPage) || 1);
   const count = Math.max(0, Math.floor(total) || 0);
   const at = Math.max(1, Math.floor(page) || 1);
   const first = Math.min((at - 1) * size + 1, count);
-  return { first, last: Math.min(first + size - 1, count) };
+  const lastPage = at >= Math.max(1, Math.floor(pages) || 1);
+  return { first, last: lastPage ? count : Math.min(first + size - 1, count) };
 }
 
 /**
@@ -244,9 +246,10 @@ export function physicalIndexText(
   intl: MangaToolsIntl,
   page: number,
   perPage: number,
-  total: number
+  total: number,
+  pages: number
 ): string {
-  const range = physicalIndexRange(page, perPage, total);
+  const range = physicalIndexRange(page, perPage, total, pages);
   const number = (value: number) =>
     typeof intl.formatNumber === "function"
       ? intl.formatNumber(value)
@@ -481,14 +484,8 @@ export function expandPhysicalPage(
   const wanted = Number(filter?.currentPage) || 1;
   const page = Math.min(Math.max(1, wanted), plan.pages);
 
-  const start = (page - 1) * plan.perPage;
-  // The chosen page size everywhere, and everything left on the last page — the
-  // page count is Stash's, so the remainder has to land somewhere.
-  const end =
-    page >= plan.pages
-      ? grid.total
-      : Math.min(start + plan.perPage, grid.total);
-  const files = grid.files.slice(start, end);
+  const range = physicalIndexRange(page, plan.perPage, grid.total, plan.pages);
+  const files = grid.files.slice(range.first - 1, range.last);
   const images = files.map(occurrenceOf);
 
   // Selection is by image: every occurrence of a selected image is selected, and
@@ -644,7 +641,8 @@ function registerListPatch(): void {
             intl,
             expanded.page,
             expanded.perPage,
-            expanded.total
+            expanded.total,
+            expanded.pages
           )
         );
       } else {

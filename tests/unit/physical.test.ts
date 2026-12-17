@@ -154,31 +154,42 @@ describe("the physical page plan", () => {
 
 describe("the count line's numbers", () => {
   it("range Stash's way, with the file total in place of the image count", () => {
-    expect(physicalIndexRange(1, 100, 316)).toStrictEqual({
+    expect(physicalIndexRange(1, 100, 316, 4)).toStrictEqual({
       first: 1,
       last: 100,
     });
     expect(
-      physicalIndexRange(4, 100, 316),
+      physicalIndexRange(4, 100, 316, 4),
       "the last page ends at the file total"
     ).toStrictEqual({ first: 301, last: 316 });
     expect(
-      physicalIndexRange(2, 2, 3),
+      physicalIndexRange(2, 2, 3, 2),
       "a page with one file left"
     ).toStrictEqual({
       first: 3,
       last: 3,
     });
     expect(
-      physicalIndexRange(9, 2, 4),
+      physicalIndexRange(9, 2, 4, 4),
       "a page past the files reports the last one, which is Stash's clamp"
     ).toStrictEqual({ first: 4, last: 4 });
+    expect(
+      physicalIndexRange(4, 100, 511, 4),
+      "the last page takes the whole remainder, even past one page size"
+    ).toStrictEqual({ first: 301, last: 511 });
+    expect(
+      physicalIndexRange(4, 100, 511, 6),
+      "a page before the last still stops at one page size"
+    ).toStrictEqual({ first: 301, last: 400 });
   });
 
   it("is written with the interface's number formatting when there is one", () => {
     expect(
-      physicalIndexText({} as never, 4, 100, 316),
+      physicalIndexText({} as never, 4, 100, 316, 4),
       "without react-intl's formatter the bare digits are written"
     ).toBe("301-316 of 316");
+    expect(physicalIndexText({} as never, 4, 100, 511, 4)).toBe(
+      "301-511 of 511"
+    );
   });
 });

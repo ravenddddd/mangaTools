@@ -83,7 +83,8 @@ describe("the line's numbers", () => {
         { formatNumber: (n: number) => `[${n}]` } as never,
         1,
         2,
-        4
+        4,
+        2
       ),
       "every number, not just the file total"
     ).toBe("[1]-[2] of [4]");
