@@ -284,6 +284,7 @@ const FontAwesomeSolid = {
   faSearchMinus: "faSearchMinus",
   faExpand: "faExpand",
   faQuestionCircle: "faQuestionCircle",
+  faLayerGroup: "faLayerGroup",
   faChessPawn: "faChessPawn",
   faChessKnight: "faChessKnight",
   faChessBoard: "faChessBoard",

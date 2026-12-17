@@ -98,6 +98,10 @@ describe("the button", () => {
     expect(button).toBeTruthy();
     expect(button?.getAttribute("aria-pressed")).toBe("true");
     expect(
+      button?.querySelector(".fa-icon"),
+      "the button draws its icon"
+    ).toBeTruthy();
+    expect(
       document.querySelector(".manga-tools-physical-host")
         ?.previousElementSibling?.className,
       "the mount point follows Stash's own last control"

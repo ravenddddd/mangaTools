@@ -32,10 +32,10 @@ import { t } from "@/i18n";
 import { useHost } from "@/ui/use-host";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
+import { replaceSearch } from "@/core/location";
 import { currentGalleryId } from "@/core/store";
 import { physicalPageMode } from "@/core/fields";
-
-const PluginApi = requirePluginApi();
+import { Button, Icon, solidGlyph } from "@/native/stash";
 
 /** Stash's own end-of-toolbar control — see ZoomSlider.tsx */
 const SLIDER_SELECTOR = ".zoom-slider-container";
@@ -162,7 +162,7 @@ export function PhysicalPagesButton(props: {
   files?: { imageId: string }[] | null;
 }) {
   useLocale();
-  const history = PluginApi.libraries.ReactRouterDOM.useHistory();
+  const history = requirePluginApi().libraries.ReactRouterDOM.useHistory();
 
   const shown = physicalPageMode() && currentGalleryId() !== "";
 
@@ -172,28 +172,22 @@ export function PhysicalPagesButton(props: {
   const host = useHost(ensureHost, shown);
   if (!shown || !host) return null;
 
-  const Bootstrap = PluginApi.libraries.Bootstrap;
-  if (!Bootstrap) return null;
-
   const pressed = isPhysicalView(props.filter) && !!props.files?.length;
   const repeats = pressed ? repeatingPages(props.files) : 0;
 
   return createPortal(
-    <Bootstrap.Button
+    <Button
       variant="secondary"
       active={pressed}
       title={titleFor(pressed, repeats)}
       aria-pressed={pressed}
       className="manga-tools-physical-button"
       onClick={() => {
-        const search = physicalQuery(history.location.search);
-        history.replace(Object.assign({}, history.location, { search }));
+        replaceSearch(history, physicalQuery(history.location.search));
       }}
     >
-      <PluginApi.components.Icon
-        icon={PluginApi.libraries.FontAwesomeSolid?.faLayerGroup}
-      />
-    </Bootstrap.Button>,
+      <Icon icon={solidGlyph("faLayerGroup")} />
+    </Button>,
     host
   );
 }

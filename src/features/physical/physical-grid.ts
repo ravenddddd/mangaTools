@@ -35,6 +35,7 @@
 import { React } from "@/ui/react";
 import {
   type GalleryFileEntry,
+  type GalleryFileList,
   fetchGalleryFiles,
   fetchGalleryScope,
 } from "@/core/gallery-files";
@@ -46,18 +47,15 @@ import {
   useGlobalVersion,
 } from "@/core/store";
 import { noteFired, registerPatch } from "@/core/patches";
-import { PhysicalPagesButton } from "./physical-button";
+import {
+  PhysicalPagesButton,
+  isPhysicalView,
+  type MangaToolsPhysicalFilter,
+} from "./physical-button";
 import { physicalPageMode } from "@/core/fields";
 
-/** What the list needs from a gallery's files, once they have been read. */
-export interface GalleryGrid {
-  files: GalleryFileEntry[];
-  /** Every file in the gallery's scope, videos included — the revalidation count */
-  total: number;
-}
-
-const cache = new Map<string, GalleryGrid>();
-const inFlight = new Map<string, Promise<GalleryGrid>>();
+const cache = new Map<string, GalleryFileList>();
+const inFlight = new Map<string, Promise<GalleryFileList>>();
 /** Bumped by an invalidation, so a load that started before it cannot re-cache. */
 let cacheGeneration = 0;
 /** The ImageList patch, told that its list is gone and it has to read again. */
@@ -133,7 +131,10 @@ export function rememberPhysicalGrid<T>(
  * its first pass, which is what the count line's assertions need. `load` is what
  * fills this cache in a browser.
  */
-export function primePhysicalGrid(galleryId: string, grid: GalleryGrid): void {
+export function primePhysicalGrid(
+  galleryId: string,
+  grid: GalleryFileList
+): void {
   rememberPhysicalGrid(cache, galleryId, grid);
 }
 
@@ -145,7 +146,7 @@ export function primePhysicalGrid(galleryId: string, grid: GalleryGrid): void {
  * calls. A load already in flight when that happens must not put the pre-deletion
  * list back, hence the generation.
  */
-function load(galleryId: string): Promise<GalleryGrid> {
+function load(galleryId: string): Promise<GalleryFileList> {
   const cached = cache.get(galleryId);
   if (cached) return Promise.resolve(cached);
 
@@ -153,7 +154,7 @@ function load(galleryId: string): Promise<GalleryGrid> {
   if (waiting) return waiting;
 
   const generation = cacheGeneration;
-  let promise: Promise<GalleryGrid>;
+  let promise: Promise<GalleryFileList>;
   promise = fetchGalleryScope(galleryId)
     .then((scope) =>
       scope
@@ -161,14 +162,13 @@ function load(galleryId: string): Promise<GalleryGrid> {
         : { files: [], total: 0 }
     )
     .then((list) => {
-      const grid: GalleryGrid = { files: list.files, total: list.total };
       if (generation === cacheGeneration) {
-        rememberPhysicalGrid(cache, galleryId, grid);
+        rememberPhysicalGrid(cache, galleryId, list);
       }
       // Only this load's own entry: an invalidation may already have cleared it
       // and a newer load put its own promise there.
       if (inFlight.get(galleryId) === promise) inFlight.delete(galleryId);
-      return grid;
+      return list;
     })
     .catch((error: unknown) => {
       if (inFlight.get(galleryId) === promise) inFlight.delete(galleryId);
@@ -366,15 +366,9 @@ export function restorePhysicalIndex(): boolean {
 
 /** The props this module reads off `ImageList`, which Stash types only as `any`. */
 interface ImageListProps {
-  filter?: {
-    sortBy?: string;
-    sortDirection?: string;
+  filter?: MangaToolsPhysicalFilter & {
     currentPage?: number;
     itemsPerPage?: number;
-    displayMode?: string;
-    /** The search box, and any criterion the reader added. */
-    searchTerm?: string;
-    criteria?: unknown[];
   };
   images?: Occurrence[];
   totalCount?: number;
@@ -482,21 +476,10 @@ export interface PhysicalPage {
  */
 export function expandPhysicalPage(
   props: ImageListProps,
-  grid: GalleryGrid
+  grid: GalleryFileList
 ): PhysicalPage | null {
   const filter = props.filter;
-  if (filter?.sortBy !== "path") return null;
-  if (String(filter?.sortDirection || "").toUpperCase() !== "ASC") return null;
-
-  // **A filtered list keeps Stash's own results.** The expansion starts from the
-  // gallery's whole file list and would ignore the search box and every criterion
-  // — showing a page of images the query did not return. What a *filtered*
-  // occurrence list would mean (only the occurrences of the matched images?) is a
-  // question of its own; until it is answered, the deduplicated results are the
-  // honest ones.
-  if (filter?.searchTerm) return null;
-  if ((filter?.criteria?.length ?? 0) > 0) return null;
-
+  if (!isPhysicalView(filter)) return null;
   if (!grid || grid.files.length === 0) return null;
 
   const userPerPage = Math.max(1, Number(filter?.itemsPerPage) || 100);
@@ -629,9 +612,9 @@ function registerListPatch(): void {
     const selectRef = React.useRef<ImageListProps["onSelectChange"]>(undefined);
     selectRef.current = props.onSelectChange;
 
-    const change = React.useCallback(
-      (synthetic: string, chosen: boolean, shiftKey: boolean) => {
-        selectRef.current?.(realImageId(synthetic), chosen, shiftKey);
+    const selectImage = React.useCallback(
+      (imageId: string, chosen: boolean, shiftKey: boolean) => {
+        selectRef.current?.(imageId, chosen, shiftKey);
       },
       []
     );
@@ -639,7 +622,7 @@ function registerListPatch(): void {
     const expanded = React.useMemo(
       () =>
         mode && grid
-          ? expandPhysicalPage({ ...props, onSelectChange: change }, grid)
+          ? expandPhysicalPage({ ...props, onSelectChange: selectImage }, grid)
           : null,
       [
         mode,
@@ -654,7 +637,7 @@ function registerListPatch(): void {
         pageCount,
         totalCount,
         selectedIds,
-        change,
+        selectImage,
       ]
     );
 

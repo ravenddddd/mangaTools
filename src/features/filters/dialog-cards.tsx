@@ -21,11 +21,11 @@
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
 import { requirePluginApi } from "@/core/plugin-api";
+import { replaceSearch } from "@/core/location";
 import {
   fieldConditionsQuery,
   isEmptySelection,
   presenceConditions,
-  replaceSearch,
   sameSelection,
   toggleExcluded,
   toggleIncluded,

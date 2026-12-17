@@ -25,6 +25,7 @@ import {
   isConditionOf,
 } from "./filter-types";
 import { type CensorshipValue, normalizeCensorship } from "@/core/censorship";
+import { replaceSearch } from "@/core/location";
 
 /**
  * Is this criterion, as a whole, the language filter?
@@ -549,19 +550,6 @@ export function galleryFilterWithoutField(
   if (typeof makeFilter !== "function") return null;
   const result = makeFilter.call(next);
   return result && typeof result === "object" ? result : null;
-}
-
-/**
- * Replaces the filter's query string in the current history entry.
- *
- * Stash's list hook re-reads the URL on every location change, so this is the
- * one write path every filter surface takes.
- */
-export function replaceSearch(
-  history: MangaToolsHistory,
-  search: string
-): void {
-  history.replace(Object.assign({}, history.location, { search: search }));
 }
 
 /**

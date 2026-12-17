@@ -16,7 +16,6 @@ import "./fakes/intl";
 import { patches } from "./fakes/plugin-api";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import type { GalleryGrid } from "../../src/features/physical/physical-grid";
 import {
   expandPhysicalPage,
   forgetPhysicalGrids,
@@ -28,6 +27,7 @@ import {
 import { forgetsGridAfter } from "../../src/core/store";
 import { settings } from "../../src/core/settings";
 import {
+  type GalleryFileList,
   GALLERY_FILES_QUERY_TEXT,
   GALLERY_FILES_WITH_IMAGES_QUERY_TEXT,
   GALLERY_FILE_COUNT_QUERY_TEXT,
@@ -55,7 +55,7 @@ const file = (
   fileId: string,
   imageId: string,
   path: string
-): GalleryGrid["files"][number] => ({
+): GalleryFileList["files"][number] => ({
   fileId,
   imageId,
   path,
@@ -72,7 +72,7 @@ const file = (
 });
 
 // 1001 occurs twice — the duplicate the mode exists for — and 1003 once.
-const GRID: GalleryGrid = {
+const GRID: GalleryFileList = {
   total: 4,
   files: [
     file("p1", "1001", "/zip/001.jpg"),
@@ -198,7 +198,7 @@ describe("one physical page", () => {
   });
 
   it("clamps a page past the files to the last page that exists", () => {
-    const short: GalleryGrid = { total: 2, files: GRID.files.slice(0, 2) };
+    const short: GalleryFileList = { total: 2, files: GRID.files.slice(0, 2) };
     const past = expandPhysicalPage(
       listProps({
         pageCount: 2,
@@ -358,7 +358,7 @@ describe("the expansion's memo", () => {
   }
 
   it("re-reads the filter it was given, so a search is honoured and a cleared one comes back", () => {
-    const grid: GalleryGrid = { total: 4, files: GRID.files };
+    const grid: GalleryFileList = { total: 4, files: GRID.files };
     primePhysicalGrid("801", grid);
 
     const list = renderList(listProps());
@@ -392,8 +392,26 @@ describe("the expansion's memo", () => {
     ).toBe(2);
   });
 
+  it("forwards occurrence selection to the latest parent handler", () => {
+    const grid: GalleryFileList = { total: 4, files: GRID.files };
+    primePhysicalGrid("801", grid);
+    const calls: unknown[][] = [];
+    const list = renderList(
+      listProps({
+        onSelectChange: (id, selected, shiftKey) => {
+          calls.push([id, selected, shiftKey]);
+        },
+      })
+    );
+    const handed = list.last() as {
+      onSelectChange?: (id: string, chosen: boolean, shiftKey: boolean) => void;
+    };
+    handed.onSelectChange?.("1001::p3", true, false);
+    expect(calls).toStrictEqual([["1001", true, false]]);
+  });
+
   it("re-reads live image metadata when the list supplies new images", () => {
-    const grid: GalleryGrid = { total: 4, files: GRID.files };
+    const grid: GalleryFileList = { total: 4, files: GRID.files };
     primePhysicalGrid("801", grid);
     const live = (title: string) =>
       [{ id: "1001", title }] as unknown as ListProps["images"];
@@ -443,7 +461,7 @@ describe("the ImageCard patch", () => {
 
 describe("the file cache", () => {
   it("does not keep every gallery", () => {
-    const cache = new Map<string, GalleryGrid>();
+    const cache = new Map<string, GalleryFileList>();
     for (let i = 0; i < 10; i++) {
       rememberPhysicalGrid(cache, "g" + i, { files: [], total: 0 });
     }

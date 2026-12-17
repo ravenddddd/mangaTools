@@ -1,4 +1,6 @@
 /** Where the plugin is, as Stash's URL says. */
+import type { MangaToolsHistory } from "./plugin-api";
+
 /**
  * The path to act on: the browser's, which is always the current one.
  *
@@ -50,4 +52,17 @@ export function isGalleryContext(): boolean {
 export function currentGalleryId(): string {
   const m = /^\/galleries\/(\d+)(?:\/|$)/.exec(pathNow());
   return m ? m[1] : "";
+}
+
+/**
+ * Replaces the filter's query string in the current history entry.
+ *
+ * Stash's list hook re-reads the URL on every location change, so this is the
+ * one write path every filter surface takes.
+ */
+export function replaceSearch(
+  history: MangaToolsHistory,
+  search: string
+): void {
+  history.replace(Object.assign({}, history.location, { search }));
 }

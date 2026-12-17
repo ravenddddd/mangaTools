@@ -7,7 +7,8 @@
  */
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
-import { removeConditionQuery, replaceSearch } from "./filter-query";
+import { replaceSearch } from "@/core/location";
+import { removeConditionQuery } from "./filter-query";
 import {
   TAG_SELECTOR,
   isTagOf,
