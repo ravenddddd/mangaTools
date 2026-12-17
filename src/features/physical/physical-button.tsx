@@ -175,7 +175,7 @@ export function PhysicalPagesButton(props: {
   const Bootstrap = PluginApi.libraries.Bootstrap;
   if (!Bootstrap) return null;
 
-  const pressed = isPhysicalView(props.filter);
+  const pressed = isPhysicalView(props.filter) && !!props.files?.length;
   const repeats = pressed ? repeatingPages(props.files) : 0;
 
   return createPortal(

@@ -104,6 +104,22 @@ describe("the button", () => {
     ).toContain("zoom-slider-container");
   });
 
+  it("is not pressed when there are no physical files to show", () => {
+    toolbar();
+    render(
+      React.createElement(PhysicalPagesButton, {
+        filter: filter(),
+        files: [],
+      })
+    );
+
+    const button = document.querySelector(
+      ".manga-tools-physical-button"
+    ) as HTMLElement;
+    expect(button).toBeTruthy();
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("puts the list into the mode when pressed", () => {
     toolbar();
     render(

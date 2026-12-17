@@ -51,14 +51,17 @@ export function refreshesStoreAfter(name: string | null): boolean {
 }
 
 /**
- * Whether a mutation's operation name changes what images a gallery holds.
+ * Whether a mutation's operation name changes what the physical grid should show.
  *
- * A deletion is the one Stash mutation that can make the Images tab's file list
- * wrong: the list refetches from Apollo without the deleted images, but the
- * physical grid was expanded from files this plugin cached, and nothing in that
- * refetch touches the cache. Exported for the unit tests, like the predicate
- * above — the wrapper's branches cannot be told apart by counting queries.
+ * A deletion changes membership; an image edit changes the metadata the cached
+ * clones carry. Either way the list refetches from Apollo while the physical grid
+ * was expanded from a cache that nothing in that refetch touches.
  */
 export function forgetsGridAfter(name: string | null): boolean {
-  return name === "ImageDestroy" || name === "ImagesDestroy";
+  return (
+    name === "ImageDestroy" ||
+    name === "ImagesDestroy" ||
+    name === "ImageUpdate" ||
+    name === "ImagesUpdate"
+  );
 }

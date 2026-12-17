@@ -151,6 +151,37 @@ describe("one physical page", () => {
     expect(page?.total).toBe(4);
   });
 
+  it("uses live image metadata when the list has the image", () => {
+    const live = {
+      id: "1001",
+      title: "Fresh title",
+      paths: {
+        image: "/fresh/1001",
+        thumbnail: "/fresh/t",
+        preview: "/fresh/p",
+      },
+      tags: [{ id: "fresh-tag" }],
+      performers: [],
+      galleries: [],
+      studio: null,
+      organized: true,
+      o_counter: 7,
+    };
+    const page = expandPhysicalPage(
+      listProps({ images: [live] as never }),
+      GRID
+    );
+
+    expect(page?.images[0].title).toBe("Fresh title");
+    expect(page?.images[0].o_counter).toBe(7);
+    expect(page?.images[0].organized).toBe(true);
+    expect(page?.images[0].tags).toStrictEqual([{ id: "fresh-tag" }]);
+    expect(
+      page?.images[1].title,
+      "an image absent from the live list still uses the cached clone"
+    ).toBe("Image 1002");
+  });
+
   it("chooses the image Stash knows when an occurrence is chosen", () => {
     let changed: unknown[] | null = null;
     const page = expandPhysicalPage(
@@ -360,6 +391,23 @@ describe("the expansion's memo", () => {
       "and a cleared search is expanded again, not stuck at Stash's list"
     ).toBe(2);
   });
+
+  it("re-reads live image metadata when the list supplies new images", () => {
+    const grid: GalleryGrid = { total: 4, files: GRID.files };
+    primePhysicalGrid("801", grid);
+    const live = (title: string) =>
+      [{ id: "1001", title }] as unknown as ListProps["images"];
+
+    const list = renderList(listProps({ images: live("Old title") }));
+    expect(
+      (list.last().images?.[0] as { title?: string } | undefined)?.title
+    ).toBe("Old title");
+
+    list.rerender(listProps({ images: live("New title") }));
+    expect(
+      (list.last().images?.[0] as { title?: string } | undefined)?.title
+    ).toBe("New title");
+  });
 });
 
 describe("the file cache", () => {
@@ -421,16 +469,14 @@ describe("the physical queries", () => {
 });
 
 describe("an image deletion", () => {
-  it("invalidates the cached file lists, and only it does", () => {
+  it("invalidates the cached file lists after membership or metadata changes", () => {
     expect(forgetsGridAfter("ImageDestroy"), "a single deletion").toBe(true);
     expect(forgetsGridAfter("ImagesDestroy"), "and a bulk one").toBe(true);
+    expect(forgetsGridAfter("ImageUpdate"), "and an image edit").toBe(true);
+    expect(forgetsGridAfter("ImagesUpdate"), "or a bulk edit").toBe(true);
     expect(
       forgetsGridAfter("GalleryUpdate"),
       "a gallery save does not change membership"
-    ).toBe(false);
-    expect(
-      forgetsGridAfter("ImageUpdate"),
-      "nor an image edit that leaves it alone"
     ).toBe(false);
   });
 

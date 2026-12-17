@@ -40,7 +40,11 @@ import {
 } from "@/core/gallery-files";
 import type { MangaToolsIntl } from "@/core/plugin-api";
 import { useIntl } from "@/native/stash";
-import { currentGalleryId, setPhysicalGridForgetter } from "@/core/store";
+import {
+  currentGalleryId,
+  setPhysicalGridForgetter,
+  useGlobalVersion,
+} from "@/core/store";
 import { noteFired, registerPatch } from "@/core/patches";
 import { PhysicalPagesButton } from "./physical-button";
 import { physicalPageMode } from "@/core/fields";
@@ -381,14 +385,27 @@ interface Occurrence {
   [key: string]: unknown;
 }
 
+const OCCURRENCE_SEPARATOR = "::";
+
+function occurrenceId(imageId: string, fileId: string): string {
+  return imageId + OCCURRENCE_SEPARATOR + fileId;
+}
+
+function realImageId(id: string): string {
+  return id.split(OCCURRENCE_SEPARATOR)[0];
+}
+
 function withFragment(url: string, fileId: string): string {
   // Unique for Stash's React keys, never sent to the server. See fetchPhysicalGallery.
   return url ? url + "#" + fileId : url;
 }
 
 /** A file occurrence as a card — the image's own object, with the file swapped in. */
-function occurrenceOf(file: GalleryFileEntry): Occurrence {
-  const image = (file.image || {}) as Record<string, unknown>;
+function occurrenceOf(
+  file: GalleryFileEntry,
+  liveImage?: Record<string, unknown>
+): Occurrence {
+  const image = (liveImage ?? file.image ?? {}) as Record<string, unknown>;
   const paths = (image.paths || {}) as {
     thumbnail?: string;
     preview?: string;
@@ -400,8 +417,8 @@ function occurrenceOf(file: GalleryFileEntry): Occurrence {
     // Unique across occurrences of the same image, which is what React keys and
     // the grid's selection bookkeeping need. The ImageCard patch turns it back
     // into the real image id for the card's link.
-    id: file.imageId + "::" + file.fileId,
-    title: image.title ?? file.title,
+    id: occurrenceId(file.imageId, file.fileId),
+    title: liveImage ? (image.title ?? "") : (image.title ?? file.title),
     paths: {
       thumbnail: paths.thumbnail || file.thumbnail,
       preview: paths.preview || file.preview,
@@ -486,7 +503,14 @@ export function expandPhysicalPage(
 
   const range = physicalIndexRange(page, plan.perPage, grid.total, plan.pages);
   const files = grid.files.slice(range.first - 1, range.last);
-  const images = files.map(occurrenceOf);
+  const live = new Map<string, Record<string, unknown>>();
+  for (const image of props.images || []) {
+    const id = realImageId(image.id);
+    if (id) live.set(id, image as Record<string, unknown>);
+  }
+  const images = files.map((file) =>
+    occurrenceOf(file, live.get(file.imageId))
+  );
 
   // Selection is by image: every occurrence of a selected image is selected, and
   // a click on any of them selects the image Stash knows.
@@ -501,8 +525,7 @@ export function expandPhysicalPage(
   const onSelectChange = props.onSelectChange;
   const change = onSelectChange
     ? (synthetic: string, chosen: boolean, shiftKey: boolean) => {
-        const real = synthetic.split("::")[0];
-        onSelectChange(real, chosen, shiftKey);
+        onSelectChange(realImageId(synthetic), chosen, shiftKey);
       }
     : undefined;
 
@@ -528,6 +551,7 @@ export function expandPhysicalPage(
 function registerListPatch(): void {
   registerPatch("instead", "ImageList", (...args: unknown[]) => {
     noteFired("ImageList");
+    useGlobalVersion();
 
     const props = args[0] as ImageListProps;
     const next = args[args.length - 1] as (p: ImageListProps) => unknown;
@@ -535,7 +559,8 @@ function registerListPatch(): void {
     // The route's gallery whether or not the expansion is in force: a mode turned
     // off while the tab is open still has to hand the count line back.
     const routeGalleryId = currentGalleryId();
-    const galleryId = physicalPageMode() ? routeGalleryId : "";
+    const mode = physicalPageMode();
+    const galleryId = mode ? routeGalleryId : "";
     const [, bump] = React.useState(0);
     // A value to re-run the load effect, not one the render reads: an
     // invalidation (an image deletion) has to fetch the file list again, and the
@@ -594,18 +619,20 @@ function registerListPatch(): void {
 
     const change = React.useCallback(
       (synthetic: string, chosen: boolean, shiftKey: boolean) => {
-        selectRef.current?.(synthetic.split("::")[0], chosen, shiftKey);
+        selectRef.current?.(realImageId(synthetic), chosen, shiftKey);
       },
       []
     );
 
     const expanded = React.useMemo(
       () =>
-        physicalPageMode() && grid
+        mode && grid
           ? expandPhysicalPage({ ...props, onSelectChange: change }, grid)
           : null,
       [
+        mode,
         grid,
+        props.images,
         sortBy,
         sortDirection,
         currentPage,
@@ -692,11 +719,15 @@ function registerCardPatch(): void {
     noteFired("ImageCard");
 
     const image = props.image;
-    if (!image || typeof image.id !== "string" || image.id.indexOf("::") < 0) {
+    if (
+      !image ||
+      typeof image.id !== "string" ||
+      !image.id.includes(OCCURRENCE_SEPARATOR)
+    ) {
       return [props];
     }
 
-    return [{ ...props, image: { ...image, id: image.id.split("::")[0] } }];
+    return [{ ...props, image: { ...image, id: realImageId(image.id) } }];
   });
 }
 
