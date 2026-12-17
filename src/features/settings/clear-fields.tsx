@@ -1,24 +1,9 @@
 /**
- * The settings page's "remove the plugin's fields" row, and the dialog behind it.
+ * The "remove this plugin's fields" row and the dialog behind it.
  *
- * **It queues a task; it does not do the work.** Removing this plugin's fields from
- * a library is hundreds of mutations, and a page that ran them itself would have to
- * stay open for the whole job, hold it in memory, and lose it if the tab closed.
- * Stash has a queue for exactly this: the plugin declares a task in its manifest
- * (a Python task, `backend/ops/tasks.py`), and this row only asks the two questions
- * — which fields, and whether to rehearse it — then hands the answers over with
- * `runPluginTask`.
- * The progress bar and the log then live where every other job's do, in Settings →
- * Tasks, and the work goes on after this page is closed.
- *
- * **The dialog is Stash's own "Clean generated files" one, in shape.** A header
- * naming what is about to happen, a card of switches — one per field, plus the dry
- * run — and a destructive button in the footer, so it reads as the same kind of
- * thing as the clean-up it sits beside in the settings.
- *
- * **Everything starts on.** The user asked for that, and it is the honest default
- * for a page that removes data: the dry run is a rehearsal, and a field left off is
- * a field somebody has to come back for.
+ * The work runs as Stash's queued task (`backend/ops/tasks.py`), started with
+ * `runPluginTask`; this page only chooses the fields and dry run. Every switch
+ * starts on.
  */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
@@ -37,23 +22,12 @@ import {
 } from "@/core/fields";
 
 /**
- * Must match the task's `name` in mangaTools.yml — the id Stash looks it up by.
- *
- * The name is the Tasks page's, and that button never takes arguments, so what it
- * does there is the manifest's default: count, and remove nothing. Naming it
- * "Remove…" made a rehearsal read as a destructive button; the run this page
- * actually starts names itself in the queue instead — see RUN_TASK_MUTATION,
- * whose `description` is what the job list shows.
+ * Must match the task name in mangaTools.yml. The Tasks-page run takes the
+ * manifest defaults, which count without removing anything.
  */
 export const CLEAR_FIELDS_TASK = "Survey the plugin's fields";
 
-/**
- * The fields the dialog offers, in the order it lists them.
- *
- * The same six keys `backend/ops/tasks.py` knows, in the order the task's own list
- * is in — a key missing here is a key a run handed `all` would still clear, which
- * is why `all` is the manifest's default rather than this list being the whole truth.
- */
+/** The fields offered by the dialog, matching backend/ops/tasks.py. */
 export const CLEARABLE_FIELDS = [
   MANGA_FIELD_NAME,
   FIELD_NAME,
@@ -64,18 +38,8 @@ export const CLEARABLE_FIELDS = [
 ];
 
 /**
- * What the task is handed.
- *
- * Strings, because `args_map` is a plain map and the task reads it the way a
- * command line would: `fields` is a comma-separated list (`all` when everything is
- * chosen), and `dryRun` is `"true"` or `"false"` rather than a boolean, so a run
- * started from Stash's own Tasks page and one started here are read by the same
- * code.
- *
- * `mode` is here because Stash does not add it: a raw plugin is handed exactly
- * the arguments it is given, and the plugin's own dispatch reads `mode` to know
- * which kind of call it is answering. The manifest's defaults carry it as well,
- * for a run started from the Tasks page.
+ * The task's string arguments. `mode` is included because Stash adds none to a
+ * raw task; the manifest defaults carry the same shape.
  */
 export function clearTaskArgs(
   fields: string[],
@@ -108,14 +72,7 @@ const RUN_TASK_MUTATION = [
 
 let runTaskDocument: unknown = null;
 
-/**
- * Asks Stash to run the task, and answers whether it was queued.
- *
- * Answers `false` rather than throwing when there is nothing to send *with* — no
- * client, no document — because that is the one failure with no server behind it,
- * and the row has a line to say so. A rejected promise is the server's own answer
- * and is reported the same way by the caller.
- */
+/** Queues the task; answers false when there is no client or document. */
 function queueClearTask(
   args: Record<string, string>,
   description: string
@@ -134,8 +91,6 @@ function queueClearTask(
       variables: {
         plugin_id: PLUGIN_ID,
         task_name: CLEAR_FIELDS_TASK,
-        // What the job list shows. The task's own name is the Tasks page's, whose
-        // button is the dry run; this one is the run this dialog asked for.
         description,
         args_map: args,
       },
@@ -152,20 +107,9 @@ export interface ClearFieldTotals {
 }
 
 /**
- * One query, one alias per field, asking for the galleries carrying that field.
- *
- * **Ids rather than `count`, and that costs something.** The per-field numbers are
- * cheap either way, but the *union* — how many galleries a run would touch — is
- * not something `count` can answer: Stash ANDs the entries of `custom_fields` and
- * `OR` takes a single nested filter, so "has any of these six" is not expressible
- * as one query. Ids are the price of the total, and they are only asked for while
- * this dialog is open. A very large library pays more for it than a small one; the
- * alternative was a total that guessed (adding the six counts up counts a gallery
- * holding three fields three times), which is worse than a slower answer to a
- * question nobody opens twice.
- *
- * The filter is the one the task discovers by (`NOT_NULL`), so the numbers here and
- * what the run actually does cannot drift apart.
+ * One aliased query per field for the galleries carrying it. Ids, rather than
+ * `count`, are needed to compute the union across fields; `NOT_NULL` matches the
+ * task's own discovery filter.
  */
 export function scanQuery(): string {
   const parts = CLEARABLE_FIELDS.map(
@@ -177,7 +121,7 @@ export function scanQuery(): string {
   return "query { " + parts.join(" ") + " }";
 }
 
-/** The counts and the union, out of that answer — a field with no answer reads 0 */
+/** Counts per field and their union; a missing field reads 0. */
 export function scanFrom(data: unknown): ClearFieldTotals {
   const answer = (data || {}) as Record<
     string,
@@ -197,7 +141,7 @@ export function scanFrom(data: unknown): ClearFieldTotals {
   return { counts, total: union.size };
 }
 
-/** The numbers for the dialog, or null while they are on their way */
+/** Loads the scan totals; null on failure. */
 function loadClearFieldTotals(): Promise<ClearFieldTotals | null> {
   const client = stashClient();
   if (!client) return Promise.resolve(null);
@@ -245,9 +189,6 @@ export function ClearFieldsSetting() {
   const [busy, setBusy] = React.useState(false);
   const [notice, setNotice] = React.useState("");
 
-  // How many galleries carry each field, and how many in total, asked for when the
-  // dialog opens so the switches say what choosing them would touch. Null until
-  // the answer lands.
   const [totals, setTotals] = React.useState<ClearFieldTotals | null>(null);
   const totalsRequest = React.useRef(0);
 
@@ -390,6 +331,3 @@ export function ClearFieldsSetting() {
     </>
   );
 }
-
-// Exported for the tests, which import this module directly —
-// see the notes on the exported helpers above.

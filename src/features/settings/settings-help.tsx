@@ -11,24 +11,9 @@ import { Icon, hasIcon, solidGlyph, useIntl } from "@/native/stash";
 export type HelpExample = "badge" | "mark";
 
 /**
- * The language-table code for a Stash UI locale, or "" when the table has none.
- *
- * The two are not the same vocabulary. Stash's locales name a region — `zh-CN`,
- * `en-US`, `ja-JP` — and the language table holds canonical *language* codes:
- * `zh-Hans`, `en`, `ja`. So asking the table about `zh-CN` on its own gets
- * nothing, which drew an English flag in a Simplified Chinese UI.
- *
- * Dropping subtags is the right tolerance *here* and the wrong one for a stored
- * value: languages.ts maps no aliases on purpose, so that a value this plugin did
- * not write shows up as unrecognised rather than being quietly rewritten. Nothing
- * is stored in this direction — this is the example looking for a language the
- * reader will recognise, and a reader on `zh-CN` is a reader of Simplified
- * Chinese.
- *
- * Which is what the last step is for: `zh` is neither a table code nor a script
- * in the standard, so the script comes from the region. Traditional for the three
- * places that write it, Simplified everywhere else — and `zh-Hant-HK` never
- * reaches it, having already matched `zh-Hant` on the way down.
+ * The language-table code for a Stash UI locale, for the sample card only. Stash
+ * reports regions (`zh-CN`, `ja-JP`) while the table holds canonical languages
+ * (`zh-Hans`, `ja`), so try prefixes and map `zh` by region.
  */
 export function sampleLanguageCode(uiLocale: string): string {
   const parts = String(uiLocale || "").split(/[-_]/);
@@ -84,9 +69,8 @@ function loadGridCard(): Promise<void> {
 }
 
 /**
- * The example a help panel holds: Stash's native GridCard, with our badge and
- * mark in the places a real card puts them. The component lives in a lazy
- * Galleries chunk, so the lightweight card below stands in until it loads.
+ * Stash's native GridCard with the plugin's badge and mark, falling back to a
+ * lightweight card until the lazy Galleries chunk loads.
  */
 export function HelpExampleCard(props: { highlight: HelpExample }) {
   const intl = useIntl();
@@ -107,9 +91,7 @@ export function HelpExampleCard(props: { highlight: HelpExample }) {
     };
   }, [ready]);
 
-  // The sample gallery is the reader's own language when the language table has
-  // it — a flag and a name they recognise rather than a stranger's — and English
-  // when it does not.
+  // Prefer the reader's own language for the sample, falling back to English.
   const locale = intl.locale;
   const code = sampleLanguageCode(locale);
   const sample =
@@ -209,14 +191,9 @@ export function HelpExampleCard(props: { highlight: HelpExample }) {
 const HOVER_DELAY = 200;
 
 /**
- * A "?" beside a setting's heading, holding an example of what the setting is
- * about.
- *
- * The panel is a Bootstrap popover merged into an Overlay portalled to
- * `document.body`, so no card or row can clip it. Pointer enter and leave use a
- * short delay, as Stash's own HoverPopover does: the panel has to be reachable
- * from the button across the gap, and a quick pass over the icon should not
- * flash it. The wording is the button's own name; the example is `aria-hidden`.
+ * A "?" help button that opens an example popover in an Overlay portalled to
+ * `document.body`. Hover uses a short delay so the pointer can move into the
+ * panel; the example itself is `aria-hidden`.
  */
 export function HelpIcon(props: { text: string; example: HelpExample }) {
   const api = requirePluginApi();

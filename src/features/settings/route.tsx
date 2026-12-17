@@ -1,9 +1,4 @@
-/**
- * The plugin's settings route, `/plugins/mangaTools/settings`.
- *
- * Reached from the plugin card's header link (settings-card.tsx). Registered with
- * Stash's route API at script load, alongside the plugin's other patches.
- */
+/** The plugin's settings route, linked from the plugin card (settings-card.tsx). */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import type { ReactElement } from "react";

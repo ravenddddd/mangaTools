@@ -1,17 +1,8 @@
 /**
- * A link from Stash's own Settings -> Plugins card to the plugin's settings page.
- *
- * Stash draws one SettingGroup per plugin; its header row is the only strip that
- * is always visible (a plugin with settings collapses them under it), so that is
- * where the link belongs. The row has no slot for plugins, so it is taken with a
- * before-patch on SettingGroup and the link is spliced in after the manifest
- * link, between it and Enable/Disable.
- *
- * Pattern from stashDiscoverLite's features/settings-card.tsx. Identity is the
- * child `<PluginSettings pluginID=... settings=...>` rather than the heading,
- * which carries the version and moves on every release; the link is an anchor
- * rather than a button, because the "Collapsable Plugin Settings" plugin adopts
- * the last button in this row as its enable switch.
+ * A link from Stash's plugin card to the plugin's settings page. A before-patch
+ * on SettingGroup splices an anchor after the manifest link, between it and
+ * Enable/Disable. The group is identified by its PluginSettings child; an anchor
+ * is used because "Collapsable Plugin Settings" adopts the last button as Enable.
  */
 import { React } from "@/ui/react";
 import type { ReactElement, ReactNode } from "react";
@@ -73,14 +64,7 @@ function SettingsLink(): ReactElement | null {
   );
 }
 
-/**
- * The native row with the link spliced in after the manifest link.
- *
- * The row is a fragment, so its children are taken apart and rebuilt rather than
- * wrapped: wrapping would put the link in front of the manifest one. A row that
- * is a single element stays whole, so its own children are never mistaken for
- * the row.
- */
+/** Rebuilds the fragment row with the link after its manifest anchor. */
 function rowWithLink(topLevel: unknown): unknown {
   const element = topLevel as
     | { props?: { children?: unknown } }

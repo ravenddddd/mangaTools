@@ -1,13 +1,7 @@
 /**
- * The plugin's own settings page: the tools half's sections and rows, mounted at
- * the plugin's settings route (`route.tsx`).
- *
- * The stock Stash plugin-settings UI renders one input per setting, so this page
- * draws the switches, selects and dialogs itself. Values are read from the live
- * settings object and written as patches through `saveSettings`: the serialized
- * queue reads the stored map fresh, merges the patch and writes the whole result
- * back, so a toggle never resets another key. The page draws nothing until the
- * first read has landed.
+ * The plugin's settings page, mounted at the settings route (`route.tsx`).
+ * Values read the live settings object and write patches through `saveSettings`;
+ * the page waits for the first read before drawing.
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
@@ -48,15 +42,11 @@ export function MangaToolsSettings() {
   useGlobalVersion();
   const locale = useLocale();
 
-  /**
-   * Saves one patch through the serialized queue; the optimistic change, the
-   * rollback on failure and the failure toast live in `saveSettings`.
-   */
   function persist(patch: SettingsPatch) {
     void saveSettings(patch);
   }
 
-  /** What every switch on this page does: writes the one setting. */
+  /** Writes one boolean setting. */
   function writeFlag(key: BooleanSettingKey) {
     return (next: boolean) => persist({ [key]: next } as SettingsPatch);
   }
@@ -72,9 +62,6 @@ export function MangaToolsSettings() {
   // selection renders exactly those tags.
   const value = enabled ? options.filter((o) => enabled.has(o.value)) : [];
 
-  // No description on a field's own switch: heading and switch is the whole of
-  // what it has to say, and what turning one off does — including that the values
-  // stay on the galleries — is said once, on the master switch above.
   const fieldSwitch = (id: string, heading: string, key: BooleanSettingKey) => (
     <BooleanSetting
       id={id}
@@ -87,13 +74,8 @@ export function MangaToolsSettings() {
   return (
     <>
       <SettingSection heading={t("mangaTools.settings.sections.reader")}>
-        {/* One child: physical pages. It changes what a page *is* — a file
-          occurrence instead of an image — and it only has anywhere to be read
-          while this half draws the lightbox, which is why it is here and not
-          beside the chapters tab. Physical pages are now mandatory, so the row
-          stays visible as a fixed on switch. Where the lightbox's own reading
-          settings live is the second line of the description, a muted note — see
-          the lightbox's own note string, which says "not here". */}
+        {/* Physical pages changes what a page is, so it lives under the
+            lightbox takeover. It is mandatory and drawn as a fixed on switch. */}
         <SettingSwitch
           id="mangaTools-readerTakeover"
           heading={t("mangaTools.settings.readerTakeover.heading")}
@@ -127,12 +109,6 @@ export function MangaToolsSettings() {
       </SettingSection>
 
       <SettingSection heading={t("mangaTools.settings.sections.chapters")}>
-        {/* No children, and a muted note inside the description — the same shape
-          as the lightbox above, because it is the same kind of sentence: what
-          this row is about, said in one more line. What it used to be was a row
-          of its own under the switch, with `role="alert"` on it, which is a role
-          for a message that appears in response to something rather than for a
-          sentence that is always part of the row. */}
         <SettingSwitch
           id="mangaTools-manageChapters"
           heading={t("mangaTools.settings.manageChapters.heading")}
@@ -150,8 +126,6 @@ export function MangaToolsSettings() {
       </SettingSection>
 
       <SettingSection heading={t("mangaTools.settings.sections.shops")}>
-        {/* The list editor sits in the switch row, left of the switch, the way
-          discoverLite places a provider's Settings button beside its select. */}
         <SettingSwitch
           id="mangaTools-shopLinks"
           heading={t("mangaTools.settings.shopLinks.heading")}
@@ -224,10 +198,7 @@ export function MangaToolsSettings() {
             "fieldCensorship"
           )}
 
-          {/* The translation group's own switch owns one row under it: the order its
-            list is offered in. Only this field asks the question — the bulk row and
-            the sidebar's candidates are lists to find a name in, not lists to pick
-            one from, and they keep the name order. */}
+          {/* Only the edit form's translation group picker uses this order. */}
           <SettingSwitch
             id="mangaTools-fieldTranslationGroup"
             heading={t("mangaTools.translationGroup.heading")}
@@ -257,31 +228,17 @@ export function MangaToolsSettings() {
 
           {fieldSwitch(
             "mangaTools-fieldOriginal",
-            // The field's own name, not the raw state's: this switch turns the
-            // field on and off, and "Raw" is the name of one of its two values — the
-            // field itself is what the filter's heading and the clear-fields row
-            // call it.
             t("mangaTools.original.heading"),
             "fieldOriginal"
           )}
 
-          {/* Last under the fields switch: with the custom fields off there is
-            nothing for the sidebar filters to filter. */}
+          {/* Under the fields switch because it only applies while fields are on. */}
           <SidebarFiltersSetting persist={persist} />
         </SettingSwitch>
       </SettingSection>
 
       <SettingSection heading={t("mangaTools.settings.display.heading")}>
-        {/* How the manga info blocks look and behave, rather than which custom
-          fields exist. Its own section so turning the custom fields off does
-          not hide it.
-
-          The first two have no description, which is not an oversight: the
-          heading already says what the switch does ("start expanded", "start
-          expanded"), and a sentence restating it was a line of grey prose
-          under every row. The wording that *was* there — that this decides the
-          state a block opens in and not whether it can be opened — is in the
-          README, where a reader who wants to know it will look. */}
+        {/* Display settings stay visible when custom fields are off. */}
         <BooleanSetting
           id="mangaTools-openDetailsBlock"
           heading={t("mangaTools.settings.openDetailsBlock.heading")}
@@ -304,11 +261,6 @@ export function MangaToolsSettings() {
       </SettingSection>
 
       <SettingSection heading={t("mangaTools.settings.sections.mark")}>
-        {/* These three are siblings rather than a switch and its rows: there is no
-          feature to own them. Two have no description — "ask before unmarking" and
-          "the mark on a cover" are the whole of what their headings say. Only the
-          one that does something with the gallery's own values keeps a sentence:
-          what it clears, and what it keeps. */}
         <BooleanSetting
           id="mangaTools-confirmUnmark"
           heading={t("mangaTools.settings.confirmUnmark.heading")}
@@ -333,16 +285,11 @@ export function MangaToolsSettings() {
           onChange={writeFlag("coverIcon")}
         />
 
-        {/* Icons are drawn with the mark, in the same section: the dialog edits the
-          mark and the three field icons together, so it is the same question —
-          what this plugin's symbols look like — and a heading above a row that
-          already says "Icons" would be one layer more than the thing has. */}
+        {/* Icons sit with the mark: the dialog edits all of them together. */}
         <IconsSetting persist={persist} />
       </SettingSection>
 
-      {/* Last on the page: it is not part of how the plugin behaves, it is what to
-          do with its data on the way out. The row only queues a task — see
-          clear-fields.tsx for why that is a task and not a loop here. */}
+      {/* Maintenance is last and only queues a task. */}
       <SettingSection heading={t("mangaTools.settings.sections.maintenance")}>
         <ClearFieldsSetting />
       </SettingSection>

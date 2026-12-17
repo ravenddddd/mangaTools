@@ -19,20 +19,9 @@ import {
 import { MultiSelectSetting } from "./settings-controls";
 
 /**
- * Which of this plugin's filters the gallery list's sidebar offers.
- *
- * The same control the enabled-languages setting uses — a multiselect over a
- * fixed list, written to a comma-separated string — because it is the same kind of
- * question: which of these do you want.
- *
- * **The list holds only filters whose fields are on**, and that is the whole of how
- * the two settings are allowed to disagree: a filter for a field this plugin does
- * not manage has nothing to ask about, so it is not offered here either. It is
- * deliberately *not* remembered while it is hidden — see filterShowing — so turning
- * a field off and on again brings its filter back on, at the default, rather than
- * at whatever it happened to be. That is why the write below adds the hidden names
- * back **as ticked**: what the reader cannot see, they cannot choose, and a state
- * kept in secret is worse than one that starts fresh.
+ * Which of the plugin's filters the gallery sidebar offers. Only filters whose
+ * fields are on are listed; changing the selection writes hidden filters back
+ * as ticked so they return enabled when their field is turned back on.
  */
 export function SidebarFiltersSetting(props: {
   persist: (patch: SettingsPatch) => void;
@@ -40,11 +29,7 @@ export function SidebarFiltersSetting(props: {
   useLocale();
   const persist = props.persist;
 
-  // The parent custom-fields switch hides this row with the master off; this
-  // guard covers the remaining case where the master is on but all four
-  // individual fields are off. With nothing to filter, an empty list of nothing
-  // to choose from is worse than no row. The setting itself is not forgotten —
-  // it is read again the moment a field is back on.
+  // Hide the row when no individual field is on.
   if (!anyFieldShowing()) return null;
 
   const available = SIDEBAR_FILTERS.filter((name) => fieldShowing(name));
@@ -76,7 +61,6 @@ export function SidebarFiltersSetting(props: {
       options={options}
       onChange={(selected) => {
         const ticked = (selected || []).map((o) => o.value);
-        // The hidden ones are written back as on: see the note above.
         const hidden = SIDEBAR_FILTERS.filter(
           (name) => !available.includes(name)
         );
