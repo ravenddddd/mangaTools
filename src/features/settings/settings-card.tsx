@@ -18,6 +18,7 @@ import type { ReactElement, ReactNode } from "react";
 import { noteFired, registerPatch } from "@/core/patches";
 import { PLUGIN_ID } from "@/core/plugin-id";
 import { requirePluginApi } from "@/core/plugin-api";
+import { Icon, solidGlyph } from "@/native/stash";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { SETTINGS_PATH } from "./paths";
@@ -60,8 +61,6 @@ function SettingsLink(): ReactElement | null {
   const api = requirePluginApi();
   const NavLink = api.libraries.ReactRouterDOM.NavLink;
   if (!NavLink) return null;
-  const Icon = api.components.Icon;
-  const gear = api.libraries.FontAwesomeSolid?.faCog;
 
   return (
     <NavLink
@@ -69,7 +68,7 @@ function SettingsLink(): ReactElement | null {
       className="btn btn-primary btn-sm"
       title={t("mangaTools.settings.title")}
     >
-      {Icon && gear ? <Icon icon={gear} /> : null}
+      <Icon icon={solidGlyph("faCog")} />
       <span>{t("mangaTools.settings.button")}</span>
     </NavLink>
   );
