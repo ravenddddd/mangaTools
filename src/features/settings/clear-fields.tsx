@@ -25,6 +25,7 @@ import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import { stashClient } from "@/core/client";
+import { Button, FormSwitch } from "@/native/stash";
 
 /** This plugin's id, as Stash names it — the manifest's filename */
 const PLUGIN_ID = "mangaTools";
@@ -211,16 +212,13 @@ function SwitchRow(props: {
   checked: boolean;
   onChange: (next: boolean) => void;
 }) {
-  const Bootstrap = requirePluginApi().libraries.Bootstrap;
-  if (!Bootstrap) return null;
-
   return (
     <div className="setting">
       <div>
         <h3>{props.label}</h3>
       </div>
       <div>
-        <Bootstrap.Form.Switch
+        <FormSwitch
           id={props.id}
           checked={props.checked}
           onChange={() => props.onChange(!props.checked)}
@@ -232,7 +230,6 @@ function SwitchRow(props: {
 
 export function ClearFieldsSetting() {
   useLocale();
-  const Bootstrap = requirePluginApi().libraries.Bootstrap;
 
   const openState = React.useState(false);
   const open = openState[0];
@@ -314,17 +311,15 @@ export function ClearFieldsSetting() {
         {notice ? <div className="sub-heading">{notice}</div> : null}
       </div>
       <div>
-        {Bootstrap ? (
-          <Bootstrap.Button variant="danger" onClick={openDialog}>
-            {t("mangaTools.clearFields.button")}
-          </Bootstrap.Button>
-        ) : null}
+        <Button variant="danger" onClick={openDialog}>
+          {t("mangaTools.clearFields.button")}
+        </Button>
       </div>
     </div>
   );
 
-  const Modal = Bootstrap ? Bootstrap.Modal : null;
-  if (!Bootstrap || !open || !Modal?.Body) return row;
+  const Modal = requirePluginApi().libraries.Bootstrap?.Modal;
+  if (!open || !Modal) return row;
 
   return (
     <>
@@ -373,22 +368,22 @@ export function ClearFieldsSetting() {
         <div className="modal-footer">
           <div />
           <div>
-            <Bootstrap.Button
+            <Button
               className="ml-2"
               variant="secondary"
               disabled={busy}
               onClick={() => setOpen(false)}
             >
               {t("mangaTools.clearFields.cancel")}
-            </Bootstrap.Button>
-            <Bootstrap.Button
+            </Button>
+            <Button
               className="ml-2"
               variant="danger"
               disabled={busy || chosen.length === 0}
               onClick={confirm}
             >
               {t("mangaTools.clearFields.confirm")}
-            </Bootstrap.Button>
+            </Button>
           </div>
         </div>
       </Modal>

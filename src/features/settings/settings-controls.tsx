@@ -1,7 +1,14 @@
 /** The reusable rows of the plugin's settings page. */
 import { React } from "@/ui/react";
-import { requirePluginApi } from "@/core/plugin-api";
 import type { ReactNode } from "react";
+import {
+  Button,
+  Collapse,
+  FormControl,
+  FormSwitch,
+  Icon,
+  solidGlyph,
+} from "@/native/stash";
 import { HelpIcon } from "./settings-help";
 import type { HelpExample } from "./settings-help";
 
@@ -16,14 +23,9 @@ import type { HelpExample } from "./settings-help";
  * opens a help panel, where the glyph *is* the affordance.
  */
 export function SettingsNote(props: { children: ReactNode }) {
-  const api = requirePluginApi();
-  const Solid = api.libraries.FontAwesomeSolid || {};
-  const Icon = api.components.Icon;
-  const icon = Solid.faInfoCircle || null;
-
   return (
     <span className="d-block text-muted mt-1">
-      {icon ? <Icon icon={icon} /> : null}
+      <Icon icon={solidGlyph("faInfoCircle")} />
       {props.children}
     </span>
   );
@@ -60,14 +62,6 @@ export function BooleanSetting(props: {
    */
   trailing?: ReactNode;
 }) {
-  const Bootstrap = requirePluginApi().libraries.Bootstrap;
-  if (!Bootstrap) {
-    console.error(
-      "[mangaTools] react-bootstrap not available, cannot render the settings switches"
-    );
-    return null;
-  }
-
   // A plain string when nothing hangs off it — see the note on the h3 below.
   const heading = props.help ? (
     <>
@@ -94,7 +88,7 @@ export function BooleanSetting(props: {
       </div>
       <div className="manga-tools-setting-controls">
         {props.leading}
-        <Bootstrap.Form.Switch
+        <FormSwitch
           id={props.id}
           checked={props.checked}
           disabled={props.disabled}
@@ -127,15 +121,6 @@ export function SelectSetting(props: {
   options: { value: string; label: string }[];
   onChange: (next: string) => void;
 }) {
-  const Bootstrap = requirePluginApi().libraries.Bootstrap;
-  if (!Bootstrap?.Form?.Control) {
-    console.error(
-      "[mangaTools] react-bootstrap has no Form.Control, so the group order " +
-        "setting is not drawn"
-    );
-    return null;
-  }
-
   return (
     <div className="setting manga-tools-setting">
       <div>
@@ -145,7 +130,7 @@ export function SelectSetting(props: {
         ) : null}
       </div>
       <div>
-        <Bootstrap.Form.Control
+        <FormControl
           id={props.id}
           className="input-control"
           as="select"
@@ -159,7 +144,7 @@ export function SelectSetting(props: {
               {option.label}
             </option>
           ))}
-        </Bootstrap.Form.Control>
+        </FormControl>
       </div>
     </div>
   );
@@ -197,12 +182,6 @@ export function SettingSwitch(props: {
   /** The rows under it, drawn only while `checked` */
   children?: ReactNode;
 }) {
-  const api = requirePluginApi();
-  const Bootstrap = api.libraries.Bootstrap;
-  const Collapse = Bootstrap?.Collapse;
-  const Button = Bootstrap?.Button;
-  const Icon = api.components.Icon;
-  const Solid = api.libraries.FontAwesomeSolid || {};
   const rowsId = props.id + "-rows";
 
   // Folding is a view choice while the switch is on; turning it off hides the
@@ -214,10 +193,8 @@ export function SettingSwitch(props: {
 
   const rowsOpen = props.checked && !folded;
   const caret =
-    props.children && props.checked && Button && Icon
-      ? rowsOpen
-        ? Solid.faChevronUp
-        : Solid.faChevronDown
+    props.children && props.checked
+      ? solidGlyph(rowsOpen ? "faChevronUp" : "faChevronDown")
       : null;
 
   return (
@@ -232,7 +209,7 @@ export function SettingSwitch(props: {
         onChange={props.onChange}
         leading={props.leading}
         trailing={
-          caret && Button ? (
+          caret ? (
             <Button
               className="minimal setting-group-collapse-button"
               aria-expanded={rowsOpen}
@@ -245,12 +222,10 @@ export function SettingSwitch(props: {
           ) : null
         }
       />
-      {props.children && Collapse ? (
+      {props.children ? (
         <Collapse in={rowsOpen} mountOnEnter unmountOnExit>
           <div id={rowsId}>{props.children}</div>
         </Collapse>
-      ) : rowsOpen ? (
-        props.children
       ) : null}
     </>
   );
@@ -274,19 +249,10 @@ export function SettingsSection(props: {
   heading: string;
   children: ReactNode;
 }) {
-  const Card = requirePluginApi().libraries.Bootstrap?.Card;
-
   return (
     <div className="setting-section">
       <h1>{props.heading}</h1>
-      {Card ? (
-        <Card>{props.children}</Card>
-      ) : (
-        // react-bootstrap's Card is the same `div.card`; the fallback is for a
-        // Stash that exposes no Card at all, which the tests' fake does not
-        // have either.
-        <div className="card">{props.children}</div>
-      )}
+      <div className="card">{props.children}</div>
     </div>
   );
 }

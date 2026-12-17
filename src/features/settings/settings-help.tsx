@@ -5,7 +5,7 @@ import { describe, findCanonical } from "@/core/languages";
 import { requirePluginApi } from "@/core/plugin-api";
 import { languageChip } from "@/features/fields/language";
 import { MangaIcon } from "@/features/icons/icons";
-import { useIntl } from "@/native/stash";
+import { Icon, hasIcon, solidGlyph, useIntl } from "@/native/stash";
 
 /** Which part of the example card a setting's help panel is about */
 export type HelpExample = "badge" | "mark";
@@ -91,8 +91,6 @@ function loadGridCard(): Promise<void> {
 export function HelpExampleCard(props: { highlight: HelpExample }) {
   const intl = useIntl();
   const api = requirePluginApi();
-  const Solid = api.libraries.FontAwesomeSolid || {};
-  const Icon = api.components.Icon;
 
   const [ready, setReady] = React.useState(
     () => typeof api.components.GridCard === "function"
@@ -125,7 +123,7 @@ export function HelpExampleCard(props: { highlight: HelpExample }) {
   const count = (cls: string, icon: unknown, n: number) => (
     <span className={cls}>
       <button type="button" tabIndex={-1} className="minimal btn btn-primary">
-        {icon ? <Icon icon={icon} /> : null}
+        <Icon icon={icon} />
         <span>{n}</span>
       </button>
     </span>
@@ -152,8 +150,8 @@ export function HelpExampleCard(props: { highlight: HelpExample }) {
     <>
       <hr />
       <div role="group" className="btn-group card-popovers">
-        {count("image-count", Solid.faImage || null, 32)}
-        {count("tag-count", Solid.faTag || null, 11)}
+        {count("image-count", solidGlyph("faImage"), 32)}
+        {count("tag-count", solidGlyph("faTag"), 11)}
         <span className={"manga-tools-popover-slot" + lit("mark")}>
           <button
             type="button"
@@ -222,12 +220,8 @@ const HOVER_DELAY = 200;
  */
 export function HelpIcon(props: { text: string; example: HelpExample }) {
   const api = requirePluginApi();
-  const Solid = api.libraries.FontAwesomeSolid || {};
-  const Icon = api.components.Icon;
-  const icon = Solid.faQuestionCircle || null;
-  const Bootstrap = api.libraries.Bootstrap;
-  const Overlay = Bootstrap ? Bootstrap.Overlay : null;
-  const Popover = Bootstrap ? Bootstrap.Popover : null;
+  const icon = solidGlyph("faQuestionCircle");
+  const { Overlay, Popover } = api.libraries.Bootstrap ?? {};
 
   const [show, setShow] = React.useState(false);
   const popoverId = React.useId();
@@ -293,7 +287,7 @@ export function HelpIcon(props: { text: string; example: HelpExample }) {
           if (!hovering.current) settle(false);
         }}
       >
-        {icon ? <Icon icon={icon} /> : "?"}
+        {icon && hasIcon() ? <Icon icon={icon} /> : "?"}
       </button>
       {show && trigger.current && Overlay && Popover ? (
         <Overlay
