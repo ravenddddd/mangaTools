@@ -37,8 +37,8 @@ import { currentGalleryId } from "@/core/store";
 import { physicalPageMode } from "@/core/fields";
 import { Button, Icon, solidGlyph } from "@/native/stash";
 
-/** Stash's own end-of-toolbar control — see ZoomSlider.tsx */
-const SLIDER_SELECTOR = ".zoom-slider-container";
+/** Stash's own end-of-toolbar control — see ListViewOptions.tsx */
+const SLIDER_SELECTOR = ".filtered-list-toolbar > .zoom-slider-container";
 /** This button's mount point, kept apart from the toolbar's own children */
 const HOST_CLASS = "manga-tools-physical-host";
 

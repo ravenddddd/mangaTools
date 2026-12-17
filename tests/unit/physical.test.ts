@@ -81,7 +81,8 @@ describe("how many pages are a repeat", () => {
 describe("the button", () => {
   const toolbar = () => {
     document.body.innerHTML =
-      '<div class="list-toolbar"><div class="zoom-slider-container"></div></div>';
+      '<div class="popover"><div class="zoom-slider-container" id="popover-slider"></div></div>' +
+      '<div class="filtered-list-toolbar"><div class="zoom-slider-container" id="toolbar-slider"></div></div>';
     window.history.replaceState({}, "", "/galleries/1");
   };
 
@@ -103,9 +104,9 @@ describe("the button", () => {
     ).toBeTruthy();
     expect(
       document.querySelector(".manga-tools-physical-host")
-        ?.previousElementSibling?.className,
-      "the mount point follows Stash's own last control"
-    ).toContain("zoom-slider-container");
+        ?.previousElementSibling,
+      "the mount point follows the toolbar's slider, not the popover's"
+    ).toBe(document.getElementById("toolbar-slider"));
   });
 
   it("is not pressed when there are no physical files to show", () => {

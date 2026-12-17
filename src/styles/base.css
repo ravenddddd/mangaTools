@@ -137,31 +137,23 @@
 }
 
 /*
- * The mount point has to be completely transparent to layout.
+ * The mount points have to be completely transparent to layout.
  *
- * It holds a Form.Group (Bootstrap's .form-group.row). That row's column widths
- * rely on its own negative margins cancelling out the parent .col's padding. If
- * the mount point were a plain block-level div it would add an extra layer, the
- * negative margins would resolve against that instead, and the field would sit
- * at a different offset than the native ones.
+ * The field host holds a Form.Group (Bootstrap's .form-group.row). That row's
+ * column widths rely on its own negative margins cancelling out the parent
+ * .col's padding. If the mount point were a plain block-level div it would add
+ * an extra layer, the negative margins would resolve against that instead, and
+ * the field would sit at a different offset than the native ones.
+ *
+ * The physical host sits in Stash's toolbar, whose flex gap reaches only direct
+ * children; a span between the toolbar and the button would take the spacing
+ * onto itself and the button would sit at a different offset from its neighbours.
  *
  * `display: contents` removes the box from layout entirely and lets its children
- * lay out against the parent (.col) — identical to not having the layer at all.
+ * lay out against the parent.
  */
 
-.manga-tools-field-host {
-  display: contents;
-}
-
-/*
- * The physical-pages button's mount point in the Images tab's toolbar.
- *
- * `display: contents`, for the same reason as the field host above and a sharper
- * one: Stash spaces a toolbar's children with a direct-child rule, so a span
- * between the toolbar and the button would take the spacing onto itself and the
- * button would sit at a different offset from every control beside it.
- */
-
+.manga-tools-field-host,
 .manga-tools-physical-host {
   display: contents;
 }
