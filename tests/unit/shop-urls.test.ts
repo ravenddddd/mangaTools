@@ -10,9 +10,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
+import { act, cleanup, render } from "@testing-library/react";
+import * as React from "react";
 import { settings } from "../../src/core/settings";
+import { emit } from "../../src/core/store";
+import { builtinShops } from "../../src/features/shops/shop-model";
 import {
   decorateShopUrls,
+  ShopUrlHeads,
   watchShopUrls,
 } from "../../src/features/shops/shop-urls";
 
@@ -40,8 +45,10 @@ const prefix = (form: Element) =>
   form.querySelector("#url-row .manga-tools-shop-prefix") as HTMLElement | null;
 
 beforeEach(() => {
+  cleanup();
   document.body.innerHTML = "";
   settings.shopLinks = true;
+  settings.shops = builtinShops();
 });
 
 describe("the head on a link row", () => {
@@ -173,5 +180,54 @@ describe("watching the form", () => {
     form.dispatchEvent(new Event("dragend"));
 
     expect(shopOf(form), "a stopped watcher hears nothing").toBe("DLsite");
+  });
+});
+
+describe("the mounted URL heads", () => {
+  function heads(): HTMLElement {
+    const form = editForm();
+    const host = document.createElement("div");
+    form.appendChild(host);
+    render(React.createElement(ShopUrlHeads), { container: host });
+    return form;
+  }
+
+  it("follows the shop-links switch while the form stays mounted", () => {
+    settings.shopLinks = false;
+    const form = heads();
+    expect(prefix(form)).toBeNull();
+
+    act(() => {
+      settings.shopLinks = true;
+      emit();
+    });
+    expect(prefix(form)?.getAttribute("data-shop")).toBe("DLsite");
+
+    act(() => {
+      settings.shopLinks = false;
+      emit();
+    });
+    expect(prefix(form)).toBeNull();
+  });
+
+  it("re-decorates when the shop list changes", () => {
+    const form = heads();
+    expect(prefix(form)?.getAttribute("data-shop")).toBe("DLsite");
+
+    act(() => {
+      settings.shops = settings.shops.map((shop) =>
+        shop.name === "DLsite" ? { ...shop, name: "DLsite Edited" } : shop
+      );
+      emit();
+    });
+    expect(prefix(form)?.getAttribute("data-shop")).toBe("DLsite Edited");
+
+    act(() => {
+      settings.shops = settings.shops.filter(
+        (shop) => shop.name !== "DLsite Edited"
+      );
+      emit();
+    });
+    expect(prefix(form)).toBeNull();
   });
 });
