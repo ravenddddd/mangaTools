@@ -9,12 +9,35 @@ function Boom(): React.ReactElement {
   throw new Error("boom");
 }
 
+function Page(props: { id: string; fail: boolean }): React.ReactElement {
+  const Guard = guardedBlock();
+  return React.createElement(
+    Guard,
+    { key: props.id, name: "test block" },
+    props.fail
+      ? React.createElement(Boom)
+      : React.createElement("span", null, "ok")
+  );
+}
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
 
 describe("guardedBlock", () => {
+  it("starts fresh when its key changes", () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const view = render(React.createElement(Page, { id: "a", fail: true }));
+    expect(view.container.textContent).toBe("");
+
+    view.rerender(React.createElement(Page, { id: "a", fail: false }));
+    expect(view.container.textContent, "same key stays failed").toBe("");
+
+    view.rerender(React.createElement(Page, { id: "b", fail: false }));
+    expect(view.container.textContent, "new key remounts").toBe("ok");
+  });
+
   it("drops only the guarded block and logs its name", () => {
     const errors: string[] = [];
     vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
