@@ -416,21 +416,16 @@ export interface IPluginApi {
       key?: string | number | null
     ): ReactPortal;
     /**
-     * The whole of `react-dom`, which Stash hands over as the module namespace — so a
-     * plugin that draws DOM of its own can put a React component from
-     * `components.Icon` inside it. Optional because only one caller needs it, and a
-     * Stash that did not have it would be one missing an icon rather than a header.
-     *
-     * **Deprecated in React 18 and gone in 19**: Stash 0.32 draws its own tree with
-     * `createRoot`, so the icon goes through ReactDOMClient when it is there — see
-     * ReactDOMClient below — and this is the 0.31.1 path.
+     * `react-dom`'s legacy render entry. Optional, but no longer called:
+     * plugin roots mount through `ReactDOMClient` (see `mountRoot` in
+     * `ui/react.ts`).
      */
     render?: (element: ReactElement, container: Element) => unknown;
   };
   /**
-   * `react-dom/client`, which Stash 0.32 hands over and 0.31.1 (React 17) has
-   * nothing of. Only `createRoot` is used: the reader draws Stash's own icon into
-   * hosts of its own, and one root per host is what React 18 wants.
+   * `react-dom/client`, which Stash 0.32 hands over. Only `createRoot` is used:
+   * the plugin mounts its components into hosts it creates, and one root per
+   * host is required by React 18.
    */
   ReactDOMClient?: {
     createRoot(container: Element): {
