@@ -9,8 +9,6 @@ import { ListInput, WithTip } from "./shop-list-input";
 import { iconFromFile } from "./shop-icons";
 import type { RowIssues } from "./shop-draft";
 
-const PluginApi = requirePluginApi();
-
 /**
  * "Add a shop": a button in the footer's left corner, and Stash's own popover.
  *
@@ -25,7 +23,9 @@ export function AddShopMenu(props: {
   canAdd: (preset: Shop) => boolean;
 }) {
   useLocale();
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const api = requirePluginApi();
+  const Bootstrap = api.libraries.Bootstrap;
+  const Icon = api.components.Icon;
   const Overlay = Bootstrap ? Bootstrap.Overlay : null;
   const Popover = Bootstrap ? Bootstrap.Popover : null;
   const Content = Popover ? Popover.Content : null;
@@ -40,8 +40,7 @@ export function AddShopMenu(props: {
 
   if (!Bootstrap?.Button || !Overlay || !Popover || !Content) return null;
 
-  const icon = (glyph: unknown) =>
-    glyph ? <PluginApi.components.Icon icon={glyph} /> : null;
+  const icon = (glyph: unknown) => (glyph ? <Icon icon={glyph} /> : null);
 
   /** A row's action: close the menu first, so a new form does not open under it. */
   const choose = (shop: Shop) => {
@@ -58,7 +57,7 @@ export function AddShopMenu(props: {
             choose({ name: "", icon: "", domains: [], regexes: [] })
           }
         >
-          {icon(PluginApi.libraries.FontAwesomeSolid?.faPlus)}
+          {icon(api.libraries.FontAwesomeSolid?.faPlus)}
           <span>{t("mangaTools.shops.new")}</span>
         </Bootstrap.Button>
         <div className="manga-tools-shop-menu-divider" />
@@ -113,7 +112,9 @@ export function ShopForm(props: {
 }) {
   useLocale();
   const fileInput = React.useRef<HTMLInputElement | null>(null);
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const api = requirePluginApi();
+  const Icon = api.components.Icon;
+  const Bootstrap = api.libraries.Bootstrap;
   const Form = Bootstrap ? Bootstrap.Form : null;
   const Control = Form ? Form.Control : null;
   const Group = Form ? Form.Group : null;
@@ -212,9 +213,9 @@ export function ShopForm(props: {
                 className="manga-tools-help-button"
                 aria-label={t("mangaTools.shops.regexHelp")}
               >
-                {PluginApi.libraries.FontAwesomeSolid?.faQuestionCircle ? (
-                  <PluginApi.components.Icon
-                    icon={PluginApi.libraries.FontAwesomeSolid.faQuestionCircle}
+                {api.libraries.FontAwesomeSolid?.faQuestionCircle ? (
+                  <Icon
+                    icon={api.libraries.FontAwesomeSolid.faQuestionCircle}
                   />
                 ) : (
                   "?"

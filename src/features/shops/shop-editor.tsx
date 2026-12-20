@@ -50,8 +50,6 @@ import {
 } from "./shop-model";
 import { useSortable } from "./use-sortable";
 
-const PluginApi = requirePluginApi();
-
 /**
  * The dialog: the list, the expanded form, the add menu and the footer.
  *
@@ -68,7 +66,9 @@ export function ShopDialog(props: {
   onSave: (shops: Shop[]) => void;
 }) {
   const intl = useIntl();
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const api = requirePluginApi();
+  const Icon = api.components.Icon;
+  const Bootstrap = api.libraries.Bootstrap;
 
   const rowsState = React.useState<DraftRow[]>(() =>
     draftOf(settings.shops).map(rowOf)
@@ -189,12 +189,8 @@ export function ShopDialog(props: {
                     className="manga-tools-shop-grip"
                     title={t("mangaTools.shops.reorder")}
                   >
-                    <PluginApi.components.Icon
-                      icon={
-                        PluginApi.libraries.FontAwesomeSolid
-                          ? PluginApi.libraries.FontAwesomeSolid.faGripVertical
-                          : undefined
-                      }
+                    <Icon
+                      icon={api.libraries.FontAwesomeSolid?.faGripVertical}
                     />
                   </span>
                   <ShopIcon shop={shop} />
@@ -283,7 +279,7 @@ export function ShopsSetting(props: {
   persist: (patch: SettingsPatch) => void;
 }) {
   useLocale();
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const Bootstrap = requirePluginApi().libraries.Bootstrap;
 
   const openState = React.useState(false);
   const open = openState[0];

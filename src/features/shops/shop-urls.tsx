@@ -26,6 +26,7 @@ import { flushSyncWork, mountRoot, React, type ReactRoot } from "@/ui/react";
 import type { Shop } from "./shop-model";
 import { ShopIcon, shopOf } from "./shops";
 import { settings } from "@/core/settings";
+import { useGlobalVersion } from "@/core/store";
 
 const PREFIX = "manga-tools-shop-prefix";
 
@@ -200,9 +201,12 @@ export function watchShopUrls(form: Element, run: () => void): () => void {
  */
 export function ShopUrlHeads() {
   const ref = React.useRef<HTMLSpanElement | null>(null);
+  useGlobalVersion();
+  const shopLinks = settings.shopLinks;
+  const shops = settings.shops;
 
   React.useEffect(() => {
-    if (!settings.shopLinks || !ref.current) return;
+    if (!shopLinks || !ref.current) return;
     const form = ref.current.closest("form");
     if (!form) return;
 
@@ -220,7 +224,7 @@ export function ShopUrlHeads() {
         removeHead(heads[i] as HTMLElement);
       }
     };
-  }, []);
+  }, [shopLinks, shops]);
 
   return <span ref={ref} hidden />;
 }

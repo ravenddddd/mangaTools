@@ -56,8 +56,6 @@ export {
   shopsToJson,
 };
 
-const PluginApi = requirePluginApi();
-
 /** One recognised link: the shop, the code ("" when unparsed), and the URL. */
 export interface ShopLink {
   shop: Shop;
@@ -222,7 +220,8 @@ export function ShopIcon(props: { shop: Shop; alt?: string }) {
  * needs to find the work there. The name lives in the `title`.
  */
 export function ShopBadges(props: { links: ShopLink[] }) {
-  const Badge = PluginApi.libraries.Bootstrap.Badge;
+  const Badge = requirePluginApi().libraries.Bootstrap?.Badge;
+  if (!Badge) return null;
 
   return (
     <span className="manga-tools-shop-badges">

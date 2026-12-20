@@ -5,11 +5,6 @@ import { nextRowId } from "./shop-draft";
 import { moveItem } from "./shop-model";
 import { useSortable } from "./use-sortable";
 
-const PluginApi = requirePluginApi();
-
-/** A counter for tooltip ids: react-bootstrap wants one, and it must be unique. */
-let tipSeq = 0;
-
 /**
  * A Bootstrap tooltip around its trigger.
  *
@@ -19,17 +14,17 @@ let tipSeq = 0;
  * the guard below draws the bare trigger there.)
  */
 export function WithTip(props: { text: string; children: React.ReactNode }) {
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const tipId = React.useId();
+  const Bootstrap = requirePluginApi().libraries.Bootstrap;
   const Overlay = Bootstrap ? Bootstrap.OverlayTrigger : null;
   const Tooltip = Bootstrap ? Bootstrap.Tooltip : null;
 
   if (!Overlay || !Tooltip || !props.text) return <>{props.children}</>;
 
-  tipSeq += 1;
   return (
     <Overlay
       placement="top"
-      overlay={<Tooltip id={"manga-tools-tip-" + tipSeq}>{props.text}</Tooltip>}
+      overlay={<Tooltip id={"manga-tools-tip-" + tipId}>{props.text}</Tooltip>}
     >
       {props.children as never}
     </Overlay>
@@ -57,7 +52,9 @@ export function ListInput(props: {
   /** Called when a row is edited, for the touched-gating */
   onEdit?: () => void;
 }) {
-  const Bootstrap = PluginApi.libraries.Bootstrap;
+  const api = requirePluginApi();
+  const Bootstrap = api.libraries.Bootstrap;
+  const Icon = api.components.Icon;
   const Button = Bootstrap ? Bootstrap.Button : null;
   const Form = Bootstrap ? Bootstrap.Form : null;
   const Control = Form ? Form.Control : null;
@@ -153,13 +150,7 @@ export function ListInput(props: {
             <div className="manga-tools-shop-list-actions">
               {Button && orderable && !last ? (
                 <Button variant="secondary" className="drag-handle minimal">
-                  <PluginApi.components.Icon
-                    icon={
-                      PluginApi.libraries.FontAwesomeSolid
-                        ? PluginApi.libraries.FontAwesomeSolid.faGripVertical
-                        : undefined
-                    }
-                  />
+                  <Icon icon={api.libraries.FontAwesomeSolid?.faGripVertical} />
                 </Button>
               ) : null}
               {Button ? (
@@ -169,13 +160,7 @@ export function ListInput(props: {
                   disabled={last}
                   onClick={() => removeAt(index)}
                 >
-                  <PluginApi.components.Icon
-                    icon={
-                      PluginApi.libraries.FontAwesomeSolid
-                        ? PluginApi.libraries.FontAwesomeSolid.faMinus
-                        : undefined
-                    }
-                  />
+                  <Icon icon={api.libraries.FontAwesomeSolid?.faMinus} />
                 </Button>
               ) : null}
             </div>
