@@ -48,6 +48,26 @@ beforeEach(() => {
 
 const page = () => render(React.createElement(MangaToolsSettings)).container;
 
+function foldCaret(container: HTMLElement, id: string): HTMLButtonElement {
+  const input = container.querySelector("#" + id) as HTMLElement;
+  return input
+    .closest(".setting")
+    ?.querySelector(".setting-group-collapse-button") as HTMLButtonElement;
+}
+
+function clickCaret(container: HTMLElement, id: string): void {
+  fireEvent.click(foldCaret(container, id));
+}
+
+function ariaExpanded(container: HTMLElement, id: string): string | null {
+  return foldCaret(container, id).getAttribute("aria-expanded");
+}
+
+function openLanguage(container: HTMLElement): void {
+  clickCaret(container, "mangaTools-fields");
+  clickCaret(container, "mangaTools-fieldLanguage");
+}
+
 const write = () =>
   mutations.find((mutation) => mutation.text.includes("configurePlugin"));
 
@@ -68,7 +88,9 @@ describe("the settings page", () => {
         container.querySelector("#mangaTools-readerTakeover")
       ).toBeTruthy();
       expect(container.querySelector("#mangaTools-fields")).toBeTruthy();
+      openLanguage(container);
       expect(container.querySelector("#mangaTools-fieldLanguage")).toBeTruthy();
+      expect(container.querySelector("#mangaTools-showFlags")).toBeTruthy();
       expect(container.querySelector("#mangaTools-sidebarFilters")).toBeNull();
       expect(container.textContent).not.toContain("Enabled languages");
     } finally {
@@ -84,7 +106,9 @@ describe("the settings page", () => {
   });
 
   it("draws each setting note as a muted line of the sub-heading", () => {
+    settings.readerTakeover = true;
     const container = page();
+    clickCaret(container, "mangaTools-readerTakeover");
     const notes = [...container.querySelectorAll(".sub-heading .text-muted")];
     expect(notes, "the three setting notes").toHaveLength(3);
     expect(notes[0]?.textContent).toContain("lightbox");
@@ -96,6 +120,24 @@ describe("the settings page", () => {
 
   it("folds the rows under a switch independently of the switch", () => {
     const container = page();
+    const master = container.querySelector(
+      "#mangaTools-fields"
+    ) as HTMLInputElement;
+    const row = master.closest(".setting") as HTMLElement;
+    const caret = row.querySelector(
+      ".setting-group-collapse-button"
+    ) as HTMLButtonElement;
+    expect(caret.getAttribute("aria-expanded"), "starts folded").toBe("false");
+    expect(
+      container.querySelector("#mangaTools-fieldLanguage"),
+      "field rows start folded"
+    ).toBeNull();
+    expect(
+      caret.parentElement?.classList.contains("manga-tools-setting-fold-slot"),
+      "the caret sits in the reserved slot"
+    ).toBe(true);
+
+    fireEvent.click(caret);
     const fieldRows = container.querySelector("#mangaTools-fieldLanguage");
     expect(
       fieldRows,
@@ -105,19 +147,7 @@ describe("the settings page", () => {
       fieldRows?.closest("x-collapse"),
       "inside a Collapse"
     ).not.toBeNull();
-
-    const master = container.querySelector(
-      "#mangaTools-fields"
-    ) as HTMLInputElement;
-    const row = master.closest(".setting") as HTMLElement;
-    const caret = row.querySelector(
-      ".setting-group-collapse-button"
-    ) as HTMLButtonElement;
     expect(caret.getAttribute("aria-expanded")).toBe("true");
-    expect(
-      caret.parentElement?.classList.contains("manga-tools-setting-fold-slot"),
-      "the caret sits in the reserved slot"
-    ).toBe(true);
 
     fireEvent.click(caret);
     expect(
@@ -145,6 +175,41 @@ describe("the settings page", () => {
     ).toBeTruthy();
   });
 
+  it("remembers a nested switch's fold across its parent folding", () => {
+    const container = page();
+    clickCaret(container, "mangaTools-fields");
+    expect(
+      ariaExpanded(container, "mangaTools-fieldLanguage"),
+      "the child switch starts folded too"
+    ).toBe("false");
+    expect(container.querySelector("#mangaTools-showFlags")).toBeNull();
+
+    clickCaret(container, "mangaTools-fieldLanguage");
+    expect(container.querySelector("#mangaTools-showFlags")).toBeTruthy();
+    clickCaret(container, "mangaTools-fieldLanguage");
+    expect(container.querySelector("#mangaTools-showFlags")).toBeNull();
+
+    clickCaret(container, "mangaTools-fields");
+    expect(container.querySelector("#mangaTools-fieldLanguage")).toBeNull();
+
+    clickCaret(container, "mangaTools-fields");
+    expect(
+      container.querySelector("#mangaTools-fieldLanguage"),
+      "the child switch is back"
+    ).toBeTruthy();
+    expect(
+      ariaExpanded(container, "mangaTools-fieldLanguage"),
+      "and remembers that its rows were folded"
+    ).toBe("false");
+    expect(container.querySelector("#mangaTools-showFlags")).toBeNull();
+
+    clickCaret(container, "mangaTools-fieldLanguage");
+    expect(
+      container.querySelector("#mangaTools-showFlags"),
+      "the nested rows open again when the child switch is unfolded"
+    ).toBeTruthy();
+  });
+
   it("reserves the fold slot on switches without foldable rows", () => {
     const container = page();
     const input = container.querySelector(
@@ -165,6 +230,7 @@ describe("the settings page", () => {
 
   it("puts the sidebar filters under the custom fields switch", () => {
     const container = page();
+    clickCaret(container, "mangaTools-fields");
     const sidebar = container.querySelector("#mangaTools-sidebarFilters");
     expect(sidebar).toBeTruthy();
     expect(
@@ -198,6 +264,7 @@ describe("the settings page", () => {
   it("shows physical pages as on and disabled under the reader takeover switch", () => {
     settings.readerTakeover = true;
     const container = page();
+    clickCaret(container, "mangaTools-readerTakeover");
     const input = container.querySelector(
       "#mangaTools-physicalPages"
     ) as HTMLInputElement;
@@ -306,6 +373,7 @@ describe("the enabled-languages box", () => {
   it("shows no pre-selection when every language is enabled", () => {
     settings.enabledLanguages = null;
     const container = page();
+    openLanguage(container);
     const select = picker(container);
 
     expect(select.multiple).toBe(true);
@@ -322,6 +390,7 @@ describe("the enabled-languages box", () => {
   it("shows the languages that are enabled", () => {
     settings.enabledLanguages = new Set(["ja", "en"]);
     const container = page();
+    openLanguage(container);
     const select = picker(container);
 
     expect(
@@ -332,6 +401,7 @@ describe("the enabled-languages box", () => {
   it("writes the picked set, immediately and to the server", async () => {
     settings.enabledLanguages = null;
     const container = page();
+    openLanguage(container);
     const select = picker(container);
 
     for (const option of select.options) {
@@ -356,6 +426,7 @@ describe("the enabled-languages box", () => {
   it("clearing the box means 'all languages', not 'none'", () => {
     settings.enabledLanguages = new Set(["ja"]);
     const container = page();
+    openLanguage(container);
     const select = picker(container);
 
     for (const option of select.options) option.selected = false;

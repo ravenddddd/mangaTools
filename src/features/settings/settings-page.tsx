@@ -14,6 +14,7 @@ import {
   SettingNote,
   SettingSection,
   SettingSwitch,
+  SettingFoldProvider,
 } from "./settings-controls";
 import { SidebarFiltersSetting } from "./sidebar-filters-setting";
 import { ClearFieldsSetting } from "./clear-fields";
@@ -72,7 +73,7 @@ export function MangaToolsSettings() {
   );
 
   return (
-    <>
+    <SettingFoldProvider>
       <SettingSection heading={t("mangaTools.settings.sections.reader")}>
         {/* Physical pages changes what a page is, so it lives under the
             lightbox takeover. It is mandatory and drawn as a fixed on switch. */}
@@ -293,6 +294,6 @@ export function MangaToolsSettings() {
       <SettingSection heading={t("mangaTools.settings.sections.maintenance")}>
         <ClearFieldsSetting />
       </SettingSection>
-    </>
+    </SettingFoldProvider>
   );
 }

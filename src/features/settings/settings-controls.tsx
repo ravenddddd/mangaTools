@@ -16,6 +16,49 @@ import type { HelpExample } from "./settings-help";
 
 const SELECT_COMPONENTS = { IndicatorSeparator: () => null };
 
+type FoldContextValue = {
+  /** Ids whose rows are unfolded; every switch starts folded. */
+  opened: Set<string>;
+  setOpened: (id: string, opened: boolean) => void;
+  toggle: (id: string) => void;
+};
+
+const FoldContext = React.createContext<FoldContextValue | null>(null);
+
+/**
+ * Remembers each switch's fold state for as long as the settings page is open.
+ * Every switch starts folded, and a collapsed parent unmounts its child
+ * switches, so remembered choices must survive until the page unmounts.
+ */
+export function SettingFoldProvider(props: { children: ReactNode }) {
+  const [opened, setOpenedState] = React.useState(() => new Set<string>());
+
+  function setOpened(id: string, open: boolean) {
+    setOpenedState((current) => {
+      if (current.has(id) === open) return current;
+      const next = new Set(current);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  function toggle(id: string) {
+    setOpenedState((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  return (
+    <FoldContext.Provider value={{ opened, setOpened, toggle }}>
+      {props.children}
+    </FoldContext.Provider>
+  );
+}
+
 /** A muted note under a setting's description; its icon is decorative. */
 export function SettingNote(props: { children: ReactNode }) {
   return (
@@ -158,10 +201,10 @@ export function MultiSelectSetting(props: {
 }
 
 /**
- * A switch with rows rendered only while it is on. The rows keep their values
- * while hidden, and the caret folds them while the switch stays on. They are
- * siblings rather than `.setting-group`, so every row stays flush with the
- * switch row.
+ * A switch with rows rendered only while it is on. The rows start folded, keep
+ * their values while hidden, and the caret folds them while the switch stays
+ * on. They are siblings rather than `.setting-group`, so every row stays flush
+ * with the switch row.
  */
 export function SettingSwitch(props: {
   id: string;
@@ -178,12 +221,12 @@ export function SettingSwitch(props: {
 }) {
   const rowsId = props.id + "-rows";
 
-  const [folded, setFolded] = React.useState(false);
-  React.useEffect(() => {
-    if (props.checked) setFolded(false);
-  }, [props.checked]);
+  const folds = React.useContext(FoldContext);
+  if (!folds) {
+    throw new Error("[mangaTools] SettingSwitch requires SettingFoldProvider");
+  }
 
-  const rowsOpen = props.checked && !folded;
+  const rowsOpen = props.checked && folds.opened.has(props.id);
   const caret =
     props.children && props.checked
       ? solidGlyph(rowsOpen ? "faChevronUp" : "faChevronDown")
@@ -198,7 +241,10 @@ export function SettingSwitch(props: {
         help={props.help}
         checked={props.checked}
         disabled={props.disabled}
-        onChange={props.onChange}
+        onChange={(next) => {
+          if (next) folds.setOpened(props.id, true);
+          props.onChange(next);
+        }}
         leading={props.leading}
         trailing={
           caret ? (
@@ -207,7 +253,7 @@ export function SettingSwitch(props: {
               aria-expanded={rowsOpen}
               aria-controls={rowsId}
               aria-label={props.heading}
-              onClick={() => setFolded((value) => !value)}
+              onClick={() => folds.toggle(props.id)}
             >
               <Icon className="fa-fw" icon={caret} />
             </Button>
