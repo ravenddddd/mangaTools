@@ -39,7 +39,7 @@ import {
 export { issuesOf } from "./shop-draft";
 import { ShopIcon } from "./shops";
 import { AddShopMenu, ShopForm } from "./shop-form";
-import { useIntl } from "@/native/stash";
+import { Button, Icon, cx, solidGlyph, useIntl } from "@/native/stash";
 import { settings, type SettingsPatch } from "@/core/settings";
 import {
   domainOwner,
@@ -66,9 +66,6 @@ export function ShopDialog(props: {
   onSave: (shops: Shop[]) => void;
 }) {
   const intl = useIntl();
-  const api = requirePluginApi();
-  const Icon = api.components.Icon;
-  const Bootstrap = api.libraries.Bootstrap;
 
   const rowsState = React.useState<DraftRow[]>(() =>
     draftOf(settings.shops).map(rowOf)
@@ -100,6 +97,7 @@ export function ShopDialog(props: {
   });
 
   const shops = rows.map((row) => row.shop);
+  const gripIcon = solidGlyph("faGripVertical");
   const issues = shops.map((_shop, index) =>
     issuesOf(shops, index, intl.locale)
   );
@@ -139,8 +137,8 @@ export function ShopDialog(props: {
     return !preset.domains.some((domain) => domainOwner(shops, domain, -1));
   };
 
-  const Modal = Bootstrap ? Bootstrap.Modal : null;
-  if (!Bootstrap || !Modal) return null;
+  const Modal = requirePluginApi().libraries.Bootstrap?.Modal;
+  if (!Modal) return null;
 
   return (
     <Modal show onHide={props.onClose}>
@@ -172,9 +170,7 @@ export function ShopDialog(props: {
                 }}
               >
                 <div
-                  className={
-                    "manga-tools-shop-row" + (isOpen ? " is-open" : "")
-                  }
+                  className={cx("manga-tools-shop-row", isOpen && "is-open")}
                   role="button"
                   tabIndex={0}
                   onClick={() => setOpen(isOpen ? "" : row.id)}
@@ -189,27 +185,23 @@ export function ShopDialog(props: {
                     className="manga-tools-shop-grip"
                     title={t("mangaTools.shops.reorder")}
                   >
-                    <Icon
-                      icon={api.libraries.FontAwesomeSolid?.faGripVertical}
-                    />
+                    <Icon icon={gripIcon} />
                   </span>
                   <ShopIcon shop={shop} />
                   <span className="manga-tools-shop-name">
                     {shop.name.trim() || t("mangaTools.shops.unnamed")}
                   </span>
-                  {Bootstrap?.Button ? (
-                    <Bootstrap.Button
-                      variant="danger"
-                      size="sm"
-                      className="manga-tools-shop-delete"
-                      onClick={(e: React.MouseEvent) => {
-                        e.stopPropagation();
-                        removeShop(row.id);
-                      }}
-                    >
-                      {t("mangaTools.shops.remove")}
-                    </Bootstrap.Button>
-                  ) : null}
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    className="manga-tools-shop-delete"
+                    onClick={(e: React.MouseEvent) => {
+                      e.stopPropagation();
+                      removeShop(row.id);
+                    }}
+                  >
+                    {t("mangaTools.shops.remove")}
+                  </Button>
                 </div>
 
                 {isOpen ? (
@@ -229,14 +221,10 @@ export function ShopDialog(props: {
           <AddShopMenu onAdd={addShop} canAdd={canAdd} />
         </div>
         <div>
-          <Bootstrap.Button
-            className="ml-2"
-            variant="secondary"
-            onClick={props.onClose}
-          >
+          <Button className="ml-2" variant="secondary" onClick={props.onClose}>
             {t("mangaTools.shops.cancel")}
-          </Bootstrap.Button>
-          <Bootstrap.Button
+          </Button>
+          <Button
             className="ml-2"
             variant="primary"
             // Disabled only once a save has been *attempted*, which is the state
@@ -264,7 +252,7 @@ export function ShopDialog(props: {
             }}
           >
             {t("mangaTools.shops.save")}
-          </Bootstrap.Button>
+          </Button>
         </div>
       </div>
     </Modal>
@@ -279,19 +267,16 @@ export function ShopsSetting(props: {
   persist: (patch: SettingsPatch) => void;
 }) {
   useLocale();
-  const Bootstrap = requirePluginApi().libraries.Bootstrap;
 
   const openState = React.useState(false);
   const open = openState[0];
   const setOpen = openState[1];
 
-  if (!Bootstrap) return null;
-
   return (
     <>
-      <Bootstrap.Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         {t("mangaTools.shops.edit")}
-      </Bootstrap.Button>
+      </Button>
 
       {open ? (
         <ShopDialog

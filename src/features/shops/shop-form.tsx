@@ -3,6 +3,7 @@ import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
+import { Button, FormControl, Icon, cx, solidGlyph } from "@/native/stash";
 import { BUILTIN_SHOPS, type Shop } from "./shop-model";
 import { shopIconUrl, ShopIcon } from "./shops";
 import { ListInput, WithTip } from "./shop-list-input";
@@ -23,12 +24,10 @@ export function AddShopMenu(props: {
   canAdd: (preset: Shop) => boolean;
 }) {
   useLocale();
-  const api = requirePluginApi();
-  const Bootstrap = api.libraries.Bootstrap;
-  const Icon = api.components.Icon;
-  const Overlay = Bootstrap ? Bootstrap.Overlay : null;
-  const Popover = Bootstrap ? Bootstrap.Popover : null;
-  const Content = Popover ? Popover.Content : null;
+  const Bootstrap = requirePluginApi().libraries.Bootstrap;
+  const Overlay = Bootstrap?.Overlay;
+  const Popover = Bootstrap?.Popover;
+  const Content = Popover?.Content;
 
   // A DOM node rather than the Button itself: react-bootstrap 1.x checks the
   // target with `findDOMNode` for a component, and that is on its way out in the
@@ -38,9 +37,7 @@ export function AddShopMenu(props: {
   const open = openState[0];
   const setOpen = openState[1];
 
-  if (!Bootstrap?.Button || !Overlay || !Popover || !Content) return null;
-
-  const icon = (glyph: unknown) => (glyph ? <Icon icon={glyph} /> : null);
+  if (!Overlay || !Popover || !Content) return null;
 
   /** A row's action: close the menu first, so a new form does not open under it. */
   const choose = (shop: Shop) => {
@@ -51,15 +48,15 @@ export function AddShopMenu(props: {
   const content = (
     <Popover id="manga-tools-shop-add" className="manga-tools-popover">
       <Content>
-        <Bootstrap.Button
+        <Button
           className="minimal"
           onClick={() =>
             choose({ name: "", icon: "", domains: [], regexes: [] })
           }
         >
-          {icon(api.libraries.FontAwesomeSolid?.faPlus)}
+          <Icon icon={solidGlyph("faPlus")} />
           <span>{t("mangaTools.shops.new")}</span>
-        </Bootstrap.Button>
+        </Button>
         <div className="manga-tools-shop-menu-divider" />
         <div className="manga-tools-shop-menu-title">
           {t("mangaTools.shops.builtin")}
@@ -67,7 +64,7 @@ export function AddShopMenu(props: {
         {BUILTIN_SHOPS.map((preset) => {
           const allowed = props.canAdd(preset);
           return (
-            <Bootstrap.Button
+            <Button
               key={preset.name}
               className="minimal"
               disabled={!allowed}
@@ -75,7 +72,7 @@ export function AddShopMenu(props: {
             >
               <ShopIcon shop={preset} />
               <span>{preset.name}</span>
-            </Bootstrap.Button>
+            </Button>
           );
         })}
       </Content>
@@ -85,9 +82,9 @@ export function AddShopMenu(props: {
   return (
     <>
       <span ref={button}>
-        <Bootstrap.Button variant="secondary" onClick={() => setOpen(!open)}>
+        <Button variant="secondary" onClick={() => setOpen(!open)}>
           {t("mangaTools.shops.add")}
-        </Bootstrap.Button>
+        </Button>
       </span>
       {open && button.current ? (
         <Overlay
@@ -112,15 +109,13 @@ export function ShopForm(props: {
 }) {
   useLocale();
   const fileInput = React.useRef<HTMLInputElement | null>(null);
-  const api = requirePluginApi();
-  const Icon = api.components.Icon;
-  const Bootstrap = api.libraries.Bootstrap;
-  const Form = Bootstrap ? Bootstrap.Form : null;
-  const Control = Form ? Form.Control : null;
-  const Group = Form ? Form.Group : null;
-  const Label = Form ? Form.Label : null;
-  const Col = Bootstrap ? Bootstrap.Col : null;
+  const Bootstrap = requirePluginApi().libraries.Bootstrap;
+  const Form = Bootstrap?.Form;
+  const Group = Form?.Group;
+  const Label = Form?.Label;
+  const Col = Bootstrap?.Col;
   const src = shopIconUrl(props.shop);
+  const helpIcon = solidGlyph("faQuestionCircle");
 
   /**
    * One row, laid out the way Stash lays out its own: a `form-group row` with a
@@ -159,20 +154,16 @@ export function ShopForm(props: {
         "manga-tools-shop-name",
         t("mangaTools.shops.name"),
         <>
-          {Control ? (
-            <Control
-              className={
-                "text-input" + (props.issues.name ? " is-invalid" : "")
-              }
-              value={props.shop.name}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                props.onChange((shop) => ({
-                  ...shop,
-                  name: e.currentTarget.value,
-                }))
-              }
-            />
-          ) : null}
+          <FormControl
+            className={cx("text-input", props.issues.name && "is-invalid")}
+            value={props.shop.name}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+              props.onChange((shop) => ({
+                ...shop,
+                name: e.currentTarget.value,
+              }))
+            }
+          />
           {props.issues.name ? (
             <div className="invalid-feedback d-block">{props.issues.name}</div>
           ) : null}
@@ -213,13 +204,7 @@ export function ShopForm(props: {
                 className="manga-tools-help-button"
                 aria-label={t("mangaTools.shops.regexHelp")}
               >
-                {api.libraries.FontAwesomeSolid?.faQuestionCircle ? (
-                  <Icon
-                    icon={api.libraries.FontAwesomeSolid.faQuestionCircle}
-                  />
-                ) : (
-                  "?"
-                )}
+                {helpIcon ? <Icon icon={helpIcon} /> : "?"}
               </button>
             </span>
           </WithTip>
@@ -242,39 +227,35 @@ export function ShopForm(props: {
         t("mangaTools.shops.icon"),
         <div className="manga-tools-shop-icon-row">
           <ShopIcon shop={props.shop} />
-          {Bootstrap?.Button ? (
-            <>
-              <Bootstrap.Button
-                className="manga-tools-shop-icon-pick"
-                variant="secondary"
-                onClick={() => fileInput.current?.click()}
-              >
-                {t("mangaTools.shops.pickIcon")}
-              </Bootstrap.Button>
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  const input = e.currentTarget;
-                  const file = input.files?.[0];
-                  input.value = "";
-                  if (!file) return;
-                  iconFromFile(file, (icon) =>
-                    props.onChange((shop) => ({ ...shop, icon }))
-                  );
-                }}
-              />
-            </>
-          ) : null}
-          {src && Bootstrap?.Button ? (
-            <Bootstrap.Button
+          <Button
+            className="manga-tools-shop-icon-pick"
+            variant="secondary"
+            onClick={() => fileInput.current?.click()}
+          >
+            {t("mangaTools.shops.pickIcon")}
+          </Button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+              const input = e.currentTarget;
+              const file = input.files?.[0];
+              input.value = "";
+              if (!file) return;
+              iconFromFile(file, (icon) =>
+                props.onChange((shop) => ({ ...shop, icon }))
+              );
+            }}
+          />
+          {src ? (
+            <Button
               variant="secondary"
               onClick={() => props.onChange((shop) => ({ ...shop, icon: "" }))}
             >
               {t("mangaTools.shops.clearIcon")}
-            </Bootstrap.Button>
+            </Button>
           ) : null}
         </div>
       )}

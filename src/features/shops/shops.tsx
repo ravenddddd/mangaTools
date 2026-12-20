@@ -21,7 +21,7 @@
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
-import { requirePluginApi } from "@/core/plugin-api";
+import { Badge } from "@/native/stash";
 import { assetBase } from "@/core/store";
 import { settings } from "@/core/settings";
 import {
@@ -220,9 +220,6 @@ export function ShopIcon(props: { shop: Shop; alt?: string }) {
  * needs to find the work there. The name lives in the `title`.
  */
 export function ShopBadges(props: { links: ShopLink[] }) {
-  const Badge = requirePluginApi().libraries.Bootstrap?.Badge;
-  if (!Badge) return null;
-
   return (
     <span className="manga-tools-shop-badges">
       {props.links.map((link) => {

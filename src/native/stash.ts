@@ -27,6 +27,7 @@ type AnyComponent = (props: AnyProps) => unknown;
 interface Libraries {
   Bootstrap?: {
     Button?: AnyComponent;
+    Badge?: AnyComponent;
     Collapse?: AnyComponent;
     FormControl?: AnyComponent;
     Form?: { Control?: AnyComponent; Switch?: AnyComponent };
@@ -115,6 +116,14 @@ export function resolveSelect(): ComponentType<Record<string, unknown>> | null {
 /** react-bootstrap's `Button`. */
 export function Button(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.Button;
+  return Component
+    ? React.createElement(Component as never, props as never)
+    : null;
+}
+
+/** react-bootstrap's `Badge`. */
+export function Badge(props: AnyProps): ReactElement | null {
+  const Component = libraries()?.Bootstrap?.Badge;
   return Component
     ? React.createElement(Component as never, props as never)
     : null;

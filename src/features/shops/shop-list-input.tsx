@@ -1,6 +1,7 @@
 /** The Stash-style string list used by the shop form. */
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
+import { Button, FormControl, Icon, cx, solidGlyph } from "@/native/stash";
 import { nextRowId } from "./shop-draft";
 import { moveItem } from "./shop-model";
 import { useSortable } from "./use-sortable";
@@ -52,13 +53,6 @@ export function ListInput(props: {
   /** Called when a row is edited, for the touched-gating */
   onEdit?: () => void;
 }) {
-  const api = requirePluginApi();
-  const Bootstrap = api.libraries.Bootstrap;
-  const Icon = api.components.Icon;
-  const Button = Bootstrap ? Bootstrap.Button : null;
-  const Form = Bootstrap ? Bootstrap.Form : null;
-  const Control = Form ? Form.Control : null;
-
   const idsState = React.useState<string[]>(() =>
     Array.from({ length: props.values.length + 1 }, nextRowId)
   );
@@ -69,6 +63,8 @@ export function ListInput(props: {
   // Nothing to reorder with a single entry — the same rule Stash's own
   // `StringListInput` applies before it draws a handle.
   const orderable = props.orderable && props.values.length > 1;
+  const gripIcon = solidGlyph("faGripVertical");
+  const minusIcon = solidGlyph("faMinus");
 
   const listRef = useSortable({
     items: props.values,
@@ -125,44 +121,34 @@ export function ListInput(props: {
             key={ids[index]}
           >
             <WithTip text={message}>
-              {Control ? (
-                <Control
-                  id={props.idPrefix + "-" + index}
-                  aria-label={props.label}
-                  className={"text-input" + (message ? " is-invalid" : "")}
-                  value={value}
-                  placeholder={last ? props.placeholder : undefined}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setAt(index, e.currentTarget.value)
-                  }
-                  onBlur={() => {
-                    if (
-                      !last &&
-                      value.trim() === "" &&
-                      index < props.values.length
-                    ) {
-                      removeAt(index);
-                    }
-                  }}
-                />
-              ) : null}
+              <FormControl
+                id={props.idPrefix + "-" + index}
+                aria-label={props.label}
+                className={cx("text-input", message && "is-invalid")}
+                value={value}
+                placeholder={last ? props.placeholder : undefined}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  setAt(index, e.currentTarget.value)
+                }
+                onBlur={() => {
+                  if (!last && value.trim() === "") removeAt(index);
+                }}
+              />
             </WithTip>
             <div className="manga-tools-shop-list-actions">
-              {Button && orderable && !last ? (
+              {orderable && !last ? (
                 <Button variant="secondary" className="drag-handle minimal">
-                  <Icon icon={api.libraries.FontAwesomeSolid?.faGripVertical} />
+                  <Icon icon={gripIcon} />
                 </Button>
               ) : null}
-              {Button ? (
-                <Button
-                  variant="danger"
-                  size="sm"
-                  disabled={last}
-                  onClick={() => removeAt(index)}
-                >
-                  <Icon icon={api.libraries.FontAwesomeSolid?.faMinus} />
-                </Button>
-              ) : null}
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={last}
+                onClick={() => removeAt(index)}
+              >
+                <Icon icon={minusIcon} />
+              </Button>
             </div>
           </div>
         );
