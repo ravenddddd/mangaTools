@@ -49,30 +49,16 @@
 
 /*
  * The mark's icon after a sidebar section's heading, saying which headings in that
- * column are this plugin's.
- *
- * Dimmed rather than drawn at full strength: a full-strength mark beside a heading
- * reads as one more icon *of* the section — a thing to click, or a state — where
- * this is a label on the heading. `0.4` is close to the dimming the unmarked manga
- * switch uses for "present, not claiming anything".
- *
- * At 0.8em rather than the 1em the artwork takes everywhere else, because it sits
- * in a line of *text* rather than beside a control: at the shared size it came out
- * taller than the heading's own letters and read as a badge. `vertical-align:
- * middle` is what centres it on that line — the artwork's own `-0.125em` is
- * FontAwesome's baseline nudge, which is right for an icon in a row of icons and
- * leaves a stroked shape sitting low against a word.
+ * column are this plugin's. Matches discoverLite's sidebar mark: 1em, dimmed to
+ * 0.6, with the same gap after the heading.
  *
  * The margin is written here because the slot resets Stash's unscoped `.fa-icon
  * { margin: 0 0.4rem }`; the heading would otherwise end flush against the icon.
  */
 
 .sidebar-list-filter .manga-tools-sidebar-mark {
-  height: 0.8em;
-  margin-left: 0.4rem;
-  opacity: 0.4;
-  vertical-align: middle;
-  width: 0.8em;
+  margin-left: 0.35em;
+  opacity: 0.6;
 }
 
 /*
