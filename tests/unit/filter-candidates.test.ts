@@ -23,6 +23,7 @@ import { openSidebarSection } from "./fakes/sidebar";
 import {
   candidateValues,
   forgetCandidateAnswers,
+  useFieldCandidates,
 } from "../../src/features/filters/filter-candidates";
 import { galleryFilterWithoutField } from "../../src/features/filters/filter-query";
 import { settings } from "../../src/core/settings";
@@ -339,7 +340,7 @@ describe("candidate cache invalidation", () => {
     }
   });
 
-  it("clears narrowed options while a new scope is loading", async () => {
+  it("keeps the last narrowed options while a new scope is loading", async () => {
     const { pending, spy } = pendingQueries();
     try {
       const view = render(
@@ -367,10 +368,94 @@ describe("candidate cache invalidation", () => {
           ]),
         })
       );
+      await waitFor(() => expect(pending.length).toBe(2));
       expect(
         view.container.textContent,
-        "the old scope's narrowing is gone before the next answer"
-      ).toContain("Korean");
+        "the old narrowing stays until the new scope answers"
+      ).not.toContain("Korean");
+
+      pending[1]({
+        data: {
+          findGalleries: {
+            galleries: [{ custom_fields: { [FIELD_NAME]: "ko" } }],
+          },
+        },
+      });
+      await waitFor(() => {
+        expect(view.container.textContent).toContain("Korean");
+        expect(view.container.textContent).not.toContain("Japanese");
+      });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("keeps the last narrowed values while a section is closing", async () => {
+    answers.galleries = [
+      { id: "1", custom_fields: { [MANGA_FIELD_NAME]: "yes" } },
+    ];
+    function Probe(props: { filter: Filter; active: boolean }) {
+      const available = useFieldCandidates(
+        props.filter,
+        MANGA_FIELD_NAME,
+        props.active
+      );
+      return React.createElement(
+        "span",
+        null,
+        available ? Array.from(available).sort().join(",") : "all"
+      );
+    }
+    const filter = makeFilterModel();
+    const view = render(React.createElement(Probe, { filter, active: true }));
+    await waitFor(() => expect(view.container.textContent).toBe("marked"));
+
+    view.rerender(React.createElement(Probe, { filter, active: false }));
+    expect(
+      view.container.textContent,
+      "closing does not fall back to all options"
+    ).toBe("marked");
+  });
+
+  it("keeps narrowed options while the same scope is revalidated", async () => {
+    const { pending, spy } = pendingQueries();
+    try {
+      const view = render(
+        React.createElement(SidebarLanguageFilter, {
+          filter: makeFilterModel(),
+        })
+      );
+      openSidebarSection(view.container);
+      await waitFor(() => expect(pending.length).toBe(1));
+      pending[0]({
+        data: {
+          findGalleries: {
+            galleries: [{ custom_fields: { [FIELD_NAME]: "ja" } }],
+          },
+        },
+      });
+      await waitFor(() => {
+        expect(view.container.textContent).not.toContain("Korean");
+      });
+
+      notifyStoreWatchers();
+      await waitFor(() => expect(pending.length).toBe(2));
+      expect(
+        view.container.textContent,
+        "the last narrowed list stays until the new answer lands"
+      ).not.toContain("Korean");
+
+      pending[1]({
+        data: {
+          findGalleries: {
+            galleries: [{ custom_fields: { [FIELD_NAME]: "ko" } }],
+          },
+        },
+      });
+      await waitFor(() => {
+        expect(view.container.textContent).toContain("Korean");
+        expect(view.container.textContent).not.toContain("Japanese");
+      });
     } finally {
       spy.mockRestore();
     }

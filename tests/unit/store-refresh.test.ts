@@ -13,9 +13,16 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { queries } from "./fakes/plugin-api";
+import { answers, queries } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { start, stashClient } from "../../src/core/store";
+import { emitRoute, subscribe } from "../../src/core/events";
+import { watchStore } from "../../src/core/store-bridge";
+import {
+  refreshAfterWrite,
+  start,
+  stashClient,
+  store,
+} from "../../src/core/store";
 
 const reads = () =>
   queries.filter((query) => query.text.includes("findGalleries")).length;
@@ -67,5 +74,55 @@ describe("a mutation Stash made itself", () => {
     expect(reads(), "a renamed image changes no gallery's custom fields").toBe(
       before
     );
+  });
+
+  it("redraws route subscribers without announcing a store change", () => {
+    let redraws = 0;
+    let storeChanges = 0;
+    const stopSubscribing = subscribe(() => {
+      redraws += 1;
+    });
+    const stopWatching = watchStore(() => {
+      storeChanges += 1;
+    });
+    emitRoute();
+    stopSubscribing();
+    stopWatching();
+
+    expect(redraws).toBe(1);
+    expect(storeChanges, "a location update is not gallery data").toBe(0);
+  });
+
+  it("does not announce the store when a refetch returns the same galleries", async () => {
+    await settle();
+    answers.galleries = [
+      {
+        id: "1",
+        custom_fields: { "plugin.mangaTools.manga": "yes" },
+        urls: ["https://example.com/one"],
+      },
+    ];
+    refreshAfterWrite();
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (store?.has("1")) break;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(store?.has("1"), "the store was filled before the refresh").toBe(
+      true
+    );
+
+    let storeChanges = 0;
+    const stopWatching = watchStore(() => {
+      storeChanges += 1;
+    });
+    const before = reads();
+    refreshAfterWrite();
+    await settle();
+    stopWatching();
+
+    expect(reads(), "the refresh asked the library again").toBeGreaterThan(
+      before
+    );
+    expect(storeChanges, "the same galleries are not a change").toBe(0);
   });
 });

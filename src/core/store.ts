@@ -35,7 +35,7 @@ import {
 import { normalizeCensorship } from "./censorship";
 import { setMarkedLookup } from "./store-bridge";
 import { gqlDoc, requirePluginApi } from "./plugin-api";
-import { emit } from "./events";
+import { emit, emitRoute } from "./events";
 import {
   forgetsGridAfter,
   operationName,
@@ -261,6 +261,38 @@ type GalleriesPayload = {
 };
 
 /**
+ * Whether a fresh answer says anything different from the store already held.
+ *
+ * A refresh runs on every route change and on a timer, so most answers are the
+ * same galleries again. Announcing one of those as a store change would clear
+ * every derived cache, including the sidebar's candidate lists, for nothing.
+ */
+function storeDiffers(
+  next: Map<string, CustomFieldsMap>,
+  urlsNext: Map<string, string[]>
+): boolean {
+  const current = store;
+  const currentUrls = galleryUrls;
+  if (!current || !currentUrls) return true;
+  if (current.size !== next.size) return true;
+
+  for (const [id, fields] of next) {
+    const held = current.get(id);
+    if (!held || JSON.stringify(held) !== JSON.stringify(fields)) return true;
+    const heldUrls = currentUrls.get(id);
+    const nextUrls = urlsNext.get(id) || [];
+    if (
+      !heldUrls ||
+      heldUrls.length !== nextUrls.length ||
+      heldUrls.some((url, i) => url !== nextUrls[i])
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Refetches the map, and with it answers the question every reader asks. There
  * is one query (see QUERIES) and its result *replaces* the store rather than
  * being merged into it: a gallery the server no longer answers with is one that
@@ -317,9 +349,11 @@ function refresh(): Promise<unknown> {
         });
       });
 
-      store = next;
-      galleryUrls = urlsNext;
-      emit();
+      if (storeDiffers(next, urlsNext)) {
+        store = next;
+        galleryUrls = urlsNext;
+        emit();
+      }
 
       // Only log when the count changes, so it does not spam every minute.
       // This line is the first thing to check when a badge does not show up: if it
@@ -425,8 +459,9 @@ export function start(): void {
     pluginApi().Event.addEventListener("stash:location", () => {
       refresh();
       refreshSettings();
-      // Tell subscribers to recompute isGalleryContext()
-      emit();
+      // Tell subscribers to recompute isGalleryContext(), without treating the
+      // route update as a gallery-data change.
+      emitRoute();
     });
   } else {
     // Loud, because it is silent otherwise: with no event the plugin still reads

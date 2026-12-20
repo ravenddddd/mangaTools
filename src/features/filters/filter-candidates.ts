@@ -186,9 +186,9 @@ export function candidateValues(
 /**
  * The values the section may offer, or null while unknown/unavailable.
  *
- * `active` is the section's open state. The result stays null until a query
- * answers, so options are unrestricted for the first paint and for a Stash that
- * cannot answer.
+ * `active` is the section's open state. The result stays null until the first
+ * query answers, then keeps the previous narrowed values while a new scope or
+ * refresh loads, so the options do not fall back to the unrestricted list.
  */
 export function useFieldCandidates(
   filter: MangaToolsFilterModel,
@@ -213,10 +213,7 @@ export function useFieldCandidates(
     scope && key
       ? key + "|" + candidateRequestKey(epoch, searchTerm, scope)
       : "";
-  const answerState = React.useState<{
-    key: string;
-    values: Set<string> | null;
-  }>({ key: "", values: null });
+  const answerState = React.useState<Set<string> | null>(null);
   const answer = answerState[0];
   const setAnswer = answerState[1];
 
@@ -224,23 +221,22 @@ export function useFieldCandidates(
     if (!active || !key) return;
     const currentScope = scopeRef.current;
     if (!currentScope) {
-      setAnswer({ key: "", values: null });
+      setAnswer(null);
       return;
     }
 
     let alive = true;
-    setAnswer({ key: queryKey, values: null });
     fetchCandidates(currentScope, searchTerm).then((galleries) => {
       if (!alive) return;
-      setAnswer({
-        key: queryKey,
-        values: galleries ? candidateValues(key, galleries) : null,
-      });
+      setAnswer(galleries ? candidateValues(key, galleries) : null);
     });
     return () => {
       alive = false;
     };
-  }, [active, key, queryKey]);
+  }, [active, key, queryKey, searchTerm]);
 
-  return answer.key === queryKey ? answer.values : null;
+  // The previous narrowed answer stays through a new scope, a refresh, and the
+  // collapse transition, where `active` is false while the children are still
+  // mounted.
+  return answer;
 }

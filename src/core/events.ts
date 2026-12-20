@@ -1,10 +1,12 @@
 /**
  * The tools half's change signal.
  *
- * Every surface redraws off `emit()`: the store replaced by a fetch, a write
- * that has already changed what is on screen, or a route change. Keeping it in
- * its own module lets the settings sync announce a change without importing the
- * gallery store.
+ * Every surface redraws off `emit()`: the store replaced by a fetch or a write
+ * that has already changed what is on screen. A route change only redraws the
+ * route-dependent subscribers via `emitRoute()`, because a location update is
+ * not a store change and must not clear caches that depend on gallery data.
+ * Keeping it in its own module lets the settings sync announce a change without
+ * importing the gallery store.
  */
 import { React } from "@/ui/react";
 import { notifyStoreWatchers } from "./store-bridge";
@@ -12,10 +14,15 @@ import { notifyStoreWatchers } from "./store-bridge";
 /** Subscribers: re-render when the store or the route changes */
 const listeners: Set<() => void> = new Set();
 
-export function emit(): void {
+/** Redraws route-dependent surfaces without announcing a store change. */
+export function emitRoute(): void {
   listeners.forEach((fn) => {
     fn();
   });
+}
+
+export function emit(): void {
+  emitRoute();
   notifyStoreWatchers();
 }
 
