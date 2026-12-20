@@ -1788,9 +1788,9 @@ mangaTools/
 │   ├── ui/                   Shared runtime pieces for the plugin's surfaces
 │   │   ├── react.ts          Stash's React, reached lazily through PluginApi
 │   │   ├── react-dom.ts      Stash's ReactDOM, for portals and createRoot
-│   │   ├── toast.tsx         Stash's toast API, behind an imperative helper
+│   │   ├── toast.ts         Stash's toast API, behind an imperative helper
 │   │   ├── use-host.ts       A DOM mount point ensured after React commits
-│   │   └── guarded-block.tsx Error boundary that drops one failing block
+│   │   └── guarded-block.ts Error boundary that drops one failing block
 │   ├── i18n/
 │   │   ├── index.ts          Both halves' strings, resolved per key from the catalogs beside it
 │   │   ├── en-GB.json        One catalog per Stash interface tag: en-GB / zh-CN / zh-TW
@@ -1935,7 +1935,7 @@ rule that moves and loses its effect is a failing test, not a visual accident.
 time and each inside its own guard.** What that guard cannot catch is anything
 evaluated in a module *body* — a class derived from `React.Component` at the top
 of a file, a startup call made where it stands — so neither half resolves Stash's
-API there. That is the whole reason `guardedBlock` in `ui/guarded-block.tsx` is a
+API there. That is the whole reason `guardedBlock` in `ui/guarded-block.ts` is a
 factory rather than a class.
 
 `languages.ts` and `fields.ts` publish one namespace object at

@@ -12,7 +12,7 @@ import { React } from "@/ui/react";
 
 type ToastVariant = "success" | "danger";
 
-let api: MangaToolsToast | null = null;
+let currentToast: MangaToolsToast | null = null;
 
 /**
  * Patches the hook into the tree once. A Stash without `useToast` simply gets
@@ -27,9 +27,9 @@ export function installToastBridge(): void {
     function ToastBridge(): null {
       const toastApi = readToast();
       React.useEffect(() => {
-        api = toastApi;
+        currentToast = toastApi;
         return () => {
-          if (api === toastApi) api = null;
+          if (currentToast === toastApi) currentToast = null;
         };
       }, [toastApi]);
       return null;
@@ -41,7 +41,8 @@ export function installToastBridge(): void {
   }
 }
 
+/** Shows a toast, or drops it while the bridge has not mounted yet. */
 export function toast(text: string, variant: ToastVariant = "success"): void {
   const delay = variant === "danger" ? 5000 : 3000;
-  api?.toast({ content: text, variant, delay });
+  currentToast?.toast({ content: text, variant, delay });
 }
