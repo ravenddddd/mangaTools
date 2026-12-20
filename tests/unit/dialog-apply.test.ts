@@ -136,6 +136,47 @@ describe("the dialog's Language card", () => {
     expect(String(last.search), "and adds the card's language").toContain("ko");
   });
 
+  it("merges after Apply when the URL changes but the model identity does not", async () => {
+    installDialogDom();
+    const model = makeFilterModel();
+    render(React.createElement(DialogFilterCards, { filter: model }));
+
+    const card = document.querySelector(
+      ".manga-tools-dialog-card"
+    ) as HTMLElement | null;
+    const input = card?.querySelector(
+      "input.clearable-text-field"
+    ) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "Japanese" } });
+    const row = Array.from(
+      card?.querySelectorAll("li.unselected-object") ?? []
+    ).find((li) => (li.textContent || "").includes("Japanese")) as
+      | HTMLElement
+      | undefined;
+    fireEvent.click(row?.querySelector("a") as Element);
+
+    const applyButton = document.querySelector(
+      ".modal-footer button.btn-primary"
+    ) as HTMLElement;
+    const writeURL = () => {
+      fakeHistory.location.search = "?canonical=1";
+    };
+    applyButton.addEventListener("click", writeURL);
+    fireEvent.click(applyButton);
+    applyButton.removeEventListener("click", writeURL);
+
+    await waitFor(
+      () => {
+        expect(historyReplaces.length).toBeGreaterThan(0);
+      },
+      { timeout: 2000 }
+    );
+    const last = historyReplaces[historyReplaces.length - 1];
+    expect(String(last.search), "the language is still written").toContain(
+      "ja"
+    );
+  });
+
   it("does not overwrite a field changed outside the card on Apply", async () => {
     installDialogDom();
     const before = makeFilterModel([

@@ -79,6 +79,10 @@ import type {
 
 const PluginApi = requirePluginApi();
 
+/** How long a changed Apply URL waits for Stash's model before merging as-is. */
+const APPLY_POLL_MS = 10;
+const APPLY_POLL_TRIES = 30;
+
 /** One valued field's card: include/exclude over the field's options. */
 function ValuedDialogCard(props: {
   field: ValuedField;
@@ -318,6 +322,10 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
    * means.
    */
   const applyPending = React.useRef(false);
+  const applyTimer = React.useRef<number | null>(null);
+  const applyAttempts = React.useRef(0);
+  const applyBase = React.useRef<MangaToolsFilterModel | null>(null);
+  const applySearch = React.useRef("");
   /** The latest working copy, for the merge paths to read. */
   const choicesRef = React.useRef(choices);
   choicesRef.current = choices;
@@ -327,6 +335,13 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   const tagOrders = React.useRef<{ [name: string]: (string | null)[] }>({});
   /** The list's model as of the last render; see the merge effect. */
   const lastModel = React.useRef<MangaToolsFilterModel | null>(null);
+
+  const clearApplyTimer = React.useCallback(() => {
+    if (applyTimer.current !== null) {
+      window.clearTimeout(applyTimer.current);
+      applyTimer.current = null;
+    }
+  }, []);
 
   /**
    * Writes the cards' edits into a filter model and back to the URL.
@@ -382,6 +397,39 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   );
 
   /**
+   * Waits for the model Apply committed, then merges the card edits.
+   *
+   * A changed URL does not always mean Stash's model identity changes: Apply
+   * can canonicalise the URL while the parsed filter is deep-equal, in which
+   * case the list keeps its previous model object. Polling for a short bounded
+   * time covers the delayed update when there is one, and the fallback merges
+   * into the current model instead of waiting forever.
+   */
+  const flushApply = React.useCallback(
+    function flush() {
+      applyTimer.current = null;
+      if (!applyPending.current) return;
+      const base = applyBase.current;
+      const model = lastModel.current;
+      // A task of its own lets Stash's Apply handler run first. If it left the
+      // URL alone, only our card changed and there is no model update to wait
+      // for; otherwise poll for the committed model, with a bounded fallback.
+      const sameURL =
+        applyAttempts.current === 0 &&
+        (history.location.search || "") === applySearch.current;
+      const settled = sameURL || !base || (!!model && model !== base);
+      if (!settled && applyAttempts.current < APPLY_POLL_TRIES) {
+        applyAttempts.current += 1;
+        applyTimer.current = window.setTimeout(flush, APPLY_POLL_MS);
+        return;
+      }
+      applyPending.current = false;
+      if (model) merge(model, choicesRef.current);
+    },
+    [merge, history]
+  );
+
+  /**
    * What this component draws depends on DOM Stash owns and React never reports:
    * the dialog, the card's body, and the dialog's tag row. Watching for clicks
    * is not enough — the card can open in the same commit as the dialog itself —
@@ -423,21 +471,15 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
       // has already re-rendered, and the effect may well have run by then, in
       // which case it sees nothing pending and the merge never happens again.
       if (clicked.closest(".modal-footer button.btn-primary")) {
+        clearApplyTimer();
         applyPending.current = true;
-        const search = history.location.search || "";
-
-        // When Apply committed other criteria too, Stash writes a new URL in the
-        // bubble handler and the list's model prop follows a commit later; the
-        // render effect below merges then. When only our cards changed, Stash
-        // writes the same URL and there is no new model to wait for, so merge
-        // in the next microtask, after the click's own handlers have run.
-        queueMicrotask(() => {
-          if (!applyPending.current) return;
-          if ((history.location.search || "") !== search) return;
-          applyPending.current = false;
-          const model = lastModel.current;
-          if (model) merge(model, choicesRef.current);
-        });
+        applyBase.current = lastModel.current;
+        applyAttempts.current = 0;
+        applySearch.current = history.location.search || "";
+        // A task, not a microtask: Chrome runs capture-listener microtasks
+        // before React's bubble handler, so a microtask here would merge
+        // before Stash's Apply and let its URL write overwrite ours.
+        applyTimer.current = window.setTimeout(flushApply, 0);
       }
 
       // Every way Stash itself takes a condition away — "clear all" — empties
@@ -504,7 +546,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     return () => {
       document.removeEventListener("click", onClick, true);
     };
-  }, [merge, clearQuery, history]);
+  }, [merge, clearQuery, history, flushApply, clearApplyTimer]);
 
   /**
    * The merge when Apply committed other criteria too.
@@ -535,8 +577,11 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     if (!previous || previous === model) return;
 
     applyPending.current = false;
+    clearApplyTimer();
     merge(model, choicesRef.current);
   });
+
+  React.useEffect(() => clearApplyTimer, [clearApplyTimer]);
 
   const dialog = document.querySelector(".edit-filter-dialog");
   const preparedState = React.useState<{
@@ -650,6 +695,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
 
     const next = readChoices(props.filter);
     applyPending.current = false;
+    clearApplyTimer();
     baselineChoices.current = next;
     tagOrders.current = Object.fromEntries(
       DIALOG_FIELDS.map((field) => [
