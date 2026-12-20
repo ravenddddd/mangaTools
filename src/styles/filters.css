@@ -76,6 +76,25 @@
 }
 
 /*
+ * The mark beside a plugin card's title in the edit-filters dialog, following
+ * discoverLite's card mark. It is larger and stronger than the sidebar's
+ * heading mark (0.85em / 0.6 against 0.8em / 0.4) because the dialog title is
+ * its own line in the header, not a label in a compact heading row.
+ */
+
+.manga-tools-dialog-mark-host {
+  display: contents;
+}
+
+.filter-item-header .manga-tools-dialog-mark {
+  height: 0.85em;
+  margin-left: 0.35em;
+  opacity: 0.6;
+  vertical-align: -0.08em;
+  width: 0.85em;
+}
+
+/*
  * A flag in one of this plugin's own rows: the sidebar sections and the filter
  * dialog's card. One gap, in the one place.
  *

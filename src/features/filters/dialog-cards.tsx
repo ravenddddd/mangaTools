@@ -36,7 +36,7 @@ import {
 import {
   EmptyTag,
   dialogDomState,
-  dialogHosts,
+  dialogMounts,
   dialogRowTags,
   dialogTagsRow,
   dropFallbackRow,
@@ -60,6 +60,7 @@ import {
 import { tn } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { ClearableInput } from "@/native/components/Shared/ClearableInput";
+import { MangaIcon } from "@/features/icons/icons";
 import {
   FilterRow,
   isTagOf,
@@ -258,6 +259,18 @@ function PresenceDialogCard(props: {
         </ul>
       </div>
     </div>
+  );
+}
+
+/** Whether two host maps point at the same elements */
+function sameElements(
+  a: { [type: string]: Element },
+  b: { [type: string]: Element }
+): boolean {
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => a[key] === b[key])
   );
 }
 
@@ -529,11 +542,13 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   const preparedState = React.useState<{
     dialog: Element | null;
     hosts: { [type: string]: Element };
+    marks: { [type: string]: Element };
     row: Element | null;
-  }>({ dialog: null, hosts: {}, row: null });
+  }>({ dialog: null, hosts: {}, marks: {}, row: null });
   const prepared = preparedState[0];
   const setPrepared = preparedState[1];
   const hosts = dialog && prepared.dialog === dialog ? prepared.hosts : {};
+  const marks = dialog && prepared.dialog === dialog ? prepared.marks : {};
 
   // What each field's tags should say, from the card's working copy rather than
   // from the applied filter: the dialog's row reports the working copy. Nothing
@@ -575,22 +590,28 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
     if (!dialog) {
       dropFallbackRow();
       if (prepared.dialog !== null || prepared.row !== null) {
-        setPrepared({ dialog: null, hosts: {}, row: null });
+        setPrepared({ dialog: null, hosts: {}, marks: {}, row: null });
       }
       return;
     }
 
-    const nextHosts = dialogHosts(dialog);
+    const { hosts: nextHosts, marks: nextMarks } = dialogMounts(dialog);
     const nextRow = ownTags.length ? dialogTagsRow(dialog) : null;
     if (!ownTags.length) dropFallbackRow();
 
-    const hostKeys = Object.keys(nextHosts);
     const changed =
       prepared.dialog !== dialog ||
       prepared.row !== nextRow ||
-      hostKeys.length !== Object.keys(prepared.hosts).length ||
-      hostKeys.some((type) => prepared.hosts[type] !== nextHosts[type]);
-    if (changed) setPrepared({ dialog, hosts: nextHosts, row: nextRow });
+      !sameElements(prepared.hosts, nextHosts) ||
+      !sameElements(prepared.marks, nextMarks);
+    if (changed) {
+      setPrepared({
+        dialog,
+        hosts: nextHosts,
+        marks: nextMarks,
+        row: nextRow,
+      });
+    }
 
     for (const field of DIALOG_FIELDS) {
       manageDialogFieldTags(
@@ -646,45 +667,59 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   for (const field of DIALOG_FIELDS) {
     const type = fieldType(field);
     const host = hosts[type];
-    if (!host) continue;
+    if (host) {
+      if (field.kind === "valued") {
+        portals.push(
+          createPortal(
+            <ValuedDialogCard
+              key={field.name}
+              field={field}
+              choice={choices.valued[field.name]}
+              onChoice={(next) => {
+                setChoices((previous) => ({
+                  ...previous,
+                  valued: { ...previous.valued, [field.name]: next },
+                }));
+              }}
+              query={queries[field.name] || ""}
+              onQuery={(next) => {
+                setQueries((previous) => ({
+                  ...previous,
+                  [field.name]: next,
+                }));
+              }}
+            />,
+            host,
+            type
+          )
+        );
+      } else {
+        portals.push(
+          createPortal(
+            <PresenceDialogCard
+              key={field.name}
+              choice={choices.presence[field.name]}
+              onChoice={(next) => {
+                setChoices((previous) => ({
+                  ...previous,
+                  presence: { ...previous.presence, [field.name]: next },
+                }));
+              }}
+            />,
+            host,
+            type
+          )
+        );
+      }
+    }
 
-    if (field.kind === "valued") {
+    const markHost = marks[type];
+    if (markHost) {
       portals.push(
         createPortal(
-          <ValuedDialogCard
-            key={field.name}
-            field={field}
-            choice={choices.valued[field.name]}
-            onChoice={(next) => {
-              setChoices((previous) => ({
-                ...previous,
-                valued: { ...previous.valued, [field.name]: next },
-              }));
-            }}
-            query={queries[field.name] || ""}
-            onQuery={(next) => {
-              setQueries((previous) => ({ ...previous, [field.name]: next }));
-            }}
-          />,
-          host,
-          type
-        )
-      );
-    } else {
-      portals.push(
-        createPortal(
-          <PresenceDialogCard
-            key={field.name}
-            choice={choices.presence[field.name]}
-            onChoice={(next) => {
-              setChoices((previous) => ({
-                ...previous,
-                presence: { ...previous.presence, [field.name]: next },
-              }));
-            }}
-          />,
-          host,
-          type
+          <MangaIcon className="manga-tools-dialog-mark" />,
+          markHost,
+          type + "-mark"
         )
       );
     }

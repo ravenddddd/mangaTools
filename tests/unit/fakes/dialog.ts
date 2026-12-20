@@ -14,7 +14,7 @@ export function installDialogDom(types: string[] = ["language"]): void {
           ${types
             .map(
               (type) =>
-                `<div data-type="${type}"><div class="criterion-editor"></div></div>`
+                `<div data-type="${type}"><div class="filter-item-header"><span class="mr-auto">${type}</span></div><div class="criterion-editor"></div></div>`
             )
             .join("")}
         </div>

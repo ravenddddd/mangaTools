@@ -19,8 +19,8 @@ const OWN_TAG_MARK = "data-manga-tools-own-tag";
 /** Class of the box the dialog's card is drawn in, inside Stash's editor area */
 const DIALOG_HOST_CLASS = "manga-tools-dialog-host";
 
-/** The editor box inside every open card, ours and other criteria's alike */
-const EDITOR_BOX_SELECTOR = ".criterion-list [data-type] .criterion-editor";
+/** Class of the host for our mark beside each plugin card's title */
+const DIALOG_MARK_HOST_CLASS = "manga-tools-dialog-mark-host";
 
 /** The card types this component portals into */
 const CARD_TYPES = new Set(DIALOG_FIELDS.map(fieldType));
@@ -56,35 +56,51 @@ function dialogFieldTags(
   return dialogRowTags(dialog).filter((tag) => isTagOf(name, tag));
 }
 
-/** Open editor boxes of cards this plugin draws, in DOM order. */
-function dialogCardBoxes(
-  dialog: Element
-): Array<{ box: Element; type: string }> {
-  const boxes = dialog.querySelectorAll(EDITOR_BOX_SELECTOR);
-  const cardBoxes: Array<{ box: Element; type: string }> = [];
-  for (let i = 0; i < boxes.length; i++) {
-    const box = boxes[i];
-    const type = box.closest("[data-type]")?.getAttribute("data-type");
-    if (type && CARD_TYPES.has(type)) cardBoxes.push({ box, type });
+/** Cards this plugin draws, in DOM order. */
+function dialogCards(dialog: Element): Array<{ card: Element; type: string }> {
+  const cards = dialog.querySelectorAll(".criterion-list [data-type]");
+  const out: Array<{ card: Element; type: string }> = [];
+  for (let i = 0; i < cards.length; i++) {
+    const type = cards[i].getAttribute("data-type");
+    if (type && CARD_TYPES.has(type)) out.push({ card: cards[i], type });
   }
-  return cardBoxes;
+  return out;
 }
 
-/** The mount points for open cards, created on first use, keyed by card type */
-export function dialogHosts(dialog: Element): { [type: string]: Element } {
-  const hosts: { [type: string]: Element } = {};
+/** Finds or creates a host node of one class, optionally as first child */
+function hostIn(
+  parent: Element,
+  tag: "div" | "span",
+  className: string,
+  prepend: boolean
+): Element {
+  let host = parent.querySelector("." + className);
+  if (!host) {
+    host = document.createElement(tag);
+    host.className = className;
+    if (prepend) parent.insertBefore(host, parent.firstChild);
+    else parent.appendChild(host);
+  }
+  return host;
+}
 
-  for (const { box, type } of dialogCardBoxes(dialog)) {
-    let host = box.querySelector("." + DIALOG_HOST_CLASS);
-    if (!host) {
-      host = document.createElement("div");
-      host.className = DIALOG_HOST_CLASS;
-      box.insertBefore(host, box.firstChild);
-    }
-    hosts[type] = host;
+/** Mount points for open card bodies and card-title marks, by card type */
+export function dialogMounts(dialog: Element): {
+  hosts: { [type: string]: Element };
+  marks: { [type: string]: Element };
+} {
+  const hosts: { [type: string]: Element } = {};
+  const marks: { [type: string]: Element } = {};
+
+  for (const { card, type } of dialogCards(dialog)) {
+    const box = card.querySelector(".criterion-editor");
+    if (box) hosts[type] = hostIn(box, "div", DIALOG_HOST_CLASS, true);
+    const header = card.querySelector(".filter-item-header .mr-auto");
+    if (header)
+      marks[type] = hostIn(header, "span", DIALOG_MARK_HOST_CLASS, false);
   }
 
-  return hosts;
+  return { hosts, marks };
 }
 
 /** Our own row, held so the same node is reused and can be taken away again */
@@ -278,10 +294,11 @@ export function EmptyTag(props: { label: string; onRemove: () => void }) {
  * What of the dialog's DOM this component draws into, as one comparable value.
  *
  * Several things, each of which has to be noticed separately: the dialog
- * appearing or disappearing, which card editor boxes are open, and the tag row
- * coming and going — the last of which changes on its own, since Stash renders
- * that row only while the dialog's copy holds a criterion. Any change means
- * there is something to draw or something to take away.
+ * appearing or disappearing, which card editor boxes are open, whether each
+ * plugin card header still holds our mark host, and the tag row coming and
+ * going — the last of which changes on its own, since Stash renders that row
+ * only while the dialog's copy holds a criterion. Any change means there is
+ * something to draw or something to take away.
  *
  * The dialog is asked first because the others cannot exist without it, which
  * keeps the common case — no dialog open — to a single query on every mutation.
@@ -290,14 +307,30 @@ export function dialogDomState(): string {
   const dialog = document.querySelector(".edit-filter-dialog");
   if (!dialog) return "";
 
-  const open = dialogCardBoxes(dialog).map(
-    ({ box, type }) =>
-      type +
-      (box.firstElementChild?.classList.contains(DIALOG_HOST_CLASS) ? "+" : "")
-  );
+  const open: string[] = [];
+  const marks: string[] = [];
+  for (const { card, type } of dialogCards(dialog)) {
+    const box = card.querySelector(".criterion-editor");
+    if (box) {
+      open.push(
+        type +
+          (box.firstElementChild?.classList.contains(DIALOG_HOST_CLASS)
+            ? "+"
+            : "")
+      );
+    }
+    const header = card.querySelector(".filter-item-header .mr-auto");
+    if (header) {
+      marks.push(
+        type + (header.querySelector("." + DIALOG_MARK_HOST_CLASS) ? "+" : "")
+      );
+    }
+  }
   return (
     "dialog|" +
     open.join(",") +
+    "|marks:" +
+    marks.join(",") +
     (stashDialogTagsRow(dialog) ? "|tags" : "") +
     (dialogTagsFallback?.parentNode ? "|fallback" : "")
   );

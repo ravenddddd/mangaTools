@@ -112,8 +112,13 @@ export function SlotIcon(props: { slot: IconSlot; className?: string }) {
  * The class is kept for the stylesheet and the tests: it says which slot this is
  * on the surfaces that draw more than one icon.
  */
-export function MangaIcon() {
-  return <SlotIcon slot="mark" className="manga-tools-manga-icon" />;
+export function MangaIcon(props: { className?: string } = {}) {
+  return (
+    <SlotIcon
+      slot="mark"
+      className={cx("manga-tools-manga-icon", props.className)}
+    />
+  );
 }
 
 /** The two states of the original text: as written, and translated. */

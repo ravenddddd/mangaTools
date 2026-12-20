@@ -390,3 +390,38 @@ describe("the dialog's tag row for the four fields", () => {
     );
   });
 });
+
+describe("the plugin card titles", () => {
+  it("puts the manga mark beside each plugin card title and restores it", async () => {
+    dialogWith(
+      FIELD_CARD_TYPES.censorship,
+      FIELD_CARD_TYPES.manga,
+      "custom_fields"
+    );
+    render(
+      React.createElement(DialogFilterCards, { filter: makeFilterModel() })
+    );
+
+    const marks = () =>
+      document.querySelectorAll(".filter-item-header .manga-tools-dialog-mark");
+    await waitFor(() => {
+      expect(marks().length).toBe(2);
+    });
+    const header = document.querySelector(
+      `[data-type="${FIELD_CARD_TYPES.censorship}"] .filter-item-header .mr-auto`
+    ) as HTMLElement;
+    expect(header.querySelector(".manga-tools-dialog-mark")).toBeTruthy();
+    expect(
+      document.querySelector(
+        '[data-type="custom_fields"] .filter-item-header .manga-tools-dialog-mark'
+      ),
+      "Stash's own card is not marked"
+    ).toBeNull();
+
+    header.innerHTML = "Censorship";
+    await waitFor(() => {
+      expect(marks().length).toBe(2);
+      expect(header.querySelector(".manga-tools-dialog-mark")).toBeTruthy();
+    });
+  });
+});

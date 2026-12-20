@@ -25,7 +25,7 @@
  * drift apart.
  */
 import { React } from "@/ui/react";
-import { SlotIcon } from "@/features/icons/icons";
+import { MangaIcon } from "@/features/icons/icons";
 import { t, tn } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
@@ -247,10 +247,7 @@ function SidebarSection(props: {
               dimmed, because it is a label on the heading and not a control. It
               comes from the same slot the covers do, so choosing a mark changes
               both. */}
-          <SlotIcon
-            slot="mark"
-            className="manga-tools-manga-icon manga-tools-sidebar-mark"
-          />
+          <MangaIcon className="manga-tools-sidebar-mark" />
         </Bootstrap.Button>
       </div>
 
