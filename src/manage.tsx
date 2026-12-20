@@ -417,7 +417,7 @@ registerPatch("instead", "CustomFields", (...args: unknown[]) => {
         out entirely when none of its three fields is set.
       */}
       {galleryId && isMarkedNow(galleryId, values) ? (
-        <Guard name="manga panel">
+        <Guard key={galleryId} name="manga panel">
           <MangaDetailsPanel values={values} galleryId={galleryId} />
         </Guard>
       ) : null}

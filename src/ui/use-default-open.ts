@@ -4,5 +4,5 @@ import { React } from "./react";
 export function useDefaultOpen(defaultOpen: boolean): [boolean, () => void] {
   const [override, setOverride] = React.useState<boolean | null>(null);
   const open = override ?? defaultOpen;
-  return [open, () => setOverride(!open)];
+  return [open, () => setOverride((current) => !(current ?? defaultOpen))];
 }
