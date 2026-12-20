@@ -10,10 +10,9 @@
 import { describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import "../../src/features/shops/shop-editor";
 import { shopLetter } from "../../src/features/shops/shops";
 import type { Shop } from "../../src/features/shops/shop-model";
-import { issuesOf } from "../../src/features/shops/shop-editor";
+import { issuesOf } from "../../src/features/shops/shop-draft";
 
 const shop = (name: string, icon = ""): Shop => ({
   name,

@@ -36,10 +36,9 @@ import {
   rowOf,
   type DraftRow,
 } from "./shop-draft";
-export { issuesOf } from "./shop-draft";
 import { ShopIcon } from "./shops";
 import { AddShopMenu, ShopForm } from "./shop-form";
-import { Button, Icon, cx, solidGlyph, useIntl } from "@/native/stash";
+import { Button, Icon, cx, solidGlyph } from "@/native/stash";
 import { settings, type SettingsPatch } from "@/core/settings";
 import {
   domainOwner,
@@ -65,25 +64,14 @@ export function ShopDialog(props: {
   onClose: () => void;
   onSave: (shops: Shop[]) => void;
 }) {
-  const intl = useIntl();
+  const locale = useLocale();
 
-  const rowsState = React.useState<DraftRow[]>(() =>
+  const [rows, setRows] = React.useState<DraftRow[]>(() =>
     draftOf(settings.shops).map(rowOf)
   );
-  const rows = rowsState[0];
-  const setRows = rowsState[1];
-
-  const openState = React.useState("");
-  const open = openState[0];
-  const setOpen = openState[1];
-
-  const touchState = React.useState<{ [id: string]: boolean }>({});
-  const touch = touchState[0];
-  const setTouch = touchState[1];
-
-  const attemptState = React.useState(false);
-  const attempted = attemptState[0];
-  const setAttempted = attemptState[1];
+  const [open, setOpen] = React.useState("");
+  const [touch, setTouch] = React.useState<{ [id: string]: boolean }>({});
+  const [attempted, setAttempted] = React.useState(false);
 
   /** The entry elements, by row id, so a newly opened form can be scrolled to. */
   const entries = React.useRef<{ [id: string]: HTMLElement | null }>({});
@@ -96,10 +84,10 @@ export function ShopDialog(props: {
     },
   });
 
-  const shops = rows.map((row) => row.shop);
+  const draftShops = rows.map((row) => row.shop);
   const gripIcon = solidGlyph("faGripVertical");
-  const issues = shops.map((_shop, index) =>
-    issuesOf(shops, index, intl.locale)
+  const issues = draftShops.map((_shop, index) =>
+    issuesOf(draftShops, index, locale)
   );
   const invalid = issues.some(rowHasIssues);
 
@@ -133,8 +121,10 @@ export function ShopDialog(props: {
 
   /** Whether a preset could be added: no name clash and no domain clash. */
   const canAdd = (preset: Shop): boolean => {
-    if (nameTaken(shops, preset.name, -1)) return false;
-    return !preset.domains.some((domain) => domainOwner(shops, domain, -1));
+    if (nameTaken(draftShops, preset.name, -1)) return false;
+    return !preset.domains.some((domain) =>
+      domainOwner(draftShops, domain, -1)
+    );
   };
 
   const Modal = requirePluginApi().libraries.Bootstrap?.Modal;
@@ -240,7 +230,7 @@ export function ShopDialog(props: {
               // spelling the matcher compares, so `DLsite.com` and `www.` never
               // reach the settings.
               props.onSave(
-                shops.map((shop) => ({
+                draftShops.map((shop) => ({
                   name: shop.name.trim(),
                   icon: shop.icon,
                   domains: shop.domains
@@ -268,9 +258,7 @@ export function ShopsSetting(props: {
 }) {
   useLocale();
 
-  const openState = React.useState(false);
-  const open = openState[0];
-  const setOpen = openState[1];
+  const [open, setOpen] = React.useState(false);
 
   return (
     <>
@@ -290,5 +278,3 @@ export function ShopsSetting(props: {
     </>
   );
 }
-
-// Exported for the unit tests, which reach the tools half directly.

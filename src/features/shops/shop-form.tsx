@@ -33,9 +33,7 @@ export function AddShopMenu(props: {
   // target with `findDOMNode` for a component, and that is on its way out in the
   // React Stash 0.32 runs. A wrapper span is the element it needs either way.
   const button = React.useRef<HTMLElement | null>(null);
-  const openState = React.useState(false);
-  const open = openState[0];
-  const setOpen = openState[1];
+  const [open, setOpen] = React.useState(false);
 
   if (!Overlay || !Popover || !Content) return null;
 

@@ -53,11 +53,9 @@ export function ListInput(props: {
   /** Called when a row is edited, for the touched-gating */
   onEdit?: () => void;
 }) {
-  const idsState = React.useState<string[]>(() =>
+  const [ids, setIds] = React.useState<string[]>(() =>
     Array.from({ length: props.values.length + 1 }, nextRowId)
   );
-  const ids = idsState[0];
-  const setIds = idsState[1];
 
   const values = props.values.concat("");
   // Nothing to reorder with a single entry — the same rule Stash's own
