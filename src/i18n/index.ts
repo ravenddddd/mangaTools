@@ -1,73 +1,48 @@
 /**
  * The plugin's own strings, in the reader's Stash language.
  *
- * Only the strings this plugin writes itself live here. Everything else it puts on
- * screen comes from Stash's own messages — the field label, the modifier words, a
- * tag's wording, the search placeholder — and follows the UI language for free,
- * because those ids are resolved by Stash's own provider.
+ * Only text this plugin writes itself lives here. Stash's own words — field
+ * names, modifier words, tag labels — come from its provider and follow the UI
+ * language for free. The module keeps one locale rather than wrapping surfaces
+ * in a second IntlProvider: the bridge in `core/i18n-bridge.ts` teaches it
+ * Stash's locale and announces changes to React and hand-drawn surfaces.
  *
- * WHY A LOOKUP RATHER THAN A NESTED PROVIDER. The usual way to do this in a plugin
- * is to wrap its components in a second `IntlProvider` holding these catalogs,
- * because Stash's provider only knows its own ids. This plugin does not need that:
- * the module keeps one locale for the whole plugin, and every caller asks `t()`.
- * The tools half's React tree is taught that locale by the bridge in
- * `core/i18n-bridge.ts`, which also repaints the DOM surfaces the reader draws by
- * hand.
+ * Catalogs are named by Stash's interface tags (`en-GB`, `zh-CN`, `zh-TW`), so
+ * the reported tag is the lookup key. Untranslated locales fall back to `en-GB`
+ * per key. That is the interface vocabulary, not a gallery's stored language
+ * code (`zh-Hans`, `ja`), which `languages.ts` keeps canonical and never
+ * rewrites here.
  *
- * **THE CATALOGS ARE NAMED BY STASH'S OWN INTERFACE TAGS.** Stash reports one of
- * its locales — `en-GB`, `en-US`, `zh-CN`, `zh-TW`, `ja-JP` — and the file names
- * here are those tags, so the reported tag *is* the lookup key. There is no alias
- * table and no subtag-dropping: both existed because the catalogs were named by
- * *script* (`zh-Hans`, `zh-Hant`) while the tag names a *region*, and a map from
- * one vocabulary to the other was only ever a translation of our own file names.
- * `en-US` and every language this plugin has not been translated into read
- * `en-GB`, which is the same role `en-GB` plays inside Stash itself.
- *
- * That vocabulary is the **interface** language, and it is not the one in a
- * gallery's custom field: a stored language is a canonical code (`zh-Hans`,
- * `ja`), and `languages.ts` deliberately maps no aliases on it, so a value this
- * plugin did not write shows up as unrecognised rather than being rewritten.
- *
- * The catalog is chosen per key, not per file: a locale that translates three of
- * these strings keeps English for the rest rather than showing ids. Messages are
- * ICU text and are formatted by Stash's own react-intl when it exposes
- * `createIntl`; the plain `{name}` substitution below is the degradation path for
- * a Stash that does not.
+ * Messages are ICU text formatted by Stash's react-intl when `createIntl` is
+ * exposed; the plain `{name}` substitution below is the fallback.
  */
-import { CATALOGS } from "./locales";
-
-/** Message id -> text, per locale. `en-GB` is the one every id must exist in. */
-type MangaToolsCatalog = { [id: string]: string };
+import { CATALOGS, type Locale } from "./locales";
 
 type MessageParams = { [name: string]: string | number };
 
-const BASE_LOCALE = "en-GB";
+const BASE_LOCALE: Locale = "en-GB";
+
+const LOCALES = Object.keys(CATALOGS) as Locale[];
+const BY_EXACT = new Map<string, Locale>(
+  LOCALES.map((locale) => [locale, locale])
+);
+const BY_LOWER = new Map<string, Locale>(
+  LOCALES.map((locale) => [locale.toLowerCase(), locale])
+);
 
 export const LOCALE_CHANGED_EVENT = "mangaTools:locale-changed";
 
 /**
- * The catalog code a tag names, ignoring an underscore separator; `en-GB` when
- * it names none.
- *
- * Stash reports its codes exactly; a stored setting or a hand edit may not. The
- * exact lookup is the common path.
+ * The catalog code a tag names; `en-GB` when it names none. Exact Stash tags
+ * skip normalisation, while mixed case, surrounding space and underscores fall
+ * through to the lowercased lookup.
  */
-export function resolveLocale(tag: string | null | undefined): string {
-  const normalized = String(tag || "").replace("_", "-");
-  return CATALOGS[normalized] ? normalized : BASE_LOCALE;
-}
-
-/**
- * The catalog to read a locale from.
- *
- * The names are Stash's own codes, so there is nothing to map: a language
- * without a catalog, and the empty value before the interface has reported one,
- * reads English.
- */
-export function catalogFor(
-  locale: string | null | undefined
-): MangaToolsCatalog {
-  return CATALOGS[resolveLocale(locale)];
+export function resolveLocale(tag: string | null | undefined): Locale {
+  if (!tag) return BASE_LOCALE;
+  const exact = BY_EXACT.get(tag);
+  if (exact) return exact;
+  const cleaned = tag.trim().replace(/_/g, "-");
+  return BY_LOWER.get(cleaned.toLowerCase()) ?? BASE_LOCALE;
 }
 
 const PLACEHOLDER = /\{([a-zA-Z0-9_]+)\}/g;
@@ -91,7 +66,7 @@ function declaredLocale(): string {
 }
 
 let locale = declaredLocale();
-const localeListeners = new Set<(locale: string) => void>();
+const localeListeners = new Set<() => void>();
 
 /** The language the plugin's own text is drawn in. */
 export function getLocale(): string {
@@ -113,9 +88,7 @@ export function setLocale(next: string): void {
  * it learns. React surfaces subscribe through `useLocale`; a surface that draws
  * itself by hand listens for `LOCALE_CHANGED_EVENT`.
  */
-export function subscribeLocale(
-  listener: (locale: string) => void
-): () => void {
+export function subscribeLocale(listener: () => void): () => void {
   localeListeners.add(listener);
   return () => {
     localeListeners.delete(listener);
@@ -124,7 +97,7 @@ export function subscribeLocale(
 
 /** Tells every listener, and the DOM, that the locale settled. */
 export function announceLocale(): void {
-  for (const listener of localeListeners) listener(locale);
+  for (const listener of localeListeners) listener();
   if (
     typeof window !== "undefined" &&
     typeof window.dispatchEvent === "function" &&
@@ -153,7 +126,7 @@ export interface IntlLibraryLike {
 }
 
 let intlOverride: IntlLibraryLike | null | undefined;
-let intlShape: { locale: string; intl: IntlShapeLike } | null = null;
+let intlShape: { locale: Locale; intl: IntlShapeLike } | null = null;
 
 /**
  * Tests hand in the real library; the running plugin asks `PluginApi` (an
@@ -176,21 +149,20 @@ function intlLibrary(): IntlLibraryLike | undefined {
 }
 
 /** One `IntlShape` per locale; a language change rebuilds it. */
-function intlFor(tag: string): IntlShapeLike | null {
+function intlFor(locale: Locale): IntlShapeLike | null {
   const library = intlLibrary();
   if (!library?.createIntl) return null;
-  const resolved = resolveLocale(tag);
-  if (intlShape?.locale === resolved) return intlShape.intl;
+  if (intlShape && intlShape.locale === locale) return intlShape.intl;
   try {
     const intl = library.createIntl({
-      locale: resolved,
+      locale,
       defaultLocale: BASE_LOCALE,
-      messages: CATALOGS[resolved],
+      messages: CATALOGS[locale],
       // A missing argument leaves its placeholder visible; the catalog test
       // catches malformed messages, so a stack per render would only be noise.
       onError: () => {},
     });
-    intlShape = { locale: resolved, intl };
+    intlShape = { locale, intl };
     return intl;
   } catch {
     return null;
@@ -210,20 +182,20 @@ export function t(
   params?: MessageParams,
   localeTag?: string
 ): string {
-  const tag = localeTag ?? getLocale();
-  const intl = intlFor(tag);
+  const locale = resolveLocale(localeTag ?? getLocale());
+  const intl = intlFor(locale);
   if (intl) {
     try {
       return intl.formatMessage(
-        { id: key, defaultMessage: CATALOGS[BASE_LOCALE][key] ?? key },
+        { id: key, defaultMessage: CATALOGS[BASE_LOCALE][key] || key },
         params
       );
     } catch {
       // Fall through to the plain lookup.
     }
   }
-  const value = catalogFor(tag)[key] ?? CATALOGS[BASE_LOCALE][key];
-  return typeof value === "string" ? interpolate(value, params) : key;
+  const value = CATALOGS[locale][key] || CATALOGS[BASE_LOCALE][key];
+  return value ? interpolate(value, params) : key;
 }
 
 /** Stash's own formatter, captured by the bridge from its Intl provider. */

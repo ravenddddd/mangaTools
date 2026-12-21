@@ -9,9 +9,6 @@
 import { getLocale, subscribeLocale } from "@/i18n";
 import { React } from "./react";
 
-/** Stable across renders, so `useSyncExternalStore` does not resubscribe. */
-const subscribe = (listener: () => void) => subscribeLocale(() => listener());
-
 export function useLocale(): string {
-  return React.useSyncExternalStore(subscribe, getLocale, getLocale);
+  return React.useSyncExternalStore(subscribeLocale, getLocale, getLocale);
 }

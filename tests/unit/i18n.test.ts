@@ -15,8 +15,8 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   announceLocale,
-  catalogFor,
   getLocale,
+  resolveLocale,
   setIntlLibrary,
   setLocale,
   setNativeFormatter,
@@ -48,34 +48,44 @@ describe("the catalogues", () => {
     // it by reading English, which is why the parity is checked.
     for (const [tag, catalog] of Object.entries(CATALOGS)) {
       expect(Object.keys(catalog).sort(), tag).toStrictEqual(KEYS);
+      for (const [key, value] of Object.entries(catalog)) {
+        expect(typeof value, `${tag}:${key}`).toBe("string");
+        expect(value.trim(), `${tag}:${key}`).not.toBe("");
+      }
     }
   });
 });
 
 describe("which catalogue a locale reads", () => {
   it("is the tag itself when there is one", () => {
-    expect(catalogFor("zh-CN")).toBe(CATALOGS["zh-CN"]);
-    expect(catalogFor("zh-TW")).toBe(CATALOGS["zh-TW"]);
-    expect(catalogFor("en-GB")).toBe(CATALOGS["en-GB"]);
+    expect(resolveLocale("zh-CN")).toBe("zh-CN");
+    expect(resolveLocale("zh-TW")).toBe("zh-TW");
+    expect(resolveLocale("en-GB")).toBe("en-GB");
   });
 
   it("is English for every language without a catalogue", () => {
     // `en-US` is Stash's other English, and reads `en-GB` as it does inside
     // Stash; anything untranslated falls back the same way.
     for (const tag of ["en-US", "en", "ja-JP", "de-DE", "fr-FR", "", null]) {
-      expect(catalogFor(tag as string), String(tag)).toBe(CATALOGS["en-GB"]);
+      expect(resolveLocale(tag as string), String(tag)).toBe("en-GB");
     }
   });
 
   it("does not read a script tag as a region one", () => {
     // `zh-Hans` / `zh-Hant` used to be the file names. They are the language
     // field's vocabulary, not an interface tag, and Stash never reports one.
-    expect(catalogFor("zh-Hans")).toBe(CATALOGS["en-GB"]);
-    expect(catalogFor("zh-Hant")).toBe(CATALOGS["en-GB"]);
+    expect(resolveLocale("zh-Hans")).toBe("en-GB");
+    expect(resolveLocale("zh-Hant")).toBe("en-GB");
   });
 
-  it("tolerates an underscore separator", () => {
-    expect(catalogFor("zh_TW")).toBe(CATALOGS["zh-TW"]);
+  it("tolerates case, surrounding space and underscore separators", () => {
+    expect(resolveLocale("zh_TW")).toBe("zh-TW");
+    expect(resolveLocale(" ZH-tw ")).toBe("zh-TW");
+  });
+
+  it("does not read inherited object keys as locales", () => {
+    expect(resolveLocale("constructor")).toBe("en-GB");
+    expect(resolveLocale("toString")).toBe("en-GB");
   });
 });
 
@@ -126,7 +136,7 @@ describe("the module locale", () => {
 
   it("announces the settled locale to subscribers", () => {
     const seen: string[] = [];
-    const stop = subscribeLocale((locale) => seen.push(locale));
+    const stop = subscribeLocale(() => seen.push(getLocale()));
     setLocale("zh-TW");
     announceLocale();
     stop();

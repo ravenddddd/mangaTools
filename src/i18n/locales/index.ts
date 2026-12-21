@@ -9,8 +9,11 @@ import enGB from "./en-GB.jsonc";
 import zhCN from "./zh-CN.jsonc";
 import zhTW from "./zh-TW.jsonc";
 
-export const CATALOGS: { [locale: string]: { [id: string]: string } } = {
+export const CATALOGS = {
   "en-GB": enGB,
   "zh-CN": zhCN,
   "zh-TW": zhTW,
 };
+
+/** The catalog names are the type. */
+export type Locale = keyof typeof CATALOGS;

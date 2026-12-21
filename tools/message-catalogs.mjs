@@ -45,9 +45,12 @@ const generated = `/**
  */
 ${imports}
 
-export const CATALOGS: { [locale: string]: { [id: string]: string } } = {
+export const CATALOGS = {
 ${entries}
 };
+
+/** The catalog names are the type. */
+export type Locale = keyof typeof CATALOGS;
 `;
 
 if (CHECK) {
