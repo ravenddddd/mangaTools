@@ -47,7 +47,7 @@ import {
   normalizeDomain,
   type Shop,
 } from "./shop-model";
-import { useSortable } from "./use-sortable";
+import { useSortable } from "@/ui/use-sortable";
 
 /**
  * The dialog: the list, the expanded form, the add menu and the footer.

@@ -4,7 +4,7 @@ import { requirePluginApi } from "@/core/plugin-api";
 import { Button, FormControl, Icon, cx, solidGlyph } from "@/native/stash";
 import { nextRowId } from "./shop-draft";
 import { moveItem } from "./shop-model";
-import { useSortable } from "./use-sortable";
+import { useSortable } from "@/ui/use-sortable";
 
 /**
  * A Bootstrap tooltip around its trigger.

@@ -1790,6 +1790,7 @@ mangaTools/
 │   │   ├── react-dom.ts      Stash's ReactDOM, for portals and createRoot
 │   │   ├── toast.ts         Stash's toast API, behind an imperative helper
 │   │   ├── use-host.ts       A DOM mount point ensured after React commits
+│   │   ├── use-sortable.ts   A SortableJS drag list bound to a handle
 │   │   └── guarded-block.ts Error boundary that drops one failing block
 │   ├── i18n/
 │   │   ├── index.ts          Both halves' strings, resolved per key from the catalogs beside it

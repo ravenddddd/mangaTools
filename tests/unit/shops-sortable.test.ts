@@ -20,6 +20,7 @@ interface DragEvent {
 }
 interface SortableOptions {
   handle?: string;
+  draggable?: string;
   onStart?: () => void;
   onEnd?: (event: DragEvent) => void;
 }
@@ -49,14 +50,26 @@ beforeEach(() => {
   settings.shops = builtinShops();
 });
 
+function renderDialog(): HTMLElement {
+  return render(
+    React.createElement(ShopDialog, {
+      onClose: () => undefined,
+      onSave: () => undefined,
+    })
+  ).container;
+}
+
 describe("the shop editor's drag", () => {
+  it("leaves Sortable's default draggable selector in place", () => {
+    renderDialog();
+    expect(
+      "draggable" in panel(".manga-tools-shop-grip"),
+      "an explicit undefined would override Sortable's default selector"
+    ).toBe(false);
+  });
+
   it("re-emits the list in the order Sortable left it", () => {
-    const container = render(
-      React.createElement(ShopDialog, {
-        onClose: () => undefined,
-        onSave: () => undefined,
-      })
-    ).container;
+    const container = renderDialog();
     const names = () =>
       [...container.querySelectorAll(".manga-tools-shop-name")].map(
         (node) => node.textContent
@@ -77,12 +90,7 @@ describe("the shop editor's drag", () => {
   });
 
   it("folds the open form when a drag starts", () => {
-    const container = render(
-      React.createElement(ShopDialog, {
-        onClose: () => undefined,
-        onSave: () => undefined,
-      })
-    ).container;
+    const container = renderDialog();
     fireEvent.click(
       container.querySelector(".manga-tools-shop-row") as HTMLElement
     );
@@ -110,6 +118,13 @@ function ListHarness(): React.ReactElement {
 }
 
 describe("the list input's drag", () => {
+  it("keeps the trailing empty row out of the drag", () => {
+    render(React.createElement(ListHarness));
+    expect(panel(".drag-handle").draggable).toBe(
+      ".manga-tools-shop-list-row:not(.is-trailing)"
+    );
+  });
+
   it("re-emits the values in the order Sortable left them", () => {
     const container = render(React.createElement(ListHarness)).container;
 

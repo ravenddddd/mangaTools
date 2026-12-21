@@ -1,6 +1,6 @@
-/** One SortableJS drag list attached to a handle inside the shop feature. */
+/** One SortableJS drag list attached to a handle inside the surface. */
 import Sortable from "sortablejs";
-import { React } from "@/ui/react";
+import { React } from "./react";
 
 interface SortableListOptions<T> {
   items: T[];
@@ -22,9 +22,12 @@ export function useSortable<T>(
   React.useEffect(() => {
     const host = listRef.current;
     if (!host) return;
+    const { handle, draggable } = latest.current;
     const sorter = Sortable.create(host, {
-      handle: latest.current.handle,
-      draggable: latest.current.draggable,
+      handle,
+      // Sortable fills missing options from its defaults, but an explicit
+      // `draggable: undefined` overrides its default selector.
+      ...(draggable ? { draggable } : {}),
       animation: 150,
       ghostClass: "manga-tools-sortable-ghost",
       chosenClass: "manga-tools-sortable-chosen",
