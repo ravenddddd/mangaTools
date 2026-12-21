@@ -93,10 +93,15 @@ export function isWheelAction(value: unknown): value is MangaReaderWheelAction {
 export type MangaReaderDirection = "rtl" | "ltr";
 
 /** How a screen arrives when it replaces the one before it. */
-export type MangaReaderAnimation = "none" | "fade" | "slide";
+export type MangaReaderAnimation = "none" | "fade" | "slide" | "flip";
 
 /** The animation choices, in the order the panel offers them */
-export const ANIMATIONS: MangaReaderAnimation[] = ["none", "fade", "slide"];
+export const ANIMATIONS: MangaReaderAnimation[] = [
+  "none",
+  "fade",
+  "slide",
+  "flip",
+];
 
 /** Whether a value is an arrival animation */
 export function isAnimation(value: unknown): value is MangaReaderAnimation {
@@ -157,7 +162,7 @@ export interface MangaReaderProfile {
   wheel: MangaReaderWheelBindings;
   /** Which side the earlier page sits on and which edge turns forward; absent in the column. */
   direction?: MangaReaderDirection;
-  /** How the screen arrives; absent in the column. The length is ANIMATION_MS. */
+  /** How the screen arrives; absent in the column. Fade and slide use ANIMATION_MS; flip uses FLIP_MS. */
   animation?: MangaReaderAnimation;
   /** Whether the first page is given a screen of its own; double pages only. */
   coverAlone?: boolean;

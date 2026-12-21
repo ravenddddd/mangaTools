@@ -11,6 +11,7 @@ import {
   isWideSpreadPage,
   layout,
   screenAt,
+  singleSide,
   stepsToAdjacent,
   type MangaReaderPage,
   type MangaReaderScreen,
@@ -63,7 +64,7 @@ describe("the cover, and the pairs that follow it", () => {
     ).toStrictEqual(["a+b", "c+d", "e"]);
   });
 
-  it("strands one more page with an offset, which puts pairs back", () => {
+  it("shifts the pairing by one page, joining the cover to the first page", () => {
     expect(
       shape(
         layout(pagesOf("a", "b", "c", "d", "e"), {
@@ -72,7 +73,58 @@ describe("the cover, and the pairs that follow it", () => {
         })
       ),
       "the offset is what fixes a wrongly-grouped gallery"
-    ).toStrictEqual(["a", "b", "c+d", "e"]);
+    ).toStrictEqual(["a+b", "c+d", "e"]);
+    expect(
+      shape(
+        layout(pagesOf("a", "b", "c", "d", "e"), {
+          coverAlone: false,
+          offset: 1,
+        })
+      ),
+      "over a paired start it strands the first page instead"
+    ).toStrictEqual(["a", "b+c", "d+e"]);
+  });
+
+  it("places a lone page on the side where the leaf turns or lands", () => {
+    const cover = layout(pagesOf("a", "b", "c", "d"), {
+      coverAlone: true,
+    });
+    expect(shape(cover)).toStrictEqual(["a", "b+c", "d"]);
+    expect(singleSide(cover, 0, "ltr", true)).toBe("right");
+    expect(singleSide(cover, 0, "rtl", true)).toBe("left");
+    expect(singleSide(cover, 2, "ltr", true)).toBe("left");
+    expect(singleSide(cover, 2, "rtl", true)).toBe("right");
+    expect(singleSide(cover, 1, "ltr", true)).toBeNull();
+
+    const paired = layout(pagesOf("a", "b", "c", "d", "e"), {
+      coverAlone: false,
+    });
+    expect(shape(paired)).toStrictEqual(["a+b", "c+d", "e"]);
+    expect(singleSide(paired, 2, "ltr", true)).toBe("left");
+    expect(singleSide(paired, 2, "rtl", true)).toBe("right");
+
+    const spreads = layout(
+      [page("a"), page("b"), wide("w"), page("c"), page("d")],
+      { coverAlone: false }
+    );
+    expect(shape(spreads)).toStrictEqual(["a+b", "w", "c+d"]);
+    expect(
+      singleSide(spreads, 1, "ltr", true),
+      "a wide spread stays centred"
+    ).toBeNull();
+
+    const consecutive = layout(
+      [page("a"), page("b"), wide("w"), page("c"), page("d")],
+      { coverAlone: true }
+    );
+    expect(shape(consecutive)).toStrictEqual(["a", "b", "w", "c+d"]);
+    expect(singleSide(consecutive, 0, "ltr", true)).toBe("right");
+    expect(singleSide(consecutive, 1, "ltr", true)).toBe("left");
+    expect(singleSide(consecutive, 1, "rtl", true)).toBe("right");
+
+    const two = layout(pagesOf("a", "b"), { coverAlone: true });
+    expect(singleSide(two, 0, "ltr", true)).toBe("right");
+    expect(singleSide(two, 1, "ltr", true)).toBe("left");
   });
 
   it("does not mutate the page list it was given", () => {

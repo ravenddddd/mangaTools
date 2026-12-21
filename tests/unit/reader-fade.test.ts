@@ -10,7 +10,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { press, settle, startReader } from "../support/reader";
+import {
+  drawn,
+  layOutFlip,
+  press,
+  settle,
+  startReader,
+  type FlipBox,
+} from "../support/reader";
 import {
   ANIMATION_MS,
   parseReaderSettings,
@@ -18,6 +25,12 @@ import {
 import { settings } from "../../src/core/settings";
 
 const IDS = ["401", "402", "403", "404", "405"];
+const FLIP_IDS = ["401", "402", "403", "404", "405", "406", "407"];
+const LEFT_BOX: FlipBox = { x: 173.5, y: 0, w: 545.5, h: 763 };
+const RIGHT_BOX: FlipBox = { x: 721, y: 0, w: 545.5, h: 763 };
+const layoutRestores: (() => void)[] = [];
+const flipOverlay = () =>
+  document.querySelector(".manga-reader-flip-overlay") as HTMLElement | null;
 
 const calls = () =>
   (Element.prototype.animate as unknown as { mock?: { calls: unknown[][] } })
@@ -36,6 +49,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const restore of layoutRestores.splice(0)) restore();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   // The setup's own matchMedia, put back for the next file in this one.
   (window as { matchMedia?: unknown }).matchMedia = (query: string) => ({
@@ -141,11 +156,83 @@ describe("screen arrival animations", () => {
     expect(keyframes[0]?.transform).toContain("translateX(-100%)");
   });
 
-  it("waits for a slide before the next wheel turn", async () => {
-    let finish = () => {};
-    const pending = new Promise<void>((resolve) => {
-      finish = resolve;
+  it("falls back to a fade when the page sizes differ too much", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: FLIP_IDS,
+      at: 2,
+      mode: "double",
+      profile: { animation: "flip" },
     });
+    const view = world.container as HTMLElement;
+    layoutRestores.push(
+      layOutFlip(view, [LEFT_BOX, RIGHT_BOX], {
+        boxFor: (page, index) => {
+          const src = page.querySelector("img")?.getAttribute("src") || "";
+          const changed = src.includes("404") || src.includes("405");
+          const base = index === 0 ? LEFT_BOX : RIGHT_BOX;
+          return changed ? { ...base, w: base.w * 0.8 } : base;
+        },
+      })
+    );
+    const before = animated();
+    press("ArrowRight");
+    await settle();
+    expect(flipOverlay()).toBeNull();
+    expect(animated() - before, "a fade replaces the flip").toBe(1);
+    expect(calls()[calls().length - 1]?.[0]).toStrictEqual([
+      { opacity: 0 },
+      { opacity: 1 },
+    ]);
+    expect(view.style.opacity).toBe("");
+    expect(drawn()).toStrictEqual(["/image/404/image", "/image/405/image"]);
+  });
+
+  it("fades the first screen when flip has no previous screen", async () => {
+    await startReader({
+      galleryId: "87",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+      profile: { animation: "flip" },
+    });
+    expect(flipOverlay()).toBeNull();
+    expect(animated(), "a fade replaces the unavailable flip").toBe(1);
+    expect(calls()[calls().length - 1]?.[0]).toStrictEqual([
+      { opacity: 0 },
+      { opacity: 1 },
+    ]);
+  });
+
+  it("respects reduced motion for the flip", async () => {
+    (window as { matchMedia?: unknown }).matchMedia = (query: string) => ({
+      matches: query.includes("prefers-reduced-motion"),
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    });
+    const world = await startReader({
+      galleryId: "8",
+      ids: FLIP_IDS,
+      at: 2,
+      mode: "double",
+      profile: { animation: "flip" },
+    });
+    const view = world.container as HTMLElement;
+    layoutRestores.push(layOutFlip(view, [LEFT_BOX, RIGHT_BOX]));
+    const before = animated();
+    press("ArrowRight");
+    expect(flipOverlay()).toBeNull();
+    expect(animated()).toBe(before);
+    expect(drawn()).toStrictEqual(["/image/404/image", "/image/405/image"]);
+  });
+
+  it("turns the wheel immediately during an arrival animation", async () => {
+    const pending = new Promise<void>(() => {});
     const animate = vi.spyOn(Element.prototype, "animate").mockImplementation(
       () =>
         ({
@@ -181,18 +268,17 @@ describe("screen arrival animations", () => {
         })
       );
     wheel();
+    await settle();
+    expect(
+      images(),
+      "the wheel turns instead of waiting for the slide"
+    ).toStrictEqual(["/image/402/image"]);
+
     wheel();
     await settle();
     expect(
       images(),
-      "the wheel waits for the arrival animation to finish"
-    ).toStrictEqual(["/image/401/image"]);
-
-    finish();
-    await settle();
-    expect(
-      images(),
-      "then the queued turns run one animation at a time"
+      "and the next notch replaces the running turn at once"
     ).toStrictEqual(["/image/403/image"]);
   });
 });

@@ -35,7 +35,7 @@ describe("the pairing offset", () => {
     });
 
     // The second screen, where the two layouts differ: without the offset its
-    // screen is 2+3, and with it page 2 stands alone.
+    // screen is 2+3, and with it the cover pairs with page 1.
     turn(world.box);
     await settle();
     const before = drawn();
@@ -46,7 +46,7 @@ describe("the pairing offset", () => {
     expect(
       drawn(),
       "the escape hatch for a page taken for a spread that was not one"
-    ).toStrictEqual(["/image/402/image"]);
+    ).toStrictEqual(["/image/401/image", "/image/402/image"]);
     expect(
       (
         world.box.lightbox.querySelector(
@@ -103,6 +103,44 @@ describe("the pairing itself", () => {
       world.box.lightbox.classList.contains("manga-reader-active"),
       "in the same lightbox, still drawn by this plugin"
     ).toBe(true);
+  });
+
+  it("puts a lone page on the side its turn begins or ends", async () => {
+    const ltr = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "double",
+      profile: { direction: "ltr" },
+    });
+    expect(ltr.container?.classList.contains("is-side-right")).toBe(true);
+
+    const rtl = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "double",
+      profile: { direction: "rtl" },
+    });
+    expect(rtl.container?.classList.contains("is-side-left")).toBe(true);
+
+    const last = await startReader({
+      galleryId: "8",
+      ids: IDS.slice(0, 4),
+      at: 4,
+      mode: "double",
+      profile: { direction: "ltr" },
+    });
+    expect(last.container?.classList.contains("is-side-left")).toBe(true);
+
+    const single = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    expect(single.container?.classList.contains("is-side-left")).toBe(false);
+    expect(single.container?.classList.contains("is-side-right")).toBe(false);
   });
 
   it("only shows the pairing options in double-page mode", async () => {

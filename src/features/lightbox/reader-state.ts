@@ -121,8 +121,6 @@ export const reader = {
   fittedWith: null as number | null,
   /** What the wheel has travelled since the last screen it turned */
   wheelRun: 0,
-  /** Whether a wheel turn is waiting for the current arrival animation to finish */
-  wheelWaiting: false,
   /** The timer that forgets it once the wheel has stopped */
   wheelRest: null as number | null,
   /**

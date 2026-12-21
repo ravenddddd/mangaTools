@@ -1115,10 +1115,10 @@ be a second scrollbar around the first.
 | Group | | |
 |---|---|---|
 | **Reading** | **Single page / Double page / Scroll** | Which of the three ways the pages are laid out — see below |
-| | **Cover on a page of its own** | A cover is not the left half of anything. Double page only |
+| | **Cover on a page of its own** | A cover sits on the side the first turn starts from. Double page only |
 | | **Detect spreads automatically** | A page wider than it is tall is taken for one image spanning two pages. Double page only |
-| | **Shift the pairing by one page** | For pages that are grouped wrongly, or `O`. Double page only |
-| **Animation** | **None / Fade in / Slide** | How a screen arrives: at once, fading in, or sliding in from the reading side. The two screen modes only; the length is the plugin's — 200 ms |
+| | **Shift the pairing by one page** | Moves the pair boundary by one page: over a cover alone, it pairs the cover with the first page. For pages grouped wrongly, or `O`. Double page only |
+| **Animation** | **None / Fade in / Slide / Flip** | How a screen arrives: at once, fading in, sliding in from the reading side, or turning like a page over the old screen. The two screen modes only; fade and slide take 200 ms, the page turn 1000 ms |
 | **Progress** | **Progress bar** | This plugin's own bar — along the bottom in the two screen modes, down the side of the picture in the column. **On by default**; off, it is not drawn at all rather than hidden |
 | | **Chapter marks** | A tick on the bar where each chapter begins. In every mode, and put away with the bar: a mark on a bar that is not drawn is a setting with nothing to say |
 | | **Hide after** | How long the bar stays once it is out — a slider, in half-seconds up to 10, with the value beside it. Its two ends are not lengths of time: **0** is "only while the pointer is on it", and the top step is **never**, which is also the bar being there from the moment a lightbox opens. Both put away with the bar |
@@ -1324,15 +1324,15 @@ While the pairing is on, and while you are reading a **gallery**:
 | **Reading direction** | Left-to-right by default, or right-to-left in the options panel for single and double modes. The direction is remembered per reading mode and mirrored in the spread order, arrow keys, chevrons, clicks, taps, swipes and horizontal progress bar |
 | **Two pages at once** | Laid out to fit the screen, in reading order: the earlier page on the right in right-to-left, on the left in left-to-right |
 | **Spreads** | A page wider than it is tall is taken for one image spanning two pages, and stands alone |
-| **The cover** | Stands alone. A cover is not the left half of anything |
+| **The cover** | Stands alone in its half of the spread, on the side the first turn starts from (right in left-to-right, left in right-to-left), unless the pairing offset pairs it with the first page. A lone page turns with the same page-turn animation as the rest |
 | **Arrows, chevrons and the wheel** | Left and right move a *screen*, not a page — so a pair advances together. The keyboard arrows, Stash's own chevrons and the mouse wheel all go through the same turn, and the arrows and chevrons follow the reading direction: the wheel is added up rather than counted by event, so a trackpad's flick is one screen rather than twenty |
-| **Clicks** | Clicking a page turns it, with the forward half following the reading direction, exactly as Stash's own image click does. Clicking the space around the pages still closes the lightbox |
+| **Clicks** | In a pair, clicking the left image goes left and the right image goes right, whichever half of the image is clicked. A lone page keeps Stash's own image-click rule: the half clicked decides. Clicking the space around the pages still closes the lightbox |
 | **Zoom** | `Ctrl` + the wheel by default, and **any chord can be bound to it** in the options panel — as can turning and scrolling. Away from you to zoom in, towards you to zoom out. **Not Stash's own arrangement** — its wheel zooms and its `Shift`+wheel scrolls, by its `scrollMode` default — but a browser puts its own page zoom on `Ctrl`+wheel, so that chord is taken rather than passed on. A whole screen zooms at once, so a pair zooms together, and the zoom is cut off at the edge of the picture area rather than scaled over the header — which is what Stash's own slides do, by containment rather than by a clip. The header offers a reset while there is a zoom to put back |
 | **Pan** | Press and drag to move the pages — as far as you take them, past the edge of the screen and all, exactly as Stash's own image does; turning the page is what puts them back in the middle. A drag never turns the page, and a click never moves it. Nor does a press held longer than a click: Stash's own other half of the test, so a press you thought better of sends you nowhere |
 | **Shift the pairing** | Its own switch in the options panel — in the reading group, and there while a pairing is — or `O`, for pages that are grouped wrongly. Remembered with the library, like every other switch in that panel |
 | **The chapter menu** | The header's chapter control opens a list of the chapters, each with the **range of pages it covers** — its own first and last page on screen, so a cover in no chapter is not claimed by the one after it. The chapter being read is marked down its side, and the list has a heading that stays put while the list scrolls under it |
 | **The progress bar** | Its own line between the picture and the footer, as wide as the pages it is measuring — so a spread's bar is wider than a lone page's, and it never lies across the picture: how far through the book you are, with a tick where each chapter begins. A page still on its way does not shrink it — half a pair is not the width of a pair — so the bar holds the width it had until both of the pages are there. Drag it to cross four hundred pages in one gesture — the handle follows your hand exactly, while the pictures follow as fast as they can be fetched — and letting go lands you on the page you were nearest. Hover a tick to see which chapter it is, in the bar's own bubble — at once, rather than after the second a browser's tooltip takes — and click it to jump straight there. It is out of the way to begin with, fades again after a couple of seconds, and the pointer reaching the bar is what brings it back — and the whole of it, ticks included, can be switched off in the options panel |
-| **The change of screen** | Fades in rather than snapping — briefly, and never at the cost of a wait. Two buttons in the options panel choose whether, and how long is the plugin's own answer (200 ms): the length was a slider, and what a reader did with it was look for the one that stopped being noticeable. Nothing is animated for a reader who has asked their system for less motion |
+| **The change of screen** | Fades in rather than snapping — briefly, and never at the cost of a wait. The options panel chooses how it arrives (none, fade, slide or page turn), and how long is the plugin's own answer (200 ms for fade and slide, 1000 ms for the page turn): the length was a slider, and what a reader did with it was look for the one that stopped being noticeable. Nothing is animated for a reader who has asked their system for less motion |
 | **Fullscreen** | Stash's own button in Stash's own place. While the lightbox is filling the screen, a click on the space around the pages does nothing at all — the margin of a book is not a way out of it — so leaving fullscreen is the button, or Escape |
 | **Back closes it** | Pressing Back closes the lightbox and leaves you on the gallery you were reading. On Stash 0.31 the plugin does it — Stash's lightbox is not in the route, so its Back moves the page out from under the lightbox; on 0.32 Stash has its own lightbox history entry, a second Back leaves the page, and Forward reopens the lightbox at the image Stash last showed. Navigating away with the lightbox open still closes it on both |
 | **Everything else** | Untouched: the nav strip, Escape, and the footer that names the image and links back to the gallery it came from — though the rating stars and the O counter at its left end are not drawn at all: a reader holding a book open is not rating anything. **Stash 0.32's delete button and `d d` shortcut are not available here**: both act on the image Stash's own carousel is on, which the reader never moves, so they would delete a different page from the one on screen — the button is hidden and the key is swallowed. The slideshow never runs either: 0.32 can open the lightbox with it already going, and the handover stops it. The footer's image name is corrected in place to the page on screen, since Stash renders it from an index this half never moves, and clicking it is an ordinary page load rather than the router's own navigation — a plugin has no router to ask. The header is this half's own, because its counter has to count in the order you are reading |
@@ -1468,13 +1468,19 @@ that never arrives cannot leave the reader looking at one they have already turn
 A turn that overtakes a screen still waiting takes its place: a counter decides
 which draw owns the container, so the older one cannot land on top of it.
 
-That one step is then **animated in** with a fade or a slide, over 200 ms: a pair of
+That one step is then **animated in** with a fade, a slide or a page turn: a pair of
 pages filling the display is a large area to change between two frames, and at a turn
 that reads as a flash. The fade is against the lightbox's own background rather than
 over the page before it — a cross-fade is smoother on a photograph and worse on
 everything else, since two pages of text superimposed are illegible soup for as long
 as it lasts. The slide moves the old screen out through one edge while the new one comes in
-from the other, mirrored for right-to-left and for turning back. It starts only once the images are there, so it is never a wait in
+from the other, mirrored for right-to-left and for turning back. The page turn is drawn on
+canvas, with a sheet model adapted from StPageFlip (MIT): a curled leaf turns over the DOM
+pages with cast shadows, a single turn curls the page away within its own box while
+revealing the next page underneath with the same image on both faces, and both mirror for
+right-to-left and for turning back. Slight page-size drift between scans is
+absorbed by morphing the leaf between the old and new boxes; a screen whose pages
+differ by more than about 5%, or a browser without a 2D context, falls back to a fade. It starts only once the images are there, so it is never a wait in
 disguise, and it does not happen at all for a reader whose system asks for less motion.
 
 ### Chapters, in the order you are reading

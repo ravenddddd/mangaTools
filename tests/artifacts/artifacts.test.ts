@@ -50,6 +50,13 @@ describe("the bundle", () => {
     ).toBe(false);
   });
 
+  it("keeps the StPageFlip MIT notice and not the old experiment", () => {
+    const bundle = read("mangaTools.js");
+    expect(bundle).toContain("Copyright (c) 2020 Nodlik");
+    expect(bundle).toContain("MIT License");
+    expect(bundle).not.toContain("manga-reader-flip-page");
+  });
+
   it("ships the shop favicons and no icon set of its own", () => {
     for (const name of ["dlsite", "fanza", "toranoana", "melonbooks"]) {
       expect(

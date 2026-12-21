@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 describe("the animation control", () => {
-  it("offers none, fade and slide, and none draws nothing", async () => {
+  it("offers none, fade, slide and flip, and none draws nothing", async () => {
     const world = await startReader({
       galleryId: "8",
       ids: IDS,
@@ -55,20 +55,24 @@ describe("the animation control", () => {
     const slide = panel.querySelector(
       "#manga-reader-animation-slide"
     ) as HTMLElement;
+    const flip = panel.querySelector(
+      "#manga-reader-animation-flip"
+    ) as HTMLElement;
 
     expect(
-      off && fade && slide,
-      "the panel offers three animations"
+      off && fade && slide && flip,
+      "the panel offers four animations"
     ).toBeTruthy();
     expect(
-      [off.textContent, fade.textContent, slide.textContent],
+      [off.textContent, fade.textContent, slide.textContent, flip.textContent],
       "named for what they do"
-    ).toStrictEqual(["None", "Fade in", "Slide"]);
+    ).toStrictEqual(["None", "Fade in", "Slide", "Flip"]);
     expect(fade.classList.contains("is-on"), "fading is the default").toBe(
       true
     );
     expect(off.classList.contains("is-on")).toBe(false);
     expect(slide.classList.contains("is-on")).toBe(false);
+    expect(flip.classList.contains("is-on")).toBe(false);
 
     // A turn fades, for the length the plugin chose — not one the reader picks.
     const before = calls().length;

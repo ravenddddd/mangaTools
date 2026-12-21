@@ -74,6 +74,10 @@ const ANIMATION_OPTIONS: Record<
     id: "manga-reader-animation-slide",
     textId: "mangaTools.reader.options.animation.slide",
   },
+  flip: {
+    id: "manga-reader-animation-flip",
+    textId: "mangaTools.reader.options.animation.flip",
+  },
 };
 
 const ANIMATION_SEGMENTS = ANIMATIONS.map((animation) => ({

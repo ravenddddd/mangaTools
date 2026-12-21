@@ -6,13 +6,26 @@ import { barReserve, ensureProgress, removeProgress } from "./chrome/progress";
 import {
   CLASS_ACTIVE,
   CLASS_LTR,
+  CLASS_SIDE_LEFT,
+  CLASS_SIDE_RIGHT,
   CLASS_SINGLE,
   CLASS_SPREAD,
   CLASS_TAKEOVER,
   CLASS_ZOOMED,
   MAX_REINSERTS,
 } from "./reader";
-import { CLASS_SCREEN, mountStage, renderStage, unmountStage } from "./stage";
+import {
+  CLASS_PAGE,
+  CLASS_SCREEN,
+  mountStage,
+  renderStage,
+  unmountStage,
+} from "./stage";
+import {
+  type FlipPages,
+  type PageCurlHandle,
+  playPageCurl,
+} from "./animation/page-curl";
 import {
   current,
   ensurePlace,
@@ -30,7 +43,7 @@ import type {
   MangaReaderSettings,
 } from "@/core/settings/reader";
 import type { MangaReaderScreen } from "./layout/spreads";
-import { pageUrl, screenAt } from "./layout/spreads";
+import { pageUrl, screenAt, singleSide } from "./layout/spreads";
 import { ANIMATION_MS, readSettings, turnsLeft } from "@/core/settings/reader";
 import { saveReaderSettings } from "@/core/store";
 import {
@@ -65,6 +78,26 @@ import {
 /** Puts the reading direction on the container */
 function applyDirection(container: HTMLElement): void {
   container.classList.toggle(CLASS_LTR, readSettings().direction === "ltr");
+}
+
+/** Puts a lone page on its half of the spread, or clears it for other modes */
+function applySide(
+  container: HTMLElement,
+  gallery: MangaReaderGallery | null,
+  at: number
+): void {
+  const settings = readSettings();
+  const side =
+    settings.readingMode === "double" && gallery
+      ? singleSide(
+          gallery.screens,
+          at,
+          settings.direction === "ltr" ? "ltr" : "rtl",
+          settings.detectSpreads !== false
+        )
+      : null;
+  container.classList.toggle(CLASS_SIDE_LEFT, side === "left");
+  container.classList.toggle(CLASS_SIDE_RIGHT, side === "right");
 }
 
 export function sync(lightbox: Element): void {
@@ -143,7 +176,12 @@ export function sync(lightbox: Element): void {
   }
 
   removeColumn();
-  if (reader.container) applyDirection(reader.container);
+  if (reader.container) {
+    applyDirection(reader.container);
+    if (reader.awaiting < 0) {
+      applySide(reader.container, gallery, reader.shownAt);
+    }
+  }
   if (at >= 0 && settings.showProgress) {
     ensureProgress(lightbox, progressState(gallery, at, lightbox, relaid));
   } else {
@@ -400,6 +438,7 @@ export function ensureColumn(
   if (!reader.container) return;
   clearScreenAnimation();
 
+  reader.container.classList.remove(CLASS_SIDE_LEFT, CLASS_SIDE_RIGHT);
   reader.container.classList.add(CLASS_SCROLL);
   // And the mode on the lightbox, for the one rule that is about Stash's own furniture
   // rather than this plugin's: the chevron that sits where this bar now is. See the
@@ -474,7 +513,11 @@ export function removeColumn(): void {
   // would take for the screen already on show, leaving the reader the column's own rows
   // in a mode that has no column.
   reader.shownAt = -1;
-  reader.container?.classList.remove(CLASS_SCROLL);
+  reader.container?.classList.remove(
+    CLASS_SCROLL,
+    CLASS_SIDE_LEFT,
+    CLASS_SIDE_RIGHT
+  );
   reader.root?.classList.remove(CLASS_SCROLLING);
 }
 
@@ -540,50 +583,31 @@ watchChapters((changedGalleryId, chapters) => {
 
 type ScreenAnimation = Exclude<MangaReaderAnimation, "none">;
 
-let runningAnimations: Animation[] = [];
+interface TrackedAnimation {
+  cancel(): void;
+  finished: Promise<unknown>;
+}
+
+let runningAnimations: TrackedAnimation[] = [];
 let outgoingScreen: HTMLElement | null = null;
-let activeAnimation: Animation | null = null;
-let animationWaiters: Array<() => void> = [];
 
 /** Runs `done` when the animation finishes, whether it ends or is cancelled */
-function whenAnimationDone(animation: Animation, done: () => void): void {
+function whenAnimationDone(
+  animation: TrackedAnimation,
+  done: () => void
+): void {
   animation.finished.then(done, done);
 }
 
 /** Drops a finished animation from the ones a later draw must cancel */
-function forgetAnimation(animation: Animation): void {
+function forgetAnimation(animation: TrackedAnimation): void {
   runningAnimations = runningAnimations.filter((item) => item !== animation);
 }
 
-/** Runs the callbacks waiting for the current arrival animation to finish */
-function releaseAnimationWaiters(): void {
-  const waiters = animationWaiters;
-  animationWaiters = [];
-  for (const waiter of waiters) waiter();
-}
-
-/** Marks the current arrival animation finished, releasing anything waiting on it */
-function finishAnimation(animation: Animation): void {
-  if (activeAnimation !== animation) return;
-  activeAnimation = null;
-  releaseAnimationWaiters();
-}
-
-/** Tracks the arrival animation and releases the waiters once it finishes */
-function trackArrival(animation: Animation): void {
+/** Tracks the arrival animation so a later draw can cancel it */
+function trackArrival(animation: TrackedAnimation): void {
   runningAnimations.push(animation);
-  activeAnimation = animation;
-  whenAnimationDone(animation, () => {
-    forgetAnimation(animation);
-    finishAnimation(animation);
-  });
-}
-
-/** Runs `fn` when the arrival animation ends, returning false when none is playing */
-export function onScreenAnimationEnd(fn: () => void): boolean {
-  if (!activeAnimation) return false;
-  animationWaiters.push(fn);
-  return true;
+  whenAnimationDone(animation, () => forgetAnimation(animation));
 }
 
 /** Takes away the outgoing snapshot layer */
@@ -598,8 +622,6 @@ function clearScreenAnimation(): void {
   for (const animation of runningAnimations) animation.cancel();
   runningAnimations = [];
   dropOutgoing();
-  activeAnimation = null;
-  void Promise.resolve().then(releaseAnimationWaiters);
 }
 
 /** The arrival animation to play, or null when none or reduced motion skips it */
@@ -623,6 +645,66 @@ function snapshotScreen(element: HTMLElement): HTMLElement | null {
   element.parentElement.insertBefore(clone, element.nextSibling);
   outgoingScreen = clone;
   return clone;
+}
+
+/** Measures the current screen's page boxes in container layout space */
+function captureFlipPages(element: HTMLElement): FlipPages | null {
+  const pages = Array.from(
+    element.querySelectorAll<HTMLElement>("." + CLASS_PAGE)
+  );
+  if (!pages.length || pages.length > 2) return null;
+  const cRect = element.getBoundingClientRect();
+  const layoutW = element.offsetWidth;
+  const scale = layoutW > 0 && cRect.width > 0 ? cRect.width / layoutW : 1;
+  const measured = pages.map((page) => {
+    const r = page.getBoundingClientRect();
+    return {
+      page,
+      box: {
+        x: (r.left - cRect.left) / scale,
+        y: (r.top - cRect.top) / scale,
+        w: r.width / scale,
+        h: r.height / scale,
+      },
+    };
+  });
+  measured.sort((a, b) => a.box.x - b.box.x);
+  return {
+    boxes: measured.map((item) => item.box),
+    pages: measured.map((item) => item.page),
+  };
+}
+
+/** The page curl runs slower than the other arrival animations so the sheet reads */
+export const FLIP_MS = 1000;
+
+/** Starts the page-curl transition between the old and new screens */
+function startFlip(
+  container: HTMLElement,
+  previous: FlipPages | null,
+  forward: boolean
+): PageCurlHandle | null {
+  if (!previous || !container.parentElement) return null;
+  const next = captureFlipPages(container);
+  if (!next) return null;
+  const style = window.getComputedStyle(container);
+  const rect = container.getBoundingClientRect();
+  const width = container.offsetWidth || Math.round(rect.width);
+  const height = container.offsetHeight || Math.round(rect.height);
+  if (width <= 0 || height <= 0) return null;
+  return playPageCurl({
+    host: container.parentElement,
+    container,
+    width,
+    height,
+    baseTransform: style.transform === "none" ? "" : style.transform,
+    transformOrigin: style.transformOrigin,
+    reading: container.classList.contains(CLASS_LTR) ? "ltr" : "rtl",
+    forward,
+    previous,
+    next,
+    duration: FLIP_MS,
+  });
 }
 
 /**
@@ -765,15 +847,24 @@ export function draw(screen: MangaReaderScreen, at: number): void {
     // other ways a screen arrives: a chapter, a shift of the pairing, a re-lay.
     reader.view = centred(reader.view);
     applyView();
+    const previous =
+      animation === "flip" ? captureFlipPages(reader.container) : null;
 
     reader.container.classList.toggle(CLASS_SINGLE, screen.pages.length === 1);
+    applySide(reader.container, current(), at);
     renderStage(reader.container, { kind: "screen", pages });
     if (animation) {
       const incoming = reader.container.querySelector(
         "." + CLASS_SCREEN
       ) as HTMLElement | null;
       if (incoming) {
-        animateScreen(incoming, forward, animation, outgoing);
+        if (animation === "flip") {
+          const handle = startFlip(reader.container, previous, forward);
+          if (handle) trackArrival(handle);
+          else animateScreen(incoming, forward, "fade", null);
+        } else {
+          animateScreen(incoming, forward, animation, outgoing);
+        }
       } else {
         dropOutgoing(outgoing);
       }

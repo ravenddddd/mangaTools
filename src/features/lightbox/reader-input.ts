@@ -40,7 +40,6 @@ import { CLASS_PAGE } from "./stage";
 import { askAboutImage, current, wanted } from "./reader-gallery";
 import {
   applyView,
-  onScreenAnimationEnd,
   refitColumn,
   screenNow,
   setOffset,
@@ -387,15 +386,46 @@ export function isOnPage(event: Event): boolean {
 }
 
 /**
+ * The reader page under a click, including a page hidden while a turn is in
+ * flight.
+ *
+ * A page becoming the leaf's back is `visibility: hidden` until the leaf lands,
+ * so a click on its half of the screen targets the container rather than the
+ * image. Its layout box is still a page box, not letterbox, so hit-testing it
+ * keeps that click from being taken for the margin and closing the lightbox.
+ */
+function pageAtClick(event: MouseEvent): HTMLElement | null {
+  const target = event.target as HTMLElement | null;
+  const direct = target?.closest?.("." + CLASS_PAGE) as HTMLElement | null;
+  if (direct || !reader.container) return direct;
+  const pages = Array.from(
+    reader.container.querySelectorAll<HTMLElement>("." + CLASS_PAGE)
+  );
+  return (
+    pages.find((page) => {
+      const rect = page.getBoundingClientRect();
+      return (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom
+      );
+    }) ?? null
+  );
+}
+
+/**
  * A click on this plugin's own pages, and on the space around them.
  *
  * Both are Stash's behaviours, which the container would otherwise swallow by
  * covering the slide they used to land on:
  *
- *   - **on a page**: the right half turns forward and the left half back, exactly
- *     as Stash's own image click does (LightboxImage.tsx). Read per image, as Stash
- *     reads it, rather than per screen — a pair is two images and each half of each
- *     one goes the way the reader who clicked it meant.
+ *   - **on a page**: a single image turns by the half clicked, exactly as Stash's
+ *     own image click does (LightboxImage.tsx). A paired screen turns by the image
+ *     clicked instead: the left image goes left and the right image goes right,
+ *     whichever half of it the pointer landed on.
  *   - **anywhere else**, the letterbox: Stash closes the lightbox when a click
  *     reaches the slide, and the whole slide is behind these pages — unless the
  *     lightbox is filling the screen, where a click on the margin asks for nothing
@@ -422,9 +452,12 @@ export function onSpreadClick(event: Event): void {
   // A page in the column is not something to turn: there is no page on either side of
   // it, only more of the same column, which the reader scrolls. The letterbox below
   // still closes the lightbox, so this is the one click that means nothing.
-  if (readSettings().readingMode === "scroll" && isOnPage(event)) return;
+  const click = event as MouseEvent;
+  const page = pageAtClick(click);
+  const onPage = isOnPage(event) || page !== null;
+  if (readSettings().readingMode === "scroll" && onPage) return;
 
-  if (!isOnPage(event)) {
+  if (!onPage) {
     // In fullscreen, a click on the space around the pages does nothing at all.
     // Leaving fullscreen is the header's button or Escape, and nobody asking for a
     // page turn hits the letterbox by accident — whereas a reader who has filled the
@@ -440,14 +473,30 @@ export function onSpreadClick(event: Event): void {
     return;
   }
 
-  // `offsetX` is the click's place inside the image itself, which is how Stash
-  // reads it too: per image, not per screen. A width that cannot be compared —
-  // nothing laid out yet — goes forward, which is the direction a click on a page
-  // means when there is nothing to read into it.
-  const click = event as MouseEvent;
-  const width = (event.target as HTMLElement).offsetWidth;
-  const forward = !width || click.offsetX >= width / 2;
-  if (turnBy(lightbox, turnSign(forward))) event.stopPropagation();
+  // A pair has one image on each side: the image itself decides the direction
+  // and the half clicked is ignored. A lone image keeps Stash's per-image half
+  // rule. `offsetX` is the click's place inside the image itself; a width that
+  // cannot be compared — nothing laid out yet — goes forward, which is the
+  // direction a click on a page means when there is nothing to read into it.
+  const target = event.target as HTMLElement;
+  const settings = readSettings();
+  const screen = page?.parentElement;
+  const siblings = screen
+    ? Array.from(screen.querySelectorAll("." + CLASS_PAGE))
+    : [];
+  let physicalRight: boolean;
+  if (settings.readingMode === "double" && page && siblings.length === 2) {
+    const index = siblings.indexOf(page);
+    physicalRight = turnsLeft(settings) ? index === 0 : index === 1;
+  } else if (!isOnPage(event) && page) {
+    const rect = page.getBoundingClientRect();
+    physicalRight =
+      rect.width > 0 ? click.clientX >= rect.left + rect.width / 2 : true;
+  } else {
+    const width = target.offsetWidth;
+    physicalRight = !width || click.offsetX >= width / 2;
+  }
+  if (turnBy(lightbox, turnSign(physicalRight))) event.stopPropagation();
 }
 
 /** How long the wheel is still before what it has travelled is forgotten */
@@ -552,30 +601,28 @@ export function onSpreadWheel(event: Event): void {
   }
 
   reader.wheelRun += delta;
+  restWheel();
+  turnWithWheel(lightbox);
+}
 
+/** Restarts the wheel's rest timer, which forgets travel once the wheel is still */
+function restWheel(): void {
   if (reader.wheelRest !== null) window.clearTimeout(reader.wheelRest);
   reader.wheelRest = window.setTimeout(() => {
     reader.wheelRest = null;
     reader.wheelRun = 0;
   }, WHEEL_REST_MS);
-
-  turnWithWheel(lightbox);
 }
 
-/** Turns as many screens as the wheel has travelled, one arrival animation at a time */
+/**
+ * Turns as many screens as the wheel has travelled.
+ *
+ * Like a click on a page, a wheel step starts its turn at once: an arrival
+ * animation already running is replaced, not waited out, so a fast spin keeps
+ * pace with the hand.
+ */
 function turnWithWheel(lightbox: Element): void {
   while (Math.abs(reader.wheelRun) >= WHEEL_TURN) {
-    if (reader.wheelWaiting) return;
-    if (
-      onScreenAnimationEnd(() => {
-        reader.wheelWaiting = false;
-        if (reader.root === lightbox && wanted()) turnWithWheel(lightbox);
-      })
-    ) {
-      reader.wheelWaiting = true;
-      return;
-    }
-
     const forward = reader.wheelRun > 0;
     reader.wheelRun -= forward ? WHEEL_TURN : -WHEEL_TURN;
 
@@ -869,7 +916,6 @@ export function cancelGestures(): void {
     reader.wheelRest = null;
   }
   reader.wheelRun = 0;
-  reader.wheelWaiting = false;
   reader.touches.clear();
   reader.touchDown = null;
   reader.touchPan = null;

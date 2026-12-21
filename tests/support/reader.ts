@@ -454,15 +454,135 @@ export function layOut(
 ): void {
   Object.defineProperty(element, "getBoundingClientRect", {
     configurable: true,
-    value: () => ({
-      ...rect,
-      x: rect.left,
-      y: rect.top,
-      right: rect.left + rect.width,
-      bottom: rect.top + rect.height,
-      toJSON: () => rect,
-    }),
+    value: () => rectObject(rect),
   });
+}
+
+export interface FlipBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface LayOutFlipOptions {
+  width?: number;
+  height?: number;
+  scale?: number;
+  left?: number;
+  top?: number;
+  boxFor?: (page: HTMLElement, index: number) => FlipBox | undefined;
+}
+
+function rectObject(rect: {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}) {
+  return {
+    ...rect,
+    x: rect.left,
+    y: rect.top,
+    right: rect.left + rect.width,
+    bottom: rect.top + rect.height,
+    toJSON: () => rect,
+  };
+}
+
+/**
+ * Lays out the container and its page elements for the page-curl measurement.
+ *
+ * jsdom has no layout: this gives the container a layout box, its pages the
+ * measured boxes, and the container's `offsetWidth`/`offsetHeight` the same
+ * untransformed size the browser would report. Returns a restore function.
+ */
+export function layOutFlip(
+  container: HTMLElement,
+  boxes: FlipBox[],
+  options: LayOutFlipOptions = {}
+): () => void {
+  const width = options.width ?? 1440;
+  const height = options.height ?? 763;
+  const scale = options.scale ?? 1;
+  const left = options.left ?? 0;
+  const top = options.top ?? 0;
+  const containerRect = {
+    left,
+    top,
+    width: width * scale,
+    height: height * scale,
+  };
+  const ownKeys = [
+    "getBoundingClientRect",
+    "offsetWidth",
+    "offsetHeight",
+  ] as const;
+  const previousOwn = ownKeys.map(
+    (key) => [key, Object.getOwnPropertyDescriptor(container, key)] as const
+  );
+  const previousProto = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    "getBoundingClientRect"
+  );
+  const originalRect = Element.prototype.getBoundingClientRect;
+
+  Object.defineProperty(container, "getBoundingClientRect", {
+    configurable: true,
+    value: () => rectObject(containerRect),
+  });
+  Object.defineProperty(container, "offsetWidth", {
+    configurable: true,
+    value: width,
+  });
+  Object.defineProperty(container, "offsetHeight", {
+    configurable: true,
+    value: height,
+  });
+  Element.prototype.getBoundingClientRect = function (this: Element): DOMRect {
+    if (
+      this instanceof HTMLElement &&
+      this.classList.contains("manga-reader-page") &&
+      container.contains(this)
+    ) {
+      const pages = Array.from(
+        container.querySelectorAll(".manga-reader-page")
+      );
+      const index = pages.indexOf(this);
+      const box =
+        options.boxFor?.(this, index) ??
+        boxes[index % Math.max(1, boxes.length)] ??
+        boxes[0];
+      if (box) {
+        return rectObject({
+          left: containerRect.left + box.x * scale,
+          top: containerRect.top + box.y * scale,
+          width: box.w * scale,
+          height: box.h * scale,
+        }) as DOMRect;
+      }
+    }
+    return originalRect.call(this);
+  };
+  return () => {
+    if (previousProto) {
+      Object.defineProperty(
+        Element.prototype,
+        "getBoundingClientRect",
+        previousProto
+      );
+    } else {
+      delete (Element.prototype as unknown as Record<string, unknown>)
+        .getBoundingClientRect;
+    }
+    for (const [key, descriptor] of previousOwn) {
+      if (descriptor) {
+        Object.defineProperty(container, key, descriptor);
+      } else {
+        delete (container as unknown as Record<string, unknown>)[key];
+      }
+    }
+  };
 }
 
 /**

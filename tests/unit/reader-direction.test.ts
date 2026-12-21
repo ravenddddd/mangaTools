@@ -122,7 +122,7 @@ describe("reading direction", () => {
     expect(world.container?.classList.contains("is-ltr")).toBe(false);
   });
 
-  it("swaps the click halves in right-to-left", async () => {
+  it("maps the clicked image to its physical side in right-to-left", async () => {
     const world = await startReader({
       galleryId: "8",
       ids: IDS,
@@ -130,16 +130,26 @@ describe("reading direction", () => {
       mode: "double",
       profile: { direction: "rtl" },
     });
-    const page = () =>
-      world.container?.querySelector(".manga-reader-spread img") as HTMLElement;
+    const pages = () =>
+      Array.from(
+        world.container?.querySelectorAll(
+          ".manga-reader-spread .manga-reader-page img"
+        ) ?? []
+      ) as HTMLElement[];
 
-    clickPage(page(), 10);
+    clickPage(pages()[1], 80);
     await settle();
-    expect(drawn()).toStrictEqual(["/image/404/image", "/image/405/image"]);
+    expect(
+      drawn(),
+      "the left image (second in reading order) goes forward"
+    ).toStrictEqual(["/image/404/image", "/image/405/image"]);
 
-    clickPage(page(), 80);
+    clickPage(pages()[0], 10);
     await settle();
-    expect(drawn()).toStrictEqual(["/image/402/image", "/image/403/image"]);
+    expect(drawn(), "the right image goes back").toStrictEqual([
+      "/image/402/image",
+      "/image/403/image",
+    ]);
   });
 
   it("swaps swipes in right-to-left", async () => {

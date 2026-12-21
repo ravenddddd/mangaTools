@@ -51,6 +51,34 @@ describe("a screen's arrival", () => {
       "/image/403/image",
     ]);
   });
+
+  it("keeps the old lone page's side while the next screen waits", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "double",
+      profile: { direction: "ltr" },
+    });
+    const container = world.container as HTMLElement;
+    expect(container.classList.contains("is-side-right")).toBe(true);
+
+    holdImages();
+    press("ArrowRight");
+    await settle();
+    world.box.lightbox.appendChild(document.createElement("span"));
+    await settle();
+
+    expect(
+      container.classList.contains("is-side-right"),
+      "the old cover does not move while its replacement is loading"
+    ).toBe(true);
+    expect(drawn()).toStrictEqual(["/image/401/image"]);
+
+    releaseImages();
+    await settle();
+    expect(drawn()).toStrictEqual(["/image/402/image", "/image/403/image"]);
+  });
 });
 
 describe("a screen on its way", () => {

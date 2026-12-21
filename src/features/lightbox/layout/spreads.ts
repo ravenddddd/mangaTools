@@ -128,8 +128,7 @@ export function isWideSpreadPage(page: MangaReaderPage): boolean {
  * A single pass from the front, because the rule is about *pairs* and nothing
  * later can change whether an earlier page was pairable:
  *
- *   - the cover stands alone, when asked for;
- *   - the offset stands one more page alone, when asked for;
+ *   - the cover stands alone, unless the offset pairs it with the first page;
  *   - a page that is a spread stands alone;
  *   - two ordinary pages share a screen;
  *   - a page whose neighbour is a spread stands alone, which is the case that
@@ -154,8 +153,11 @@ export function layout(
     i += 1;
   };
 
-  if (opts.coverAlone && i < pages.length) standAlone();
-  if (opts.offset === 1 && i < pages.length) standAlone();
+  // The offset shifts the pairing parity by one page: over a cover that is alone
+  // it pairs the cover with the first page instead of stranding both as singles.
+  if (opts.coverAlone !== (opts.offset === 1) && i < pages.length) {
+    standAlone();
+  }
 
   while (i < pages.length) {
     const next = opts.double ? pages[i + 1] : undefined;
@@ -192,6 +194,48 @@ export function screenAt(
   }
 
   return -1;
+}
+
+/**
+ * Which half a lone page occupies in double-page reading.
+ *
+ * A single page joins the half it would take in a spread so the pages around it
+ * keep their places and a turn can carry it onto or off from the other half. The
+ * leading side is the leaf being turned: right in left-to-right reading, left in
+ * right-to-left. A trailing single page sits on the half where that leaf lands.
+ * A wide spread is left centred: it is one image spanning both halves, not a
+ * page standing on either side.
+ */
+export function singleSide(
+  screens: MangaReaderScreen[],
+  at: number,
+  direction: "ltr" | "rtl",
+  detectSpreads: boolean
+): "left" | "right" | null {
+  const screen = screens[at];
+  if (screen?.pages.length !== 1) return null;
+  const page = screen.pages[0];
+  if (detectSpreads && isWideSpreadPage(page)) return null;
+
+  const isNormalLone = (candidate: MangaReaderScreen | undefined): boolean => {
+    if (candidate?.pages.length !== 1) return false;
+    const lone = candidate.pages[0];
+    return !(lone && detectSpreads && isWideSpreadPage(lone));
+  };
+  const leadingAt = (index: number): boolean => {
+    const previous = screens[index - 1];
+    const next = screens[index + 1];
+    if (next?.pages.length === 2) return true;
+    if (previous?.pages.length === 2) return false;
+    if (isNormalLone(previous)) return !leadingAt(index - 1);
+    if (!previous) return true;
+    if (!next) return false;
+    return true;
+  };
+  const leading = leadingAt(at);
+
+  const right = direction === "ltr" ? leading : !leading;
+  return right ? "right" : "left";
 }
 
 /**
