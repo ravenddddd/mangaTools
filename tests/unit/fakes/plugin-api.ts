@@ -267,6 +267,9 @@ export interface FakeReaderPage {
 /** The gallery the reader's query answers with */
 export interface FakeReaderGallery {
   id: string;
+  title?: string;
+  folder?: { path: string } | null;
+  files?: { path: string }[];
   chapters?: { title: string; image_index: number }[];
   custom_fields?: { [key: string]: string };
   pages?: FakeReaderPage[];
@@ -316,14 +319,17 @@ export const answers: {
 /** The folder and zip file a physical gallery's scope is built from */
 function physicalGalleryAnchor(): {
   folder: { id: string; path: string } | null;
-  files: { id: string }[];
+  files: { id: string; path: string }[];
 } {
   const gallery = answers.physicalGallery;
+  const zipId = gallery?.zipId || "9001";
   return {
     folder: gallery
       ? { id: gallery.folderId || "0", path: "/data/comic" }
       : null,
-    files: gallery ? [{ id: gallery.zipId || "9001" }] : [],
+    files: gallery
+      ? [{ id: zipId, path: "/data/comic/" + zipId + ".zip" }]
+      : [],
   };
 }
 
@@ -474,8 +480,8 @@ export const client = {
         galleries: [
           {
             id: gallery?.id || "",
-            title: "",
-            folder: null,
+            title: gallery?.title || "",
+            folder: gallery?.folder ?? null,
             studio: null,
             tags: [],
             performers: [],
@@ -486,6 +492,7 @@ export const client = {
         data: {
           findGallery: {
             id: gallery?.id || "",
+            files: gallery?.files || [],
             custom_fields: gallery?.custom_fields || {},
             // Stash's own chapter rows: the reader's gallery answer carries them,
             // and so does the map's answer — one server, one set of rows.

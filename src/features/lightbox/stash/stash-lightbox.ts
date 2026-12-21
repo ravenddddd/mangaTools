@@ -238,6 +238,9 @@ export const GALLERY_QUERY_TEXT = [
   "query MangaReaderGallery($galleryId: ID!, $sort: String, $direction: SortDirectionEnum, $withPathIds: Boolean!) {",
   "  findGallery(id: $galleryId) {",
   "    id",
+  "    files {",
+  "      path",
+  "    }",
   "    custom_fields",
   "    chapters {",
   "      title",
@@ -391,6 +394,7 @@ export function carouselSlides(
 interface GalleryPayload {
   findGallery?: {
     id?: string;
+    files?: Array<{ path?: string }> | null;
     custom_fields?: unknown;
     chapters?: Array<{ title?: string; image_index?: number }>;
   };
@@ -436,12 +440,13 @@ export interface LightboxImage {
    * Carried for one reason: that lightbox renders its footer's link back to the
    * gallery from the image it is showing, and an image that belongs to no gallery has
    * no link to render. The list this plugin hands over is the gallery's own, so the
-   * answer is always the one gallery it is being read from — and `folder` is what
-   * Stash names a gallery by when it has no title.
+   * answer is always the one gallery it is being read from. Stash names a gallery by
+   * its title, then its first file, then its folder.
    */
   galleries: Array<{
     id: string;
     title: string;
+    files: Array<{ path: string }>;
     folder: { path: string } | null;
   }>;
   visual_files: Array<{
@@ -451,6 +456,25 @@ export interface LightboxImage {
     width: number;
     height: number;
   }>;
+}
+
+type LightboxGallery = LightboxImage["galleries"][number];
+
+/** The gallery link Stash's footer reads: title, then first file, then folder. */
+function toLightboxGallery(gallery: {
+  id?: string | number;
+  title?: string | null;
+  files?: Array<{ path?: string }> | null;
+  folder?: { path?: string } | null;
+}): LightboxGallery {
+  return {
+    id: String(gallery.id ?? ""),
+    title: String(gallery.title ?? ""),
+    files: (gallery.files || []).map((file) => ({
+      path: String(file.path ?? ""),
+    })),
+    folder: gallery.folder?.path ? { path: String(gallery.folder.path) } : null,
+  };
 }
 
 export interface GalleryAnswer {
@@ -567,6 +591,7 @@ export const PHYSICAL_GALLERY_QUERY_TEXT = [
   "    }",
   "    files {",
   "      id",
+  "      path",
   "    }",
   "    custom_fields",
   "    chapters {",
@@ -592,7 +617,7 @@ interface PhysicalGalleryPayload {
     id?: string | number;
     title?: string | null;
     folder?: { id?: string | number; path?: string } | null;
-    files?: { id?: string | number }[];
+    files?: { id?: string | number; path?: string }[];
     custom_fields?: unknown;
     chapters?: Array<{ title?: string; image_index?: number }>;
   } | null;
@@ -649,13 +674,12 @@ async function fetchPhysicalGallery(
 
   // Every occurrence links back to this one gallery, and the gallery's own name is
   // what Stash's footer renders when the image has no title.
-  const back = {
-    id: String(gallery?.id ?? galleryId),
-    title: String(gallery?.title || ""),
-    folder: gallery?.folder?.path
-      ? { path: String(gallery.folder.path) }
-      : null,
-  };
+  const back = toLightboxGallery({
+    id: gallery?.id ?? galleryId,
+    title: gallery?.title,
+    files: gallery?.files,
+    folder: gallery?.folder,
+  });
 
   const images: LightboxImage[] = list.files.map((file) => ({
     id: file.imageId,
@@ -797,13 +821,15 @@ async function fetchImageGallery(
       ],
       // As they came, and always a list: Stash asks whether there are any, so an image
       // with none and an image nobody asked about have to look the same to it.
-      galleries: (image.galleries || []).map((gallery) => ({
-        id: String(gallery.id),
-        title: String(gallery.title ?? ""),
-        folder: gallery.folder
-          ? { path: String(gallery.folder.path ?? "") }
-          : null,
-      })),
+      galleries: (image.galleries || []).map((gallery) =>
+        toLightboxGallery({
+          ...gallery,
+          files:
+            String(gallery.id) === galleryId
+              ? data?.findGallery?.files
+              : undefined,
+        })
+      ),
     };
   });
 

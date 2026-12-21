@@ -8,7 +8,11 @@
  * drawn — is what is reproduced here, and nothing else: a fixture that drew every
  * slide would be modelling a page Stash never renders.
  */
-import { answers, type FakeReaderPage } from "../unit/fakes/plugin-api";
+import {
+  answers,
+  type FakeReaderGallery,
+  type FakeReaderPage,
+} from "../unit/fakes/plugin-api";
 import {
   defaultProfile,
   parseReaderSettings,
@@ -113,9 +117,14 @@ export function buildLightbox(
 }
 
 /** The gallery the reader's query answers with, from a list of page ids */
-export function galleryOf(id: string, ids: string[]): void {
+export function galleryOf(
+  id: string,
+  ids: string[],
+  extra: Partial<FakeReaderGallery> = {}
+): void {
   answers.readerGallery = {
     id,
+    ...extra,
     pages: ids.map((pageId): FakeReaderPage => ({ id: pageId })),
   };
 }

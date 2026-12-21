@@ -7,7 +7,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { settle, startReader, turn } from "../support/reader";
+import { galleryOf, settle, startReader, turn } from "../support/reader";
+import {
+  fetchGallery,
+  pathOrder,
+} from "../../src/features/lightbox/stash/stash-lightbox";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
@@ -37,6 +41,34 @@ describe("the footer's image link", () => {
 
     expect(link.textContent).toBe("402.jpg");
     expect(link.getAttribute("href")).toBe("/images/402");
+  });
+
+  it("passes the gallery's files and folder so untitled galleries still get a name", async () => {
+    galleryOf("91", ["401"], {
+      title: "",
+      files: [{ path: "/data/comics/untitled.zip" }],
+      folder: null,
+    });
+    const fileGallery = await fetchGallery("91", pathOrder(), false);
+    expect(fileGallery.images[0]?.galleries[0]).toStrictEqual({
+      id: "91",
+      title: "",
+      files: [{ path: "/data/comics/untitled.zip" }],
+      folder: null,
+    });
+
+    galleryOf("92", ["401"], {
+      title: "",
+      files: [],
+      folder: { path: "/data/comics/untitled-folder" },
+    });
+    const folderGallery = await fetchGallery("92", pathOrder(), false);
+    expect(folderGallery.images[0]?.galleries[0]).toStrictEqual({
+      id: "92",
+      title: "",
+      files: [],
+      folder: { path: "/data/comics/untitled-folder" },
+    });
   });
 
   it("stops the click before Stash's router and leaves the browser to follow href", async () => {
