@@ -16,6 +16,7 @@
 import type { ComponentType, ReactElement, ReactNode, RefObject } from "react";
 import { requirePluginApi } from "@/core/plugin-api";
 import { noteOnce } from "@/core/patches";
+import { getLocale, resolveLocale, t } from "@/i18n";
 import { React } from "@/ui/react";
 import type { MangaToolsIntl } from "@/core/plugin-api";
 
@@ -34,7 +35,6 @@ interface Libraries {
   };
   FontAwesomeSolid?: Record<string, unknown>;
   FontAwesomeRegular?: Record<string, unknown>;
-  Intl?: { useIntl?(): MangaToolsIntl };
 }
 
 function libraries(): Libraries | undefined {
@@ -160,16 +160,31 @@ export const FormControl = React.forwardRef(function FormControl(
     : null;
 });
 
-/** Stash's react-intl `useIntl`, with a plain fallback for an old Stash. */
+/**
+ * The copied components' `useIntl`, reading the plugin's own catalogs so the
+ * plugin language override reaches them too. Stash ids resolve under `native.`
+ * after the plugin's own keys; a missing message returns its id.
+ */
 export function useIntl(): MangaToolsIntl {
-  const collection = libraries()?.Intl;
-  if (collection?.useIntl) {
-    // biome-ignore lint/correctness/useHookAtTopLevel: whether Stash exposes the library is fixed for the page's lifetime; the fallback is for an old Stash, not a condition that changes between renders.
-    return collection.useIntl();
-  }
+  const locale = getLocale();
   return {
-    locale: "en-GB",
-    formatMessage: (descriptor) => descriptor.defaultMessage ?? descriptor.id,
+    locale,
+    formatMessage(descriptor, values) {
+      const params = values as { [name: string]: string | number } | undefined;
+      const text = t(descriptor.id, params);
+      if (text !== descriptor.id) return text;
+      const key = `native.${descriptor.id}`;
+      const native = t(key, params);
+      if (native !== key) return native;
+      return descriptor.defaultMessage ?? descriptor.id;
+    },
+    formatNumber(value: number): string {
+      try {
+        return new Intl.NumberFormat(resolveLocale(locale)).format(value);
+      } catch {
+        return String(value);
+      }
+    },
   };
 }
 

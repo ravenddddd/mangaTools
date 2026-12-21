@@ -20,6 +20,7 @@
  */
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
+import { t } from "@/i18n";
 import { requirePluginApi } from "@/core/plugin-api";
 import { replaceSearch } from "@/core/location";
 import {
@@ -57,10 +58,10 @@ import {
   removeConditionPart,
   sameChoices,
 } from "./dialog-fields";
-import { tn } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 import { ClearableInput } from "@/native/components/Shared/ClearableInput";
 import { MangaIcon } from "@/features/icons/icons";
+import { modifierValueLabel } from "./filter-labels";
 import {
   FilterRow,
   isTagOf,
@@ -131,7 +132,7 @@ function ValuedDialogCard(props: {
           <ClearableInput
             value={query}
             setValue={props.onQuery}
-            placeholder={tn("actions.search", "Search") + "…"}
+            placeholder={t("native.actions.search") + "…"}
             onEnter={() => {
               // Enter takes the one value left, as Stash's own list does.
               if (candidates.length !== 1) return;
@@ -144,11 +145,7 @@ function ValuedDialogCard(props: {
             <FilterRow
               modifier
               state="included"
-              label={
-                choice.modifier === "any"
-                  ? tn("criterion_modifier_values.any", "Any")
-                  : tn("criterion_modifier_values.none", "None")
-              }
+              label={modifierValueLabel(choice.modifier)}
               onClick={() => {
                 props.onChoice(withoutModifier(choice));
               }}
@@ -182,7 +179,7 @@ function ValuedDialogCard(props: {
               modifier
               state="candidate"
               canExclude={false}
-              label={tn("criterion_modifier_values.any", "Any")}
+              label={modifierValueLabel("any")}
               onClick={() => {
                 props.onChoice(withModifier(choice, "any"));
               }}
@@ -193,7 +190,7 @@ function ValuedDialogCard(props: {
               modifier
               state="candidate"
               canExclude={false}
-              label={tn("criterion_modifier_values.none", "None")}
+              label={modifierValueLabel("none")}
               onClick={() => {
                 props.onChoice(withModifier(choice, "none"));
               }}

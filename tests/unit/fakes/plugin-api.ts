@@ -19,7 +19,7 @@
 import * as React from "react";
 import * as ReactBootstrap from "react-bootstrap";
 import { createPortal } from "react-dom";
-import { setLocale, setNativeFormatter } from "../../../src/i18n";
+import { setLocale } from "../../../src/i18n";
 
 type Props = Record<string, unknown>;
 
@@ -97,59 +97,6 @@ export class FakeObservable<T = unknown> {
   }
 }
 
-/** The message catalogues Stash's own strings come from, per UI language */
-export const MESSAGES: { [locale: string]: { [id: string]: string } } = {
-  "zh-CN": {
-    "config.ui.language.heading": "语言",
-    "actions.search": "搜索",
-    "actions.clear": "清除",
-    "actions.exclude_lowercase": "排除",
-    "criterion_modifier_values.any": "任意",
-    "criterion_modifier_values.none": "无",
-    "criterion_modifier.format_string":
-      "{criterion} {modifierString} {valueString}",
-    "criterion_modifier.format_string_excludes":
-      "{criterion} {modifierString} {valueString} (excludes {excludedString})",
-    "criterion_modifier.equals": "是",
-    "criterion_modifier.not_equals": "不是",
-    "criterion_modifier.is_null": "为空",
-    "criterion_modifier.not_null": "不为空",
-    true: "是",
-    false: "否",
-  },
-  "zh-TW": {
-    "config.ui.language.heading": "語言",
-    "actions.search": "搜尋",
-    true: "是",
-    false: "否",
-    "actions.clear": "清除",
-    "criterion_modifier_values.any": "任意",
-    "criterion_modifier_values.none": "無",
-  },
-  "en-US": {
-    "config.ui.language.heading": "Language",
-    "actions.search": "Search",
-    "actions.clear": "Clear",
-    "criterion_modifier_values.any": "Any",
-    "criterion_modifier_values.none": "None",
-    "criterion_modifier.format_string":
-      "{criterion} {modifierString} {valueString}",
-    "criterion_modifier.equals": "is",
-    "criterion_modifier.not_equals": "is not",
-    "criterion_modifier.is_null": "is null",
-    "criterion_modifier.not_null": "is not null",
-    true: "Yes",
-    false: "No",
-  },
-  "ja-JP": {
-    "config.ui.language.heading": "言語",
-    "actions.search": "検索",
-    "actions.clear": "クリア",
-    "criterion_modifier_values.any": "任意",
-    "criterion_modifier_values.none": "なし",
-  },
-};
-
 /** What a test may write to: the UI locale, and anything it wants to read back */
 const pluginState = { currentLocale: "en-US" };
 export const PluginState: { currentLocale: string } = {
@@ -161,20 +108,6 @@ export const PluginState: { currentLocale: string } = {
     setLocale(next);
   },
 };
-
-/** Enough of react-intl for the strings the plugin asks Stash for */
-function formatMessage(
-  descriptor: { id?: string; defaultMessage?: string },
-  values?: Record<string, unknown>
-): string {
-  const text =
-    MESSAGES[PluginState.currentLocale]?.[descriptor.id || ""] ||
-    descriptor.defaultMessage;
-  if (!values || typeof text !== "string") return text || "";
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) =>
-    name in values ? String(values[name]) : whole
-  );
-}
 
 /**
  * The plugin's select, as a native one.
@@ -674,7 +607,7 @@ api.libraries = {
   ...(api.libraries as Record<string, unknown>),
   Bootstrap,
   Intl: {
-    useIntl: () => ({ locale: PluginState.currentLocale, formatMessage }),
+    useIntl: () => ({ locale: PluginState.currentLocale }),
   },
   FontAwesomeSolid,
   FontAwesomeRegular,
@@ -773,6 +706,5 @@ api.utils = {
 };
 
 setLocale(PluginState.currentLocale);
-setNativeFormatter(formatMessage);
 
-export { Bootstrap, FontAwesomeRegular, FontAwesomeSolid, formatMessage };
+export { Bootstrap, FontAwesomeRegular, FontAwesomeSolid };

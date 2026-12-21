@@ -9,14 +9,11 @@
  * announces the locale to React subscribers and to the DOM surfaces the
  * reader draws by hand.
  *
- * Stash loads its message catalog asynchronously, so the provider's locale can
- * arrive before its messages do. The announcement waits for the effect, and
- * its dependency on `formatMessage` makes it fire again when the catalog lands.
  * A Stash that does not expose `Intl` leaves the module on English rather than
  * failing to load.
  */
 import { React } from "@/ui/react";
-import { announceLocale, setLocale, setNativeFormatter } from "@/i18n";
+import { announceLocale, setLocale } from "@/i18n";
 import { prependAppChild } from "./patches";
 import { requirePluginApi } from "./plugin-api";
 
@@ -28,9 +25,6 @@ export function installIntlBridge(): void {
 
     function IntlBridge(): null {
       const intl = collection.useIntl();
-      if (typeof intl.formatMessage === "function") {
-        setNativeFormatter(intl.formatMessage);
-      }
       // Always record Stash's own locale: a plugin override hides it from
       // getLocale(), so comparing against that would skip updates.
       const next = intl.locale ?? "";
@@ -38,11 +32,10 @@ export function installIntlBridge(): void {
 
       // Deferred: at mount the listeners attach after this effect, and
       // announcing synchronously would fire before any of them exists.
-      const formatMessage = intl.formatMessage;
       React.useEffect(() => {
         const timer = setTimeout(announceLocale, 0);
         return () => clearTimeout(timer);
-      }, [next, formatMessage]);
+      }, [next]);
       return null;
     }
 

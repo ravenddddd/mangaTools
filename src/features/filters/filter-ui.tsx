@@ -11,7 +11,7 @@ import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 import { Flag, noLanguageMark } from "@/features/fields/language";
 import { keyboardClickHandler } from "@/native/utils/keyboard";
-import { getLocale, tn } from "@/i18n";
+import { getLocale, t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 import type { ReactElement } from "react";
 import { settings } from "@/core/settings";
@@ -172,14 +172,14 @@ export function translationGroupOptions(
   return options;
 }
 
-/** The two values a presence field offers, in Stash's own yes/no words */
+/** The two values a presence field offers, from the synced native messages */
 export function presenceFilterOptions(): {
   value: MangaToolsMangaState;
   label: string;
 }[] {
   return [
-    { value: "marked", label: tn("true", "Yes") },
-    { value: "unmarked", label: tn("false", "No") },
+    { value: "marked", label: t("native.true") },
+    { value: "unmarked", label: t("native.false") },
   ];
 }
 
@@ -294,7 +294,7 @@ export function FilterRow(props: {
               }}
             >
               <span className="exclude-button-text">
-                {tn("actions.exclude_lowercase", "exclude")}
+                {t("native.actions.exclude_lowercase")}
               </span>
               <Icon className="fa-fw exclude-icon" icon={Solid.faMinus} />
             </Bootstrap.Button>

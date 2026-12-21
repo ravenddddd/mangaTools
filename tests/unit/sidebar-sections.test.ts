@@ -63,8 +63,8 @@ describe("the mark's section", () => {
     const text = open(rendered);
     // Stash's own two words, under this plugin's heading.
     expect(text).toContain("Is manga");
-    expect(text).toContain("Yes");
-    expect(text).toContain("No");
+    expect(text).toContain("True");
+    expect(text).toContain("False");
   });
 });
 
@@ -76,6 +76,6 @@ describe("the raw section", () => {
     const text = open(rendered);
     // Its own heading, Stash's own two words.
     expect(text).toContain("Is the original");
-    expect(text).toContain("Yes");
+    expect(text).toContain("True");
   });
 });

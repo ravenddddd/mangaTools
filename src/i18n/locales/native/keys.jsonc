@@ -1,0 +1,19 @@
+// The Stash message ids this plugin carries in its own catalogs, one per
+// line. `pnpm i18n:native` reads them from a Stash checkout (or GitHub) and
+// writes `<locale>.jsonc` beside this file. The value repeats the key so the
+// file stays a valid catalog and the generator can tell it was not edited.
+{
+  "native.actions.clear": "native.actions.clear",
+  "native.actions.exclude_lowercase": "native.actions.exclude_lowercase",
+  "native.actions.search": "native.actions.search",
+  "native.config.ui.language.heading": "native.config.ui.language.heading",
+  "native.criterion_modifier.equals": "native.criterion_modifier.equals",
+  "native.criterion_modifier.format_string": "native.criterion_modifier.format_string",
+  "native.criterion_modifier.is_null": "native.criterion_modifier.is_null",
+  "native.criterion_modifier.not_equals": "native.criterion_modifier.not_equals",
+  "native.criterion_modifier.not_null": "native.criterion_modifier.not_null",
+  "native.criterion_modifier_values.any": "native.criterion_modifier_values.any",
+  "native.criterion_modifier_values.none": "native.criterion_modifier_values.none",
+  "native.false": "native.false",
+  "native.true": "native.true"
+}

@@ -10,7 +10,7 @@
  * stored value is a canonical code (`zh-Hans`, `ja`), resolved by
  * `core/languages.ts`, and nothing here rewrites it.
  */
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -21,10 +21,8 @@ import {
   setIntlLibrary,
   setLocale,
   setLocaleOverride,
-  setNativeFormatter,
   subscribeLocale,
   t,
-  tn,
 } from "../../src/i18n";
 import { CATALOGS } from "../../src/i18n/locales";
 
@@ -32,10 +30,29 @@ afterEach(() => {
   setLocaleOverride(null);
   setLocale("en-GB");
   setIntlLibrary(null);
-  setNativeFormatter(null);
 });
 
 const KEYS = Object.keys(CATALOGS["en-GB"]).sort();
+
+/** Every literal native catalog id the source asks for through `t()`. */
+function nativeIdsUsed(): string[] {
+  const ids = new Set<string>();
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else if (/\.(ts|tsx)$/.test(entry.name)) {
+        for (const match of readFileSync(file, "utf8").matchAll(
+          /\bt\(\s*"native\.([^"]+)"/g
+        )) {
+          ids.add(match[1]);
+        }
+      }
+    }
+  };
+  walk(path.join(process.cwd(), "src"));
+  return [...ids].sort();
+}
 
 describe("the catalogues", () => {
   it("lists every catalog file by Stash's own tag", () => {
@@ -212,26 +229,36 @@ describe("react-intl", () => {
 });
 
 describe("a native message", () => {
-  it("uses Stash's formatter when the bridge installed one", () => {
-    const calls: unknown[][] = [];
-    setNativeFormatter((descriptor, values) => {
-      calls.push([descriptor, values]);
-      return `${descriptor.id}:${String(values?.count)}`;
-    });
+  it("follows the plugin locale through the synced native catalogs", () => {
+    setLocale("zh-CN");
+    expect(t("native.true")).toBe("是");
+    expect(
+      t("native.criterion_modifier.format_string", {
+        criterion: "语言",
+        modifierString: "是",
+        valueString: "日语",
+      })
+    ).toBe("语言是日语");
 
-    expect(tn("criterion_modifier.equals", "is", { count: 2 })).toBe(
-      "criterion_modifier.equals:2"
-    );
-    expect(calls).toStrictEqual([
-      [{ id: "criterion_modifier.equals", defaultMessage: "is" }, { count: 2 }],
-    ]);
+    setLocaleOverride("en-GB");
+    expect(t("native.criterion_modifier.equals")).toBe("is");
   });
 
-  it("reads the fallback without a bridge or when the formatter fails", () => {
-    expect(tn("missing.id", "the fallback")).toBe("the fallback");
-    setNativeFormatter(() => {
-      throw new Error("bad message");
-    });
-    expect(tn("missing.id", "the fallback")).toBe("the fallback");
+  it("leaves an unknown native key visible", () => {
+    expect(t("native.missing.id")).toBe("native.missing.id");
+  });
+
+  it("carries every native id the source asks for", () => {
+    const ids = nativeIdsUsed();
+    expect(
+      ids.length,
+      "the scan finds the plugin's native t() calls"
+    ).toBeGreaterThan(0);
+    for (const id of ids) {
+      expect(
+        CATALOGS["en-GB"]["native." + id],
+        `native entry for ${id}`
+      ).toBeTruthy();
+    }
   });
 });

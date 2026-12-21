@@ -225,13 +225,13 @@ describe("the mark and raw cards", () => {
       React.createElement(DialogFilterCards, { filter: makeFilterModel() })
     );
     const card = cardFor(FIELD_CARD_TYPES.manga);
-    expect(card.textContent).toContain("Yes");
-    expect(card.textContent).toContain("No");
+    expect(card.textContent).toContain("True");
+    expect(card.textContent).toContain("False");
     expect(card.querySelector(".exclude-button")).toBeNull();
 
-    fireEvent.click(rowWith(card, "Yes").querySelector("a") as Element);
+    fireEvent.click(rowWith(card, "True").querySelector("a") as Element);
     expect(card.querySelector("li.selected-object")?.textContent).toContain(
-      "Yes"
+      "True"
     );
   });
 
@@ -241,7 +241,7 @@ describe("the mark and raw cards", () => {
       React.createElement(DialogFilterCards, { filter: makeFilterModel() })
     );
     fireEvent.click(
-      rowWith(cardFor(FIELD_CARD_TYPES.original), "Yes").querySelector(
+      rowWith(cardFor(FIELD_CARD_TYPES.original), "True").querySelector(
         "a"
       ) as Element
     );
@@ -270,7 +270,7 @@ describe("applying several cards together", () => {
       ) as Element
     );
     fireEvent.click(
-      rowWith(cardFor(FIELD_CARD_TYPES.manga), "Yes").querySelector(
+      rowWith(cardFor(FIELD_CARD_TYPES.manga), "True").querySelector(
         "a"
       ) as Element
     );

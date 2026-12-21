@@ -1,0 +1,16 @@
+// Generated from Stash's locale files by tools/sync-native.mjs. Do not edit.
+{
+  "native.actions.clear": "清除",
+  "native.actions.exclude_lowercase": "排除",
+  "native.actions.search": "搜索",
+  "native.config.ui.language.heading": "语言",
+  "native.criterion_modifier.equals": "是",
+  "native.criterion_modifier.format_string": "{criterion}{modifierString}{valueString}",
+  "native.criterion_modifier.is_null": "为空",
+  "native.criterion_modifier.not_equals": "不是",
+  "native.criterion_modifier.not_null": "不为空",
+  "native.criterion_modifier_values.any": "任意",
+  "native.criterion_modifier_values.none": "无",
+  "native.false": "否",
+  "native.true": "是"
+}

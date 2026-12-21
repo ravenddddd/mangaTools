@@ -1,11 +1,11 @@
 /**
  * The plugin's own strings, in the reader's Stash language.
  *
- * Only text this plugin writes itself lives here. Stash's own words — field
- * names, modifier words, tag labels — come from its provider and follow the UI
- * language for free. The module keeps one locale rather than wrapping surfaces
- * in a second IntlProvider: the bridge in `core/i18n-bridge.ts` teaches it
- * Stash's locale and announces changes to React and hand-drawn surfaces.
+ * The catalogs hold the plugin's own strings and the Stash words synced under
+ * `native.`, both read through `t()`. The module keeps one locale rather than
+ * wrapping surfaces in a second IntlProvider: the bridge in
+ * `core/i18n-bridge.ts` teaches it Stash's locale and announces changes to
+ * React and hand-drawn surfaces.
  *
  * Catalogs are named by Stash's interface tags (`en-GB`, `zh-CN`, `zh-TW`), so
  * the reported tag is the lookup key. Untranslated locales fall back to `en-GB`
@@ -21,6 +21,10 @@ import { CATALOGS, type Locale } from "./locales";
 type MessageParams = { [name: string]: string | number };
 
 const BASE_LOCALE: Locale = "en-GB";
+
+function baseMessage(key: string): string {
+  return CATALOGS[BASE_LOCALE][key] || "";
+}
 
 export const LOCALES = Object.keys(CATALOGS) as Locale[];
 const BY_EXACT = new Map<string, Locale>(
@@ -200,47 +204,13 @@ export function t(
   if (intl) {
     try {
       return intl.formatMessage(
-        { id: key, defaultMessage: CATALOGS[BASE_LOCALE][key] || key },
+        { id: key, defaultMessage: baseMessage(key) || key },
         params
       );
     } catch {
       // Fall through to the plain lookup.
     }
   }
-  const value = CATALOGS[locale][key] || CATALOGS[BASE_LOCALE][key];
+  const value = CATALOGS[locale][key] || baseMessage(key);
   return value ? interpolate(value, params) : key;
-}
-
-/** Stash's own formatter, captured by the bridge from its Intl provider. */
-type NativeFormatter = (
-  descriptor: { id: string; defaultMessage?: string },
-  values?: MessageParams
-) => string;
-
-let nativeFormatter: NativeFormatter | null = null;
-
-/** Installed by the bridge; exported so tests can drive `tn` directly. */
-export function setNativeFormatter(next: NativeFormatter | null): void {
-  nativeFormatter = next;
-}
-
-/**
- * Stash's own message for `id`, with the plugin's English fallback.
- *
- * The ids are Stash's, and only Stash's provider can resolve them — most
- * importantly the user's own locale overrides and the plural rules react-intl
- * carries. Without the bridge there is nothing to ask, and the fallback is the
- * only text left to show.
- */
-export function tn(
-  id: string,
-  fallback: string = id,
-  params?: MessageParams
-): string {
-  if (!nativeFormatter) return fallback;
-  try {
-    return nativeFormatter({ id, defaultMessage: fallback }, params);
-  } catch {
-    return fallback;
-  }
 }

@@ -325,15 +325,15 @@ describe("the manga section", () => {
     expect(
       chosen.container.querySelector(".selected-list")?.textContent,
       "marked is above the fold"
-    ).toContain("Yes");
+    ).toContain("True");
 
     open(chosen.container);
     fireEvent.click(
-      rowWith(chosen.container, "No").querySelector("a") as Element
+      rowWith(chosen.container, "False").querySelector("a") as Element
     );
     expect(
       writtenConditions(),
-      "choosing No asks for galleries the mark has not touched"
+      "choosing False asks for galleries the mark has not touched"
     ).toStrictEqual([{ field: MANGA_FIELD_NAME, modifier: "IS_NULL" }]);
   });
 
@@ -348,7 +348,7 @@ describe("the manga section", () => {
     open(chosen.container);
 
     fireEvent.click(
-      rowWith(chosen.container, "No").querySelector("a") as Element
+      rowWith(chosen.container, "False").querySelector("a") as Element
     );
     expect(writtenConditions(), "the same answer taken back").toStrictEqual([]);
   });

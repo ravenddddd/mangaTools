@@ -26,7 +26,7 @@
  */
 import { React } from "@/ui/react";
 import { MangaIcon } from "@/features/icons/icons";
-import { t, tn } from "@/i18n";
+import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
 import { useFieldCandidates } from "./filter-candidates";
@@ -34,6 +34,7 @@ import {
   censorshipHeading,
   fieldLabel,
   fieldTagLabels,
+  modifierValueLabel,
   translationGroupHeading,
 } from "./filter-labels";
 import {
@@ -452,13 +453,7 @@ function useValuedSection(props: ValuedSectionProps) {
     selectedOptions.push({
       id: selection.modifier === "any" ? MODIFIER_ANY_ID : MODIFIER_NONE_ID,
       modifier: selection.modifier,
-      label:
-        "(" +
-        tn(
-          "criterion_modifier_values." + selection.modifier,
-          selection.modifier === "any" ? "Any" : "None"
-        ) +
-        ")",
+      label: "(" + modifierValueLabel(selection.modifier) + ")",
       className: ROW_CLASS + " modifier-object",
     });
   }
@@ -483,14 +478,14 @@ function useValuedSection(props: ValuedSectionProps) {
     candidateOptions.push({
       id: MODIFIER_ANY_ID,
       modifier: "any",
-      label: "(" + tn("criterion_modifier_values.any", "Any") + ")",
+      label: "(" + modifierValueLabel("any") + ")",
       className: ROW_CLASS + " modifier-object",
       canExclude: false,
     });
     candidateOptions.push({
       id: MODIFIER_NONE_ID,
       modifier: "none",
-      label: "(" + tn("criterion_modifier_values.none", "None") + ")",
+      label: "(" + modifierValueLabel("none") + ")",
       className: ROW_CLASS + " modifier-object",
       canExclude: false,
     });
@@ -650,12 +645,10 @@ export function SidebarCensorshipFilter(props: {
  * nothing to list and nothing to search. What differs between the two is data;
  * see PRESENCE_SECTIONS.
  *
- * The two values are Stash's own words for a boolean criterion — its yes and no, in
- * every language it ships — so this reads exactly like its own "organized"
- * section; English has no such message in Stash's catalogs, so the fallback is
- * what shows there. **A field's own vocabulary is its heading and its tag, never
- * its values**: putting the field's own word on both sides of the question would ask it
- * the same word twice.
+ * The two values are the synced `native.true` / `native.false` messages, so this
+ * reads exactly like Stash's own "organized" section. **A field's own vocabulary
+ * is its heading and its tag, never its values**: putting the field's own word
+ * on both sides of the question would ask it the same word twice.
  *
  * A **custom hook that is called, not a component that is rendered**, and both
  * halves of that are deliberate. It has to be a hook — it reads the section's

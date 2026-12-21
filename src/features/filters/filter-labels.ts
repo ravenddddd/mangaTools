@@ -1,5 +1,5 @@
 /** The filter model's field tables and localised tag wording. */
-import { getLocale, t, tn } from "@/i18n";
+import { getLocale, t } from "@/i18n";
 import {
   CENSORSHIP_FIELD_NAME,
   FIELD_NAME,
@@ -130,18 +130,24 @@ function presenceFieldOf(key: string): PresenceField | null {
  */
 function modifierWord(modifier: string): string | null {
   if (modifier === "IS_NULL") {
-    return tn("criterion_modifier.is_null", "is null");
+    return t("native.criterion_modifier.is_null");
   }
   if (modifier === "NOT_NULL") {
-    return tn("criterion_modifier.not_null", "is not null");
+    return t("native.criterion_modifier.not_null");
   }
   if (modifier === "NOT_EQUALS") {
-    return tn("criterion_modifier.not_equals", "is not");
+    return t("native.criterion_modifier.not_equals");
   }
   if (modifier === "EQUALS") {
-    return tn("criterion_modifier.equals", "is");
+    return t("native.criterion_modifier.equals");
   }
   return null;
+}
+
+/** The label for a valued field's (Any)/(None) modifier. */
+export function modifierValueLabel(modifier: "any" | "none"): string {
+  if (modifier === "any") return t("native.criterion_modifier_values.any");
+  return t("native.criterion_modifier_values.none");
 }
 
 /**
@@ -163,17 +169,13 @@ function valuedConditionLabel(
   const word = modifierWord(condition.modifier);
   if (word === null) return null;
 
-  return tn(
-    "criterion_modifier.format_string",
-    "{criterion} {modifierString} {valueString}",
-    {
-      criterion: field.heading(),
-      modifierString: word,
-      valueString: conditionValues(condition)
-        .map((value) => field.valueName(value))
-        .join(", "),
-    }
-  );
+  return t("native.criterion_modifier.format_string", {
+    criterion: field.heading(),
+    modifierString: word,
+    valueString: conditionValues(condition)
+      .map((value) => field.valueName(value))
+      .join(", "),
+  });
 }
 
 /**
@@ -197,15 +199,11 @@ function presenceConditionLabel(
         : null;
   if (state === null) return null;
 
-  return tn(
-    "criterion_modifier.format_string",
-    "{criterion} {modifierString} {valueString}",
-    {
-      criterion: field.heading(),
-      modifierString: tn("criterion_modifier.equals", "is"),
-      valueString: state,
-    }
-  );
+  return t("native.criterion_modifier.format_string", {
+    criterion: field.heading(),
+    modifierString: t("native.criterion_modifier.equals"),
+    valueString: state,
+  });
 }
 
 /**
@@ -289,7 +287,7 @@ export function fieldTagLabels(
  * `config.ui.language.heading` so every Stash UI language comes for free.
  */
 export function fieldLabel(): string {
-  return tn("config.ui.language.heading", "Language");
+  return t("native.config.ui.language.heading");
 }
 
 /** The censorship field's own label — this plugin's word, since Stash has none */

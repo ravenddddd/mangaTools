@@ -1799,7 +1799,12 @@ mangaTools/
 │   │       ├── en-GB.jsonc   One catalog per Stash interface tag: en-GB / zh-CN / zh-TW
 │   │       ├── zh-CN.jsonc
 │   │       ├── zh-TW.jsonc
-│   │       └── index.ts      Generated registry: imports the catalogs beside it
+│   │       ├── index.ts      Generated registry: imports the catalogs beside it
+│   │       └── native/
+│   │           ├── keys.jsonc    Hand-maintained Stash ids to carry as native.*
+│   │           ├── en-GB.jsonc   Generated copies from Stash's own catalogs
+│   │           ├── zh-CN.jsonc
+│   │           └── zh-TW.jsonc
 │   ├── styles/               The stylesheet partials, one per surface (see below)
 │   │   ├── index.css         The partials, in cascade order; the build concatenates them
 │   │   ├── base.css          Shared atoms: react-select, rows, chips, mount points
@@ -2505,8 +2510,8 @@ to cover fewer locales than the platform already provides for nothing.
 **The plugin's own strings are translated too.** The headings, descriptions and
 placeholders it writes itself — `Select language…`, the settings page's groups and
 switches — live in `src/i18n/locales/*.jsonc`, and `t(id)` reads them from the
-catalog named by Stash's UI language. Everything else on screen comes from Stash's
-own messages and follows the language for free.
+catalog named by Stash's UI language. Borrowed Stash words are carried in the
+native layer described under Translating; the rest come from Stash's own messages.
 
 **The catalogues are named by Stash's own interface tags** — `en-GB`, `zh-CN`,
 `zh-TW` — so the tag Stash reports *is* the lookup key. There is no alias table
@@ -2521,11 +2526,10 @@ stored language is a canonical code (`zh-Hans`, `ja`), and `fields.ts` maps no
 aliases on it, so a value this plugin did not write shows up as unrecognised
 rather than being quietly rewritten.
 
-Two things stay English, and neither is this plugin's to translate: the label
-`exclude` on a sidebar row, which is a literal in Stash's own sidebar filter, and
-the `displayName`/`description` in `mangaTools.yml`, which Stash's own settings UI
-would render — the plugin replaces that UI with its own, so what is on screen comes
-from the catalogs.
+One thing stays English, and it is not this plugin's to translate: the
+`displayName`/`description` in `mangaTools.yml`, which Stash's own settings UI
+would render — the plugin replaces that UI with its own, so what is on screen
+comes from the catalogs.
 
 **Changing a field name**: edit it in `src/core/fields.ts`. Everything else reads it
 from there, including the GraphQL query in `getQuery`.
@@ -2583,25 +2587,34 @@ The plugin's own strings are the ids in `src/i18n/locales/en-GB.jsonc` — the
 edit-page placeholder, the field headings, the settings blocks, the names a
 censorship state has (current, and what a click would make it), and the reading
 half's own — the lightbox's options panel, the chapter menu, and the two controls
-in it). Everything else either half puts on screen comes from Stash's messages,
-which Stash already translates.
+in it). Messages borrowed from Stash live in the native layer below; everything
+else Stash resolves itself, so it follows Stash's own translations.
+
+`src/i18n/locales/native/keys.jsonc` lists the Stash ids carried as `native.`
+keys. `pnpm i18n:native --stash <path>` copies their text from Stash into
+`src/i18n/locales/native/<locale>.jsonc`, and `pnpm format` regenerates the
+registry that merges that layer over the hand-written catalog. Borrowed words
+are read directly with
+`t("native.<id>")`; a missing id reads as its key.
 
 The reading half's ids are prefixed `mangaReader.` where the managing half's are
 `mangaTools.`, and nothing else about them differs: they are read from the same
 catalogs by the same lookup. It takes a locale rather than an `intl` object
 because that half draws outside React — see `t()` in `src/i18n/index.ts`.
 
-**Adding a language** is one file and `pnpm format`:
+**Adding a language** is one file and two commands:
 
 1. copy `src/i18n/locales/en-GB.jsonc` to a file named after the tag Stash uses —
    `de-DE.jsonc`, `pt-BR.jsonc`, `ja-JP.jsonc` (the tags are the keys in
    `reference/stash/ui/v2.5/src/locales/`)
-2. run `pnpm format`
+2. run `pnpm i18n:native --stash <path>` to generate `native/<tag>.jsonc`
+3. run `pnpm format`
 
-`tools/message-catalogs.mjs` scans `src/i18n/locales/*.jsonc` and generates the
-`CATALOGS` registry, so there is no source edit to make. `tests/unit/i18n.test.ts`
-fails if the catalogs disagree about which ids exist, which is the mistake that
-would otherwise only show up as a sentence in the wrong language.
+`tools/message-catalogs.mjs` scans `src/i18n/locales/*.jsonc` and their `native/`
+layer and generates the `CATALOGS` registry, so there is no source edit to make.
+`tests/unit/i18n.test.ts` fails if the catalogs disagree about which ids exist,
+which is the mistake that would otherwise only show up as a sentence in the wrong
+language.
 
 Keys are not translated, only their values. A locale that has not translated a
 string reads the English one for that string, so a half-finished catalog shows

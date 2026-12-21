@@ -1,0 +1,16 @@
+// Generated from Stash's locale files by tools/sync-native.mjs. Do not edit.
+{
+  "native.actions.clear": "Clear",
+  "native.actions.exclude_lowercase": "exclude",
+  "native.actions.search": "Search",
+  "native.config.ui.language.heading": "Language",
+  "native.criterion_modifier.equals": "is",
+  "native.criterion_modifier.format_string": "{criterion} {modifierString} {valueString}",
+  "native.criterion_modifier.is_null": "is null",
+  "native.criterion_modifier.not_equals": "is not",
+  "native.criterion_modifier.not_null": "is not null",
+  "native.criterion_modifier_values.any": "Any",
+  "native.criterion_modifier_values.none": "None",
+  "native.false": "False",
+  "native.true": "True"
+}

@@ -243,9 +243,9 @@ describe("a linked sidebar section", () => {
     const container = mount(SidebarOriginalFilter, filter);
 
     await waitFor(() => {
-      expect(container.textContent).not.toContain("Yes");
+      expect(container.textContent).not.toContain("True");
     });
-    expect(container.textContent).toContain("No");
+    expect(container.textContent).toContain("False");
   });
 });
 
