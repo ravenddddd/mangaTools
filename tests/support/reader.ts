@@ -187,6 +187,11 @@ export interface ReaderOptions {
   profile?: Record<string, unknown>;
   /** The address bar's query, which the reader reads the order from */
   search?: string;
+  /**
+   * Opens from the gallery list instead of the gallery page: the control inside
+   * the card that was clicked, by selector.
+   */
+  cardClick?: string;
   /** What the counter says, when a section wants one that cannot be parsed */
   counterText?: string;
   /** Whether the store marks the gallery as manga — true unless a section says not */
@@ -231,7 +236,8 @@ export async function startReader(
   window.history.replaceState(
     {},
     "",
-    "/galleries/" + galleryId + (search || "")
+    (options.cardClick ? "/galleries" : "/galleries/" + galleryId) +
+      (search || "")
   );
   answers.readerGallery = {
     id: galleryId,
@@ -278,6 +284,25 @@ export async function startReader(
   // publishes a change; a mode set after that import has to be announced before
   // the lightbox is drawn, or the first screen is drawn with the old ones.
   emit();
+
+  if (options.cardClick) {
+    const card = document.createElement("div");
+    card.className = "gallery-card";
+    card.innerHTML =
+      '<a href="/galleries/' +
+      galleryId +
+      '"><div class="preview-button"><button></button></div>' +
+      '<div class="preview-scrubber"></div></a>';
+    card.querySelector("a")?.addEventListener("click", (event) => {
+      event.preventDefault();
+    });
+    document.body.appendChild(card);
+    card
+      .querySelector(options.cardClick)
+      ?.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true })
+      );
+  }
 
   const box = buildLightbox(at, total, ids, options.fragments);
   if (options.counterText !== undefined)

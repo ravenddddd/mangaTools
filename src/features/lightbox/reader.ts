@@ -108,7 +108,7 @@ function onLocation(event: unknown): void {
 
   // A card click answers about the page it was on. A page the reader has left is
   // not a page whose card opened the next lightbox.
-  if (moved) reader.clickedGalleryId = null;
+  if (moved) reader.clickedCard = null;
 
   if (moved && reader.root) pressEscape();
 }

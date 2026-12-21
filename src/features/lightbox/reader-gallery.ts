@@ -62,19 +62,22 @@ export function galleryOf(lightbox: Element): string | null {
   // What the click that opened this lightbox was inside, when it was inside a
   // gallery's card — synchronous, so the takeover happens in this same `step` and
   // Stash's own lightbox is never drawn. See noteClickedCard.
-  if (reader.clickedGalleryId) {
+  if (reader.clickedCard) {
     // **One shot.** This answers for the lightbox the click opened, and only that
     // one: left set, it would decide the gallery of every later lightbox on the
     // page — including one opened from a bare image on a page the path cannot
     // place, where it would pin the reader to a gallery the click had nothing to
     // do with, fail to read, and leave the takeover off. `noteClickedCard` also
     // clears it on any click that is not inside a card.
-    const clicked = reader.clickedGalleryId;
-    reader.clickedGalleryId = null;
-    reader.pageGalleryId = clicked;
+    const clicked = reader.clickedCard;
+    reader.clickedCard = null;
+    reader.pageGalleryId = clicked.id;
     // The one answer whose lightbox is *not* the list under it: a gallery's card
-    // preview is the gallery, fetched in path order. See gallerySource.
+    // preview is the gallery, fetched in path order. The preview button opens at
+    // page 0 of the reader's list, not at whatever image Stash's path sort puts
+    // first — a shared image's other file can sort before this gallery's files.
     reader.gallerySource = "card";
+    reader.startPlace = clicked.preview ? 0 : -1;
     return reader.pageGalleryId;
   }
 
@@ -680,7 +683,14 @@ export function ensurePlace(
   gallery: MangaReaderGallery,
   lightbox: Element
 ): number {
-  if (reader.place < 0) reader.place = placeOf(gallery, lightbox);
+  if (reader.place >= 0) return reader.place;
+
+  const start = reader.startPlace;
+  reader.startPlace = -1;
+  reader.place =
+    start >= 0 && start < gallery.pages.length
+      ? start
+      : placeOf(gallery, lightbox);
   return reader.place;
 }
 

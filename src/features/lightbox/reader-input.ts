@@ -100,7 +100,10 @@ export function noteClickedCard(event: Event): void {
   const link = target
     .closest(".gallery-card")
     ?.querySelector('a[href^="/galleries/"]');
-  reader.clickedGalleryId = galleryIdFromPath(link?.getAttribute("href") || "");
+  const id = galleryIdFromPath(link?.getAttribute("href") || "");
+  reader.clickedCard = id
+    ? { id, preview: target.closest(".preview-button") !== null }
+    : null;
 }
 
 /**

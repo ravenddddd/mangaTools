@@ -29,6 +29,39 @@ const CHAPTERS = JSON.stringify({
   ],
 });
 
+/**
+ * A gallery whose Stash path order puts a shared image first, while its files
+ * start at another image. Stash's first image is 904, which is physical page 4.
+ */
+const CARD_STASH_ORDER = ["904", "903", "902", "901"];
+const CARD_FILES = [
+  { fileId: "p00", imageId: "901" },
+  { fileId: "p01", imageId: "902" },
+  { fileId: "p02", imageId: "903" },
+  { fileId: "p03", imageId: "904" },
+  { fileId: "p04", imageId: "903" },
+];
+
+/** Opens the gallery from a gallery card on the list, via the clicked element */
+async function openFromCard(galleryId: string, cardClick: string) {
+  const world = await startReader({
+    galleryId,
+    ids: CARD_STASH_ORDER,
+    at: 1,
+    total: 4,
+    physical: CARD_FILES,
+    search: "?sortby=random_26544200&sortdir=desc",
+    cardClick,
+  });
+  await settle();
+
+  return {
+    counter: world.box.lightbox.querySelector(".manga-reader-counter")
+      ?.textContent,
+    drawn: drawn(),
+  };
+}
+
 beforeEach(() => {
   resetClient();
   settings.readerTakeover = true;
@@ -102,6 +135,26 @@ describe("a gallery of files", () => {
       world.box.lightbox.querySelector(".manga-reader-counter")?.textContent,
       "the physical position after the preceding duplicate"
     ).toBe("4 / 4");
+  });
+
+  it("starts at page one from a card's preview button", async () => {
+    const opened = await openFromCard("79", ".preview-button button");
+
+    expect(
+      opened.counter,
+      "the preview button asks for the gallery's first page"
+    ).toBe("1 / 5");
+    expect(opened.drawn).toStrictEqual(["/image/901/image"]);
+  });
+
+  it("keeps mapping other card pictures by the image they show", async () => {
+    const opened = await openFromCard("80", ".preview-scrubber");
+
+    expect(
+      opened.counter,
+      "the picture clicked is page 4, the first occurrence of image 904"
+    ).toBe("4 / 5");
+    expect(opened.drawn).toStrictEqual(["/image/904/image"]);
   });
 
   it("hides chapters on non-path orders and filtered lists", async () => {

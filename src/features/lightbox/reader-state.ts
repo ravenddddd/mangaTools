@@ -34,12 +34,12 @@ export const reader = {
    */
   pageGalleryId: null as string | null,
   /**
-   * The gallery the last click was inside, or null. Read from the clicked
-   * element's ancestors rather than URL-matching, since lazy-loaded thumbnails
-   * may have swapped `src`. Spent by `galleryOf`; keeps the takeover synchronous
-   * on pages the path cannot answer.
+   * The gallery the last click was inside, and whether it was the card's preview
+   * button, or null. Read from the clicked element's ancestors rather than
+   * URL-matching, since lazy-loaded thumbnails may have swapped `src`. Spent by
+   * `galleryOf`; keeps the takeover synchronous on pages the path cannot answer.
    */
-  clickedGalleryId: null as string | null,
+  clickedCard: null as { id: string; preview: boolean } | null,
   /**
    * Which answer about a lightbox's gallery was in force — see galleryOf. The order
    * depends on where the lightbox was opened from, so this keeps that source with
@@ -96,6 +96,11 @@ export const reader = {
    * arithmetic on this, not a keystroke aimed at Stash's index.
    */
   place: -1,
+  /**
+   * Where the click asked the reader to open, or -1 for none. A card's preview
+   * button asks for page 0 of the reader's own list; spent by ensurePlace.
+   */
+  startPlace: -1,
   /**
    * The gallery the column was built for, or null when no column is up. Rebuilt
    * only when the gallery or pages change; rebuilding would throw away the scroll

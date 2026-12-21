@@ -1018,6 +1018,7 @@ export function deactivate(): void {
 export function closeLightbox(): void {
   reader.handedFor = null;
   reader.place = -1;
+  reader.startPlace = -1;
   // Any read in flight belongs to the element being closed; a reopen starts its
   // own. The answer still checks the element, so this is a tidy-up, not the guard.
   reader.pending = null;
