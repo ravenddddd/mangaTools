@@ -3,8 +3,8 @@
  * accessors take missing or malformed values back to that default.
  */
 import { describe, expect, it } from "vitest";
-import registry from "../../src/core/settings.json";
-import type { MangaReaderStoredSettings } from "../../src/features/lightbox/types";
+import registry from "../../src/core/settings/settings.json";
+import type { MangaReaderStoredSettings } from "../../src/core/settings/reader";
 import {
   SETTING_KEYS,
   parseFlag,
@@ -12,7 +12,7 @@ import {
   settingDefault,
   settingEnum,
   settingText,
-} from "../../src/core/settings-registry";
+} from "../../src/core/settings/registry";
 
 describe("the settings registry", () => {
   it("declares a type for every key, and a default for every key", () => {

@@ -1,0 +1,456 @@
+/**
+ * The reader settings: their schema, defaults, parsing and per-mode updates.
+ *
+ * **With the library rather than with the browser**, which is a departure from Stash
+ * itself: the switches in the lightbox's own options menu (fit, zoom, scroll mode) are
+ * per-browser interface settings, and these are not. The reason is that this plugin's
+ * settings are one set — the managing half's and the reading half's — and they all live
+ * in the plugin's configuration, where every browser reads the same thing. The cost is
+ * real and worth stating: one menu now holds two kinds of setting, and the ones this
+ * plugin put there follow the reader to another machine.
+ *
+ * **And per way of reading.** Everything in the options panel but the choice of mode itself
+ * is kept three times over — one set for single pages, one for double, one for the column —
+ * because the same switch does not mean the same thing in all three: a wheel that turns a
+ * page is what a reader wants in front of a screen and is a jump in a column, where the plain
+ * wheel is how the column is scrolled. So the stored object is the mode and a table of three
+ * sets, and what the rest of the plugin reads is the set for the mode in hand — flat, one
+ * value per name, because everything that reads a setting reads `settings.fade` and has no
+ * business knowing there are three of each. The defaults for all three sets are written out
+ * in `core/settings/settings.json`, beside every other plugin setting's default.
+ *
+ * There is no migration: a library with no settings in it reads as the defaults, the first
+ * change writes the whole of them, and a settings object written by an older build — flat,
+ * the way this one used to be — is not read at all. Doing more than that is a branch and a
+ * write nobody asked for, to spare a few clicks in an install that had chosen something.
+ */
+import { settings } from "./state";
+import { settingDefault } from "./registry";
+
+/**
+ * How the pages are laid out to be read.
+ *
+ * Three, and they are exclusive: one page at a time, two pages at a time (the pairing
+ * rules are about *that*), or the whole gallery as one continuous column scrolled
+ * downwards. It was a boolean — `doublePage` — and a third answer is what a boolean
+ * cannot hold.
+ */
+export type MangaReaderReadingMode = "single" | "double" | "scroll";
+
+/** The three ways of reading, in the order the panel offers them */
+export const READING_MODES: MangaReaderReadingMode[] = [
+  "single",
+  "double",
+  "scroll",
+];
+
+/**
+ * What one of the wheel's three chords is bound to.
+ *
+ * Four answers and no more. There is no "auto" for the panel to show and the settings to
+ * hide, because *everything* is kept per reading mode — see MangaReaderProfile — so there is
+ * nothing for a mode-dependent value to mean. What a word means still depends on the mode it
+ * is used in ("scroll" pans a zoomed page where one is read a screen at a time, and is the
+ * browser's own scrolling in a column), and that is wheel.ts's business rather than the
+ * settings'.
+ */
+export type MangaReaderWheelAction = "off" | "turn" | "zoom" | "scroll";
+
+/** The four things a chord can be bound to, in the order the dropdowns offer them */
+export const WHEEL_ACTIONS: MangaReaderWheelAction[] = [
+  "off",
+  "turn",
+  "zoom",
+  "scroll",
+];
+
+/** Which of the wheel's three chords an event is: the wheel, and it with shift or ctrl */
+export type MangaReaderWheelGesture = "plain" | "shift" | "ctrl";
+
+/** The three chords of the wheel, in the order the panel lists them */
+export const WHEEL_GESTURES: MangaReaderWheelGesture[] = [
+  "plain",
+  "shift",
+  "ctrl",
+];
+
+/** The wheel's three chords, one binding each */
+export type MangaReaderWheelBindings = {
+  [gesture in MangaReaderWheelGesture]: MangaReaderWheelAction;
+};
+
+/** Whether a value — off a dropdown, or out of a hand-edited settings object — is one */
+export function isWheelAction(value: unknown): value is MangaReaderWheelAction {
+  return (
+    value === "off" ||
+    value === "turn" ||
+    value === "zoom" ||
+    value === "scroll"
+  );
+}
+
+/** Which side the earlier page sits on and which edge turns forward. */
+export type MangaReaderDirection = "rtl" | "ltr";
+
+/** Whether a value is a reading direction */
+export function isDirection(value: unknown): value is MangaReaderDirection {
+  return value === "ltr" || value === "rtl";
+}
+
+/**
+ * **What a reader has set for one way of reading.**
+ *
+ * Everything in the lightbox's options panel except the way of reading itself, kept once
+ * per mode. Which fields a mode has follows what its panel shows: the progress bar and the
+ * wheel are in all three, the reading direction and fade belong to the screen modes, and
+ * the pairing rules belong only to double pages. A mode's default in
+ * `core/settings/settings.json`
+ * has only the fields that mode uses.
+ */
+export interface MangaReaderProfile {
+  /**
+   * Whether the progress bar is drawn at all.
+   *
+   * It is the reader's own furniture rather than Stash's, and this is the switch a
+   * reader who does not want it has. In the column it is also the only place the
+   * reader's position is shown — the browser's own scrollbar is hidden there — which is
+   * why this is off by choice and on by default rather than the other way round.
+   */
+  showProgress: boolean;
+  /**
+   * Whether the bar marks where each chapter begins.
+   *
+   * The ticks, and nothing else: the chapter menu in the header and the name the drag's
+   * bubble says are about the chapters rather than about the bar, and they stay whatever
+   * this says. Hidden with the bar, since there is nothing to draw them on then.
+   */
+  showChapterMarks: boolean;
+  /**
+   * How long the bar stays after the last thing that woke it, in milliseconds.
+   *
+   * Two of its values are not lengths of time, and are the two ends of the slider that sets
+   * it: 0 is "only while the pointer is on it" — under which a turn does not bring the bar
+   * out at all, since there would be nobody pointing at it — and -1 is "never hide".
+   * Anything between them is how long it lingers. See PROGRESS_HOLD_MS and PROGRESS_NEVER
+   * below.
+   */
+  progressIdleMs: number;
+  /**
+   * What each of the wheel's chords does — for the way of reading in hand, out of
+   * `profiles[readingMode]`. See MangaReaderWheelBindings and wheel.ts.
+   *
+   * Flat here rather than nested, and that is the point of the shape: everything that *reads*
+   * a setting reads it as one value per name — `settings.fade`, `settings.wheel.plain` — and
+   * only this module knows that there are three of each.
+   */
+  wheel: MangaReaderWheelBindings;
+  /** Which side the earlier page sits on and which edge turns forward; absent in the column. */
+  direction?: MangaReaderDirection;
+  /** Whether a screen fades in at all; absent in the column. The length is FADE_MS. */
+  fade?: boolean;
+  /** Whether the first page is given a screen of its own; double pages only. */
+  coverAlone?: boolean;
+  /** Whether a page wider than it is tall is taken for a spread; double pages only. */
+  detectSpreads?: boolean;
+  /**
+   * Whether the pairing starts one page over, for a gallery whose pages are grouped
+   * wrongly — the escape hatch for a page that was taken for a spread and was not
+   * one. It is a reading preference, not a property of the book; double pages only.
+   */
+  offset?: boolean;
+}
+
+/** A screen mode's profile: single pages and double pages share these */
+export interface MangaReaderScreenProfile extends MangaReaderProfile {
+  direction: MangaReaderDirection;
+  fade: boolean;
+}
+
+/** Double pages add the pairing rules */
+export interface MangaReaderDoubleProfile extends MangaReaderScreenProfile {
+  coverAlone: boolean;
+  detectSpreads: boolean;
+  offset: boolean;
+}
+
+/** The three sets, one per way of reading, each with only the fields it uses */
+export type MangaReaderProfiles = {
+  single: MangaReaderScreenProfile;
+  double: MangaReaderDoubleProfile;
+  scroll: MangaReaderProfile;
+};
+
+/** The stored shape: the mode in hand and its table of per-mode profiles */
+export interface MangaReaderStoredSettings {
+  readingMode: MangaReaderReadingMode;
+  profiles: MangaReaderProfiles;
+}
+
+export interface MangaReaderSettings extends MangaReaderProfile {
+  /** Which of the three ways the pages are laid out. See MangaReaderReadingMode */
+  readingMode: MangaReaderReadingMode;
+}
+
+type ProfileTable = Record<MangaReaderReadingMode, MangaReaderProfile>;
+
+const READER_DEFAULTS = settingDefault(
+  "readerSettings"
+) as MangaReaderStoredSettings;
+
+const PROFILE_KEYS = Object.fromEntries(
+  READING_MODES.map((mode) => [
+    mode,
+    Object.keys(READER_DEFAULTS.profiles[mode]),
+  ])
+) as Record<MangaReaderReadingMode, (keyof MangaReaderProfile)[]>;
+
+/**
+ * How long a screen takes to arrive, in milliseconds.
+ *
+ * A constant rather than a setting: the length was a slider, and the two answers a
+ * reader actually wanted were "yes" and "no" — the ones in between were a reader
+ * looking for the length that would stop it being noticeable, which is what this
+ * number is. Long enough to read as arriving rather than appearing; short enough that
+ * a reader turning pages quickly is never waiting for it.
+ */
+export const FADE_MS = 200;
+
+/** The two ends of the progress bar's idle slider, neither a length of time. */
+export const PROGRESS_HOLD_MS = 0;
+export const PROGRESS_NEVER = -1;
+
+/** The longest progress-bar idle duration the slider offers. */
+export const PROGRESS_IDLE_MAX_MS = 10000;
+
+/** A profile copied deeply enough that a write never mutates the source */
+function copyProfile(profile: MangaReaderProfile): MangaReaderProfile {
+  return { ...profile, wheel: { ...profile.wheel } };
+}
+
+/** Everything one way of reading is set to, as a reader who has never touched it has it. */
+export function defaultProfile(
+  mode: MangaReaderReadingMode
+): MangaReaderProfile {
+  return copyProfile(READER_DEFAULTS.profiles[mode]);
+}
+
+/** The settings a reader who has never been asked reads as, in the mode that opens first */
+export const DEFAULT_SETTINGS: MangaReaderSettings = {
+  readingMode: READER_DEFAULTS.readingMode,
+  ...defaultProfile(READER_DEFAULTS.readingMode),
+};
+
+/** How long the progress bar waits before it hides, in milliseconds. */
+export const PROGRESS_IDLE_MS = DEFAULT_SETTINGS.progressIdleMs;
+
+/** Whether a value out of stored JSON is a plain object rather than anything else */
+function asObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object"
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+/** Stored JSON as an object, or an empty one when it is anything else at all */
+function settingsObject(raw: string): Record<string, unknown> {
+  try {
+    return asObject(JSON.parse(raw));
+  } catch {
+    // Not JSON: someone edited it by hand, or storage is holding another plugin's value.
+    // Defaults are the only safe reading.
+    return {};
+  }
+}
+
+/** Whether a value is one of the three reading modes */
+export function isReadingMode(value: unknown): value is MangaReaderReadingMode {
+  return READING_MODES.includes(value as MangaReaderReadingMode);
+}
+
+/** Which of the three ways the pages are laid out, out of stored JSON */
+function readMode(stored: Record<string, unknown>): MangaReaderReadingMode {
+  const value = stored.readingMode;
+
+  return isReadingMode(value) ? value : DEFAULT_SETTINGS.readingMode;
+}
+
+/**
+ * One way of reading, out of stored JSON.
+ *
+ * A hand-edited or half-written value must not leave the reader with a setting that is
+ * neither true nor false, so every field is checked rather than trusted — and a field that
+ * is absent, or of a shape this build does not know, falls back to that mode's default, which
+ * is what makes adding one later harmless for a library that already has a stored object.
+ */
+function readProfile(
+  stored: Record<string, unknown>,
+  mode: MangaReaderReadingMode
+): MangaReaderProfile {
+  const fallback = defaultProfile(mode);
+  const at = asObject(asObject(stored.profiles)[mode]);
+
+  const flag = (key: keyof MangaReaderProfile): boolean =>
+    typeof at[key] === "boolean"
+      ? (at[key] as boolean)
+      : fallback[key] === true;
+
+  /**
+   * How long the bar stays, in milliseconds — with the two ends of it that are not lengths of
+   * time: PROGRESS_HOLD_MS and PROGRESS_NEVER.
+   *
+   * A length past the top of the range is clamped rather than refused: a reader who edited
+   * the file by hand meant "as long as possible" and not "the default". Only a value that is
+   * not a number at all falls back.
+   */
+  const idleMs = (): number => {
+    const value = at.progressIdleMs;
+
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return fallback.progressIdleMs;
+    }
+
+    if (value === PROGRESS_NEVER || value === PROGRESS_HOLD_MS) return value;
+
+    return Math.min(
+      Math.max(Math.round(value), PROGRESS_HOLD_MS),
+      PROGRESS_IDLE_MAX_MS
+    );
+  };
+
+  /** The three chords, each one checked on its own: one bad value is not three */
+  const wheel = (): MangaReaderWheelBindings => {
+    const bindings = asObject(at.wheel);
+    const chords = { ...fallback.wheel };
+
+    for (const gesture of WHEEL_GESTURES) {
+      const value = bindings[gesture];
+      if (isWheelAction(value)) chords[gesture] = value;
+    }
+
+    return chords;
+  };
+
+  const profile: MangaReaderProfile = {
+    showProgress: flag("showProgress"),
+    showChapterMarks: flag("showChapterMarks"),
+    progressIdleMs: idleMs(),
+    wheel: wheel(),
+  };
+
+  if (mode !== "scroll") {
+    profile.direction = isDirection(at.direction)
+      ? at.direction
+      : fallback.direction;
+    profile.fade = flag("fade");
+  }
+
+  if (mode === "double") {
+    profile.coverAlone = flag("coverAlone");
+    profile.detectSpreads = flag("detectSpreads");
+    profile.offset = flag("offset");
+  }
+
+  return profile;
+}
+
+/** The three sets as they are stored, every field and cell filled from the defaults */
+function storedProfiles(stored: Record<string, unknown>): ProfileTable {
+  const profiles = {} as ProfileTable;
+
+  for (const mode of READING_MODES) profiles[mode] = readProfile(stored, mode);
+
+  return profiles;
+}
+
+/** The three sets, cloned so a write never mutates the live or default table */
+function cloneProfiles(profiles: MangaReaderProfiles): ProfileTable {
+  const out = {} as ProfileTable;
+
+  for (const mode of READING_MODES) out[mode] = copyProfile(profiles[mode]);
+
+  return out;
+}
+
+/** The settings for the mode in a stored table, as one flat object */
+function activeOf(stored: MangaReaderStoredSettings): MangaReaderSettings {
+  return {
+    readingMode: stored.readingMode,
+    ...stored.profiles[stored.readingMode],
+  };
+}
+
+/**
+ * One stored settings value, as the live structured object.
+ *
+ * Absent, empty or JSON of the wrong shape falls back to the defaults, just as the
+ * old parser did for every field.
+ */
+export function parseReaderSettings(raw: unknown): MangaReaderStoredSettings {
+  const stored = typeof raw === "string" ? settingsObject(raw) : {};
+  return {
+    readingMode: readMode(stored),
+    profiles: storedProfiles(stored) as unknown as MangaReaderProfiles,
+  };
+}
+
+let activeStored: MangaReaderStoredSettings | undefined;
+let activeSettings: MangaReaderSettings = DEFAULT_SETTINGS;
+
+/** The settings for the mode in hand, out of the live structured state */
+export function readSettings(): MangaReaderSettings {
+  const stored = settings.readerSettings;
+  if (stored !== activeStored) {
+    activeStored = stored;
+    activeSettings = activeOf(stored);
+  }
+  return activeSettings;
+}
+
+/** The JSON string Stash keeps for the reader settings */
+export function serializeReaderSettings(
+  stored: MangaReaderStoredSettings
+): string {
+  return JSON.stringify(stored);
+}
+
+/**
+ * Applies a partial change to the mode in hand, returning the whole table to store.
+ *
+ * Only the fields the caller named go into the active mode's profile, so switching
+ * modes or changing one switch never copies fields over the other two sets.
+ */
+export function applyReaderSettingsPatch(
+  stored: MangaReaderStoredSettings,
+  next: Partial<MangaReaderSettings>
+): MangaReaderStoredSettings {
+  const base = stored;
+  const mode = isReadingMode(next.readingMode)
+    ? next.readingMode
+    : base.readingMode;
+  const current = base.profiles[mode];
+  let changed = mode !== base.readingMode;
+
+  for (const key of PROFILE_KEYS[mode]) {
+    if (key in next && next[key] !== current[key]) changed = true;
+  }
+  if (!changed) return base;
+
+  const profiles = cloneProfiles(base.profiles);
+  const profile = profiles[mode];
+  for (const key of PROFILE_KEYS[mode]) {
+    if (key in next) {
+      (profile[key] as MangaReaderProfile[typeof key]) = next[
+        key
+      ] as MangaReaderProfile[typeof key];
+    }
+  }
+
+  return {
+    readingMode: mode,
+    profiles: profiles as unknown as MangaReaderProfiles,
+  };
+}
+
+/** Whether the screen modes turn toward the left; the column keeps its old mapping. */
+export function turnsLeft(settings: MangaReaderSettings): boolean {
+  return settings.readingMode !== "scroll" && settings.direction === "rtl";
+}

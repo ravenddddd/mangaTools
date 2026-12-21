@@ -40,7 +40,7 @@
     "types": ["react", "node"],
     "jsx": "react",
     "isolatedModules": true,
-    // Ordinary JSON imports (src/core/settings.json) are typed through this.
+    // Ordinary JSON imports (src/core/settings/settings.json) are typed through this.
     // The `.jsonc` catalogs use the wildcard declaration in src/types/jsonc.d.ts
     // and are loaded by the jsonc plugins in build.mjs and vitest.config.mts.
     "resolveJsonModule": true,

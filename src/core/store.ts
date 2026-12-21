@@ -4,7 +4,7 @@
  * What lives here is the gallery store and the poll behind it, the field
  * values lifted out of a custom_fields map, and the translation-group readers.
  * The change signal lives in events.ts, the Apollo client in client.ts, the
- * settings round trip in settings-sync.ts, and the URL questions in location.ts;
+ * settings round trip in settings/sync.ts, and the URL questions in location.ts;
  * their public names are re-exported below so callers still import one module.
  * Nothing here renders a single element.
  *
@@ -42,7 +42,7 @@ import {
   refreshesStoreAfter,
   stashClient,
 } from "./client";
-import { refreshSettings } from "./settings-sync";
+import { refreshSettings } from "./settings/sync";
 import type {
   MangaToolsApolloClient,
   MangaToolsCustomFields,
@@ -55,7 +55,7 @@ export {
   stashClient,
 } from "./client";
 export { currentGalleryId, isGalleryContext, pathNow } from "./location";
-export { saveSettings } from "./settings-sync";
+export { saveReaderSettings, saveSettings } from "./settings/sync";
 
 // Throws if Stash has not injected its API, the one thing that can go wrong at
 // load time. Binding the result once gives every reference below a

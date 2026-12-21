@@ -10,7 +10,7 @@ import { resetClient } from "./fakes/store";
 import {
   readPluginSettings,
   writePluginSettings,
-} from "../../src/core/plugin-settings";
+} from "../../src/core/settings/transport";
 
 beforeEach(() => {
   resetClient();

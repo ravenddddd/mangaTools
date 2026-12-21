@@ -3,20 +3,20 @@ import { t } from "@/i18n";
 import { cx, FormSwitch, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";
 import { Tip } from "@/ui/tip";
+import { withWheelAction } from "@/features/lightbox/input/wheel";
 import {
+  isDirection,
+  isWheelAction,
+  PROGRESS_IDLE_MAX_MS,
+  PROGRESS_NEVER,
   READING_MODES,
   WHEEL_ACTIONS,
   WHEEL_GESTURES,
-  isWheelAction,
-  withWheelAction,
-} from "@/features/lightbox/input/wheel";
-import type {
-  MangaReaderDirection,
-  MangaReaderReadingMode,
-  MangaReaderSettings,
-  MangaReaderWheelGesture,
-} from "@/features/lightbox/types";
-import { isDirection, PROGRESS_IDLE_MAX_MS, PROGRESS_NEVER } from "../settings";
+  type MangaReaderDirection,
+  type MangaReaderReadingMode,
+  type MangaReaderSettings,
+  type MangaReaderWheelGesture,
+} from "@/core/settings/reader";
 import type { ChromeHandlers } from "./types";
 
 const READING_OPTIONS: Record<

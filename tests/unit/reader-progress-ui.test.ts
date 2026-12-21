@@ -12,7 +12,7 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { readSettings } from "../../src/features/lightbox/settings";
+import { readSettings } from "../../src/core/settings/reader";
 import { settle, startReader } from "../support/reader";
 import { settings } from "../../src/core/settings";
 

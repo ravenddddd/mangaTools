@@ -1,6 +1,6 @@
 /** The header's public state and callbacks. */
 import type { MangaReaderPlacedChapter } from "@/features/chapters/chapters";
-import type { MangaReaderSettings } from "@/features/lightbox/types";
+import type { MangaReaderSettings } from "@/core/settings/reader";
 
 /** What the header shows, and what its buttons do */
 export interface ChromeHandlers {

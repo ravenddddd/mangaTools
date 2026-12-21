@@ -11,7 +11,7 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import { startReader } from "../support/reader";
-import { FADE_MS } from "../../src/features/lightbox/settings";
+import { FADE_MS, parseReaderSettings } from "../../src/core/settings/reader";
 import { settings } from "../../src/core/settings";
 
 const IDS = ["401", "402", "403", "404", "405"];
@@ -26,7 +26,7 @@ beforeEach(() => {
   resetClient();
   // A case that turns the fade off leaves it off for the next one unless it is
   // put back here.
-  settings.readerSettingsRaw = null;
+  settings.readerSettings = parseReaderSettings(null);
   vi.spyOn(Element.prototype, "animate").mockImplementation(
     () => ({ cancel() {}, finished: Promise.resolve() }) as unknown as Animation
   );

@@ -20,8 +20,8 @@
  * questions — which image is this, what order are the pages in, what does this
  * gallery say about itself — and two answers to those is the bug that takes
  * longest to find. Both halves keep their settings in the plugin's configuration
- * in Stash, so every browser shares them (see `core/settings.ts` and
- * `src/features/lightbox/settings.ts`).
+ * in Stash, so every browser shares them (see `core/settings/state.ts` and
+ * `src/core/settings/reader.ts`).
  *
  * **One bundle means one load, so each half is installed inside its own guard.** A
  * Stash that cannot start the tools half — an API it does not have, a target that

@@ -11,10 +11,11 @@
 import { answers, type FakeReaderPage } from "../unit/fakes/plugin-api";
 import {
   defaultProfile,
+  parseReaderSettings,
+  readSettings,
   turnsLeft,
-} from "../../src/features/lightbox/settings";
+} from "../../src/core/settings/reader";
 import { install } from "../../src/features/lightbox/reader";
-import { reader } from "../../src/features/lightbox/reader-state";
 import { storeOf } from "../unit/fakes/store";
 import { emit } from "../../src/core/store";
 import { settings } from "../../src/core/settings";
@@ -162,7 +163,9 @@ export function setReadingMode(
       ...(name === mode ? profile : {}),
     };
   }
-  settings.readerSettingsRaw = JSON.stringify({ readingMode: mode, profiles });
+  settings.readerSettings = parseReaderSettings(
+    JSON.stringify({ readingMode: mode, profiles })
+  );
 }
 
 export interface ReaderOptions {
@@ -380,7 +383,7 @@ export function dispatchKey(key: string): KeyboardEvent {
 
 /** One click on Stash's forward chevron, as a reader turns the page */
 export function turn(box: LightboxBox, screens = 1): void {
-  const forward = turnsLeft(reader.settings) ? box.navLeft : box.navRight;
+  const forward = turnsLeft(readSettings()) ? box.navLeft : box.navRight;
   for (let i = 0; i < screens; i++) forward.click();
 }
 

@@ -1,11 +1,12 @@
 /**
- * The settings the reader half keeps, and the shape of what it is reading.
+ * The reading half's runtime types: what is being read, and where it is.
  *
- * Stash's API is declared once for the whole plugin, in `../plugin-api`: the two
- * halves are one bundle now, and a second `IPluginApi` in the same program does
- * not compile — TypeScript refuses two declarations of `window.PluginApi` with
- * different types, which is what two hand-written interfaces for one API are.
- * What is left here is what belongs to this half alone.
+ * Reader settings types live in `core/settings/reader.ts`. Stash's API is declared
+ * once for the whole plugin, in `../plugin-api`: the two halves are one bundle now,
+ * and a second `IPluginApi` in the same program does not compile — TypeScript
+ * refuses two declarations of `window.PluginApi` with different types, which is what
+ * two hand-written interfaces for one API are. What is left here is what belongs to
+ * this half alone.
  *
  * This file is the types' home only; the reader's modules export the functions
  * themselves and import each other directly.
@@ -24,127 +25,6 @@ export interface MangaReaderOrder {
   direction: "ASC" | "DESC";
 }
 
-/**
- * How the pages are laid out to be read.
- *
- * Three, and they are exclusive: one page at a time, two pages at a time (the pairing
- * rules are about *that*), or the whole gallery as one continuous column scrolled
- * downwards. It was a boolean — `doublePage` — and a third answer is what a boolean
- * cannot hold.
- */
-export type MangaReaderReadingMode = "single" | "double" | "scroll";
-
-/**
- * What one of the wheel's three chords is bound to.
- *
- * Four answers and no more. There is no "auto" for the panel to show and the settings to
- * hide, because *everything* is kept per reading mode — see MangaReaderProfile — so there is
- * nothing for a mode-dependent value to mean. What a word means still depends on the mode it
- * is used in ("scroll" pans a zoomed page where one is read a screen at a time, and is the
- * browser's own scrolling in a column), and that is wheel.ts's business rather than the
- * settings'.
- */
-export type MangaReaderWheelAction = "off" | "turn" | "zoom" | "scroll";
-
-/** Which of the wheel's three chords an event is: the wheel, and it with shift or ctrl */
-export type MangaReaderWheelGesture = "plain" | "shift" | "ctrl";
-
-/** The wheel's three chords, one binding each */
-export type MangaReaderWheelBindings = {
-  [gesture in MangaReaderWheelGesture]: MangaReaderWheelAction;
-};
-
-/** Which side the earlier page sits on and which edge turns forward. */
-export type MangaReaderDirection = "rtl" | "ltr";
-
-/**
- * **What a reader has set for one way of reading.**
- *
- * Everything in the lightbox's options panel except the way of reading itself, kept once
- * per mode. Which fields a mode has follows what its panel shows: the progress bar and the
- * wheel are in all three, the reading direction and fade belong to the screen modes, and
- * the pairing rules belong only to double pages. A mode's default in `core/settings.json`
- * has only the fields that mode uses.
- */
-export interface MangaReaderProfile {
-  /**
-   * Whether the progress bar is drawn at all.
-   *
-   * It is the reader's own furniture rather than Stash's, and this is the switch a
-   * reader who does not want it has. In the column it is also the only place the
-   * reader's position is shown — the browser's own scrollbar is hidden there — which is
-   * why this is off by choice and on by default rather than the other way round.
-   */
-  showProgress: boolean;
-  /**
-   * Whether the bar marks where each chapter begins.
-   *
-   * The ticks, and nothing else: the chapter menu in the header and the name the drag's
-   * bubble says are about the chapters rather than about the bar, and they stay whatever
-   * this says. Hidden with the bar, since there is nothing to draw them on then.
-   */
-  showChapterMarks: boolean;
-  /**
-   * How long the bar stays after the last thing that woke it, in milliseconds.
-   *
-   * Two of its values are not lengths of time, and are the two ends of the slider that sets
-   * it: 0 is "only while the pointer is on it" — under which a turn does not bring the bar
-   * out at all, since there would be nobody pointing at it — and -1 is "never hide".
-   * Anything between them is how long it lingers. See PROGRESS_HOLD_MS and PROGRESS_NEVER
-   * in settings.ts.
-   */
-  progressIdleMs: number;
-  /**
-   * What each of the wheel's chords does — for the way of reading in hand, out of
-   * `profiles[readingMode]`. See MangaReaderWheelBindings and wheel.ts.
-   *
-   * Flat here rather than nested, and that is the point of the shape: everything that *reads*
-   * a setting reads it as one value per name — `settings.fade`, `settings.wheel.plain` — and
-   * only this module and settings.ts know that there are three of each.
-   */
-  wheel: MangaReaderWheelBindings;
-  /** Which side the earlier page sits on and which edge turns forward; absent in the column. */
-  direction?: MangaReaderDirection;
-  /** Whether a screen fades in at all; absent in the column. The length is FADE_MS. */
-  fade?: boolean;
-  /** Whether the first page is given a screen of its own; double pages only. */
-  coverAlone?: boolean;
-  /** Whether a page wider than it is tall is taken for a spread; double pages only. */
-  detectSpreads?: boolean;
-  /**
-   * Whether the pairing starts one page over, for a gallery whose pages are grouped
-   * wrongly — the escape hatch for a page that was taken for a spread and was not
-   * one. It is a reading preference, not a property of the book; double pages only.
-   */
-  offset?: boolean;
-}
-
-/** A screen mode's profile: single pages and double pages share these */
-export interface MangaReaderScreenProfile extends MangaReaderProfile {
-  direction: MangaReaderDirection;
-  fade: boolean;
-}
-
-/** Double pages add the pairing rules */
-export interface MangaReaderDoubleProfile extends MangaReaderScreenProfile {
-  coverAlone: boolean;
-  detectSpreads: boolean;
-  offset: boolean;
-}
-
-/** The three sets, one per way of reading, each with only the fields it uses */
-export type MangaReaderProfiles = {
-  single: MangaReaderScreenProfile;
-  double: MangaReaderDoubleProfile;
-  scroll: MangaReaderProfile;
-};
-
-/** The stored shape: the mode in hand and its table of per-mode profiles */
-export interface MangaReaderStoredSettings {
-  readingMode: MangaReaderReadingMode;
-  profiles: MangaReaderProfiles;
-}
-
 /** What a chord does once the mode and the reader's setting have both been asked */
 export type MangaReaderWheelEffect =
   | "turn"
@@ -152,11 +32,6 @@ export type MangaReaderWheelEffect =
   | "pan"
   | "scroll"
   | "none";
-
-export interface MangaReaderSettings extends MangaReaderProfile {
-  /** Which of the three ways the pages are laid out. See MangaReaderReadingMode */
-  readingMode: MangaReaderReadingMode;
-}
 
 /** What is being read: the pages, where the reader is, and where its chapters are. */
 export interface MangaReaderGallery {

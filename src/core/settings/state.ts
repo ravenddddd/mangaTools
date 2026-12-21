@@ -10,13 +10,19 @@
  *
  * The object is mutable on purpose: it is the live settings snapshot, and every
  * `emit()` after a change redraws the surfaces that read it. Defaults come from
- * the settings registry (`settings-registry.ts`), not from this file.
+ * the settings registry (`registry.ts`), not from this file.
  */
 import { DEFAULT_ICONS, type IconChoices } from "@/features/icons/icon-model";
 import { builtinShops, type Shop } from "@/features/shops/shop-model";
-import { settingBool, settingEnum, settingText } from "./settings-registry";
+import type { MangaReaderStoredSettings } from "./reader";
+import {
+  settingBool,
+  settingDefault,
+  settingEnum,
+  settingText,
+} from "./registry";
 
-export { parseFlag } from "./settings-registry";
+export { parseFlag } from "./registry";
 
 export type GroupOrder = "name" | "use";
 
@@ -52,8 +58,8 @@ export interface PluginSettings {
   shops: Shop[];
   icons: IconChoices;
 
-  /** The reading half's settings as one JSON string, or null when never set */
-  readerSettingsRaw: string | null;
+  /** The reading half's settings, in their stored per-mode shape */
+  readerSettings: MangaReaderStoredSettings;
   /** Whether a successful configuration read has happened */
   settingsLoaded: boolean;
 }
@@ -91,7 +97,7 @@ export const settings: PluginSettings = {
   shops: builtinShops(),
   icons: { ...DEFAULT_ICONS },
 
-  readerSettingsRaw: null,
+  readerSettings: settingDefault("readerSettings") as MangaReaderStoredSettings,
   settingsLoaded: false,
 };
 

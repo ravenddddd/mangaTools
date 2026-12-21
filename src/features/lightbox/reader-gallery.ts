@@ -2,6 +2,7 @@
 import { fetchGalleryFileCount } from "@/core/gallery-files";
 import { settings as pluginSettings } from "@/core/settings";
 import { markedInStore } from "@/core/store-bridge";
+import { readSettings } from "@/core/settings/reader";
 import { syncChaptersTab } from "@/features/chapters/chapters-tab";
 import {
   type MangaReaderChapter,
@@ -278,12 +279,13 @@ export function current(): MangaReaderGallery | null {
  * was paired one way and opened another way was paired the other.
  */
 export function laidOut(pages: MangaReaderPage[]): MangaReaderScreen[] {
+  const settings = readSettings();
   return layout(pages, {
-    coverAlone: reader.settings.coverAlone,
-    detectSpreads: reader.settings.detectSpreads,
+    coverAlone: settings.coverAlone,
+    detectSpreads: settings.detectSpreads,
     // The setting is a yes or no; the layout's own word for it is a page count.
-    offset: reader.settings.offset ? 1 : 0,
-    double: reader.settings.readingMode === "double",
+    offset: settings.offset ? 1 : 0,
+    double: settings.readingMode === "double",
   });
 }
 
@@ -296,11 +298,12 @@ export function laidOut(pages: MangaReaderPage[]): MangaReaderScreen[] {
  * come back here.
  */
 export function pairingKey(): string {
+  const settings = readSettings();
   return [
-    reader.settings.readingMode,
-    reader.settings.coverAlone,
-    reader.settings.detectSpreads,
-    reader.settings.offset,
+    settings.readingMode,
+    settings.coverAlone,
+    settings.detectSpreads,
+    settings.offset,
   ].join("|");
 }
 

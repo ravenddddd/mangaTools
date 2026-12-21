@@ -42,7 +42,6 @@ import { noteClickedCard, onKeyDown, prefetchImage } from "./reader-input";
 import { step } from "./reader-gallery";
 import { requirePluginApi } from "@/core/plugin-api";
 import { installBridge } from "./stash/bridge";
-import { readSettings } from "./settings";
 import { settings as pluginSettings } from "@/core/settings";
 import { watchStore } from "@/core/store-bridge";
 import { pressEscape } from "./stash/stash-lightbox";
@@ -184,17 +183,8 @@ export function install(): void {
   // knows whether a gallery is manga. So the pass that the answer makes possible runs
   // when it arrives, rather than waiting for something else to change the page.
   watchStore(() => {
-    // The settings live with the library too, arriving with the same notification,
-    // and asynchronously — possibly after a lightbox is already open and reading.
-    // Nothing on the server is not the same as nothing set: a library never written
-    // to answers with null, and re-reading then would undo this session's choices.
-    if (pluginSettings.readerSettingsRaw !== null) {
-      reader.settings = readSettings();
-
-      // Turning reading off hands the lightbox back where it stands.
-      if (!pluginSettings.readerTakeover && reader.root) deactivate();
-    }
-
+    // Turning reading off hands the lightbox back where it stands.
+    if (!pluginSettings.readerTakeover && reader.root) deactivate();
     step();
   });
 

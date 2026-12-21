@@ -16,44 +16,11 @@
  * the table the panel draws.
  */
 import type {
-  MangaReaderReadingMode,
   MangaReaderWheelAction,
   MangaReaderWheelBindings,
-  MangaReaderWheelEffect,
   MangaReaderWheelGesture,
-} from "@/features/lightbox/types";
-
-/** The three ways of reading, in the order the panel offers them */
-export const READING_MODES: MangaReaderReadingMode[] = [
-  "single",
-  "double",
-  "scroll",
-];
-
-/** The three chords of the wheel, in the order the panel lists them */
-export const WHEEL_GESTURES: MangaReaderWheelGesture[] = [
-  "plain",
-  "shift",
-  "ctrl",
-];
-
-/** The four things a chord can be bound to, in the order the dropdowns offer them */
-export const WHEEL_ACTIONS: MangaReaderWheelAction[] = [
-  "off",
-  "turn",
-  "zoom",
-  "scroll",
-];
-
-/** Whether a value — off a dropdown, or out of a hand-edited settings object — is one */
-export function isWheelAction(value: unknown): value is MangaReaderWheelAction {
-  return (
-    value === "off" ||
-    value === "turn" ||
-    value === "zoom" ||
-    value === "scroll"
-  );
-}
+} from "@/core/settings/reader";
+import type { MangaReaderWheelEffect } from "@/features/lightbox/types";
 
 /** Which of the three chords a wheel event is, ctrl taking precedence over shift */
 export function wheelGesture(wheel: {

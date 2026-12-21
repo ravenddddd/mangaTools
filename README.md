@@ -826,7 +826,7 @@ declares no settings of its own; Stash can only draw one plain input per setting
 and this page has switches, a multiselect and two editors). It is the plugin's only
 page: nothing is mounted under `/plugins/mangaTools` itself.
 Everything the plugin remembers is here — including the reading half's own settings,
-as the one JSON string the lightbox writes them as (see `features/lightbox/settings.ts` for
+as the one JSON string the lightbox writes them as (see `core/settings/reader.ts` for
 why they live with the library rather than with the browser).
 
 The page is split into sections, each a heading and a card of rows — Stash's own
@@ -1321,7 +1321,7 @@ While the pairing is on, and while you are reading a **gallery**:
 
 | | |
 |---|---|
-| **Reading direction** | Right-to-left by default, or left-to-right in the options panel for single and double modes. The direction is remembered per reading mode and mirrored in the spread order, arrow keys, chevrons, clicks, taps, swipes and horizontal progress bar |
+| **Reading direction** | Left-to-right by default, or right-to-left in the options panel for single and double modes. The direction is remembered per reading mode and mirrored in the spread order, arrow keys, chevrons, clicks, taps, swipes and horizontal progress bar |
 | **Two pages at once** | Laid out to fit the screen, in reading order: the earlier page on the right in right-to-left, on the left in left-to-right |
 | **Spreads** | A page wider than it is tall is taken for one image spanning two pages, and stands alone |
 | **The cover** | Stands alone. A cover is not the left half of anything |
@@ -1713,7 +1713,7 @@ why a desktop reader's clicks, drags and wheel are exactly what they were.
 
 | Gesture | What it does |
 |---|---|
-| **Tap the left / right third** | The previous / next page according to the reading direction: in right-to-left the left third goes forward, and left-to-right mirrors it. Thirds rather than the halves a mouse click uses: a finger has no cursor to aim with, and the middle of the screen is where a thumb falls, so a tap there is touching the page rather than asking for the next one — it does nothing |
+| **Tap the left / right third** | The previous / next page according to the reading direction: in left-to-right the right third goes forward, and right-to-left mirrors it. Thirds rather than the halves a mouse click uses: a finger has no cursor to aim with, and the middle of the screen is where a thumb falls, so a tap there is touching the page rather than asking for the next one — it does nothing |
 | **Swipe left / right** | The next / previous page according to the reading direction: left-to-right advances on a flick to the left, right-to-left on a flick to the right. The arrow keys follow the same setting, so the two always agree |
 | **Two fingers** | Pinch: the same zoom the wheel has, about the point between the fingers. In the column it is the column's own zoom — the pages drawn wider — and the reader keeps their place by proportion |
 | **Double tap** | The fit and 2.5×, about the place tapped; again to put it back |
@@ -1774,7 +1774,15 @@ mangaTools/
 │   │   ├── fields.ts         The custom fields this plugin owns, and how to
 │   │   │                     read and write one (pure, no DOM)
 │   │   ├── mark.ts           Whether a gallery is manga now, and the one function that writes a field
-│   │   └── patches.ts        Registering a patch, and the two once-only logs
+│   │   ├── patches.ts        Registering a patch, and the two once-only logs
+│   │   └── settings/         The plugin's settings: state, registry, transport and sync
+│   │       ├── index.ts      The live settings entry every surface imports
+│   │       ├── state.ts      The typed live snapshot and its defaults
+│   │       ├── registry.ts   Key types and defaults, read from settings.json
+│   │       ├── settings.json Every stored key's type and default
+│   │       ├── transport.ts  Stash's raw config map and the serialized write queue
+│   │       ├── sync.ts       Projection onto live settings and optimistic writes
+│   │       └── reader.ts     The reading settings: schema, parsing and patching
 │   ├── native/               Stash's own filter pieces, copied at a named revision (AGPL-3.0)
 │   │   ├── stash.ts          The bridge the copied files import instead of Stash's internals
 │   │   ├── utils/keyboard.ts Enter/Space as a click, for the sidebar's rows
@@ -1876,7 +1884,6 @@ mangaTools/
 │           ├── reader-render.ts Drawing, chrome, the stage and measurement
 │           ├── reader-input.ts  Keyboard, pointer, wheel and touch wiring
 │           ├── reader-state.ts  The reader's shared mutable state
-│           ├── settings.ts      What is remembered, and how it is parsed
 │           ├── stage.tsx        The page stage component
 │           ├── types.ts         The reader's shared types
 │           ├── stash/            Everything that assumes something about Stash's markup
@@ -1959,8 +1966,8 @@ The reader half's settings are in the plugin config too, as one JSON string unde
 `readerSettings` — written by the lightbox, where they are changed, rather than from
 the settings page. They used to be this browser's, in `localStorage`, and they are not
 read from there any more: a library nobody has written to has no settings, and the
-reader starts from its defaults. Those defaults are in `core/settings.json`, with a set
-written out for each way of reading; see `features/lightbox/settings.ts` for the parser.
+reader starts from its defaults. Those defaults are in `core/settings/settings.json`, with a
+set written out for each way of reading; see `core/settings/reader.ts` for the parser.
 
 `tsc` plays no part in producing that file — it only type-checks, and esbuild
 strips types without reading them, so a name that does not exist compiles fine

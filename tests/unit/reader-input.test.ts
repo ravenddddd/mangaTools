@@ -33,7 +33,7 @@ describe("the arrows", () => {
     const sent: string[] = [];
     document.addEventListener("keydown", (event) => sent.push(event.key));
 
-    const forwards = press("ArrowLeft");
+    const forwards = press("ArrowRight");
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(
       drawn(),
@@ -61,12 +61,11 @@ describe("the arrows", () => {
 
   it("leaves o to a focused text field", async () => {
     await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
-    const before = settings.readerSettingsRaw;
+    const before = settings.readerSettings;
     press("o", true, document.createElement("input"));
-    expect(
-      settings.readerSettingsRaw,
-      "typing o does not shift the pairing"
-    ).toBe(before);
+    expect(settings.readerSettings, "typing o does not shift the pairing").toBe(
+      before
+    );
   });
 
   it("leaves the arrows to a focused select", async () => {
@@ -79,9 +78,9 @@ describe("the arrows", () => {
 
   it("leaves modified shortcuts to the browser", async () => {
     await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
-    const before = settings.readerSettingsRaw;
+    const before = settings.readerSettings;
     const key = press("o", true, document.body, { ctrlKey: true });
-    expect(settings.readerSettingsRaw).toBe(before);
+    expect(settings.readerSettings).toBe(before);
     expect(key.defaultPrevented).toBe(false);
   });
 
@@ -98,7 +97,7 @@ describe("the arrows", () => {
 
     const sent: string[] = [];
     document.addEventListener("keydown", (event) => sent.push(event.key));
-    const pastTheEnd = press("ArrowLeft");
+    const pastTheEnd = press("ArrowRight");
     // Consuming the press would only be a lie about having moved.
     expect(pastTheEnd.defaultPrevented).toBe(false);
     expect(sent, "and nothing is sent").toStrictEqual([]);

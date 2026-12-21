@@ -6,14 +6,14 @@
  * write must send the whole current map, or it silently deletes every key the
  * caller did not repeat.
  *
- * The store is the raw map as Stash holds it. `settings-sync` projects it onto
- * the live typed settings object and owns the optimistic writes; this module
- * owns transport: one shared read, and a queue that serializes writes so two
+ * The store is the raw map as Stash holds it. `sync` projects it onto the live
+ * typed settings object and owns the optimistic writes; this module owns
+ * transport: one shared read, and a queue that serializes writes so two
  * read-modify-write passes cannot overwrite each other.
  */
-import { stashClient } from "./client";
-import { gqlDoc } from "./plugin-api";
-import { PLUGIN_ID } from "./plugin-id";
+import { stashClient } from "../client";
+import { gqlDoc } from "../plugin-api";
+import { PLUGIN_ID } from "../plugin-id";
 
 /** One plugin's settings: the flat map Stash stores for its ID. */
 export type PluginConfig = { [key: string]: unknown };

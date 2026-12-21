@@ -11,7 +11,7 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { FADE_MS, readSettings } from "../../src/features/lightbox/settings";
+import { FADE_MS, readSettings } from "../../src/core/settings/reader";
 import { settle, startReader, turn } from "../support/reader";
 import { settings } from "../../src/core/settings";
 

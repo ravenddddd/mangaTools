@@ -43,7 +43,7 @@ import {
   PROGRESS_HOLD_MS,
   PROGRESS_IDLE_MS,
   PROGRESS_NEVER,
-} from "../settings";
+} from "@/core/settings/reader";
 import { chapterName } from "./chapter-name";
 
 /** Everything the bar draws from, gathered at the moment it is drawn */

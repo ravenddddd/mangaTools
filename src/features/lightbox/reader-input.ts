@@ -1,5 +1,8 @@
 /** Keyboard, pointer, wheel and touch input for the reader takeover. */
-import type { MangaReaderWheelAction, MangaReaderWheelGesture } from "./types";
+import type {
+  MangaReaderWheelAction,
+  MangaReaderWheelGesture,
+} from "@/core/settings/reader";
 import {
   WHEEL_TURN,
   wheelDelta,
@@ -44,11 +47,11 @@ import {
   sync,
 } from "./reader-render";
 import { reader } from "./reader-state";
-import { turnsLeft } from "./settings";
+import { readSettings, turnsLeft } from "@/core/settings/reader";
 
 /** Maps a turn in left-to-right reading order to the reader's chosen direction. */
 function turnSign(forward: boolean): 1 | -1 {
-  if (turnsLeft(reader.settings)) return forward ? -1 : 1;
+  if (turnsLeft(readSettings())) return forward ? -1 : 1;
   return forward ? 1 : -1;
 }
 
@@ -148,10 +151,11 @@ export function onKeyDown(event: KeyboardEvent): void {
 
   if (event.key === "o" || event.key === "O") {
     if (event.repeat) return;
+    const settings = readSettings();
     // The shift is a shift of the pairing, and the column has no pairing to shift.
-    if (reader.settings.readingMode !== "double") return;
+    if (settings.readingMode !== "double") return;
 
-    setOffset(gallery, !reader.settings.offset);
+    setOffset(gallery, !settings.offset);
 
     event.preventDefault();
     event.stopPropagation();
@@ -205,7 +209,7 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
   // is what the counter counts and what a turn is called in the other two modes
   // ("left and right move a *screen*, not a page" is true there because a screen is
   // the unit there).
-  if (reader.settings.readingMode === "scroll") {
+  if (readSettings().readingMode === "scroll") {
     const next = Math.min(
       Math.max(reader.place + direction, 0),
       gallery.pages.length - 1
@@ -309,7 +313,7 @@ export function seekTo(lightbox: Element, at: number): void {
   // The column goes where the seek asked: it is the only mode where the place and
   // what is on screen are two different things, so it is the only one that has to be
   // told. Idempotent, so a seek that changes nothing scrolls nowhere.
-  if (reader.settings.readingMode === "scroll") reader.scrollTo = reader.place;
+  if (readSettings().readingMode === "scroll") reader.scrollTo = reader.place;
 
   sync(lightbox);
 }
@@ -417,7 +421,7 @@ export function onSpreadClick(event: Event): void {
   // A page in the column is not something to turn: there is no page on either side of
   // it, only more of the same column, which the reader scrolls. The letterbox below
   // still closes the lightbox, so this is the one click that means nothing.
-  if (reader.settings.readingMode === "scroll" && isOnPage(event)) return;
+  if (readSettings().readingMode === "scroll" && isOnPage(event)) return;
 
   if (!isOnPage(event)) {
     // In fullscreen, a click on the space around the pages does nothing at all.
@@ -453,12 +457,12 @@ export const WHEEL_REST_MS = 250;
  *
  * Out of the set for the mode in hand, which is what `settings` *is*: the three sets are kept
  * apart in the settings' own storage, and what a reader of them reads is the one that belongs
- * to the way they are reading. See settings.ts.
+ * to the way they are reading. See core/settings/reader.ts.
  */
 export function actionOf(
   gesture: MangaReaderWheelGesture
 ): MangaReaderWheelAction {
-  return reader.settings.wheel[gesture];
+  return readSettings().wheel[gesture];
 }
 
 /**
@@ -497,7 +501,7 @@ export function onSpreadWheel(event: Event): void {
   if (!lightbox || !reader.container) return;
 
   const wheel = event as WheelEvent;
-  const scrolling = reader.settings.readingMode === "scroll";
+  const scrolling = readSettings().readingMode === "scroll";
   const gesture = wheelGesture(wheel);
   const effect = wheelEffect(actionOf(gesture), scrolling);
   const delta = wheelDelta(wheel);
@@ -599,7 +603,7 @@ export function onSpreadPress(event: Event): void {
   // which is what a drag on a column of pages means: the same movement the wheel
   // makes, on the same scroll box, so the two cannot disagree about where the reader
   // is. Nothing is transformed — a pan is a transform, and this container scrolls.
-  if (reader.settings.readingMode === "scroll") {
+  if (readSettings().readingMode === "scroll") {
     if (!reader.container) return;
 
     reader.dragFrom = {
@@ -764,7 +768,7 @@ export function onTouchDown(event: Event): void {
     const [a, b] = [...reader.touches.values()];
     const at = pinchPoints(a, b);
     reader.pinch =
-      reader.settings.readingMode === "scroll"
+      readSettings().readingMode === "scroll"
         ? {
             startZoom: columnZoom(),
             startDistance: at.distance,
@@ -802,7 +806,7 @@ export function onTouchMove(event: Event): void {
     const pinch = reader.pinch;
     const zoom = pinched(pinch.startZoom, pinch.startDistance, at.distance);
 
-    if (reader.settings.readingMode === "scroll") {
+    if (readSettings().readingMode === "scroll") {
       zoomColumnTo(zoom);
       return;
     }
@@ -821,8 +825,7 @@ export function onTouchMove(event: Event): void {
   reader.touchPan = { x: move.clientX, y: move.clientY };
 
   // The column's one-finger gesture is the browser's own scrolling: nothing here.
-  if (reader.settings.readingMode === "scroll" || !isZoomed(reader.view))
-    return;
+  if (readSettings().readingMode === "scroll" || !isZoomed(reader.view)) return;
 
   reader.view = panned(reader.view, dx, dy);
   applyView();
@@ -914,7 +917,7 @@ export function onTouchUp(event: Event): void {
 
   // A drag on a zoomed screen is a pan, and a pan does not turn pages. The column is
   // not asked: its swipe is the page turn it always was, and it has no pan.
-  if (reader.settings.readingMode !== "scroll" && isZoomed(reader.view)) return;
+  if (readSettings().readingMode !== "scroll" && isZoomed(reader.view)) return;
 
   turnBy(lightbox, turnSign(gesture === "forward"));
 }
@@ -925,7 +928,7 @@ export function tapAt(lightbox: Element, x: number): void {
 
   // A page in the column is not something to turn, exactly as a mouse click there is
   // not: there is only more of the same column on either side of it.
-  if (reader.settings.readingMode === "scroll") return;
+  if (readSettings().readingMode === "scroll") return;
 
   const rect = reader.container.getBoundingClientRect();
   const zoom = reader.view.zoom || 1;
@@ -939,7 +942,7 @@ export function tapAt(lightbox: Element, x: number): void {
 
 /** A double tap: the fit and TOUCH_ZOOM, about the place tapped */
 export function toggleZoomAt(x: number, y: number): void {
-  if (reader.settings.readingMode === "scroll") {
+  if (readSettings().readingMode === "scroll") {
     zoomColumnTo(columnZoom() === 1 ? TOUCH_ZOOM : 1);
     return;
   }

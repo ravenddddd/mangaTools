@@ -43,7 +43,7 @@
         "readingMode": "single",
         "profiles": {
           "single": {
-            "direction": "rtl",
+            "direction": "ltr",
             "fade": true,
             "showProgress": true,
             "showChapterMarks": true,
@@ -51,7 +51,7 @@
             "wheel": { "plain": "turn", "shift": "scroll", "ctrl": "zoom" }
           },
           "double": {
-            "direction": "rtl",
+            "direction": "ltr",
             "coverAlone": true,
             "detectSpreads": true,
             "offset": false,

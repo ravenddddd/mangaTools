@@ -42,7 +42,7 @@ describe("reading direction", () => {
   it("is offered in single and double modes, but not the column", async () => {
     const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
     const select = directionSelect(world) as HTMLSelectElement;
-    expect(select.value).toBe("rtl");
+    expect(select.value).toBe("ltr");
     expect([...select.options].map((option) => option.value)).toStrictEqual([
       "rtl",
       "ltr",
@@ -60,35 +60,16 @@ describe("reading direction", () => {
       ) as HTMLElement
     ).click();
     await settle();
-    expect(directionSelect(world)?.value, "back in double mode").toBe("rtl");
+    expect(directionSelect(world)?.value, "back in double mode").toBe("ltr");
   });
 
-  it("keeps the right-to-left defaults: left half and left arrow turn forward", async () => {
+  it("keeps the left-to-right defaults: right half and right arrow turn forward", async () => {
     const world = await startReader({
       galleryId: "8",
       ids: IDS,
       at: 1,
       mode: "double",
     });
-    expect(world.container?.classList.contains("is-ltr")).toBe(false);
-
-    press("ArrowLeft");
-    await settle();
-    expect(drawn()).toStrictEqual(["/image/402/image", "/image/403/image"]);
-
-    press("ArrowRight");
-    await settle();
-    expect(drawn()).toStrictEqual(["/image/401/image"]);
-  });
-
-  it("switches the spread class and arrow keys to left-to-right", async () => {
-    const world = await startReader({
-      galleryId: "8",
-      ids: IDS,
-      at: 1,
-      mode: "double",
-    });
-    await setDirection(world, "ltr");
     expect(world.container?.classList.contains("is-ltr")).toBe(true);
 
     press("ArrowRight");
@@ -96,6 +77,25 @@ describe("reading direction", () => {
     expect(drawn()).toStrictEqual(["/image/402/image", "/image/403/image"]);
 
     press("ArrowLeft");
+    await settle();
+    expect(drawn()).toStrictEqual(["/image/401/image"]);
+  });
+
+  it("switches the spread class and arrow keys to right-to-left", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "double",
+    });
+    await setDirection(world, "rtl");
+    expect(world.container?.classList.contains("is-ltr")).toBe(false);
+
+    press("ArrowLeft");
+    await settle();
+    expect(drawn()).toStrictEqual(["/image/402/image", "/image/403/image"]);
+
+    press("ArrowRight");
     await settle();
     expect(drawn()).toStrictEqual(["/image/401/image"]);
 
@@ -108,7 +108,7 @@ describe("reading direction", () => {
     expect(
       directionSelect(world)?.value,
       "the direction is per reading mode"
-    ).toBe("rtl");
+    ).toBe("ltr");
 
     (
       world.box.lightbox.querySelector(
@@ -117,49 +117,49 @@ describe("reading direction", () => {
     ).click();
     await settle();
     expect(directionSelect(world)?.value, "and remembered for double").toBe(
-      "ltr"
+      "rtl"
     );
-    expect(world.container?.classList.contains("is-ltr")).toBe(true);
+    expect(world.container?.classList.contains("is-ltr")).toBe(false);
   });
 
-  it("swaps the click halves in left-to-right", async () => {
+  it("swaps the click halves in right-to-left", async () => {
     const world = await startReader({
       galleryId: "8",
       ids: IDS,
       at: 2,
       mode: "double",
-      profile: { direction: "ltr" },
+      profile: { direction: "rtl" },
     });
     const page = () =>
       world.container?.querySelector(".manga-reader-spread img") as HTMLElement;
 
-    clickPage(page(), 80);
+    clickPage(page(), 10);
     await settle();
     expect(drawn()).toStrictEqual(["/image/404/image", "/image/405/image"]);
 
-    clickPage(page(), 10);
+    clickPage(page(), 80);
     await settle();
     expect(drawn()).toStrictEqual(["/image/402/image", "/image/403/image"]);
   });
 
-  it("swaps swipes in left-to-right", async () => {
+  it("swaps swipes in right-to-left", async () => {
     const world = await startReader({
       galleryId: "8",
       ids: IDS,
       at: 1,
-      profile: { direction: "ltr" },
+      profile: { direction: "rtl" },
     });
     await settle();
     const view = world.container as HTMLElement;
     layOut(view, { left: 0, top: 0, width: 900, height: 600 });
 
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 600, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 400, y: 300 }));
+    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 400, y: 300 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 600, y: 300 }));
     await settle();
     expect(drawn()).toStrictEqual(["/image/402/image"]);
 
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 400, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 600, y: 300 }));
+    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 600, y: 300 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 400, y: 300 }));
     await settle();
     expect(drawn()).toStrictEqual(["/image/401/image"]);
   });
@@ -175,12 +175,12 @@ describe("reading direction", () => {
         ".manga-reader-progress-thumb"
       ) as HTMLElement;
 
-    expect(bar().classList.contains("is-rtl")).toBe(true);
-    expect(thumb().style.left, "page 2 of 5 sits at 75% in RTL").toBe("75%");
-
-    await setDirection(world, "ltr");
     expect(bar().classList.contains("is-rtl")).toBe(false);
-    expect(thumb().style.left, "and at 25% in LTR").toBe("25%");
+    expect(thumb().style.left, "page 2 of 5 sits at 25% in LTR").toBe("25%");
+
+    await setDirection(world, "rtl");
+    expect(bar().classList.contains("is-rtl")).toBe(true);
+    expect(thumb().style.left, "and at 75% in RTL").toBe("75%");
   });
 
   it("leaves the column's vertical bar unmirrored", async () => {

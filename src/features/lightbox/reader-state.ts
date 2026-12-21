@@ -3,8 +3,7 @@ import type { MangaReaderTap } from "./input/touch";
 import type { MangaReaderPage } from "./layout/spreads";
 import { fitView } from "./layout/zoom";
 import type { MangaReaderView } from "./layout/zoom";
-import { readSettings } from "./settings";
-import type { MangaReaderGallery, MangaReaderSettings } from "./types";
+import type { MangaReaderGallery } from "./types";
 
 export interface MangaReaderPress {
   x: number;
@@ -13,7 +12,6 @@ export interface MangaReaderPress {
 }
 
 export const reader = {
-  settings: readSettings() as MangaReaderSettings,
   /** The lightbox being worked in */
   root: null as Element | null,
   /** This plugin's container inside the lightbox */

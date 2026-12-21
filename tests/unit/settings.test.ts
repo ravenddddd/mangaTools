@@ -11,14 +11,23 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS,
   defaultProfile,
-  parseSettings,
+  parseReaderSettings,
   PROGRESS_HOLD_MS,
   PROGRESS_IDLE_MAX_MS,
   PROGRESS_IDLE_MS,
   PROGRESS_NEVER,
-} from "../../src/features/lightbox/settings";
+} from "../../src/core/settings/reader";
 
 const MODES = ["single", "double", "scroll"] as const;
+
+/** A raw stored value, parsed and narrowed to the active mode */
+const parseSettings = (raw: string | null) => {
+  const stored = parseReaderSettings(raw);
+  return {
+    readingMode: stored.readingMode,
+    ...stored.profiles[stored.readingMode],
+  };
+};
 
 /** A stored settings string, with the sets filled from the declared defaults */
 const storedSettings = ({
@@ -130,10 +139,10 @@ describe("settings are parsed defensively", () => {
     });
   });
 
-  it("reads the reading direction, falling back to right-to-left", () => {
-    expect(at({}).direction).toBe("rtl");
-    expect(at({ direction: "ltr" }).direction).toBe("ltr");
-    expect(at({ direction: "sideways" }).direction).toBe("rtl");
+  it("reads the reading direction, falling back to left-to-right", () => {
+    expect(at({}).direction).toBe("ltr");
+    expect(at({ direction: "rtl" }).direction).toBe("rtl");
+    expect(at({ direction: "sideways" }).direction).toBe("ltr");
   });
 
   it("checks each wheel chord on its own", () => {

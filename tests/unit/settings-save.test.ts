@@ -10,7 +10,8 @@ import { answers } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { settings } from "../../src/core/settings";
 import { getLocale, setLocaleOverride } from "../../src/i18n";
-import { refreshSettings, saveSettings } from "../../src/core/settings-sync";
+import { parseReaderSettings } from "../../src/core/settings/reader";
+import { refreshSettings, saveSettings } from "../../src/core/settings/sync";
 import { builtinShops } from "../../src/features/shops/shop-model";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 
@@ -27,7 +28,7 @@ beforeEach(() => {
   settings.shops = builtinShops();
   settings.icons = { ...DEFAULT_ICONS };
   settings.enabledLanguages = null;
-  settings.readerSettingsRaw = null;
+  settings.readerSettings = parseReaderSettings(null);
 });
 
 describe("saveSettings", () => {

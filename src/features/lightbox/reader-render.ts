@@ -24,10 +24,12 @@ import {
   wanted,
 } from "./reader-gallery";
 import { reader } from "./reader-state";
-import type { MangaReaderGallery, MangaReaderSettings } from "./types";
+import type { MangaReaderGallery } from "./types";
+import type { MangaReaderSettings } from "@/core/settings/reader";
 import type { MangaReaderScreen } from "./layout/spreads";
 import { pageUrl, screenAt } from "./layout/spreads";
-import { FADE_MS, turnsLeft, writeSettings } from "./settings";
+import { FADE_MS, readSettings, turnsLeft } from "@/core/settings/reader";
+import { saveReaderSettings } from "@/core/store";
 import {
   CLASS_SCROLL,
   CLASS_SCROLLING,
@@ -57,9 +59,9 @@ import {
   zoomColumnTo,
 } from "./reader-input";
 
-/** Puts the reading direction on the container; right-to-left is the default */
+/** Puts the reading direction on the container */
 function applyDirection(container: HTMLElement): void {
-  container.classList.toggle(CLASS_LTR, reader.settings.direction === "ltr");
+  container.classList.toggle(CLASS_LTR, readSettings().direction === "ltr");
 }
 
 export function sync(lightbox: Element): void {
@@ -124,10 +126,11 @@ export function sync(lightbox: Element): void {
   // rather than left where it was. That is also what gives the column its width back:
   // the room the fit leaves for the bar is measured from the bar, and a removed element
   // measures nothing. See refitIfReserveChanged, which is what notices.
-  const scrolling = reader.settings.readingMode === "scroll";
+  const settings = readSettings();
+  const scrolling = settings.readingMode === "scroll";
 
   if (scrolling) {
-    if (reader.settings.showProgress) {
+    if (settings.showProgress) {
       ensureProgress(lightbox, progressState(gallery, at, lightbox, relaid));
     } else {
       removeProgress(lightbox);
@@ -138,7 +141,7 @@ export function sync(lightbox: Element): void {
 
   removeColumn();
   if (reader.container) applyDirection(reader.container);
-  if (at >= 0 && reader.settings.showProgress) {
+  if (at >= 0 && settings.showProgress) {
     ensureProgress(lightbox, progressState(gallery, at, lightbox, relaid));
   } else {
     removeProgress(lightbox);
@@ -179,11 +182,12 @@ export function progressState(
   relaid: boolean
 ): Parameters<typeof ensureProgress>[1] {
   const screen = gallery.screens[at];
-  const scrolling = reader.settings.readingMode === "scroll";
+  const settings = readSettings();
+  const scrolling = settings.readingMode === "scroll";
   return {
     at: Math.max(pageAt(gallery, at), 0),
     total: gallery.pages.length,
-    rtl: turnsLeft(reader.settings),
+    rtl: turnsLeft(settings),
     // The column's bar is a column too, and its extent is the picture area's rather
     // than a measurement of the pages — see progress.tsx.
     //
@@ -198,7 +202,7 @@ export function progressState(
     // wake it was owed.
     width: scrolling || relaid ? 0 : pictureWidth(screen?.pages.length ?? 0),
     vertical: scrolling,
-    idleMs: reader.settings.progressIdleMs,
+    idleMs: settings.progressIdleMs,
     // …and the same fact said to the bar itself, which is where the width it was holding
     // is forgotten. See `lastWidth` in progress.tsx.
     relaid,
@@ -207,7 +211,7 @@ export function progressState(
     // bubble says comes from `chapterNameAt` below, which reads the chapters whatever
     // this says — a reader who turned the marks off has not asked the bar to stop
     // knowing where the chapters are.
-    chapters: reader.settings.showChapterMarks ? gallery.chapters : [],
+    chapters: settings.showChapterMarks ? gallery.chapters : [],
     chapterNameAt: (page) =>
       chapterAt(gallery.chapters, gallery.pages[page]?.id || "")?.title || "",
     handlers: {
@@ -236,14 +240,14 @@ export function chromeState(
     total: gallery.pages.length,
     chapter: chapterAt(gallery.chapters, pageId),
     placed: gallery.chapters,
-    settings: reader.settings,
+    settings: readSettings(),
     zoomed: zoomedNow(),
     handlers: {
       onResetZoom: () => {
         // Which of the two zooms is in hand is the mode's business, and the button
         // does not care: what a reader pressing it means is "back to the size the
         // pages fit at", in whichever of the two that is.
-        if (reader.settings.readingMode === "scroll") {
+        if (readSettings().readingMode === "scroll") {
           zoomColumnTo(1);
           return;
         }
@@ -255,11 +259,11 @@ export function chromeState(
         reader.place = to;
         // A chapter is a page to go to, and in the column that means scrolling to it;
         // in the screen modes the next pass draws the screen it is in.
-        if (reader.settings.readingMode === "scroll") reader.scrollTo = to;
+        if (readSettings().readingMode === "scroll") reader.scrollTo = to;
         step();
       },
       onSetting: (next: Partial<MangaReaderSettings>) => {
-        reader.settings = writeSettings(next);
+        saveReaderSettings(next);
 
         // Three of these settings are questions about how the pages are laid out —
         // one page or two, whether the cover stands alone, whether a wide page is a
@@ -486,7 +490,7 @@ export function removeColumn(): void {
 export function onColumnScroll(): void {
   const lightbox = reader.root;
   if (!lightbox || !reader.container) return;
-  if (reader.settings.readingMode !== "scroll" || !wanted()) return;
+  if (readSettings().readingMode !== "scroll" || !wanted()) return;
 
   const at = columnPageAt(reader.container);
   if (at < 0) return;
@@ -545,7 +549,7 @@ watchChapters((changedGalleryId, chapters) => {
  * decoration does not get to overrule that.
  */
 export function fadeIn(element: HTMLElement): void {
-  if (!reader.settings.fade) return;
+  if (!readSettings().fade) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   element.animate([{ opacity: 0 }, { opacity: 1 }], {
@@ -592,9 +596,9 @@ export function draw(screen: MangaReaderScreen, at: number): void {
   reader.awaiting = -1;
   clearRevealTimer();
 
-  // In reading order: the earlier page first in the DOM. The stylesheet reverses
-  // the pair for right-to-left reading (the default) and leaves it in DOM order
-  // for `.is-ltr`, so the order here stays "as read".
+  // In reading order: the earlier page first in the DOM. The stylesheet leaves it
+  // in that order for `.is-ltr` and reverses the pair for right-to-left reading,
+  // so the order here stays "as read".
   const pages = screen.pages.map((page, index) => ({
     url: pageUrl(page),
     alt: String(screen.start + index + 1),
@@ -662,7 +666,7 @@ export function draw(screen: MangaReaderScreen, at: number): void {
         " screen(s) from " +
         gallery.pages.length +
         " page(s), offset " +
-        (reader.settings.offset ? 1 : 0) +
+        (readSettings().offset ? 1 : 0) +
         " — the lightbox's options menu can shift the pairing, and O does the same"
     );
   }
@@ -705,8 +709,7 @@ export function preload(at: number): void {
  * position in the book, and the chapter the header shows.
  */
 export function pageAt(gallery: MangaReaderGallery, at: number): number {
-  if (reader.settings.readingMode === "scroll")
-    return Math.max(reader.place, 0);
+  if (readSettings().readingMode === "scroll") return Math.max(reader.place, 0);
   return at < 0 ? -1 : gallery.screens[at].start;
 }
 
@@ -839,7 +842,7 @@ export function measureAgain(): void {
   // only ever as wide as one screenful is tall — so a window that changed size has
   // changed it, and the rows are in pixels and would keep the old size without this.
   // The other two modes measure themselves as they draw; this one has nothing to draw.
-  if (reader.settings.readingMode === "scroll") refitColumn(columnZoom());
+  if (readSettings().readingMode === "scroll") refitColumn(columnZoom());
   if (reader.root) sync(reader.root);
 }
 
@@ -862,7 +865,7 @@ export function applyView(): void {
   // transform on a scroll box would leave its scroll range behind (see scroll.ts). The
   // class is toggled all the same, because what it says is that there is something here
   // to drag, which is true of a zoomed column: the drag scrolls it.
-  if (reader.settings.readingMode !== "scroll") {
+  if (readSettings().readingMode !== "scroll") {
     reader.container.style.transform = `translate(${reader.view.x}px, ${reader.view.y}px) scale(${reader.view.zoom})`;
   }
   reader.container.classList.toggle(CLASS_ZOOMED, zoomedNow());
@@ -870,7 +873,7 @@ export function applyView(): void {
 
 /** Whether the pages are drawn larger than the size they fit at, in either mode */
 export function zoomedNow(): boolean {
-  if (reader.settings.readingMode === "scroll") return columnZoom() !== 1;
+  if (readSettings().readingMode === "scroll") return columnZoom() !== 1;
   return isZoomed(reader.view);
 }
 
@@ -892,7 +895,7 @@ export function redrawChrome(): void {
  * here, so they cannot disagree about what the offset is.
  */
 export function setOffset(gallery: MangaReaderGallery, next: boolean): void {
-  reader.settings = writeSettings({ offset: next });
+  saveReaderSettings({ offset: next });
 
   // Laid out again here rather than left to the pass, because the turn that follows
   // (the O key) is arithmetic on the screens: they have to be this gallery's own

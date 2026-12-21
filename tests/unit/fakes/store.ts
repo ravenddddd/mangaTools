@@ -21,7 +21,7 @@ import {
   toasts,
 } from "./plugin-api";
 import { refreshAfterWrite, store } from "../../../src/core/store";
-import { resetPluginSettingsCache } from "../../../src/core/plugin-settings";
+import { resetPluginSettingsCache } from "../../../src/core/settings/transport";
 
 export interface StoreGallery {
   id: string;

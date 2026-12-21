@@ -3,8 +3,8 @@
  *
  * Kept separate from the gallery store: the settings page, the reader's own
  * settings write and the startup refresh all need this, and none of them needs
- * the gallery map. The live values themselves are in `core/settings.ts`; the
- * raw map, read and serialized write queue are in `core/plugin-settings.ts`.
+ * the gallery map. The live values themselves are in `state.ts`; the raw map,
+ * read and serialized write queue are in `transport.ts`.
  *
  * A write applies its change to the live object first — so the UI and the reader
  * answer at once — records the raw keys as pending, and lets the queue perform
@@ -12,19 +12,20 @@
  * that write are rolled back (on failure) or released (on success); a newer
  * click that already owns a key is left alone.
  */
-import { parseEnabledLanguages, serializeEnabledLanguages } from "./languages";
+import { parseEnabledLanguages, serializeEnabledLanguages } from "../languages";
 import {
   SIDEBAR_FILTERS,
   parseSidebarFilters,
   serializeSidebarFilters,
-} from "./fields";
+} from "../fields";
+import { settings, type SettingsPatch, type WritableSettings } from "./state";
 import {
-  settings,
-  type SettingsPatch,
-  type WritableSettings,
-} from "./settings";
-import { setReaderSettingsWriter } from "./reader-settings-bridge";
-import { emit } from "./events";
+  applyReaderSettingsPatch,
+  parseReaderSettings,
+  serializeReaderSettings,
+  type MangaReaderSettings,
+} from "./reader";
+import { emit } from "../events";
 import { shopsFromJson, shopsToJson } from "@/features/shops/shop-model";
 import { iconsFromJson, iconsToJson } from "@/features/icons/icon-model";
 import { canonicalLocale, setLocaleOverride, t } from "@/i18n";
@@ -36,7 +37,7 @@ import {
   subscribePluginSettings,
   writePluginSettings,
   type PluginConfig,
-} from "./plugin-settings";
+} from "./transport";
 import {
   SETTINGS,
   SETTING_KEYS,
@@ -44,23 +45,10 @@ import {
   settingEnum,
   settingText,
   type SettingKey,
-} from "./settings-registry";
+} from "./registry";
 
 /** Whether the refusal has already been said — it is one line, not one per click. */
 let settingsSaveRefused = false;
-
-/** The one stored key whose live name differs from its stored name. */
-const RENAMED: Array<[SettingKey, keyof WritableSettings]> = [
-  ["readerSettings", "readerSettingsRaw"],
-];
-const LIVE_OF = new Map<SettingKey, keyof WritableSettings>(RENAMED);
-const RAW_OF = new Map<keyof WritableSettings, SettingKey>(
-  RENAMED.map(([raw, live]) => [live, raw])
-);
-const liveKeyOf = (key: SettingKey): keyof WritableSettings =>
-  LIVE_OF.get(key) ?? (key as keyof WritableSettings);
-const rawKeyOf = (key: keyof WritableSettings): SettingKey =>
-  RAW_OF.get(key) ?? (key as SettingKey);
 
 /** Reads one stored key into its live value, taking defaults from the registry. */
 function readKey(key: SettingKey, config: PluginConfig): unknown {
@@ -73,10 +61,8 @@ function readKey(key: SettingKey, config: PluginConfig): unknown {
       return shopsFromJson(config[key]);
     case "icons":
       return iconsFromJson(config[key]);
-    case "readerSettings": {
-      const raw = config[key];
-      return typeof raw === "string" && raw ? raw : null;
-    }
+    case "readerSettings":
+      return parseReaderSettings(config[key]);
     case "uiLocale":
       return canonicalLocale(settingText(config, key)) ?? "";
   }
@@ -117,12 +103,11 @@ function projectSnapshot(): void {
       continue;
     }
     projected[rawKey] = raw[rawKey];
-    const liveKey = liveKeyOf(rawKey);
-    (settings as unknown as Record<string, unknown>)[liveKey] = readKey(
+    (settings as unknown as Record<string, unknown>)[rawKey] = readKey(
       rawKey,
       raw
     );
-    if (liveKey === "uiLocale") localeChanged = true;
+    if (rawKey === "uiLocale") localeChanged = true;
     changed = true;
   }
   settings.settingsLoaded = true;
@@ -164,8 +149,8 @@ function rawValueOf(key: keyof WritableSettings): unknown {
       return shopsToJson(settings.shops);
     case "icons":
       return iconsToJson(settings.icons);
-    case "readerSettingsRaw":
-      return settings.readerSettingsRaw ?? "";
+    case "readerSettings":
+      return serializeReaderSettings(settings.readerSettings);
     default:
       return settings[key];
   }
@@ -190,7 +175,7 @@ export function saveSettings(patch: SettingsPatch): Promise<void> {
   Object.assign(settings, patch);
   if (keys.includes("uiLocale")) applyUiLocale();
   const rawPatch: { [key: string]: unknown } = {};
-  for (const key of keys) rawPatch[rawKeyOf(key)] = rawValueOf(key);
+  for (const key of keys) rawPatch[key] = rawValueOf(key);
 
   const token = ++nextToken;
   const rawKeys = Object.keys(rawPatch) as SettingKey[];
@@ -245,21 +230,23 @@ function restoreKeys(keys: SettingKey[]): void {
   const raw = pluginSettingsSnapshot() ?? {};
   for (const rawKey of keys) {
     projected[rawKey] = raw[rawKey];
-    (settings as unknown as Record<string, unknown>)[liveKeyOf(rawKey)] =
-      readKey(rawKey, raw);
+    (settings as unknown as Record<string, unknown>)[rawKey] = readKey(
+      rawKey,
+      raw
+    );
   }
-  if (keys.some((key) => liveKeyOf(key) === "uiLocale")) applyUiLocale();
+  if (keys.includes("uiLocale")) applyUiLocale();
 }
 
 /**
- * Writes the reading half's settings: kept here, and saved with everything else.
+ * Applies a partial change to the active reading mode and saves the whole table.
  *
- * Applied to the live object at once — so the reader's own next read sees it,
- * with no round trip in the way — and then saved like any other patch.
+ * The live state updates at once through `saveSettings`, so the next read sees the
+ * change before the round trip and a failed write rolls back like any other setting.
  */
-function writeReaderSettings(raw: string): void {
-  if (settings.readerSettingsRaw === raw) return;
-  void saveSettings({ readerSettingsRaw: raw });
+export function saveReaderSettings(next: Partial<MangaReaderSettings>): void {
+  const current = settings.readerSettings;
+  const updated = applyReaderSettingsPatch(current, next);
+  if (updated === current) return;
+  void saveSettings({ readerSettings: updated });
 }
-
-setReaderSettingsWriter(writeReaderSettings);

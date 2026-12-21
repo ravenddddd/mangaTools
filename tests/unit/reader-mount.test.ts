@@ -16,7 +16,7 @@ import {
 import type { ChromeState } from "../../src/features/lightbox/chrome/types";
 import { buildLightbox } from "../support/reader";
 import { renderStage } from "../../src/features/lightbox/stage";
-import { DEFAULT_SETTINGS } from "../../src/features/lightbox/settings";
+import { DEFAULT_SETTINGS } from "../../src/core/settings/reader";
 
 const api = window.PluginApi as { ReactDOMClient?: unknown };
 

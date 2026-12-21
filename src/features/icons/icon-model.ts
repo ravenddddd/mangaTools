@@ -19,7 +19,7 @@
  * Absent reads as the default, so a library that never opens the settings draws
  * what it always drew; `""` is a choice, not an absence, and survives a restart.
  */
-import { settingDefault } from "@/core/settings-registry";
+import { settingDefault } from "@/core/settings/registry";
 
 /** The five slots, in the order the dialog lists them. */
 export const ICON_SLOTS = [
