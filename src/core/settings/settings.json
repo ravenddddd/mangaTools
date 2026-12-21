@@ -44,7 +44,7 @@
         "profiles": {
           "single": {
             "direction": "ltr",
-            "fade": true,
+            "animation": "fade",
             "showProgress": true,
             "showChapterMarks": true,
             "progressIdleMs": 2000,
@@ -55,7 +55,7 @@
             "coverAlone": true,
             "detectSpreads": true,
             "offset": false,
-            "fade": true,
+            "animation": "fade",
             "showProgress": true,
             "showChapterMarks": true,
             "progressIdleMs": 2000,

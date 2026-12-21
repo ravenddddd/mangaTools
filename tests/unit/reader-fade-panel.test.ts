@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 /**
- * The fade's own control in the options panel.
+ * The animation control in the options panel.
  *
- * Ported from the second block of `tests/reader/06-fade.js`: a pair of buttons —
- * one of which means nothing — and a length that is the plugin's rather than the
- * reader's, which is why there is no slider for it.
+ * Ported from the second block of `tests/reader/06-fade.js`: buttons for the
+ * arrival animation — and a length that is the plugin's rather than the reader's,
+ * which is why there is no slider for it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { FADE_MS, readSettings } from "../../src/core/settings/reader";
+import { ANIMATION_MS, readSettings } from "../../src/core/settings/reader";
 import { settle, startReader, turn } from "../support/reader";
 import { settings } from "../../src/core/settings";
 
@@ -34,8 +34,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the fade's control", () => {
-  it("is two buttons, and the second half draws nothing", async () => {
+describe("the animation control", () => {
+  it("offers none, fade and slide, and none draws nothing", async () => {
     const world = await startReader({
       galleryId: "8",
       ids: IDS,
@@ -46,16 +46,29 @@ describe("the fade's control", () => {
     const panel = world.box.lightbox.querySelector(
       ".manga-reader-menu-settings"
     ) as HTMLElement;
-    const off = panel.querySelector("#manga-reader-fade-off") as HTMLElement;
-    const on = panel.querySelector("#manga-reader-fade-on") as HTMLElement;
+    const off = panel.querySelector(
+      "#manga-reader-animation-off"
+    ) as HTMLElement;
+    const fade = panel.querySelector(
+      "#manga-reader-animation-fade"
+    ) as HTMLElement;
+    const slide = panel.querySelector(
+      "#manga-reader-animation-slide"
+    ) as HTMLElement;
 
-    expect(off && on, "the panel offers the fade as two buttons").toBeTruthy();
     expect(
-      [off.textContent, on.textContent],
+      off && fade && slide,
+      "the panel offers three animations"
+    ).toBeTruthy();
+    expect(
+      [off.textContent, fade.textContent, slide.textContent],
       "named for what they do"
-    ).toStrictEqual(["None", "Fade in"]);
-    expect(on.classList.contains("is-on"), "fading is the default").toBe(true);
+    ).toStrictEqual(["None", "Fade in", "Slide"]);
+    expect(fade.classList.contains("is-on"), "fading is the default").toBe(
+      true
+    );
     expect(off.classList.contains("is-on")).toBe(false);
+    expect(slide.classList.contains("is-on")).toBe(false);
 
     // A turn fades, for the length the plugin chose — not one the reader picks.
     const before = calls().length;
@@ -67,14 +80,14 @@ describe("the fade's control", () => {
       (turned[turned.length - 1]?.[1] as { duration?: number } | undefined)
         ?.duration,
       "for a length that is the plugin's"
-    ).toBe(FADE_MS);
+    ).toBe(ANIMATION_MS);
 
-    // The other half means what it says: the screen arrives at once.
+    // None means what it says: the screen arrives at once.
     off.click();
     await settle();
     expect(
-      off.classList.contains("is-on") && !on.classList.contains("is-on"),
-      "choosing no fading moves the mark to that half"
+      off.classList.contains("is-on") && !fade.classList.contains("is-on"),
+      "choosing none moves the mark there"
     ).toBe(true);
 
     const held = calls().length;
@@ -85,10 +98,24 @@ describe("the fade's control", () => {
       "and a screen after it is drawn with no animation"
     ).toBe(held);
 
-    // Put back: the setting is the library's, and the write carries the map.
-    on.click();
+    // Slide is drawn too, and the choice is the library's.
+    slide.click();
     await settle();
-    expect(readSettings().fade).toBe(true);
+    expect(readSettings().animation).toBe("slide");
+    const beforeSlide = calls().length;
+    world.box.navLeft.click();
+    await settle();
+    const slid = calls().slice(beforeSlide);
+    expect(slid.length, "both the old and new screens slide").toBe(2);
+    const enter = slid[0]?.[0] as { transform?: string }[] | undefined;
+    const exit = slid[1]?.[0] as { transform?: string }[] | undefined;
+    expect(enter?.[0]?.transform, "the screen enters from the left").toContain(
+      "translateX(-100%)"
+    );
+    expect(
+      exit?.[1]?.transform,
+      "and the old one leaves to the right"
+    ).toContain("translateX(100%)");
 
     const write = [...mutations]
       .reverse()
@@ -98,8 +125,8 @@ describe("the fade's control", () => {
         ?.readerSettings || "{}"
     );
     expect(
-      saved.profiles?.double?.fade,
+      saved.profiles?.double?.animation,
       "the choice is written with the library, not only changed in memory"
-    ).toBe(true);
+    ).toBe("slide");
   });
 });

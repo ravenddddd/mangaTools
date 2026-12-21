@@ -40,13 +40,20 @@
 /*
  * Reading order is what the DOM holds: the earlier page first. Left-to-right is
  * the default, so `.is-ltr` keeps that order; right-to-left reverses the pair.
+ * The screen layer inside the stationary input container carries the order.
  */
 
-.manga-reader-spread {
+.manga-reader-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
   flex-direction: row-reverse;
 }
 
-.manga-reader-spread.is-ltr {
+.manga-reader-spread.is-ltr .manga-reader-screen {
   flex-direction: row;
 }
 
@@ -340,7 +347,7 @@
 }
 
 /*
- * Three groups — the pairing, this gallery's own correction, and the fade — with a
+ * Three groups — the pairing, this gallery's own correction, and the animation — with a
  * rule between them and a quiet heading over each. Stash's own panel is one flat
  * list of controls, so the grouping is this plugin's arrangement; the parts are
  * still its own: a `form-group` between one group and the next, a rule, and rows

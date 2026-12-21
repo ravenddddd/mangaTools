@@ -38,10 +38,10 @@ if (win && !win.PluginApi) {
   win.PluginApi = { React, ReactDOM, ReactDOMClient };
 }
 
-// jsdom has no Web Animations. The reader's fade calls `element.animate` without
+// jsdom has no Web Animations. The reader's animation calls `element.animate` without
 // waiting on it — a decoration it never reads back — so a stub that returns an
 // inert animation is enough for the page to behave as it does in a browser with
-// less motion: the fade is skipped, the page is not.
+// less motion: the animation is skipped, the page is not.
 const elementWithAnimate = (globalThis as { Element?: { prototype: object } })
   .Element;
 if (elementWithAnimate && !("animate" in elementWithAnimate.prototype)) {

@@ -12,7 +12,7 @@ import {
   CLASS_ZOOMED,
   MAX_REINSERTS,
 } from "./reader";
-import { mountStage, renderStage, unmountStage } from "./stage";
+import { CLASS_SCREEN, mountStage, renderStage, unmountStage } from "./stage";
 import {
   current,
   ensurePlace,
@@ -25,10 +25,13 @@ import {
 } from "./reader-gallery";
 import { reader } from "./reader-state";
 import type { MangaReaderGallery } from "./types";
-import type { MangaReaderSettings } from "@/core/settings/reader";
+import type {
+  MangaReaderAnimation,
+  MangaReaderSettings,
+} from "@/core/settings/reader";
 import type { MangaReaderScreen } from "./layout/spreads";
 import { pageUrl, screenAt } from "./layout/spreads";
-import { FADE_MS, readSettings, turnsLeft } from "@/core/settings/reader";
+import { ANIMATION_MS, readSettings, turnsLeft } from "@/core/settings/reader";
 import { saveReaderSettings } from "@/core/store";
 import {
   CLASS_SCROLL,
@@ -269,8 +272,8 @@ export function chromeState(
         // one page or two, whether the cover stands alone, whether a wide page is a
         // spread — and every one of them has to re-lay the pages, or the reader
         // flips one and watches nothing happen until they reopen the lightbox. The
-        // fade length is the one that is not: re-laying the pages because somebody
-        // dragged a slider would redraw the screen they are looking at, for a setting
+        // arrival animation is the one that is not: changing it must not re-lay the
+        // pages, which would redraw the screen they are looking at for a setting
         // that cannot change it.
         // Nothing is re-laid here: the pass that follows compares what the settings
         // say against what this gallery was cut by — `pairedWith` — and lays it out
@@ -395,6 +398,7 @@ export function ensureColumn(
 ): void {
   ensureContainer(lightbox);
   if (!reader.container) return;
+  clearScreenAnimation();
 
   reader.container.classList.add(CLASS_SCROLL);
   // And the mode on the lightbox, for the one rule that is about Stash's own furniture
@@ -534,27 +538,151 @@ watchChapters((changedGalleryId, chapters) => {
   if (reader.root) sync(reader.root);
 });
 
-/**
- * Fades a screen in as it arrives.
- *
- * Against the lightbox's own background, not over the page before it. A cross-fade
- * is smoother on a photograph and worse on everything else: two pages of text
- * superimposed are illegible soup for as long as it lasts, which is the opposite of
- * what a fade is for. The carousel is hidden rather than gone, so what shows through
- * is Stash's own backdrop.
- *
- * Whether it happens at all is the reader's setting — the pair of buttons in the
- * options panel — and how long it takes is FADE_MS, which is not. Skipped entirely
- * for a reader who has asked their system for less motion: this is decoration, and
- * decoration does not get to overrule that.
- */
-export function fadeIn(element: HTMLElement): void {
-  if (!readSettings().fade) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+type ScreenAnimation = Exclude<MangaReaderAnimation, "none">;
 
-  element.animate([{ opacity: 0 }, { opacity: 1 }], {
-    duration: FADE_MS,
-    easing: "ease-out",
+let runningAnimations: Animation[] = [];
+let outgoingScreen: HTMLElement | null = null;
+let activeAnimation: Animation | null = null;
+let animationWaiters: Array<() => void> = [];
+
+/** Runs `done` when the animation finishes, whether it ends or is cancelled */
+function whenAnimationDone(animation: Animation, done: () => void): void {
+  animation.finished.then(done, done);
+}
+
+/** Drops a finished animation from the ones a later draw must cancel */
+function forgetAnimation(animation: Animation): void {
+  runningAnimations = runningAnimations.filter((item) => item !== animation);
+}
+
+/** Runs the callbacks waiting for the current arrival animation to finish */
+function releaseAnimationWaiters(): void {
+  const waiters = animationWaiters;
+  animationWaiters = [];
+  for (const waiter of waiters) waiter();
+}
+
+/** Marks the current arrival animation finished, releasing anything waiting on it */
+function finishAnimation(animation: Animation): void {
+  if (activeAnimation !== animation) return;
+  activeAnimation = null;
+  releaseAnimationWaiters();
+}
+
+/** Tracks the arrival animation and releases the waiters once it finishes */
+function trackArrival(animation: Animation): void {
+  runningAnimations.push(animation);
+  activeAnimation = animation;
+  whenAnimationDone(animation, () => {
+    forgetAnimation(animation);
+    finishAnimation(animation);
+  });
+}
+
+/** Runs `fn` when the arrival animation ends, returning false when none is playing */
+export function onScreenAnimationEnd(fn: () => void): boolean {
+  if (!activeAnimation) return false;
+  animationWaiters.push(fn);
+  return true;
+}
+
+/** Takes away the outgoing snapshot layer */
+function dropOutgoing(element: HTMLElement | null = outgoingScreen): void {
+  if (!element) return;
+  if (outgoingScreen === element) outgoingScreen = null;
+  element.remove();
+}
+
+/** Cancels the previous arrival animation and takes away its outgoing layer */
+function clearScreenAnimation(): void {
+  for (const animation of runningAnimations) animation.cancel();
+  runningAnimations = [];
+  dropOutgoing();
+  activeAnimation = null;
+  void Promise.resolve().then(releaseAnimationWaiters);
+}
+
+/** The arrival animation to play, or null when none or reduced motion skips it */
+function screenAnimation(): ScreenAnimation | null {
+  const animation = readSettings().animation;
+  if (!animation || animation === "none") return null;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return null;
+  return animation;
+}
+
+/** Copies the current screen before the stage replaces it, for the slide's exit half */
+function snapshotScreen(element: HTMLElement): HTMLElement | null {
+  if (!element.parentElement || !element.querySelector("." + CLASS_SCREEN)) {
+    return null;
+  }
+  const clone = element.cloneNode(true) as HTMLElement;
+  clone.classList.add("manga-reader-outgoing");
+  clone.setAttribute("aria-hidden", "true");
+  clone.style.pointerEvents = "none";
+  element.parentElement.insertBefore(clone, element.nextSibling);
+  outgoingScreen = clone;
+  return clone;
+}
+
+/**
+ * Animates a screen as it arrives.
+ *
+ * The fade is against the lightbox's own background, not over the page before it. A
+ * cross-fade is smoother on a photograph and worse on everything else: two pages of
+ * text superimposed are illegible soup for as long as it lasts, which is the opposite
+ * of what a fade is for. The slide moves the incoming screen layer in from the
+ * reading side while the cloned outgoing screen leaves by the other edge; the
+ * container itself stays put, so the wheel and pointer keep their target.
+ *
+ * The carousel is hidden rather than gone, so what shows through is Stash's own
+ * backdrop. Whether it happens, and which way, is the reader's setting — the buttons
+ * in the options panel — and how long it takes is ANIMATION_MS, which is not. Skipped
+ * entirely for a reader who has asked their system for less motion: this is
+ * decoration, and decoration does not get to overrule that.
+ */
+export function animateScreen(
+  element: HTMLElement,
+  forward: boolean,
+  animation: ScreenAnimation,
+  outgoing: HTMLElement | null
+): void {
+  if (animation === "fade") {
+    trackArrival(
+      element.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: ANIMATION_MS,
+        easing: "ease-out",
+      })
+    );
+    return;
+  }
+
+  const reading = turnsLeft(readSettings()) ? -1 : 1;
+  const from = forward ? reading : -reading;
+  const offset = from > 0 ? "100%" : "-100%";
+  trackArrival(
+    element.animate(
+      [{ transform: `translateX(${offset})` }, { transform: "translateX(0)" }],
+      { duration: ANIMATION_MS, easing: "ease-out" }
+    )
+  );
+  if (!outgoing) return;
+
+  const outBase = outgoing.style.transform;
+  const leave = from > 0 ? "-100%" : "100%";
+  const exit = outgoing.animate(
+    [
+      { transform: outBase || "translateX(0)" },
+      {
+        transform: `${outBase ? `${outBase} ` : ""}translateX(${leave})`,
+      },
+    ],
+    { duration: ANIMATION_MS, easing: "ease-out" }
+  );
+  runningAnimations.push(exit);
+  whenAnimationDone(exit, () => {
+    forgetAnimation(exit);
+    dropOutgoing(outgoing);
   });
 }
 
@@ -591,10 +719,15 @@ function clearRevealTimer(): void {
 export function draw(screen: MangaReaderScreen, at: number): void {
   if (!reader.container) return;
 
+  // Which edge the arriving screen comes from for the slide animation. A relaid or
+  // first screen has no previous index, so it counts as moving forward.
+  const forward = at >= reader.shownAt;
+
   // A fresh draw supersedes any wait in flight: whatever was being waited for is
   // not what is being drawn now. See `awaiting` for what the wait is for.
   reader.awaiting = -1;
   clearRevealTimer();
+  clearScreenAnimation();
 
   // In reading order: the earlier page first in the DOM. The stylesheet leaves it
   // in that order for `.is-ltr` and reverses the pair for right-to-left reading,
@@ -622,6 +755,10 @@ export function draw(screen: MangaReaderScreen, at: number): void {
     // one that is merely empty because nothing was drawn yet.
     if (reader.awaiting === at) reader.awaiting = -1;
 
+    const animation = screenAnimation();
+    const outgoing =
+      animation === "slide" ? snapshotScreen(reader.container) : null;
+
     // Where the reader is looking, one screen on: the middle of it, at whatever
     // zoom they were reading at. Stash does the same on its own image change, and
     // resetting it here — with the screen rather than with the turn — covers the
@@ -631,7 +768,16 @@ export function draw(screen: MangaReaderScreen, at: number): void {
 
     reader.container.classList.toggle(CLASS_SINGLE, screen.pages.length === 1);
     renderStage(reader.container, { kind: "screen", pages });
-    fadeIn(reader.container);
+    if (animation) {
+      const incoming = reader.container.querySelector(
+        "." + CLASS_SCREEN
+      ) as HTMLElement | null;
+      if (incoming) {
+        animateScreen(incoming, forward, animation, outgoing);
+      } else {
+        dropOutgoing(outgoing);
+      }
+    }
 
     // The neighbours are warmed *after* this screen is up rather than alongside it:
     // they are four more images, and on a cold screen they would be competing for
@@ -735,6 +881,7 @@ export function screenNow(gallery: MangaReaderGallery): number {
 export function deactivate(): void {
   cancelGestures();
   clearRevealTimer();
+  clearScreenAnimation();
   reader.drawGeneration += 1;
   reader.awaiting = -1;
   removeColumn();

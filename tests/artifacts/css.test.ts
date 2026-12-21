@@ -263,8 +263,8 @@ const READER_RULES: [RegExp, string][] = [
     "a group's heading is a block: a span is inline, and an inline box has no vertical margin",
   ],
   [
-    /\.manga-reader-spread\.is-ltr\s*\{[^}]*flex-direction:\s*row\b/,
-    "left-to-right reading keeps the DOM's page order",
+    /\.manga-reader-spread\.is-ltr \.manga-reader-screen\s*\{[^}]*flex-direction:\s*row\b/,
+    "left-to-right reading keeps the screen layer's DOM order",
   ],
   [
     /\.manga-reader-progress\.is-rtl\s+\.manga-reader-progress-read\s*\{[^}]*right:\s*0/,

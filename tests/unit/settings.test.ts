@@ -86,22 +86,26 @@ describe("settings are parsed defensively", () => {
 
   it("falls back per field, so a set can grow", () => {
     expect(at({ coverAlone: false }, "double").coverAlone).toBe(false);
-    expect(at({ fade: false }).fade).toBe(false);
+    expect(at({ animation: "none" }).animation).toBe("none");
     expect(
-      at({ fade: false }, "double").coverAlone,
+      at({ animation: "none" }, "double").coverAlone,
       "a field the stored set does not mention is its default"
     ).toBe(true);
     expect(
       at({ coverAlone: "yes" }, "double").coverAlone,
       "while a value of the wrong type is not a setting at all"
     ).toBe(true);
+    expect(
+      at({ animation: "sideways" }).animation,
+      "an animation this build does not know falls back to the default"
+    ).toBe("fade");
   });
 
   it("keeps each mode's fields to itself", () => {
     expect(at({ coverAlone: false }, "single").coverAlone).toBeUndefined();
     expect(at({ coverAlone: false }, "scroll").coverAlone).toBeUndefined();
     expect(at({ direction: "ltr" }, "scroll").direction).toBeUndefined();
-    expect(at({ fade: false }, "scroll").fade).toBeUndefined();
+    expect(at({ animation: "fade" }, "scroll").animation).toBeUndefined();
     expect(at({ direction: "ltr" }, "double").direction).toBe("ltr");
   });
 

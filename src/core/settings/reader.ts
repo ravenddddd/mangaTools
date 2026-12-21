@@ -15,7 +15,7 @@
  * page is what a reader wants in front of a screen and is a jump in a column, where the plain
  * wheel is how the column is scrolled. So the stored object is the mode and a table of three
  * sets, and what the rest of the plugin reads is the set for the mode in hand — flat, one
- * value per name, because everything that reads a setting reads `settings.fade` and has no
+ * value per name, because everything that reads a setting reads `settings.animation` and has no
  * business knowing there are three of each. The defaults for all three sets are written out
  * in `core/settings/settings.json`, beside every other plugin setting's default.
  *
@@ -92,6 +92,17 @@ export function isWheelAction(value: unknown): value is MangaReaderWheelAction {
 /** Which side the earlier page sits on and which edge turns forward. */
 export type MangaReaderDirection = "rtl" | "ltr";
 
+/** How a screen arrives when it replaces the one before it. */
+export type MangaReaderAnimation = "none" | "fade" | "slide";
+
+/** The animation choices, in the order the panel offers them */
+export const ANIMATIONS: MangaReaderAnimation[] = ["none", "fade", "slide"];
+
+/** Whether a value is an arrival animation */
+export function isAnimation(value: unknown): value is MangaReaderAnimation {
+  return ANIMATIONS.includes(value as MangaReaderAnimation);
+}
+
 /** Whether a value is a reading direction */
 export function isDirection(value: unknown): value is MangaReaderDirection {
   return value === "ltr" || value === "rtl";
@@ -102,7 +113,7 @@ export function isDirection(value: unknown): value is MangaReaderDirection {
  *
  * Everything in the lightbox's options panel except the way of reading itself, kept once
  * per mode. Which fields a mode has follows what its panel shows: the progress bar and the
- * wheel are in all three, the reading direction and fade belong to the screen modes, and
+ * wheel are in all three, the reading direction and animation belong to the screen modes, and
  * the pairing rules belong only to double pages. A mode's default in
  * `core/settings/settings.json`
  * has only the fields that mode uses.
@@ -140,14 +151,14 @@ export interface MangaReaderProfile {
    * `profiles[readingMode]`. See MangaReaderWheelBindings and wheel.ts.
    *
    * Flat here rather than nested, and that is the point of the shape: everything that *reads*
-   * a setting reads it as one value per name — `settings.fade`, `settings.wheel.plain` — and
+   * a setting reads it as one value per name — `settings.animation`, `settings.wheel.plain` — and
    * only this module knows that there are three of each.
    */
   wheel: MangaReaderWheelBindings;
   /** Which side the earlier page sits on and which edge turns forward; absent in the column. */
   direction?: MangaReaderDirection;
-  /** Whether a screen fades in at all; absent in the column. The length is FADE_MS. */
-  fade?: boolean;
+  /** How the screen arrives; absent in the column. The length is ANIMATION_MS. */
+  animation?: MangaReaderAnimation;
   /** Whether the first page is given a screen of its own; double pages only. */
   coverAlone?: boolean;
   /** Whether a page wider than it is tall is taken for a spread; double pages only. */
@@ -163,7 +174,7 @@ export interface MangaReaderProfile {
 /** A screen mode's profile: single pages and double pages share these */
 export interface MangaReaderScreenProfile extends MangaReaderProfile {
   direction: MangaReaderDirection;
-  fade: boolean;
+  animation: MangaReaderAnimation;
 }
 
 /** Double pages add the pairing rules */
@@ -213,7 +224,7 @@ const PROFILE_KEYS = Object.fromEntries(
  * number is. Long enough to read as arriving rather than appearing; short enough that
  * a reader turning pages quickly is never waiting for it.
  */
-export const FADE_MS = 200;
+export const ANIMATION_MS = 200;
 
 /** The two ends of the progress bar's idle slider, neither a length of time. */
 export const PROGRESS_HOLD_MS = 0;
@@ -271,6 +282,14 @@ function readMode(stored: Record<string, unknown>): MangaReaderReadingMode {
   const value = stored.readingMode;
 
   return isReadingMode(value) ? value : DEFAULT_SETTINGS.readingMode;
+}
+
+/** A profile's arrival animation, out of stored JSON */
+function readAnimation(
+  at: Record<string, unknown>,
+  fallback: MangaReaderProfile
+): MangaReaderAnimation | undefined {
+  return isAnimation(at.animation) ? at.animation : fallback.animation;
 }
 
 /**
@@ -340,7 +359,7 @@ function readProfile(
     profile.direction = isDirection(at.direction)
       ? at.direction
       : fallback.direction;
-    profile.fade = flag("fade");
+    profile.animation = readAnimation(at, fallback);
   }
 
   if (mode === "double") {

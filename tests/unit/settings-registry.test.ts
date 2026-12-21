@@ -58,6 +58,6 @@ describe("the settings registry", () => {
     });
     expect(defaults.profiles.single).not.toHaveProperty("coverAlone");
     expect(defaults.profiles.scroll).not.toHaveProperty("direction");
-    expect(defaults.profiles.scroll).not.toHaveProperty("fade");
+    expect(defaults.profiles.scroll).not.toHaveProperty("animation");
   });
 });

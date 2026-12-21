@@ -73,6 +73,7 @@
   "mangaTools.reader.options.animation": "Animation",
   "mangaTools.reader.options.animation.fade": "Fade in",
   "mangaTools.reader.options.animation.off": "None",
+  "mangaTools.reader.options.animation.slide": "Slide",
   "mangaTools.reader.options.perMode": "The settings are stored on the server. Each way of reading has a set of its own, and they do not affect one another.",
   "mangaTools.reader.options.progress": "Progress",
   "mangaTools.reader.options.progress.hideAfter": "Hide after",

@@ -1118,7 +1118,7 @@ be a second scrollbar around the first.
 | | **Cover on a page of its own** | A cover is not the left half of anything. Double page only |
 | | **Detect spreads automatically** | A page wider than it is tall is taken for one image spanning two pages. Double page only |
 | | **Shift the pairing by one page** | For pages that are grouped wrongly, or `O`. Double page only |
-| **Animation** | **None / Fade in** | Whether a screen arrives or appears. The two screen modes only; the length is the plugin's — 200 ms |
+| **Animation** | **None / Fade in / Slide** | How a screen arrives: at once, fading in, or sliding in from the reading side. The two screen modes only; the length is the plugin's — 200 ms |
 | **Progress** | **Progress bar** | This plugin's own bar — along the bottom in the two screen modes, down the side of the picture in the column. **On by default**; off, it is not drawn at all rather than hidden |
 | | **Chapter marks** | A tick on the bar where each chapter begins. In every mode, and put away with the bar: a mark on a bar that is not drawn is a setting with nothing to say |
 | | **Hide after** | How long the bar stays once it is out — a slider, in half-seconds up to 10, with the value beside it. Its two ends are not lengths of time: **0** is "only while the pointer is on it", and the top step is **never**, which is also the bar being there from the moment a lightbox opens. Both put away with the bar |
@@ -1187,7 +1187,7 @@ switch that writes a setting the screen does not obey is worse than no switch.
 **The pairing's three go away unless the pages are actually paired.** "Cover on a
 page of its own" and "detect spreads" describe how two pages are put together, and the
 shift moves that pairing by a page: one page at a time, or a column, all three are put
-away. A switch that changes nothing is worse than no switch. The fade goes with them
+away. A switch that changes nothing is worse than no switch. The animation goes with them
 in the column, which has no screen to arrive.
 
 **Three ways, and the third is a different renderer rather than a third setting.** A
@@ -1350,10 +1350,10 @@ and the first change writes the lot. Carrying each browser's old value up — on
 first visit — would be a branch and a write nobody asked for, to spare one click in each
 browser that had chosen a mode.
 
-**The fade's length is not a choice.** It was a slider, and the two answers a reader
-actually had for it were "yes" and "no" — the ones in between were a reader looking
-for a length that stopped being noticeable, which is what 200 ms is. So the panel
-offers those two and the length belongs to the plugin.
+**The animation's length is not a choice.** It was a slider, and the two answers a
+reader actually had for it were "yes" and "no" — the ones in between were a reader
+looking for a length that stopped being noticeable, which is what 200 ms is. So the
+panel offers the animation choices and the length belongs to the plugin.
 
 Off a gallery page — an image list, a scene's stills — the mode draws nothing, even
 switched on: pairing pages only means something inside a gallery.
@@ -1468,13 +1468,14 @@ that never arrives cannot leave the reader looking at one they have already turn
 A turn that overtakes a screen still waiting takes its place: a counter decides
 which draw owns the container, so the older one cannot land on top of it.
 
-That one step is then **faded in**, over about 140 ms: a pair of pages filling the
-display is a large area to change between two frames, and at a turn that reads as a
-flash. The fade is against the lightbox's own background rather than over the page
-before it — a cross-fade is smoother on a photograph and worse on everything else,
-since two pages of text superimposed are illegible soup for as long as it lasts. It
-starts only once the images are there, so it is never a wait in disguise, and it
-does not happen at all for a reader whose system asks for less motion.
+That one step is then **animated in** with a fade or a slide, over 200 ms: a pair of
+pages filling the display is a large area to change between two frames, and at a turn
+that reads as a flash. The fade is against the lightbox's own background rather than
+over the page before it — a cross-fade is smoother on a photograph and worse on
+everything else, since two pages of text superimposed are illegible soup for as long
+as it lasts. The slide moves the old screen out through one edge while the new one comes in
+from the other, mirrored for right-to-left and for turning back. It starts only once the images are there, so it is never a wait in
+disguise, and it does not happen at all for a reader whose system asks for less motion.
 
 ### Chapters, in the order you are reading
 

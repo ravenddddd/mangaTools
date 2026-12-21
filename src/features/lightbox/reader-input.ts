@@ -40,6 +40,7 @@ import { CLASS_PAGE } from "./stage";
 import { askAboutImage, current, wanted } from "./reader-gallery";
 import {
   applyView,
+  onScreenAnimationEnd,
   refitColumn,
   screenNow,
   setOffset,
@@ -558,7 +559,23 @@ export function onSpreadWheel(event: Event): void {
     reader.wheelRun = 0;
   }, WHEEL_REST_MS);
 
+  turnWithWheel(lightbox);
+}
+
+/** Turns as many screens as the wheel has travelled, one arrival animation at a time */
+function turnWithWheel(lightbox: Element): void {
   while (Math.abs(reader.wheelRun) >= WHEEL_TURN) {
+    if (reader.wheelWaiting) return;
+    if (
+      onScreenAnimationEnd(() => {
+        reader.wheelWaiting = false;
+        if (reader.root === lightbox && wanted()) turnWithWheel(lightbox);
+      })
+    ) {
+      reader.wheelWaiting = true;
+      return;
+    }
+
     const forward = reader.wheelRun > 0;
     reader.wheelRun -= forward ? WHEEL_TURN : -WHEEL_TURN;
 
@@ -566,7 +583,7 @@ export function onSpreadWheel(event: Event): void {
     // same wheel would turn a page the reader is already on the edge of.
     if (!turnBy(lightbox, forward ? 1 : -1)) {
       reader.wheelRun = 0;
-      break;
+      return;
     }
   }
 }
@@ -852,6 +869,7 @@ export function cancelGestures(): void {
     reader.wheelRest = null;
   }
   reader.wheelRun = 0;
+  reader.wheelWaiting = false;
   reader.touches.clear();
   reader.touchDown = null;
   reader.touchPan = null;

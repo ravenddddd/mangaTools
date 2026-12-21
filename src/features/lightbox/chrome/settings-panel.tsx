@@ -5,6 +5,7 @@ import { React } from "@/ui/react";
 import { Tip } from "@/ui/tip";
 import { withWheelAction } from "@/features/lightbox/input/wheel";
 import {
+  ANIMATIONS,
   isDirection,
   isWheelAction,
   PROGRESS_IDLE_MAX_MS,
@@ -12,6 +13,7 @@ import {
   READING_MODES,
   WHEEL_ACTIONS,
   WHEEL_GESTURES,
+  type MangaReaderAnimation,
   type MangaReaderDirection,
   type MangaReaderReadingMode,
   type MangaReaderSettings,
@@ -56,18 +58,28 @@ const DIRECTION_OPTIONS: {
   },
 ];
 
-const FADE_OPTIONS = [
-  {
-    id: "manga-reader-fade-off",
+const ANIMATION_OPTIONS: Record<
+  MangaReaderAnimation,
+  { id: string; textId: string }
+> = {
+  none: {
+    id: "manga-reader-animation-off",
     textId: "mangaTools.reader.options.animation.off",
-    value: false,
   },
-  {
-    id: "manga-reader-fade-on",
+  fade: {
+    id: "manga-reader-animation-fade",
     textId: "mangaTools.reader.options.animation.fade",
-    value: true,
   },
-];
+  slide: {
+    id: "manga-reader-animation-slide",
+    textId: "mangaTools.reader.options.animation.slide",
+  },
+};
+
+const ANIMATION_SEGMENTS = ANIMATIONS.map((animation) => ({
+  ...ANIMATION_OPTIONS[animation],
+  value: animation,
+}));
 
 const WHEEL_CHORD_OPTIONS: Record<
   MangaReaderWheelGesture,
@@ -290,9 +302,9 @@ export function SettingsPanel(props: {
                 {t("mangaTools.reader.options.animation")}
               </span>
               <Pair
-                halves={FADE_OPTIONS}
-                current={settings.fade}
-                choose={(fade) => handlers.onSetting({ fade })}
+                halves={ANIMATION_SEGMENTS}
+                current={settings.animation}
+                choose={(animation) => handlers.onSetting({ animation })}
               />
             </div>
           </>

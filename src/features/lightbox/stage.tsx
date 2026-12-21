@@ -2,6 +2,8 @@
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React, flushSyncWork, mountRoot, type ReactRoot } from "@/ui/react";
 
+/** One screenful's flex layer, which the slide animation moves without moving the input surface */
+export const CLASS_SCREEN = "manga-reader-screen";
 /** One page box in the screen modes */
 export const CLASS_PAGE = "manga-reader-page";
 /** One page row of the scroll column */
@@ -49,13 +51,13 @@ function PageImage(props: { src: string; alt: string; lazy?: boolean }) {
 
 function ScreenPages(props: { pages: ScreenPage[] }) {
   return (
-    <>
+    <div className={CLASS_SCREEN}>
       {props.pages.map((page) => (
         <div key={page.url + ":" + page.alt} className={CLASS_PAGE}>
           <PageImage src={page.url} alt={page.alt} />
         </div>
       ))}
-    </>
+    </div>
   );
 }
 

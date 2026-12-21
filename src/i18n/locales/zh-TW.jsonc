@@ -72,6 +72,7 @@
   "mangaTools.reader.options.animation": "動畫",
   "mangaTools.reader.options.animation.fade": "淡入",
   "mangaTools.reader.options.animation.off": "無",
+  "mangaTools.reader.options.animation.slide": "滑動",
   "mangaTools.reader.options.perMode": "設定存在伺服器上，每個閱讀方式各有一套設定，互不影響。",
   "mangaTools.reader.options.progress": "進度",
   "mangaTools.reader.options.progress.hideAfter": "隱藏時間",
