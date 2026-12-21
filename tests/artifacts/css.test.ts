@@ -335,6 +335,10 @@ const READER_RULES: [RegExp, string][] = [
     "the pages are clipped to the display: zoomed, they paint over the header whose " +
       "buttons are the only way back out",
   ],
+  [
+    /\.Lightbox\.manga-reader-takeover:not\(:has\(\.manga-reader-spread\)\)[\s\S]*?\.LoadingIndicator[\s\S]*?visibility:\s*hidden/,
+    "native chrome stays hidden until the reader has inserted its container",
+  ],
 ];
 
 describe("the managing half's stylesheet", () => {

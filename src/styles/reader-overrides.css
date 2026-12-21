@@ -174,3 +174,19 @@
     display: none;
   }
 }
+
+/*
+ * While the lightbox is claimed but the reader has not inserted its own container
+ * yet, hide Stash's loading indicator, native displays and footer. The lightbox
+ * itself keeps its dark backdrop, so opening from a card preview never paints a
+ * frame of Stash's own lightbox before the reader takes its place.
+ */
+
+.Lightbox.manga-reader-takeover:not(:has(.manga-reader-spread))
+:is(
+  .LoadingIndicator,
+  .Lightbox-display > :not(.manga-reader-spread),
+  .Lightbox-footer
+) {
+  visibility: hidden;
+}

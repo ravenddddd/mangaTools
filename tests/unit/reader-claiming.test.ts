@@ -60,8 +60,9 @@ describe("claiming the lightbox", () => {
     claim(lightbox);
     try {
       leaveUnmarked(lightbox);
-      expect(lightbox.classList.contains(CLASS_TAKEOVER)).toBe(false);
-      expect(lightbox.classList.contains(CLASS_ACTIVE)).toBe(false);
+      for (const name of [CLASS_ACTIVE, CLASS_TAKEOVER]) {
+        expect(lightbox.classList.contains(name)).toBe(false);
+      }
     } finally {
       reader.root = previous;
     }

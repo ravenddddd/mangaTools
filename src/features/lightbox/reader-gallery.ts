@@ -213,8 +213,7 @@ export function step(): void {
  * with no lightbox at all.
  */
 export function claim(lightbox: Element): void {
-  lightbox.classList.add(CLASS_ACTIVE);
-  lightbox.classList.add(CLASS_TAKEOVER);
+  lightbox.classList.add(CLASS_ACTIVE, CLASS_TAKEOVER);
 }
 
 /** Takes the claim back off a lightbox */
