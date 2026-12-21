@@ -6,7 +6,8 @@ import { requirePluginApi } from "@/core/plugin-api";
 import { Button, FormControl, Icon, cx, solidGlyph } from "@/native/stash";
 import { BUILTIN_SHOPS, type Shop } from "./shop-model";
 import { shopIconUrl, ShopIcon } from "./shops";
-import { ListInput, WithTip } from "./shop-list-input";
+import { ListInput } from "./shop-list-input";
+import { Tip } from "@/ui/tip";
 import { iconFromFile } from "./shop-icons";
 import type { RowIssues } from "./shop-draft";
 
@@ -195,7 +196,7 @@ export function ShopForm(props: {
         "",
         <>
           {t("mangaTools.shopLinks.codes")}
-          <WithTip text={t("mangaTools.shopLinks.codes.help")}>
+          <Tip label={t("mangaTools.shopLinks.codes.help")}>
             <span className="manga-tools-help">
               <button
                 type="button"
@@ -205,7 +206,7 @@ export function ShopForm(props: {
                 {helpIcon ? <Icon icon={helpIcon} /> : "?"}
               </button>
             </span>
-          </WithTip>
+          </Tip>
         </>,
         <ListInput
           idPrefix="manga-tools-shop-regex"

@@ -32,6 +32,8 @@ interface Libraries {
     Collapse?: AnyComponent;
     FormControl?: AnyComponent;
     Form?: { Control?: AnyComponent; Switch?: AnyComponent };
+    OverlayTrigger?: AnyComponent;
+    Tooltip?: AnyComponent;
   };
   FontAwesomeSolid?: Record<string, unknown>;
   FontAwesomeRegular?: Record<string, unknown>;
@@ -136,6 +138,31 @@ export function Collapse(props: AnyProps): ReactElement | null {
     ? React.createElement(Component as never, props as never)
     : React.createElement(React.Fragment, null, props.children as ReactNode);
 }
+
+/** Whether react-bootstrap exposes the tooltip pair. */
+export function hasTooltip(): boolean {
+  const Bootstrap = libraries()?.Bootstrap;
+  return Boolean(Bootstrap?.OverlayTrigger && Bootstrap.Tooltip);
+}
+
+/** react-bootstrap's `OverlayTrigger`. */
+export function OverlayTrigger(props: AnyProps): ReactElement | null {
+  const Component = libraries()?.Bootstrap?.OverlayTrigger;
+  return Component
+    ? React.createElement(Component as never, props as never)
+    : null;
+}
+
+/** react-bootstrap's `Tooltip`, with its ref forwarded. */
+export const Tooltip = React.forwardRef(function Tooltip(
+  props: AnyProps,
+  ref: unknown
+): ReactElement | null {
+  const Component = libraries()?.Bootstrap?.Tooltip;
+  return Component
+    ? React.createElement(Component as never, { ...props, ref } as never)
+    : null;
+});
 
 /** react-bootstrap's `Form.Switch`, looked up when rendered */
 export function FormSwitch(props: AnyProps): ReactElement | null {

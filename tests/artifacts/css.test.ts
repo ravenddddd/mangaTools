@@ -311,28 +311,12 @@ const READER_RULES: [RegExp, string][] = [
     "the settings panel scrolls: it is the one that grows with what it holds",
   ],
   [
-    /\.manga-reader-help\s+\.manga-reader-help-button\s+\.fa-icon\s*\{[^}]*width:\s*1em/,
+    /\.manga-reader-chrome\s+\.manga-reader-help-button\s+\.fa-icon\s*\{[^}]*width:\s*1em/,
     "the note's glyph needs a size of its own, or a lightbox's header-icon rule sizes it",
   ],
   [
-    /\.manga-reader-help\s+\.manga-reader-help-button\s+\.fa-icon\s*\{[^}]*height:\s*1em/,
+    /\.manga-reader-chrome\s+\.manga-reader-help-button\s+\.fa-icon\s*\{[^}]*height:\s*1em/,
     "…in both dimensions",
-  ],
-  [
-    /\.manga-reader-help:hover\s+\.manga-reader-help-panel[^{]*\{[^}]*display:\s*block/,
-    "the note opens when the pointer reaches it",
-  ],
-  [
-    /\.manga-reader-help-button:focus-visible\s*\+\s*\.manga-reader-help-panel/,
-    "…and for a keyboard, where the ring is the only thing saying where they are",
-  ],
-  [
-    /\.manga-reader-heading-line\s*\{[^}]*margin-bottom/,
-    "the heading row holds the space under it",
-  ],
-  [
-    /\.manga-reader-heading-line\s*>\s*\.manga-reader-group-label\s*\{[^}]*margin-bottom:\s*0/,
-    "…and the label gives up the one it had",
   ],
   [
     /\.manga-reader-settings\s+\.manga-reader-row-slider\s*\+\s*\.custom-range\s*\{[^}]*margin-top:\s*0/,

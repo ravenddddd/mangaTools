@@ -117,8 +117,8 @@ describe("the header's two menus", () => {
     ).toBeLessThanOrEqual(window.innerHeight - rect.top);
     expect(toggle.querySelector(".fa-icon"), "the settings glyph").toBeTruthy();
     expect(
-      chrome.querySelector(".manga-reader-help-button .fa-icon"),
-      "the help glyph"
+      menu.querySelector(".popover-header .manga-reader-help-button .fa-icon"),
+      "the help glyph sits beside the options heading"
     ).toBeTruthy();
   });
 });

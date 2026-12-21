@@ -1,36 +1,10 @@
 /** The Stash-style string list used by the shop form. */
 import { React } from "@/ui/react";
-import { requirePluginApi } from "@/core/plugin-api";
 import { Button, FormControl, Icon, cx, solidGlyph } from "@/native/stash";
 import { nextRowId } from "./shop-draft";
 import { moveItem } from "./shop-model";
 import { useSortable } from "@/ui/use-sortable";
-
-/**
- * A Bootstrap tooltip around its trigger.
- *
- * Nothing to fall back to: `OverlayTrigger` and `Tooltip` come from the same
- * react-bootstrap module as the Button and Modal this dialog cannot draw without,
- * so a Stash that has those has these. (The unit tests' stand-in has neither, so
- * the guard below draws the bare trigger there.)
- */
-export function WithTip(props: { text: string; children: React.ReactNode }) {
-  const tipId = React.useId();
-  const Bootstrap = requirePluginApi().libraries.Bootstrap;
-  const Overlay = Bootstrap ? Bootstrap.OverlayTrigger : null;
-  const Tooltip = Bootstrap ? Bootstrap.Tooltip : null;
-
-  if (!Overlay || !Tooltip || !props.text) return <>{props.children}</>;
-
-  return (
-    <Overlay
-      placement="top"
-      overlay={<Tooltip id={"manga-tools-tip-" + tipId}>{props.text}</Tooltip>}
-    >
-      {props.children as never}
-    </Overlay>
-  );
-}
+import { Tip } from "@/ui/tip";
 
 /**
  * One string list, in Stash's `StringListInput` shape.
@@ -118,7 +92,7 @@ export function ListInput(props: {
             }
             key={ids[index]}
           >
-            <WithTip text={message}>
+            <Tip label={message}>
               <FormControl
                 id={props.idPrefix + "-" + index}
                 aria-label={props.label}
@@ -132,7 +106,7 @@ export function ListInput(props: {
                   if (!last && value.trim() === "") removeAt(index);
                 }}
               />
-            </WithTip>
+            </Tip>
             <div className="manga-tools-shop-list-actions">
               {orderable && !last ? (
                 <Button variant="secondary" className="drag-handle minimal">

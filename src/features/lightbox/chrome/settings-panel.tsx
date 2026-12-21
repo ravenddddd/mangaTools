@@ -2,6 +2,7 @@
 import { t } from "@/i18n";
 import { cx, FormSwitch, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";
+import { Tip } from "@/ui/tip";
 import {
   READING_MODES,
   WHEEL_ACTIONS,
@@ -134,21 +135,19 @@ function SwitchRow(props: {
   );
 }
 
-function Help() {
+function OptionsHelp() {
   const icon = solidGlyph("faQuestionCircle");
+  const label = t("mangaTools.reader.options.perMode");
   return (
-    <span className="manga-reader-help">
+    <Tip label={label}>
       <button
         type="button"
         className="manga-reader-help-button"
-        aria-label={t("mangaTools.reader.options.perMode")}
+        aria-label={label}
       >
         {icon ? <Icon icon={icon} /> : "?"}
       </button>
-      <span className="manga-reader-help-panel">
-        {t("mangaTools.reader.options.perMode")}
-      </span>
-    </span>
+    </Tip>
   );
 }
 
@@ -203,15 +202,15 @@ export function SettingsPanel(props: {
       )}
       data-menu="settings"
     >
-      <div className="popover-header">{t("mangaTools.reader.options")}</div>
+      <div className="popover-header">
+        {t("mangaTools.reader.options")}
+        <OptionsHelp />
+      </div>
       <div className="popover-body">
         <div className="form-group manga-reader-group">
-          <div className="manga-reader-heading-line">
-            <span className="manga-reader-group-label">
-              {t("mangaTools.reader.options.reading")}
-            </span>
-            <Help />
-          </div>
+          <span className="manga-reader-group-label">
+            {t("mangaTools.reader.options.reading")}
+          </span>
           <Pair
             halves={READING_SEGMENTS}
             current={settings.readingMode}

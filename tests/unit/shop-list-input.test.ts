@@ -42,6 +42,7 @@ describe("ListInput", () => {
     const bootstrap = Bootstrap as unknown as Record<string, unknown>;
     const overlay = bootstrap.OverlayTrigger;
     const tooltip = bootstrap.Tooltip;
+    const matchMedia = window.matchMedia;
     bootstrap.OverlayTrigger = (props: {
       children: React.ReactNode;
       overlay: React.ReactNode;
@@ -49,6 +50,9 @@ describe("ListInput", () => {
       React.createElement(React.Fragment, null, props.children, props.overlay);
     bootstrap.Tooltip = (props: { id: string; children: React.ReactNode }) =>
       React.createElement("span", { "data-tooltip": props.id }, props.children);
+    window.matchMedia = (() => ({
+      matches: true,
+    })) as unknown as typeof matchMedia;
     try {
       const view = render(listInput(["first problem", "second problem"]));
       const ids = () =>
@@ -64,6 +68,7 @@ describe("ListInput", () => {
     } finally {
       bootstrap.OverlayTrigger = overlay;
       bootstrap.Tooltip = tooltip;
+      window.matchMedia = matchMedia;
     }
   });
 });

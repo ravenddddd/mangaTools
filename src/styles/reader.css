@@ -470,50 +470,11 @@
   margin-bottom: 0.75rem;
 }
 
-/*
- * A group's heading and whatever stands beside it — the words in the label, and this panel's
- * one "?" after them — on one line.
- *
- * The row carries the space under the heading rather than the label, because the label is now
- * a flex item in it: its own margin-bottom would push the "?" off the heading's line instead
- * of holding the next row away.
- */
-
-.manga-reader-heading-line {
-  display: flex;
-  align-items: baseline;
-  margin-bottom: 0.6rem;
-}
-
-.manga-reader-heading-line > .manga-reader-group-label {
-  margin-bottom: 0;
-}
-
-/*
- * The "?" beside a heading, and the note it opens.
- *
- * The settings page has one of these already — see `.manga-tools-help` in mangaTools.css, and
- * this is the same thing in this panel's clothes: the same glyph, at the same size and colour,
- * with the same cursor, because a reader who has met the one should recognise the other. What
- * is not the same is where the note opens: that one has a page's width to open sideways into,
- * and this one lives in a narrow popover, so the note hangs *below* its heading — and takes
- * the card's own fill and border rather than inventing a second look for the same thing.
- *
- * Opening is the stylesheet's job, and it is hover plus `:focus-visible` for a keyboard:
- * nothing here is stateful, which matters because this panel is drawn from the reader's state
- * on every change.
- */
-
-.manga-reader-help {
-  position: relative;
-  display: inline-flex;
-  vertical-align: middle;
-  margin-left: 0.4rem;
-}
-
+/* The "?" beside the options heading; its note is a Bootstrap tooltip. */
 .manga-reader-help-button {
   display: inline-flex;
   align-items: center;
+  margin-left: 0.4rem;
   padding: 0;
   border: 0;
   background: none;
@@ -521,59 +482,17 @@
   cursor: help;
   font-size: 0.85em;
   line-height: 1;
+  vertical-align: middle;
 }
 
 .manga-reader-help-button:hover {
   color: #f5f8fa;
 }
 
-/*
- * What the glyph is actually sized by.
- *
- * Two of Stash's own rules reach in here. The unscoped `.fa-icon { margin: 0 0.4rem }` of its
- * index.scss — the same note the settings page's rule carries — and, in a lightbox,
- * `.Lightbox-header .fa-icon { width: 1.5rem; height: 1.5rem }`: the size of the *header's*
- * buttons, which this "?" is not. That one has the same specificity as a single-class rule of
- * this panel's, so `font-size: 0.85em` beside it did nothing at all and the glyph came out at
- * a header button's size — which is what that rule was doing nothing about.
- *
- * So the size is said here, in `em` of the button's own 0.85em: the glyph scales with the word
- * it stands beside, which is what every other icon in this plugin does. The wrapper is in the
- * selector to outrank Stash's rule rather than to describe anything.
- */
-
-.manga-reader-help .manga-reader-help-button .fa-icon {
+.manga-reader-chrome .manga-reader-help-button .fa-icon {
   margin: 0;
   width: 1em;
   height: 1em;
-}
-
-.manga-reader-help-panel {
-  display: none;
-  position: absolute;
-  left: 0;
-  top: 100%;
-  z-index: 30;
-  width: 15rem;
-  margin-top: 0.4rem;
-  padding: 10px;
-  border: 1px solid rgba(0, 0, 0, 0.6);
-  border-radius: 3px;
-  background: #202b33;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-  color: #f5f8fa;
-  /* The heading it hangs under is letter-spaced, and the note is prose: put back what a
-     heading's own type would otherwise hand down. */
-  font-size: 0.95rem;
-  font-weight: normal;
-  letter-spacing: normal;
-  line-height: 1.5;
-  white-space: normal;
-}
-
-.manga-reader-help:hover .manga-reader-help-panel,
-.manga-reader-help-button:focus-visible + .manga-reader-help-panel {
-  display: block;
 }
 
 /*
