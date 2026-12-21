@@ -12,13 +12,11 @@ import {
   DEFAULT_SETTINGS,
   defaultProfile,
   parseSettings,
-} from "../../src/features/lightbox/settings";
-import {
   PROGRESS_HOLD_MS,
   PROGRESS_IDLE_MAX_MS,
   PROGRESS_IDLE_MS,
   PROGRESS_NEVER,
-} from "../../src/features/lightbox/chrome/progress";
+} from "../../src/features/lightbox/settings";
 
 const MODES = ["single", "double", "scroll"] as const;
 
@@ -39,7 +37,9 @@ const storedSettings = ({
 
 /** The settings a stored set reads back to */
 const at = (profile: Record<string, unknown>, mode = "single") =>
-  parseSettings(storedSettings({ profiles: { [mode]: profile } }));
+  parseSettings(
+    storedSettings({ readingMode: mode, profiles: { [mode]: profile } })
+  );
 
 describe("settings are parsed defensively", () => {
   it("reads nothing at all as the defaults", () => {
@@ -76,16 +76,24 @@ describe("settings are parsed defensively", () => {
   });
 
   it("falls back per field, so a set can grow", () => {
-    expect(at({ coverAlone: false }).coverAlone).toBe(false);
+    expect(at({ coverAlone: false }, "double").coverAlone).toBe(false);
     expect(at({ fade: false }).fade).toBe(false);
     expect(
-      at({ fade: false }).coverAlone,
+      at({ fade: false }, "double").coverAlone,
       "a field the stored set does not mention is its default"
     ).toBe(true);
     expect(
-      at({ coverAlone: "yes" }).coverAlone,
+      at({ coverAlone: "yes" }, "double").coverAlone,
       "while a value of the wrong type is not a setting at all"
     ).toBe(true);
+  });
+
+  it("keeps each mode's fields to itself", () => {
+    expect(at({ coverAlone: false }, "single").coverAlone).toBeUndefined();
+    expect(at({ coverAlone: false }, "scroll").coverAlone).toBeUndefined();
+    expect(at({ direction: "ltr" }, "scroll").direction).toBeUndefined();
+    expect(at({ fade: false }, "scroll").fade).toBeUndefined();
+    expect(at({ direction: "ltr" }, "double").direction).toBe("ltr");
   });
 
   it("reads only one of the three modes, and no other value", () => {
@@ -116,11 +124,10 @@ describe("settings are parsed defensively", () => {
         fade: false,
       })
     );
-    expect(legacy.readingMode).toBe("double");
-    expect(
-      { ...legacy, readingMode: "single" },
-      "…and nothing else of it is read"
-    ).toStrictEqual(DEFAULT_SETTINGS);
+    expect(legacy, "…and nothing else of it is read").toStrictEqual({
+      readingMode: "double",
+      ...defaultProfile("double"),
+    });
   });
 
   it("reads the reading direction, falling back to right-to-left", () => {

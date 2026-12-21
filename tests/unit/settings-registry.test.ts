@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import registry from "../../src/core/settings.json";
+import type { MangaReaderStoredSettings } from "../../src/features/lightbox/types";
 import {
   SETTING_KEYS,
   parseFlag,
@@ -41,5 +42,22 @@ describe("the settings registry", () => {
   it("returns the registry default for a blank string", () => {
     expect(settingText({}, "enabledLanguages")).toBe("");
     expect(settingDefault("icons")).toMatchObject({ mark: "m" });
+  });
+
+  it("keeps a separate reader default for each reading mode", () => {
+    const defaults = settingDefault(
+      "readerSettings"
+    ) as MangaReaderStoredSettings;
+    expect(defaults).toMatchObject({
+      readingMode: "single",
+      profiles: {
+        single: { wheel: { plain: "turn" } },
+        double: { wheel: { plain: "turn" } },
+        scroll: { wheel: { plain: "scroll" } },
+      },
+    });
+    expect(defaults.profiles.single).not.toHaveProperty("coverAlone");
+    expect(defaults.profiles.scroll).not.toHaveProperty("direction");
+    expect(defaults.profiles.scroll).not.toHaveProperty("fade");
   });
 });

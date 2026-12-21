@@ -1959,7 +1959,8 @@ The reader half's settings are in the plugin config too, as one JSON string unde
 `readerSettings` — written by the lightbox, where they are changed, rather than from
 the settings page. They used to be this browser's, in `localStorage`, and they are not
 read from there any more: a library nobody has written to has no settings, and the
-reader starts from its defaults. See `features/lightbox/settings.ts`.
+reader starts from its defaults. Those defaults are in `core/settings.json`, with a set
+written out for each way of reading; see `features/lightbox/settings.ts` for the parser.
 
 `tsc` plays no part in producing that file — it only type-checks, and esbuild
 strips types without reading them, so a name that does not exist compiles fine

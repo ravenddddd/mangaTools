@@ -16,8 +16,7 @@ import type {
   MangaReaderSettings,
   MangaReaderWheelGesture,
 } from "@/features/lightbox/types";
-import { isDirection } from "../settings";
-import { PROGRESS_IDLE_MAX_MS, PROGRESS_NEVER } from "./progress";
+import { isDirection, PROGRESS_IDLE_MAX_MS, PROGRESS_NEVER } from "../settings";
 import type { ChromeHandlers } from "./types";
 
 const READING_OPTIONS: Record<
@@ -262,13 +261,13 @@ export function SettingsPanel(props: {
               <SwitchRow
                 id="manga-reader-cover-alone"
                 textId="mangaTools.reader.options.reading.double.coverAlone"
-                checked={settings.coverAlone}
+                checked={Boolean(settings.coverAlone)}
                 onChange={(coverAlone) => handlers.onSetting({ coverAlone })}
               />
               <SwitchRow
                 id="manga-reader-detect-spreads"
                 textId="mangaTools.reader.options.reading.double.detectSpreads"
-                checked={settings.detectSpreads}
+                checked={Boolean(settings.detectSpreads)}
                 onChange={(detectSpreads) =>
                   handlers.onSetting({ detectSpreads })
                 }
@@ -276,7 +275,7 @@ export function SettingsPanel(props: {
               <SwitchRow
                 id="manga-reader-offset"
                 textId="mangaTools.reader.options.reading.double.offset"
-                checked={settings.offset}
+                checked={Boolean(settings.offset)}
                 onChange={(offset) => handlers.onOffset(offset)}
               />
             </>

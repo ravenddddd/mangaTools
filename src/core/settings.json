@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Every plugin setting Stash stores under configuration.plugins.mangaTools. This is the one place a key's type and default are written down; readers take their defaults from here instead of spelling one at the call site. `shops` has a null default because its built-in list is domain data in shop-model.ts; `icons` is also the default icon choices.",
+  "about": "Every plugin setting Stash stores under configuration.plugins.mangaTools. This is the one place a key's type and default are written down; readers take their defaults from here instead of spelling one at the call site. `shops` has a null default because its built-in list is domain data in shop-model.ts; `icons` is also the default icon choices; `readerSettings` holds the default profile for each reading mode.",
   "keys": {
     "uiLocale": { "type": "string", "default": "" },
     "enabledLanguages": { "type": "string", "default": "" },
@@ -37,6 +37,38 @@
     "openDetailsBlock": { "type": "bool", "default": false },
     "openEditBlock": { "type": "bool", "default": true },
     "hidePerformers": { "type": "bool", "default": true },
-    "readerSettings": { "type": "string", "default": "" }
+    "readerSettings": {
+      "type": "json",
+      "default": {
+        "readingMode": "single",
+        "profiles": {
+          "single": {
+            "direction": "rtl",
+            "fade": true,
+            "showProgress": true,
+            "showChapterMarks": true,
+            "progressIdleMs": 2000,
+            "wheel": { "plain": "turn", "shift": "scroll", "ctrl": "zoom" }
+          },
+          "double": {
+            "direction": "rtl",
+            "coverAlone": true,
+            "detectSpreads": true,
+            "offset": false,
+            "fade": true,
+            "showProgress": true,
+            "showChapterMarks": true,
+            "progressIdleMs": 2000,
+            "wheel": { "plain": "turn", "shift": "scroll", "ctrl": "zoom" }
+          },
+          "scroll": {
+            "showProgress": true,
+            "showChapterMarks": true,
+            "progressIdleMs": 2000,
+            "wheel": { "plain": "scroll", "shift": "turn", "ctrl": "zoom" }
+          }
+        }
+      }
+    }
   }
 }

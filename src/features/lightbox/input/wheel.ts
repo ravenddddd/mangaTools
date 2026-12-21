@@ -134,19 +134,3 @@ export function withWheelAction(
 ): MangaReaderWheelBindings {
   return { ...wheel, [gesture]: action };
 }
-
-/**
- * The three chords as a reader who has never touched them has them, for one way of reading.
- *
- * The column is the one mode where the plain wheel is the reading gesture: it scrolls, and
- * freely — so the chord a reader holds down is the one that goes a page at a time. In front
- * of a screen it is the other way round, which is what this plugin has always done: the
- * wheel turns the page, and shift goes up and down a tall one.
- */
-export function defaultWheel(
-  mode: MangaReaderReadingMode
-): MangaReaderWheelBindings {
-  return mode === "scroll"
-    ? { plain: "scroll", shift: "turn", ctrl: "zoom" }
-    : { plain: "turn", shift: "scroll", ctrl: "zoom" };
-}

@@ -60,59 +60,13 @@ export type MangaReaderDirection = "rtl" | "ltr";
 /**
  * **What a reader has set for one way of reading.**
  *
- * Everything in the lightbox's options panel except the way of reading itself: which way the
- * pages read, how the pages are paired, how a screen arrives, what the progress bar does, and
- * what the wheel's three chords are bound to. Switching the way you are reading switches which
- * of these three sets the panel is showing and editing, which is what the note beside the
- * Reading group says — a wheel that turns a page is right in front of a screen and is a jump in
- * a column, and one set of settings cannot be both.
- *
- * The pairing's own three are in here too, and are only ever *read* while two pages are being
- * paired. They are here because the rule is worth more than the exception: everything but the
- * mode chooser is per mode.
+ * Everything in the lightbox's options panel except the way of reading itself, kept once
+ * per mode. Which fields a mode has follows what its panel shows: the progress bar and the
+ * wheel are in all three, the reading direction and fade belong to the screen modes, and
+ * the pairing rules belong only to double pages. A mode's default in `core/settings.json`
+ * has only the fields that mode uses.
  */
 export interface MangaReaderProfile {
-  direction: MangaReaderDirection;
-  coverAlone: boolean;
-  detectSpreads: boolean;
-  offset: boolean;
-  fade: boolean;
-  showProgress: boolean;
-  showChapterMarks: boolean;
-  progressIdleMs: number;
-  wheel: MangaReaderWheelBindings;
-}
-
-/** The three sets, one per way of reading. See MangaReaderProfile */
-export type MangaReaderProfiles = {
-  [mode in MangaReaderReadingMode]: MangaReaderProfile;
-};
-
-/** What a chord does once the mode and the reader's setting have both been asked */
-export type MangaReaderWheelEffect =
-  | "turn"
-  | "zoom"
-  | "pan"
-  | "scroll"
-  | "none";
-
-export interface MangaReaderSettings {
-  /** Which of the three ways the pages are laid out. See MangaReaderReadingMode */
-  readingMode: MangaReaderReadingMode;
-  /** Which side the earlier page sits on and which edge turns forward. */
-  direction: MangaReaderDirection;
-  /** Whether the first page is given a screen of its own. */
-  coverAlone: boolean;
-  /** Whether a page wider than it is tall is taken for a spread. */
-  detectSpreads: boolean;
-  /** Whether a screen fades in at all. The length is FADE_MS, and is not a choice. */
-  fade: boolean;
-  /**
-   * Whether the pairing starts one page over, for a gallery whose pages are grouped
-   * wrongly — the escape hatch for a page that was taken for a spread and was not
-   * one. It is a reading preference, not a property of the book.
-   */
-  offset: boolean;
   /**
    * Whether the progress bar is drawn at all.
    *
@@ -123,13 +77,21 @@ export interface MangaReaderSettings {
    */
   showProgress: boolean;
   /**
+   * Whether the bar marks where each chapter begins.
+   *
+   * The ticks, and nothing else: the chapter menu in the header and the name the drag's
+   * bubble says are about the chapters rather than about the bar, and they stay whatever
+   * this says. Hidden with the bar, since there is nothing to draw them on then.
+   */
+  showChapterMarks: boolean;
+  /**
    * How long the bar stays after the last thing that woke it, in milliseconds.
    *
    * Two of its values are not lengths of time, and are the two ends of the slider that sets
    * it: 0 is "only while the pointer is on it" — under which a turn does not bring the bar
    * out at all, since there would be nobody pointing at it — and -1 is "never hide".
    * Anything between them is how long it lingers. See PROGRESS_HOLD_MS and PROGRESS_NEVER
-   * in progress.tsx, which is where the bar reads it.
+   * in settings.ts.
    */
   progressIdleMs: number;
   /**
@@ -141,14 +103,59 @@ export interface MangaReaderSettings {
    * only this module and settings.ts know that there are three of each.
    */
   wheel: MangaReaderWheelBindings;
+  /** Which side the earlier page sits on and which edge turns forward; absent in the column. */
+  direction?: MangaReaderDirection;
+  /** Whether a screen fades in at all; absent in the column. The length is FADE_MS. */
+  fade?: boolean;
+  /** Whether the first page is given a screen of its own; double pages only. */
+  coverAlone?: boolean;
+  /** Whether a page wider than it is tall is taken for a spread; double pages only. */
+  detectSpreads?: boolean;
   /**
-   * Whether the bar marks where each chapter begins.
-   *
-   * The ticks, and nothing else: the chapter menu in the header and the name the drag's
-   * bubble says are about the chapters rather than about the bar, and they stay whatever
-   * this says. Hidden with the bar, since there is nothing to draw them on then.
+   * Whether the pairing starts one page over, for a gallery whose pages are grouped
+   * wrongly — the escape hatch for a page that was taken for a spread and was not
+   * one. It is a reading preference, not a property of the book; double pages only.
    */
-  showChapterMarks: boolean;
+  offset?: boolean;
+}
+
+/** A screen mode's profile: single pages and double pages share these */
+export interface MangaReaderScreenProfile extends MangaReaderProfile {
+  direction: MangaReaderDirection;
+  fade: boolean;
+}
+
+/** Double pages add the pairing rules */
+export interface MangaReaderDoubleProfile extends MangaReaderScreenProfile {
+  coverAlone: boolean;
+  detectSpreads: boolean;
+  offset: boolean;
+}
+
+/** The three sets, one per way of reading, each with only the fields it uses */
+export type MangaReaderProfiles = {
+  single: MangaReaderScreenProfile;
+  double: MangaReaderDoubleProfile;
+  scroll: MangaReaderProfile;
+};
+
+/** The stored shape: the mode in hand and its table of per-mode profiles */
+export interface MangaReaderStoredSettings {
+  readingMode: MangaReaderReadingMode;
+  profiles: MangaReaderProfiles;
+}
+
+/** What a chord does once the mode and the reader's setting have both been asked */
+export type MangaReaderWheelEffect =
+  | "turn"
+  | "zoom"
+  | "pan"
+  | "scroll"
+  | "none";
+
+export interface MangaReaderSettings extends MangaReaderProfile {
+  /** Which of the three ways the pages are laid out. See MangaReaderReadingMode */
+  readingMode: MangaReaderReadingMode;
 }
 
 /** What is being read: the pages, where the reader is, and where its chapters are. */

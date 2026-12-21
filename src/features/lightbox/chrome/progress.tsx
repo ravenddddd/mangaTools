@@ -39,6 +39,11 @@ import { flushSyncWork, mountRoot, React, type ReactRoot } from "@/ui/react";
 import { cx } from "@/native/stash";
 import type { MangaReaderPlacedChapter } from "@/features/chapters/chapters";
 import { SELECTOR_DISPLAY } from "../stash/stash-lightbox";
+import {
+  PROGRESS_HOLD_MS,
+  PROGRESS_IDLE_MS,
+  PROGRESS_NEVER,
+} from "../settings";
 import { chapterName } from "./chapter-name";
 
 /** Everything the bar draws from, gathered at the moment it is drawn */
@@ -110,33 +115,6 @@ export interface ProgressState {
  * is how long the pictures are given, which is what a jump costs.
  */
 export const PROGRESS_SCRUB_MS = 120;
-
-/**
- * How long the bar is left alone before it gets out of the way, in milliseconds.
- *
- * The **default** rather than the rule: the reader can wind this clock, and the setting is
- * `progressIdleMs` — see PROGRESS_HOLD_MS and PROGRESS_NEVER for the two values of it that
- * are not lengths of time.
- */
-export const PROGRESS_IDLE_MS = 2000;
-
-/**
- * The two ends of that clock, neither of which is a length of time.
- *
- * `PROGRESS_HOLD_MS` is "no clock, and no lingering": the bar is a control that is there
- * while the pointer is on it and gone when it leaves, which is the one setting under which
- * a *turn* does not bring it out — there would be nobody pointing at it to read it. Every
- * other value leaves the turn alone and only decides how long the bar stays afterwards.
- *
- * `PROGRESS_NEVER` is the other end, and it is the one setting that also decides what
- * happens *before* anything: the bar is up from the moment a lightbox's pages have been
- * measured, without waiting for a turn or a pointer — see the wake in `update`.
- */
-export const PROGRESS_HOLD_MS = 0;
-export const PROGRESS_NEVER = -1;
-
-/** The longest the reader can ask for, in milliseconds — the slider's top step but one */
-export const PROGRESS_IDLE_MAX_MS = 10000;
 
 /**
  * Where a page sits on the bar, as a fraction — see the note above.

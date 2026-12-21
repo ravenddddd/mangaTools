@@ -16,7 +16,8 @@
  * wheel is how the column is scrolled. So the stored object is the mode and a table of three
  * sets, and what the rest of the plugin reads is the set for the mode in hand — flat, one
  * value per name, because everything that reads a setting reads `settings.fade` and has no
- * business knowing there are three of each.
+ * business knowing there are three of each. The defaults for all three sets are written out
+ * in `core/settings.json`, beside every other plugin setting's default.
  *
  * There is no migration: a library with no settings in it reads as the defaults, the first
  * change writes the whole of them, and a settings object written by an older build — flat,
@@ -26,25 +27,28 @@
 import {
   type MangaReaderDirection,
   type MangaReaderProfile,
-  type MangaReaderProfiles,
   type MangaReaderReadingMode,
   type MangaReaderSettings,
+  type MangaReaderStoredSettings,
   type MangaReaderWheelBindings,
 } from "./types";
-import {
-  PROGRESS_HOLD_MS,
-  PROGRESS_IDLE_MAX_MS,
-  PROGRESS_IDLE_MS,
-  PROGRESS_NEVER,
-} from "./chrome/progress";
-import {
-  READING_MODES,
-  WHEEL_GESTURES,
-  defaultWheel,
-  isWheelAction,
-} from "./input/wheel";
+import { READING_MODES, WHEEL_GESTURES, isWheelAction } from "./input/wheel";
 import { settings } from "@/core/settings";
+import { settingDefault } from "@/core/settings-registry";
 import { requestReaderSettingsWrite } from "@/core/reader-settings-bridge";
+
+type ProfileTable = Record<MangaReaderReadingMode, MangaReaderProfile>;
+
+const READER_DEFAULTS = settingDefault(
+  "readerSettings"
+) as MangaReaderStoredSettings;
+
+const PROFILE_KEYS = Object.fromEntries(
+  READING_MODES.map((mode) => [
+    mode,
+    Object.keys(READER_DEFAULTS.profiles[mode]),
+  ])
+) as Record<MangaReaderReadingMode, (keyof MangaReaderProfile)[]>;
 
 /**
  * How long a screen takes to arrive, in milliseconds.
@@ -57,46 +61,29 @@ import { requestReaderSettingsWrite } from "@/core/reader-settings-bridge";
  */
 export const FADE_MS = 200;
 
-/**
- * Everything one way of reading is set to, as a reader who has never touched it has it.
- *
- * The mode itself is not in here — it is the thing that chooses between these — and neither
- * is the reading half's own on/off, which belongs to the managing half. What is here is what
- * the options panel holds: how the pages are paired, how a screen arrives, what the progress
- * bar does, and what the wheel's chords are bound to.
- *
- * The three that are **on**, and the mode itself, are what this plugin has always done: a
- * switch that arrives with a new version is not the place to change what a reader already
- * has. Off is what the reader asks for.
- */
+/** The two ends of the progress bar's idle slider, neither a length of time. */
+export const PROGRESS_HOLD_MS = 0;
+export const PROGRESS_NEVER = -1;
+
+/** The longest progress-bar idle duration the slider offers. */
+export const PROGRESS_IDLE_MAX_MS = 10000;
+
+/** Everything one way of reading is set to, as a reader who has never touched it has it. */
 export function defaultProfile(
   mode: MangaReaderReadingMode
 ): MangaReaderProfile {
-  return {
-    direction: "rtl",
-    coverAlone: true,
-    detectSpreads: true,
-    offset: false,
-    fade: true,
-    showProgress: true,
-    showChapterMarks: true,
-    progressIdleMs: PROGRESS_IDLE_MS,
-    wheel: defaultWheel(mode),
-  };
+  const profile = READER_DEFAULTS.profiles[mode];
+  return { ...profile, wheel: { ...profile.wheel } };
 }
-
-const DEFAULT_PROFILE = defaultProfile("single");
 
 /** The settings a reader who has never been asked reads as, in the mode that opens first */
 export const DEFAULT_SETTINGS: MangaReaderSettings = {
-  readingMode: "single",
-  ...DEFAULT_PROFILE,
+  readingMode: READER_DEFAULTS.readingMode,
+  ...defaultProfile(READER_DEFAULTS.readingMode),
 };
 
-/** The keys a way of reading keeps, derived from its default shape */
-const PROFILE_KEYS = Object.keys(
-  DEFAULT_PROFILE
-) as (keyof MangaReaderProfile)[];
+/** How long the progress bar waits before it hides, in milliseconds. */
+export const PROGRESS_IDLE_MS = DEFAULT_SETTINGS.progressIdleMs;
 
 /** Stored JSON as an object, or an empty one when it is anything else at all */
 function settingsObject(raw: string | null): Record<string, unknown> {
@@ -148,7 +135,7 @@ function readProfile(
   const flag = (key: keyof MangaReaderProfile): boolean =>
     typeof at[key] === "boolean"
       ? (at[key] as boolean)
-      : (fallback[key] as boolean);
+      : fallback[key] === true;
 
   /**
    * How long the bar stays, in milliseconds — with the two ends of it that are not lengths of
@@ -186,23 +173,33 @@ function readProfile(
     return chords;
   };
 
-  return {
-    direction: isDirection(at.direction) ? at.direction : fallback.direction,
-    coverAlone: flag("coverAlone"),
-    detectSpreads: flag("detectSpreads"),
-    offset: flag("offset"),
-    fade: flag("fade"),
+  const profile: MangaReaderProfile = {
     showProgress: flag("showProgress"),
     showChapterMarks: flag("showChapterMarks"),
     progressIdleMs: idleMs(),
     wheel: wheel(),
   };
+
+  if (mode !== "scroll") {
+    profile.direction = isDirection(at.direction)
+      ? at.direction
+      : fallback.direction;
+    profile.fade = flag("fade");
+  }
+
+  if (mode === "double") {
+    profile.coverAlone = flag("coverAlone");
+    profile.detectSpreads = flag("detectSpreads");
+    profile.offset = flag("offset");
+  }
+
+  return profile;
 }
 
 /** The three sets as they are stored, every field and cell filled from the defaults */
-function storedProfiles(raw: string | null): MangaReaderProfiles {
+function storedProfiles(raw: string | null): ProfileTable {
   const stored = settingsObject(raw);
-  const profiles = {} as MangaReaderProfiles;
+  const profiles = {} as ProfileTable;
 
   for (const mode of READING_MODES) profiles[mode] = readProfile(stored, mode);
 
@@ -273,10 +270,8 @@ export function writeSettings(
     const mode = merged.readingMode;
     const profile: MangaReaderProfile = { ...profiles[mode] };
 
-    for (const key of PROFILE_KEYS) {
+    for (const key of PROFILE_KEYS[mode]) {
       if (key in next) {
-        // One key at a time, and the types line up by construction: PROFILE_KEYS is exactly
-        // the set of fields a profile has and a MangaReaderSettings carries.
         (profile[key] as MangaReaderProfile[typeof key]) = merged[key];
       }
     }
