@@ -835,12 +835,9 @@ sub-rows appear only while the switch they belong to is on**:
 
 | Section | Holds |
 |---|---|
-| **Reader** | the lightbox takeover switch and, under it, physical pages, fixed on and disabled; a boxed note says the lightbox's own settings are changed on the lightbox |
-| **Chapters** | the Chapters-tab switch, and — inside its description — a boxed note on what it commits to: from then on, editing chapters does not touch Stash's own chapter rows |
-| **Shops** | the shop-links switch and, under it, the recognised-shop list with its editor |
-| **Fields** | the master switch; one switch per field, with the language's own settings under it; and the sidebar filters last |
-| **How the manga info is shown** | how each of the two Manga info blocks opens, and whether the edit page hides the performers field |
-| **Mark and icons** | three siblings under a heading — unmarking, what unmarking clears, the mark on covers — and the row that opens the icon dialog |
+| **Interface** | the plugin interface-language picker, the row that opens the icon dialog, and how each Manga info block opens plus whether the edit page hides the performers field |
+| **Fields** | a plain "The manga mark" row that folds the three mark rows under it, the master switch with one switch per field and the sidebar filters, and the shop-links switch with its editor |
+| **Reader** | the lightbox takeover switch with physical pages under it, fixed on and disabled, and the Chapters-tab switch; boxed notes say where the lightbox's own settings live and that editing chapters does not touch Stash's chapter rows |
 | **Maintenance** | the row that queues the task removing this plugin's fields |
 
 Hiding is not writing. A switch turned off and on again comes back with exactly the
@@ -863,8 +860,8 @@ a second layer of hiding was in the way.)
 indented and is not drawn smaller: Stash's `.setting-group` wrapper — which indents
 everything after its first row — is not used, so the page is one flat list and every
 switch lands on the same vertical line. A heading that is not a switch ("The manga
-mark", "How the manga info is shown") is a row too — a `.setting` with no control —
-so it is ruled and spaced like the rows around it.
+mark") is a row too — a `.setting` with no control — so it is ruled and spaced
+like the rows around it.
 
 **The line is Stash's own, under each row but the card's last.** Each section is a
 card of rows, and a row is closed by a one-pixel line; the card's border closes the
@@ -934,10 +931,8 @@ misleading flag. The name chip is the same one an unrecognised value already
 renders.
 
 **The three rows that are not fields** — the two block defaults and the performers
-field — are under a heading of their own inside the group, because they are about how
-the manga info is shown rather than about any one field. The group only appears while
-at least one field is on: a page the plugin draws no fields on is a page those three
-are not about either, and the performers row is left alone with them.
+field — live in the Interface section, because they are about the pages rather than
+about any one field.
 
 **Two settings, two questions: which fields the plugin manages, and which filters the
 sidebar offers.** `sidebarFilters` (0.9.56) is the second, the last row under 自定义字段,

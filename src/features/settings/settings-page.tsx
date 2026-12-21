@@ -11,6 +11,7 @@ import {
   BooleanSetting,
   MultiSelectSetting,
   SelectSetting,
+  SettingGroup,
   SettingNote,
   SettingSection,
   SettingSwitch,
@@ -94,73 +95,58 @@ export function MangaToolsSettings() {
           options={localeChoices}
           onChange={(next) => persist({ uiLocale: next })}
         />
-      </SettingSection>
-      <SettingSection heading={t("mangaTools.settings.sections.reader")}>
-        {/* Physical pages changes what a page is, so it lives under the
-            lightbox takeover. It is mandatory and drawn as a fixed on switch. */}
-        <SettingSwitch
-          id="mangaTools-readerTakeover"
-          heading={t("mangaTools.settings.readerTakeover.heading")}
-          subHeading={
-            <>
-              {t("mangaTools.settings.readerTakeover.description")}
-              <SettingNote>
-                {t("mangaTools.settings.readerTakeover.note")}
-              </SettingNote>
-            </>
-          }
-          checked={settings.readerTakeover}
-          onChange={writeFlag("readerTakeover")}
-        >
-          <BooleanSetting
-            id="mangaTools-physicalPages"
-            heading={t("mangaTools.settings.physicalPages.heading")}
-            subHeading={
-              <>
-                {t("mangaTools.settings.physicalPages.description")}
-                <SettingNote>
-                  {t("mangaTools.settings.physicalPages.note")}
-                </SettingNote>
-              </>
-            }
-            checked
-            disabled
-            onChange={() => undefined}
-          />
-        </SettingSwitch>
-      </SettingSection>
-
-      <SettingSection heading={t("native.chapters")}>
-        <SettingSwitch
-          id="mangaTools-manageChapters"
-          heading={t("mangaTools.settings.manageChapters.heading")}
-          subHeading={
-            <>
-              {t("mangaTools.settings.manageChapters.description")}
-              <SettingNote>
-                {t("mangaTools.settings.manageChapters.note")}
-              </SettingNote>
-            </>
-          }
-          checked={settings.manageChapters}
-          onChange={writeFlag("manageChapters")}
+        <IconsSetting persist={persist} />
+        <BooleanSetting
+          id="mangaTools-openDetailsBlock"
+          heading={t("mangaTools.settings.openDetailsBlock.heading")}
+          checked={settings.openDetailsBlock}
+          onChange={writeFlag("openDetailsBlock")}
         />
-      </SettingSection>
-
-      <SettingSection heading={t("mangaTools.settings.sections.shops")}>
-        <SettingSwitch
-          id="mangaTools-shopLinks"
-          heading={t("mangaTools.settings.shopLinks.heading")}
-          subHeading={t("mangaTools.settings.shopLinks.description")}
-          checked={settings.shopLinks}
-          onChange={writeFlag("shopLinks")}
-          leading={
-            settings.shopLinks ? <ShopsSetting persist={persist} /> : null
-          }
+        <BooleanSetting
+          id="mangaTools-openEditBlock"
+          heading={t("mangaTools.settings.openEditBlock.heading")}
+          checked={settings.openEditBlock}
+          onChange={writeFlag("openEditBlock")}
+        />
+        <BooleanSetting
+          id="mangaTools-hidePerformers"
+          heading={t("mangaTools.settings.hidePerformers.heading")}
+          subHeading={t("mangaTools.settings.hidePerformers.description")}
+          checked={settings.hidePerformers}
+          onChange={writeFlag("hidePerformers")}
         />
       </SettingSection>
 
       <SettingSection heading={t("mangaTools.settings.sections.fields")}>
+        <SettingGroup
+          id="mangaTools-mark"
+          heading={t("mangaTools.settings.mark.heading")}
+        >
+          <BooleanSetting
+            id="mangaTools-confirmUnmark"
+            heading={t("mangaTools.settings.confirmUnmark.heading")}
+            checked={settings.confirmUnmark}
+            onChange={writeFlag("confirmUnmark")}
+          />
+          <BooleanSetting
+            id="mangaTools-deleteOnUnmark"
+            heading={t("mangaTools.settings.deleteOnUnmark.heading")}
+            subHeading={t("mangaTools.settings.deleteOnUnmark.description")}
+            checked={settings.deleteOnUnmark}
+            onChange={writeFlag("deleteOnUnmark")}
+          />
+          <BooleanSetting
+            id="mangaTools-coverIcon"
+            heading={t("mangaTools.settings.coverIcon.heading")}
+            help={{
+              text: t("mangaTools.settings.coverIcon.help"),
+              example: "mark",
+            }}
+            checked={settings.coverIcon}
+            onChange={writeFlag("coverIcon")}
+          />
+        </SettingGroup>
+
         <SettingSwitch
           id="mangaTools-fields"
           heading={t("mangaTools.settings.fields.heading")}
@@ -257,58 +243,66 @@ export function MangaToolsSettings() {
           {/* Under the fields switch because it only applies while fields are on. */}
           <SidebarFiltersSetting persist={persist} />
         </SettingSwitch>
-      </SettingSection>
 
-      <SettingSection heading={t("mangaTools.settings.display.heading")}>
-        {/* Display settings stay visible when custom fields are off. */}
-        <BooleanSetting
-          id="mangaTools-openDetailsBlock"
-          heading={t("mangaTools.settings.openDetailsBlock.heading")}
-          checked={settings.openDetailsBlock}
-          onChange={writeFlag("openDetailsBlock")}
-        />
-        <BooleanSetting
-          id="mangaTools-openEditBlock"
-          heading={t("mangaTools.settings.openEditBlock.heading")}
-          checked={settings.openEditBlock}
-          onChange={writeFlag("openEditBlock")}
-        />
-        <BooleanSetting
-          id="mangaTools-hidePerformers"
-          heading={t("mangaTools.settings.hidePerformers.heading")}
-          subHeading={t("mangaTools.settings.hidePerformers.description")}
-          checked={settings.hidePerformers}
-          onChange={writeFlag("hidePerformers")}
+        <SettingSwitch
+          id="mangaTools-shopLinks"
+          heading={t("mangaTools.settings.shopLinks.heading")}
+          subHeading={t("mangaTools.settings.shopLinks.description")}
+          checked={settings.shopLinks}
+          onChange={writeFlag("shopLinks")}
+          leading={
+            settings.shopLinks ? <ShopsSetting persist={persist} /> : null
+          }
         />
       </SettingSection>
 
-      <SettingSection heading={t("mangaTools.settings.sections.mark")}>
-        <BooleanSetting
-          id="mangaTools-confirmUnmark"
-          heading={t("mangaTools.settings.confirmUnmark.heading")}
-          checked={settings.confirmUnmark}
-          onChange={writeFlag("confirmUnmark")}
+      <SettingSection heading={t("mangaTools.settings.sections.reader")}>
+        {/* Physical pages changes what a page is, so it lives under the
+            lightbox takeover. It is mandatory and drawn as a fixed on switch. */}
+        <SettingSwitch
+          id="mangaTools-readerTakeover"
+          heading={t("mangaTools.settings.readerTakeover.heading")}
+          subHeading={
+            <>
+              {t("mangaTools.settings.readerTakeover.description")}
+              <SettingNote>
+                {t("mangaTools.settings.readerTakeover.note")}
+              </SettingNote>
+            </>
+          }
+          checked={settings.readerTakeover}
+          onChange={writeFlag("readerTakeover")}
+        >
+          <BooleanSetting
+            id="mangaTools-physicalPages"
+            heading={t("mangaTools.settings.physicalPages.heading")}
+            subHeading={
+              <>
+                {t("mangaTools.settings.physicalPages.description")}
+                <SettingNote>
+                  {t("mangaTools.settings.physicalPages.note")}
+                </SettingNote>
+              </>
+            }
+            checked
+            disabled
+            onChange={() => undefined}
+          />
+        </SettingSwitch>
+        <SettingSwitch
+          id="mangaTools-manageChapters"
+          heading={t("mangaTools.settings.manageChapters.heading")}
+          subHeading={
+            <>
+              {t("mangaTools.settings.manageChapters.description")}
+              <SettingNote>
+                {t("mangaTools.settings.manageChapters.note")}
+              </SettingNote>
+            </>
+          }
+          checked={settings.manageChapters}
+          onChange={writeFlag("manageChapters")}
         />
-        <BooleanSetting
-          id="mangaTools-deleteOnUnmark"
-          heading={t("mangaTools.settings.deleteOnUnmark.heading")}
-          subHeading={t("mangaTools.settings.deleteOnUnmark.description")}
-          checked={settings.deleteOnUnmark}
-          onChange={writeFlag("deleteOnUnmark")}
-        />
-        <BooleanSetting
-          id="mangaTools-coverIcon"
-          heading={t("mangaTools.settings.coverIcon.heading")}
-          help={{
-            text: t("mangaTools.settings.coverIcon.help"),
-            example: "mark",
-          }}
-          checked={settings.coverIcon}
-          onChange={writeFlag("coverIcon")}
-        />
-
-        {/* Icons sit with the mark: the dialog edits all of them together. */}
-        <IconsSetting persist={persist} />
       </SettingSection>
 
       {/* Maintenance is last and only queues a task. */}

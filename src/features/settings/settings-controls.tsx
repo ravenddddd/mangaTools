@@ -69,6 +69,76 @@ export function SettingNote(props: { children: ReactNode }) {
   );
 }
 
+/** One row's label and control cells, in Stash's `.setting` layout. */
+function SettingRow(props: {
+  heading: ReactNode;
+  headingId?: string;
+  subHeading?: ReactNode;
+  controls: ReactNode;
+}) {
+  return (
+    <div className="setting manga-tools-setting">
+      <div>
+        <h3 id={props.headingId}>{props.heading}</h3>
+        {props.subHeading ? (
+          <div className="sub-heading">{props.subHeading}</div>
+        ) : null}
+      </div>
+      <div className="manga-tools-setting-controls">{props.controls}</div>
+    </div>
+  );
+}
+
+type Fold = {
+  rowsId: string;
+  open: boolean;
+  toggle: () => void;
+  setOpen: (open: boolean) => void;
+};
+
+function useFold(id: string): Fold {
+  const folds = React.useContext(FoldContext);
+  if (!folds) {
+    throw new Error(
+      "[mangaTools] foldable settings require SettingFoldProvider"
+    );
+  }
+  return {
+    rowsId: id + "-rows",
+    open: folds.opened.has(id),
+    toggle: () => folds.toggle(id),
+    setOpen: (open: boolean) => folds.setOpened(id, open),
+  };
+}
+
+/** The caret that folds a row's children; shared by switches and groups. */
+function FoldButton(props: { fold: Fold; heading: string }) {
+  return (
+    <Button
+      className="minimal setting-group-collapse-button"
+      aria-expanded={props.fold.open}
+      aria-controls={props.fold.rowsId}
+      aria-label={props.heading}
+      onClick={props.fold.toggle}
+    >
+      <Icon
+        className="fa-fw"
+        icon={solidGlyph(props.fold.open ? "faChevronUp" : "faChevronDown")}
+      />
+    </Button>
+  );
+}
+
+/** The foldable children under a switch or group. */
+function FoldRows(props: { fold: Fold; open: boolean; children?: ReactNode }) {
+  if (!props.children) return null;
+  return (
+    <Collapse in={props.open} mountOnEnter unmountOnExit>
+      <div id={props.fold.rowsId}>{props.children}</div>
+    </Collapse>
+  );
+}
+
 /** One on/off setting, in Stash's `.setting` row layout. */
 export function BooleanSetting(props: {
   id: string;
@@ -96,26 +166,55 @@ export function BooleanSetting(props: {
   );
 
   return (
-    <div className="setting manga-tools-setting">
-      <div>
-        <h3>{heading}</h3>
-        {props.subHeading ? (
-          <div className="sub-heading">{props.subHeading}</div>
-        ) : null}
-      </div>
-      <div className="manga-tools-setting-controls">
-        {props.leading}
-        <FormSwitch
-          id={props.id}
-          checked={props.checked}
-          disabled={props.disabled}
-          onChange={() => {
-            props.onChange(!props.checked);
-          }}
-        />
-        <span className="manga-tools-setting-fold-slot">{props.trailing}</span>
-      </div>
-    </div>
+    <SettingRow
+      heading={heading}
+      subHeading={props.subHeading}
+      controls={
+        <>
+          {props.leading}
+          <FormSwitch
+            id={props.id}
+            checked={props.checked}
+            disabled={props.disabled}
+            onChange={() => {
+              props.onChange(!props.checked);
+            }}
+          />
+          <span className="manga-tools-setting-fold-slot">
+            {props.trailing}
+          </span>
+        </>
+      }
+    />
+  );
+}
+
+/**
+ * A plain row that folds the rows under it. Like a switch's children, the
+ * rows start folded and the caret toggles them.
+ */
+export function SettingGroup(props: {
+  id: string;
+  heading: string;
+  children: ReactNode;
+}) {
+  const fold = useFold(props.id);
+
+  return (
+    <>
+      <SettingRow
+        headingId={props.id}
+        heading={props.heading}
+        controls={
+          <span className="manga-tools-setting-fold-slot">
+            <FoldButton fold={fold} heading={props.heading} />
+          </span>
+        }
+      />
+      <FoldRows fold={fold} open={fold.open}>
+        {props.children}
+      </FoldRows>
+    </>
   );
 }
 
@@ -219,18 +318,8 @@ export function SettingSwitch(props: {
   /** The rows under it, drawn only while `checked` */
   children?: ReactNode;
 }) {
-  const rowsId = props.id + "-rows";
-
-  const folds = React.useContext(FoldContext);
-  if (!folds) {
-    throw new Error("[mangaTools] SettingSwitch requires SettingFoldProvider");
-  }
-
-  const rowsOpen = props.checked && folds.opened.has(props.id);
-  const caret =
-    props.children && props.checked
-      ? solidGlyph(rowsOpen ? "faChevronUp" : "faChevronDown")
-      : null;
+  const fold = useFold(props.id);
+  const rowsOpen = props.checked && fold.open;
 
   return (
     <>
@@ -242,29 +331,19 @@ export function SettingSwitch(props: {
         checked={props.checked}
         disabled={props.disabled}
         onChange={(next) => {
-          if (next) folds.setOpened(props.id, true);
+          if (next) fold.setOpen(true);
           props.onChange(next);
         }}
         leading={props.leading}
         trailing={
-          caret ? (
-            <Button
-              className="minimal setting-group-collapse-button"
-              aria-expanded={rowsOpen}
-              aria-controls={rowsId}
-              aria-label={props.heading}
-              onClick={() => folds.toggle(props.id)}
-            >
-              <Icon className="fa-fw" icon={caret} />
-            </Button>
+          props.children && props.checked ? (
+            <FoldButton fold={fold} heading={props.heading} />
           ) : null
         }
       />
-      {props.children ? (
-        <Collapse in={rowsOpen} mountOnEnter unmountOnExit>
-          <div id={rowsId}>{props.children}</div>
-        </Collapse>
-      ) : null}
+      <FoldRows fold={fold} open={rowsOpen}>
+        {props.children}
+      </FoldRows>
     </>
   );
 }

@@ -282,16 +282,7 @@ describe("the settings page", () => {
 
     expect(
       sections.map((section) => section.querySelector("h1")?.textContent)
-    ).toStrictEqual([
-      "Interface",
-      "Reader",
-      "Chapters",
-      "Shops",
-      "Fields",
-      "How the manga info is shown",
-      "Mark and icons",
-      "Maintenance",
-    ]);
+    ).toStrictEqual(["Interface", "Fields", "Reader", "Maintenance"]);
     for (const section of sections) {
       const card = section.querySelector(".card");
       expect(card, "a section is a card").not.toBeNull();
@@ -301,6 +292,65 @@ describe("the settings page", () => {
         "rows are flat, not wrapped in an indenting group"
       ).toBeNull();
     }
+  });
+
+  it("places each row in its section", () => {
+    const container = page();
+    const sectionOf = (selector: string) =>
+      container
+        .querySelector(selector)
+        ?.closest(".setting-section")
+        ?.querySelector("h1")?.textContent;
+
+    expect(sectionOf("#mangaTools-uiLocale")).toBe("Interface");
+    const interfaceSection = container.querySelector(".setting-section");
+    expect(interfaceSection?.textContent).toContain("Icons");
+    expect(sectionOf("#mangaTools-manageChapters")).toBe("Reader");
+    expect(sectionOf("#mangaTools-shopLinks")).toBe("Fields");
+    clickCaret(container, "mangaTools-mark");
+    expect(sectionOf("#mangaTools-confirmUnmark")).toBe("Fields");
+    expect(sectionOf("#mangaTools-deleteOnUnmark")).toBe("Fields");
+    expect(sectionOf("#mangaTools-coverIcon")).toBe("Fields");
+    expect(sectionOf("#mangaTools-openDetailsBlock")).toBe("Interface");
+    expect(sectionOf("#mangaTools-openEditBlock")).toBe("Interface");
+    expect(sectionOf("#mangaTools-hidePerformers")).toBe("Interface");
+  });
+
+  it("folds the mark's switches under a plain heading above the custom fields", () => {
+    const container = page();
+    const row = (
+      container.querySelector("#mangaTools-mark") as HTMLElement
+    ).closest(".setting") as HTMLElement;
+    expect(
+      row.closest(".setting-section")?.querySelector("h1")?.textContent,
+      "sits in the Fields section"
+    ).toBe("Fields");
+    expect(row.querySelector("input"), "no switch on the heading").toBeNull();
+    const fields = container.querySelector("#mangaTools-fields") as Node;
+    expect(
+      row.compareDocumentPosition(fields) & Node.DOCUMENT_POSITION_FOLLOWING,
+      "the mark comes before the custom fields switch"
+    ).toBeTruthy();
+    expect(ariaExpanded(container, "mangaTools-mark"), "starts folded").toBe(
+      "false"
+    );
+    expect(container.querySelector("#mangaTools-confirmUnmark")).toBeNull();
+
+    clickCaret(container, "mangaTools-mark");
+    expect(ariaExpanded(container, "mangaTools-mark")).toBe("true");
+    for (const id of [
+      "mangaTools-confirmUnmark",
+      "mangaTools-deleteOnUnmark",
+      "mangaTools-coverIcon",
+    ]) {
+      expect(
+        container.querySelector("#" + id)?.closest("#mangaTools-mark-rows"),
+        `${id} is a child row`
+      ).not.toBeNull();
+    }
+
+    clickCaret(container, "mangaTools-mark");
+    expect(container.querySelector("#mangaTools-confirmUnmark")).toBeNull();
   });
 
   it("offers the plugin interface language in its own top section", async () => {
