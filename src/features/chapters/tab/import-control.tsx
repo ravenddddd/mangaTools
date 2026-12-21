@@ -46,7 +46,7 @@ function ImportControl() {
           size="sm"
           onClick={() => useChaptersTab.getState().setConfirming(false)}
         >
-          {t("mangaReader.reimportCancel")}
+          {t("native.actions.cancel")}
         </Button>
       </>
     );

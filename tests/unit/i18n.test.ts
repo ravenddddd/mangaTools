@@ -34,18 +34,25 @@ afterEach(() => {
 
 const KEYS = Object.keys(CATALOGS["en-GB"]).sort();
 
-/** Every literal native catalog id the source asks for through `t()`. */
+/** Every native catalog id the source refers to, directly or from a table. */
 function nativeIdsUsed(): string[] {
   const ids = new Set<string>();
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const file = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(file);
-      else if (/\.(ts|tsx)$/.test(entry.name)) {
-        for (const match of readFileSync(file, "utf8").matchAll(
-          /\bt\(\s*"native\.([^"]+)"/g
-        )) {
+      if (entry.isDirectory()) {
+        walk(file);
+      } else if (/\.(ts|tsx)$/.test(entry.name)) {
+        const text = readFileSync(file, "utf8");
+        for (const match of text.matchAll(/"native\.([^"]+)"/g)) {
           ids.add(match[1]);
+        }
+        // Copied Stash components pass bare ids to useIntl(), which resolves
+        // them under the native prefix.
+        if (file.includes(path.join("native", "components"))) {
+          for (const match of text.matchAll(/\bid:\s*"([^"]+)"/g)) {
+            ids.add(match[1]);
+          }
         }
       }
     }
@@ -248,17 +255,15 @@ describe("a native message", () => {
     expect(t("native.missing.id")).toBe("native.missing.id");
   });
 
-  it("carries every native id the source asks for", () => {
-    const ids = nativeIdsUsed();
+  it("matches the synced native catalog both ways", () => {
+    const used = nativeIdsUsed().map((id) => "native." + id);
+    const synced = Object.keys(CATALOGS["en-GB"])
+      .filter((key) => key.startsWith("native."))
+      .sort();
     expect(
-      ids.length,
-      "the scan finds the plugin's native t() calls"
+      used.length,
+      "the scan finds the source's native ids"
     ).toBeGreaterThan(0);
-    for (const id of ids) {
-      expect(
-        CATALOGS["en-GB"]["native." + id],
-        `native entry for ${id}`
-      ).toBeTruthy();
-    }
+    expect(synced).toStrictEqual(used);
   });
 });

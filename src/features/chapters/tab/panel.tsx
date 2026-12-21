@@ -71,7 +71,7 @@ function ChapterRow(props: {
           className="ml-auto"
           onClick={() => openForm(chapter)}
         >
-          {t("mangaReader.editChapter")}
+          {t("native.actions.edit")}
         </Button>
       </div>
     </div>

@@ -282,10 +282,7 @@ export function fieldTagLabels(
   return labels.length ? labels : null;
 }
 
-/**
- * Localised text for the "language" label, reusing Stash's own locale key
- * `config.ui.language.heading` so every Stash UI language comes for free.
- */
+/** The "language" label, borrowing Stash's own `config.ui.language.heading` word */
 export function fieldLabel(): string {
   return t("native.config.ui.language.heading");
 }

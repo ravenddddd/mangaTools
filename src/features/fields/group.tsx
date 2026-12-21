@@ -83,8 +83,7 @@ export function buildGroupOptions(params: {
           {
             value: groupName,
             label: groupName,
-            createLabel:
-              t("mangaTools.translationGroup.create") + ' "' + groupName + '"',
+            createLabel: t("native.actions.create") + ' "' + groupName + '"',
           },
         ]
       : []),

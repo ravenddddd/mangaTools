@@ -211,7 +211,7 @@ export function BulkFieldsRow() {
   // this field alone" — the two must both be reachable, and they are opposites.
   const removeOption: BulkOption = {
     value: BULK_REMOVE_VALUE,
-    label: t("mangaTools.bulk.remove"),
+    label: t("native.actions.remove"),
     flag: null,
     remove: true,
   };
@@ -499,7 +499,7 @@ export function BulkFieldsRow() {
   // in the two rows above.
   const groupRemoveOption: BulkGroupOption = {
     value: BULK_REMOVE_VALUE,
-    label: t("mangaTools.bulk.remove"),
+    label: t("native.actions.remove"),
     remove: true,
   };
   // The remove entry is drawn by this row, everything else by the edit page's own

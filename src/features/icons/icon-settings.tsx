@@ -329,7 +329,7 @@ export function IconsDialog(props: {
         <div />
         <div>
           <Button className="ml-2" variant="secondary" onClick={props.onClose}>
-            {t("mangaTools.icons.cancel")}
+            {t("native.actions.cancel")}
           </Button>
           <Button
             className="ml-2"
@@ -337,7 +337,7 @@ export function IconsDialog(props: {
             disabled={broken}
             onClick={() => props.onSave(draft)}
           >
-            {t("mangaTools.icons.save")}
+            {t("native.actions.save")}
           </Button>
         </div>
       </div>

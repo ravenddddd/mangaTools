@@ -3,9 +3,18 @@
 // writes `<locale>.jsonc` beside this file. The value repeats the key so the
 // file stays a valid catalog and the generator can tell it was not edited.
 {
+  "native.actions.cancel": "native.actions.cancel",
   "native.actions.clear": "native.actions.clear",
+  "native.actions.create": "native.actions.create",
+  "native.actions.delete": "native.actions.delete",
+  "native.actions.edit": "native.actions.edit",
   "native.actions.exclude_lowercase": "native.actions.exclude_lowercase",
+  "native.actions.remove": "native.actions.remove",
+  "native.actions.save": "native.actions.save",
   "native.actions.search": "native.actions.search",
+  "native.chapters": "native.chapters",
+  "native.config.categories.interface": "native.config.categories.interface",
+  "native.config.tasks.maintenance": "native.config.tasks.maintenance",
   "native.config.ui.language.heading": "native.config.ui.language.heading",
   "native.criterion_modifier.equals": "native.criterion_modifier.equals",
   "native.criterion_modifier.format_string": "native.criterion_modifier.format_string",
@@ -15,5 +24,9 @@
   "native.criterion_modifier_values.any": "native.criterion_modifier_values.any",
   "native.criterion_modifier_values.none": "native.criterion_modifier_values.none",
   "native.false": "native.false",
+  "native.image_index": "native.image_index",
+  "native.name": "native.name",
+  "native.settings": "native.settings",
+  "native.title": "native.title",
   "native.true": "native.true"
 }

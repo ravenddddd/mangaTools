@@ -1,8 +1,17 @@
 // Generated from Stash's locale files by tools/sync-native.mjs. Do not edit.
 {
+  "native.actions.cancel": "Cancel",
   "native.actions.clear": "Clear",
+  "native.actions.create": "Create",
+  "native.actions.delete": "Delete",
+  "native.actions.edit": "Edit",
   "native.actions.exclude_lowercase": "exclude",
+  "native.actions.remove": "Remove",
+  "native.actions.save": "Save",
   "native.actions.search": "Search",
+  "native.chapters": "Chapters",
+  "native.config.categories.interface": "Interface",
+  "native.config.tasks.maintenance": "Maintenance",
   "native.config.ui.language.heading": "Language",
   "native.criterion_modifier.equals": "is",
   "native.criterion_modifier.format_string": "{criterion} {modifierString} {valueString}",
@@ -12,5 +21,9 @@
   "native.criterion_modifier_values.any": "Any",
   "native.criterion_modifier_values.none": "None",
   "native.false": "False",
+  "native.image_index": "Image #",
+  "native.name": "Name",
+  "native.settings": "Settings",
+  "native.title": "Title",
   "native.true": "True"
 }

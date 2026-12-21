@@ -102,7 +102,7 @@ function ConfirmUnmark(props: {
     <ConfirmDialog
       variant="danger"
       confirmLabel={t("mangaTools.manga.confirmOk")}
-      cancelLabel={t("mangaTools.manga.confirmCancel")}
+      cancelLabel={t("native.actions.cancel")}
       confirmDisabled={props.busy}
       onCancel={props.onCancel}
       onConfirm={props.onConfirm}

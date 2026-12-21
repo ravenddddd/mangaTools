@@ -12,6 +12,7 @@ import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import { stashClient } from "@/core/client";
 import { Button, FormSwitch } from "@/native/stash";
 import { PLUGIN_ID } from "@/core/plugin-id";
+import { fieldLabel } from "@/features/filters/filter-labels";
 import {
   CENSORSHIP_FIELD_NAME,
   CHAPTER_FIELD_NAME,
@@ -54,15 +55,18 @@ export function clearTaskArgs(
   };
 }
 
-/** The message id for one field's label in the dialog */
+/** Message ids for the dialog's field labels; language uses the shared helper */
 const LABEL_OF: Record<string, string> = {
   [MANGA_FIELD_NAME]: "mangaTools.clearFields.manga",
-  [FIELD_NAME]: "mangaTools.clearFields.language",
   [CENSORSHIP_FIELD_NAME]: "mangaTools.clearFields.censorship",
   [ORIGINAL_FIELD_NAME]: "mangaTools.clearFields.original",
   [TRANSLATION_GROUP_FIELD_NAME]: "mangaTools.clearFields.translationGroup",
-  [CHAPTER_FIELD_NAME]: "mangaTools.clearFields.chapters",
+  [CHAPTER_FIELD_NAME]: "native.chapters",
 };
+
+function fieldNameLabel(field: string): string {
+  return field === FIELD_NAME ? fieldLabel() : t(LABEL_OF[field]);
+}
 
 const RUN_TASK_MUTATION = [
   "mutation MangaToolsRunTask($plugin_id: ID!, $task_name: String!, $description: String, $args_map: Map) {",
@@ -289,7 +293,7 @@ export function ClearFieldsSetting() {
                     key={field}
                     id={"mangaTools-clear-" + field.split(".").pop()}
                     label={
-                      t(LABEL_OF[field]) +
+                      fieldNameLabel(field) +
                       (totals ? " (" + totals.counts[field] + ")" : "")
                     }
                     checked={chosen.indexOf(field) !== -1}
@@ -315,7 +319,7 @@ export function ClearFieldsSetting() {
               disabled={busy}
               onClick={closeDialog}
             >
-              {t("mangaTools.clearFields.cancel")}
+              {t("native.actions.cancel")}
             </Button>
             <Button
               className="ml-2"

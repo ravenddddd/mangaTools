@@ -222,7 +222,7 @@ function Chrome(props: {
             >
               <div className="manga-reader-menu-head">
                 <span className="manga-reader-menu-heading">
-                  {t("mangaReader.chapters")}
+                  {t("native.chapters")}
                 </span>
                 <span className="manga-reader-menu-count">
                   {t("mangaReader.chapterCount", {

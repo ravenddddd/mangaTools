@@ -52,14 +52,15 @@ function SettingsLink(): ReactElement | null {
   const NavLink = requirePluginApi().libraries.ReactRouterDOM?.NavLink;
   if (!NavLink) return null;
 
+  const label = t("native.settings");
   return (
     <NavLink
       to={SETTINGS_PATH}
       className="btn btn-primary btn-sm"
-      title={t("mangaTools.settings.title")}
+      title={label}
     >
       <Icon icon={solidGlyph("faCog")} />
-      <span>{t("mangaTools.settings.button")}</span>
+      <span>{label}</span>
     </NavLink>
   );
 }

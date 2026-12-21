@@ -88,7 +88,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
   const okIcon = solidGlyph("faCheck");
   const badIcon = solidGlyph("faTimes");
   const trashIcon = solidGlyph("faTrash");
-  const removeLabel = t("mangaReader.bulkRemove");
+  const removeLabel = t("native.actions.delete");
 
   const setTitle = (line: number, title: string): void => {
     setRows((list) =>
@@ -140,7 +140,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
         <table className="manga-reader-bulk-table" hidden={rows.length === 0}>
           <thead>
             <tr data-head="">
-              {["", "mangaReader.bulkTitle", "mangaReader.bulkPage", ""].map(
+              {["", "native.title", "mangaReader.bulkPage", ""].map(
                 (key, at) => (
                   <th
                     key={at}
@@ -233,7 +233,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
             disabled={busy}
             onClick={() => useChaptersTab.getState().setBulk(false)}
           >
-            {t("mangaReader.cancel")}
+            {t("native.actions.cancel")}
           </Button>
         </div>
       </div>

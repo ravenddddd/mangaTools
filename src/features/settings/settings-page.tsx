@@ -85,7 +85,7 @@ export function MangaToolsSettings() {
 
   return (
     <SettingFoldProvider>
-      <SettingSection heading={t("mangaTools.settings.sections.interface")}>
+      <SettingSection heading={t("native.config.categories.interface")}>
         <SelectSetting
           id="mangaTools-uiLocale"
           heading={t("mangaTools.settings.uiLocale.heading")}
@@ -130,7 +130,7 @@ export function MangaToolsSettings() {
         </SettingSwitch>
       </SettingSection>
 
-      <SettingSection heading={t("mangaTools.settings.sections.chapters")}>
+      <SettingSection heading={t("native.chapters")}>
         <SettingSwitch
           id="mangaTools-manageChapters"
           heading={t("mangaTools.settings.manageChapters.heading")}
@@ -312,7 +312,7 @@ export function MangaToolsSettings() {
       </SettingSection>
 
       {/* Maintenance is last and only queues a task. */}
-      <SettingSection heading={t("mangaTools.settings.sections.maintenance")}>
+      <SettingSection heading={t("native.config.tasks.maintenance")}>
         <ClearFieldsSetting />
       </SettingSection>
     </SettingFoldProvider>

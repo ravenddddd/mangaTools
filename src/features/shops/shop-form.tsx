@@ -150,7 +150,7 @@ export function ShopForm(props: {
     <div className="manga-tools-shop-form">
       {field(
         "manga-tools-shop-name",
-        t("mangaTools.shops.name"),
+        t("native.name"),
         <>
           <FormControl
             className={cx("text-input", props.issues.name && "is-invalid")}
@@ -252,7 +252,7 @@ export function ShopForm(props: {
               variant="secondary"
               onClick={() => props.onChange((shop) => ({ ...shop, icon: "" }))}
             >
-              {t("mangaTools.shops.clearIcon")}
+              {t("native.actions.remove")}
             </Button>
           ) : null}
         </div>

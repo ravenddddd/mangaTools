@@ -190,7 +190,7 @@ export function ShopDialog(props: {
                       removeShop(row.id);
                     }}
                   >
-                    {t("mangaTools.shops.remove")}
+                    {t("native.actions.delete")}
                   </Button>
                 </div>
 
@@ -212,7 +212,7 @@ export function ShopDialog(props: {
         </div>
         <div>
           <Button className="ml-2" variant="secondary" onClick={props.onClose}>
-            {t("mangaTools.shops.cancel")}
+            {t("native.actions.cancel")}
           </Button>
           <Button
             className="ml-2"
@@ -241,7 +241,7 @@ export function ShopDialog(props: {
               );
             }}
           >
-            {t("mangaTools.shops.save")}
+            {t("native.actions.save")}
           </Button>
         </div>
       </div>

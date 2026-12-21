@@ -42,7 +42,7 @@ export function ChapterForm(props: {
       <div className="form-container px-3">
         <div className="form-group row" data-field="title">
           <label className="form-label col-form-label col-sm-3" htmlFor="title">
-            {t("mangaReader.chapterTitle")}
+            {t("native.title")}
           </label>
           <div className="col-sm-9">
             <FormControl
@@ -50,7 +50,7 @@ export function ChapterForm(props: {
               name="title"
               id="title"
               type="text"
-              placeholder={t("mangaReader.chapterTitle")}
+              placeholder={t("native.title")}
               value={title}
               disabled={busy}
               onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
@@ -66,7 +66,7 @@ export function ChapterForm(props: {
             className="form-label col-form-label col-sm-3"
             htmlFor="image_index"
           >
-            {t("mangaReader.chapterIndex")}
+            {t("native.image_index")}
           </label>
           <div className="col-sm-9 manga-reader-chapter-page">
             <FormControl
@@ -74,7 +74,7 @@ export function ChapterForm(props: {
               name="image_index"
               id="image_index"
               type="number"
-              placeholder={t("mangaReader.chapterIndex")}
+              placeholder={t("native.image_index")}
               value={index}
               disabled={busy}
               onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
@@ -95,7 +95,7 @@ export function ChapterForm(props: {
             disabled={busy || (editing && !dirty)}
             onClick={() => submitForm(gallery, form, title, Number(index))}
           >
-            {t("mangaReader.save")}
+            {t("native.actions.save")}
           </Button>
           <Button
             type="button"
@@ -104,7 +104,7 @@ export function ChapterForm(props: {
             disabled={busy}
             onClick={closeForm}
           >
-            {t("mangaReader.cancel")}
+            {t("native.actions.cancel")}
           </Button>
           {editing ? (
             <Button
@@ -114,7 +114,7 @@ export function ChapterForm(props: {
               disabled={busy}
               onClick={() => deleteChapter(gallery, form)}
             >
-              {t("mangaReader.delete")}
+              {t("native.actions.delete")}
             </Button>
           ) : null}
         </div>

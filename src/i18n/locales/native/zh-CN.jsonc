@@ -1,8 +1,17 @@
 // Generated from Stash's locale files by tools/sync-native.mjs. Do not edit.
 {
+  "native.actions.cancel": "取消",
   "native.actions.clear": "清除",
+  "native.actions.create": "创建",
+  "native.actions.delete": "删除",
+  "native.actions.edit": "编辑",
   "native.actions.exclude_lowercase": "排除",
+  "native.actions.remove": "移除",
+  "native.actions.save": "保存",
   "native.actions.search": "搜索",
+  "native.chapters": "章节",
+  "native.config.categories.interface": "界面",
+  "native.config.tasks.maintenance": "维护",
   "native.config.ui.language.heading": "语言",
   "native.criterion_modifier.equals": "是",
   "native.criterion_modifier.format_string": "{criterion}{modifierString}{valueString}",
@@ -12,5 +21,9 @@
   "native.criterion_modifier_values.any": "任意",
   "native.criterion_modifier_values.none": "无",
   "native.false": "否",
+  "native.image_index": "图像 #",
+  "native.name": "名称",
+  "native.settings": "设置",
+  "native.title": "标题",
   "native.true": "是"
 }
