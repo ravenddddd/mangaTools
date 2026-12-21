@@ -1321,11 +1321,12 @@ While the pairing is on, and while you are reading a **gallery**:
 
 | | |
 |---|---|
-| **Two pages at once** | Laid out to fit the screen, in reading order, the earlier page on the right |
+| **Reading direction** | Right-to-left by default, or left-to-right in the options panel for single and double modes. The direction is remembered per reading mode and mirrored in the spread order, arrow keys, chevrons, clicks, taps, swipes and horizontal progress bar |
+| **Two pages at once** | Laid out to fit the screen, in reading order: the earlier page on the right in right-to-left, on the left in left-to-right |
 | **Spreads** | A page wider than it is tall is taken for one image spanning two pages, and stands alone |
 | **The cover** | Stands alone. A cover is not the left half of anything |
-| **Arrows, chevrons and the wheel** | Left and right move a *screen*, not a page — so a pair advances together. The keyboard arrows, Stash's own chevrons and the mouse wheel all go through the same turn: the wheel is added up rather than counted by event, so a trackpad's flick is one screen rather than twenty |
-| **Clicks** | Clicking a page turns it, right half forward and left half back, exactly as Stash's own image click does. Clicking the space around the pages still closes the lightbox |
+| **Arrows, chevrons and the wheel** | Left and right move a *screen*, not a page — so a pair advances together. The keyboard arrows, Stash's own chevrons and the mouse wheel all go through the same turn, and the arrows and chevrons follow the reading direction: the wheel is added up rather than counted by event, so a trackpad's flick is one screen rather than twenty |
+| **Clicks** | Clicking a page turns it, with the forward half following the reading direction, exactly as Stash's own image click does. Clicking the space around the pages still closes the lightbox |
 | **Zoom** | `Ctrl` + the wheel by default, and **any chord can be bound to it** in the options panel — as can turning and scrolling. Away from you to zoom in, towards you to zoom out. **Not Stash's own arrangement** — its wheel zooms and its `Shift`+wheel scrolls, by its `scrollMode` default — but a browser puts its own page zoom on `Ctrl`+wheel, so that chord is taken rather than passed on. A whole screen zooms at once, so a pair zooms together, and the zoom is cut off at the edge of the picture area rather than scaled over the header — which is what Stash's own slides do, by containment rather than by a clip. The header offers a reset while there is a zoom to put back |
 | **Pan** | Press and drag to move the pages — as far as you take them, past the edge of the screen and all, exactly as Stash's own image does; turning the page is what puts them back in the middle. A drag never turns the page, and a click never moves it. Nor does a press held longer than a click: Stash's own other half of the test, so a press you thought better of sends you nowhere |
 | **Shift the pairing** | Its own switch in the options panel — in the reading group, and there while a pairing is — or `O`, for pages that are grouped wrongly. Remembered with the library, like every other switch in that panel |
@@ -1712,8 +1713,8 @@ why a desktop reader's clicks, drags and wheel are exactly what they were.
 
 | Gesture | What it does |
 |---|---|
-| **Tap the left / right third** | The previous / next page. Thirds rather than the halves a mouse click uses: a finger has no cursor to aim with, and the middle of the screen is where a thumb falls, so a tap there is touching the page rather than asking for the next one — it does nothing |
-| **Swipe left / right** | The next / previous page: the finger flicks the page away to the left and the next one comes from the right. (The arrow keys are the other way round — `ArrowRight` is forward — because a key is not a sheet of paper; the tap's thirds follow the swipe) |
+| **Tap the left / right third** | The previous / next page according to the reading direction: in right-to-left the left third goes forward, and left-to-right mirrors it. Thirds rather than the halves a mouse click uses: a finger has no cursor to aim with, and the middle of the screen is where a thumb falls, so a tap there is touching the page rather than asking for the next one — it does nothing |
+| **Swipe left / right** | The next / previous page according to the reading direction: left-to-right advances on a flick to the left, right-to-left on a flick to the right. The arrow keys follow the same setting, so the two always agree |
 | **Two fingers** | Pinch: the same zoom the wheel has, about the point between the fingers. In the column it is the column's own zoom — the pages drawn wider — and the reader keeps their place by proportion |
 | **Double tap** | The fit and 2.5×, about the place tapped; again to put it back |
 | **A drag while zoomed** | The pages, exactly as a mouse drag moves them. In the column a finger's drag is the browser's own scrolling — the column is read by scrolling, not panned |

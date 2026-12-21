@@ -49,6 +49,8 @@ import { pressEscape } from "./stash/stash-lightbox";
 
 /** A screen of one page, which the stylesheet lays out differently */
 export const CLASS_SINGLE = "is-single";
+/** On the pages when the reading direction is left-to-right */
+export const CLASS_LTR = "is-ltr";
 /** On the pages while they are zoomed: the one thing about a zoom the CSS can see */
 export const CLASS_ZOOMED = "is-zoomed";
 

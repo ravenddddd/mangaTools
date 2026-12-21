@@ -47,9 +47,9 @@ describe("a tap on the page", () => {
     const view = world.container as HTMLElement;
     layOut(view, { left: 0, top: 0, width: 900, height: 600 });
 
-    // The right third goes on.
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 800, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 800, y: 300 }));
+    // The left third goes on in right-to-left reading.
+    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 100, y: 300 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 100, y: 300 }));
     await settle();
     expect(drawn(), "the tap turned the page").toStrictEqual([
       "/image/402/image",
@@ -61,7 +61,7 @@ describe("a tap on the page", () => {
     const keys: string[] = [];
     document.addEventListener("keydown", (event) => keys.push(event.key));
     const img = view.querySelector(".manga-reader-spread img") as HTMLElement;
-    clickPage(img, 800, 100);
+    clickPage(img, 100, 100);
     await settle();
     expect(drawn(), "and its click does not turn again").toStrictEqual([
       "/image/402/image",
@@ -72,15 +72,15 @@ describe("a tap on the page", () => {
     ).toStrictEqual([]);
   });
 
-  it("goes back from the left third", async () => {
+  it("goes back from the right third", async () => {
     const world = await startReader({ galleryId: "8", ids: IDS, at: 2 });
     await settle();
 
     const view = world.container as HTMLElement;
     layOut(view, { left: 0, top: 0, width: 900, height: 600 });
 
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 100, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 100, y: 300 }));
+    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 800, y: 300 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 800, y: 300 }));
     await settle();
 
     expect(drawn()).toStrictEqual(["/image/401/image"]);
@@ -88,22 +88,22 @@ describe("a tap on the page", () => {
 });
 
 describe("a swipe", () => {
-  it("turns forwards to the left and back to the right", async () => {
+  it("follows the reading direction", async () => {
     const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
     await settle();
     const view = world.container as HTMLElement;
     layOut(view, { left: 0, top: 0, width: 900, height: 600 });
 
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 600, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 400, y: 300 }));
+    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 400, y: 300 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 600, y: 300 }));
     await settle();
     expect(
       drawn(),
-      "a swipe to the left is the page flicked away"
+      "a rightward swipe advances in right-to-left reading"
     ).toStrictEqual(["/image/402/image"]);
 
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 400, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 600, y: 300 }));
+    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 600, y: 300 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 400, y: 300 }));
     await settle();
     expect(drawn(), "…and the other way").toStrictEqual(["/image/401/image"]);
   });
@@ -233,7 +233,7 @@ describe("screen geometry with a transformed container", () => {
     reader.view = { zoom: 2, x: 60, y: 0 };
     layOut(view, { left: -390, top: -300, width: 1800, height: 1200 });
 
-    tapAt(world.box.lightbox, 780);
+    tapAt(world.box.lightbox, 120);
     await settle();
 
     expect(drawn()).toStrictEqual(["/image/402/image"]);

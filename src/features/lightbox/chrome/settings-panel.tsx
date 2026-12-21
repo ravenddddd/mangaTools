@@ -11,10 +11,12 @@ import {
   withWheelAction,
 } from "@/features/lightbox/input/wheel";
 import type {
+  MangaReaderDirection,
   MangaReaderReadingMode,
   MangaReaderSettings,
   MangaReaderWheelGesture,
 } from "@/features/lightbox/types";
+import { isDirection } from "../settings";
 import { PROGRESS_IDLE_MAX_MS, PROGRESS_NEVER } from "./progress";
 import type { ChromeHandlers } from "./types";
 
@@ -40,6 +42,20 @@ const READING_SEGMENTS = READING_MODES.map((mode) => ({
   ...READING_OPTIONS[mode],
   value: mode,
 }));
+
+const DIRECTION_OPTIONS: {
+  value: MangaReaderDirection;
+  textId: string;
+}[] = [
+  {
+    value: "rtl",
+    textId: "mangaTools.reader.options.reading.direction.rtl",
+  },
+  {
+    value: "ltr",
+    textId: "mangaTools.reader.options.reading.direction.ltr",
+  },
+];
 
 const FADE_OPTIONS = [
   {
@@ -216,6 +232,31 @@ export function SettingsPanel(props: {
             current={settings.readingMode}
             choose={(readingMode) => handlers.onSetting({ readingMode })}
           />
+          {screenMode ? (
+            <Row
+              id="manga-reader-direction"
+              textId="mangaTools.reader.options.reading.direction"
+              control={
+                <select
+                  className="form-control btn-secondary manga-reader-select"
+                  id="manga-reader-direction"
+                  value={settings.direction}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                    const value = e.currentTarget.value;
+                    if (isDirection(value)) {
+                      handlers.onSetting({ direction: value });
+                    }
+                  }}
+                >
+                  {DIRECTION_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {t(option.textId)}
+                    </option>
+                  ))}
+                </select>
+              }
+            />
+          ) : null}
           {paired ? (
             <>
               <SwitchRow

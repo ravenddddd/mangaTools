@@ -123,6 +123,12 @@ describe("settings are parsed defensively", () => {
     ).toStrictEqual(DEFAULT_SETTINGS);
   });
 
+  it("reads the reading direction, falling back to right-to-left", () => {
+    expect(at({}).direction).toBe("rtl");
+    expect(at({ direction: "ltr" }).direction).toBe("ltr");
+    expect(at({ direction: "sideways" }).direction).toBe("rtl");
+  });
+
   it("checks each wheel chord on its own", () => {
     const wheel = (
       bindings: Record<string, string>,

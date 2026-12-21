@@ -54,6 +54,7 @@ describe("reader roots without ReactDOMClient", () => {
       const progress: ProgressState = {
         at: 0,
         vertical: false,
+        rtl: false,
         relaid: false,
         total: 5,
         idleMs: 2000,

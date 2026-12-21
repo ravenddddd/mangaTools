@@ -66,6 +66,8 @@ export interface ProgressState {
    * that describes nothing.
    */
   relaid: boolean;
+  /** Whether the horizontal bar runs right-to-left with the pages */
+  rtl: boolean;
   /** How many pages the gallery has, which is what the bar is a fraction of */
   total: number;
   /**
@@ -209,6 +211,8 @@ const CLASS_SCRUBBING = "is-scrubbing";
 const CLASS_IDLE = "is-idle";
 /** The arrangement: down the side of the picture rather than along its bottom */
 const CLASS_VERTICAL = "is-vertical";
+/** The horizontal bar runs right-to-left with the pages */
+const CLASS_RTL = "is-rtl";
 /** While the bubble is up: the drag's page, or the chapter a tick is for */
 const CLASS_SHOWING = "is-showing";
 /** The state the bar was last drawn from, which its gestures read */
@@ -224,6 +228,7 @@ let track: HTMLElement | null = null;
 
 interface ProgressView {
   vertical: boolean;
+  rtl: boolean;
   fraction: number;
   trackWidth: string | undefined;
   nodes: ProgressNode[];
@@ -244,13 +249,21 @@ let nodeList: ProgressNode[] = [];
 let widthStyle: string | undefined;
 
 const pct = (fraction: number): string => (fraction * 100).toFixed(3) + "%";
-const alongStyle = (vertical: boolean, fraction: number) =>
-  vertical ? { top: pct(fraction) } : { left: pct(fraction) };
+const alongFraction = (
+  vertical: boolean,
+  fraction: number,
+  rtl: boolean
+): number => (!vertical && rtl ? 1 - fraction : fraction);
+const alongStyle = (vertical: boolean, fraction: number, rtl: boolean) =>
+  vertical
+    ? { top: pct(fraction) }
+    : { left: pct(alongFraction(vertical, fraction, rtl)) };
 const lengthStyle = (vertical: boolean, fraction: number) =>
   vertical ? { height: pct(fraction) } : { width: pct(fraction) };
 
 const ProgressTicks = React.memo(function ProgressTicks(props: {
   vertical: boolean;
+  rtl: boolean;
   nodes: ProgressNode[];
 }) {
   return (
@@ -259,7 +272,7 @@ const ProgressTicks = React.memo(function ProgressTicks(props: {
         <div
           key={node.at}
           className={CLASS_NODE}
-          style={alongStyle(props.vertical, node.fraction)}
+          style={alongStyle(props.vertical, node.fraction, props.rtl)}
           data-name={node.name}
           data-at={String(node.at)}
           data-fraction={String(node.fraction)}
@@ -305,7 +318,11 @@ const ProgressBar = React.memo(function ProgressBar(props: ProgressView) {
   const labelPos = label
     ? Math.max(
         measured.half,
-        Math.min(label.fraction * measured.span, measured.span - measured.half)
+        Math.min(
+          alongFraction(props.vertical, label.fraction, props.rtl) *
+            measured.span,
+          measured.span - measured.half
+        )
       ).toFixed(0) + "px"
     : "0px";
 
@@ -316,6 +333,7 @@ const ProgressBar = React.memo(function ProgressBar(props: ProgressView) {
         CLASS_BAR,
         props.asleep && CLASS_IDLE,
         props.vertical && CLASS_VERTICAL,
+        props.rtl && CLASS_RTL,
         props.showing && CLASS_SHOWING,
         props.scrubbing && CLASS_SCRUBBING
       )}
@@ -334,10 +352,14 @@ const ProgressBar = React.memo(function ProgressBar(props: ProgressView) {
           className={CLASS_READ}
           style={lengthStyle(props.vertical, props.fraction)}
         />
-        <ProgressTicks vertical={props.vertical} nodes={props.nodes} />
+        <ProgressTicks
+          vertical={props.vertical}
+          rtl={props.rtl}
+          nodes={props.nodes}
+        />
         <div
           className={CLASS_THUMB}
-          style={alongStyle(props.vertical, props.fraction)}
+          style={alongStyle(props.vertical, props.fraction, props.rtl)}
         />
         <div
           ref={labelRef}
@@ -673,6 +695,7 @@ function update(state: ProgressState): void {
     root?.render(
       <ProgressBar
         vertical={state.vertical}
+        rtl={state.rtl}
         fraction={fraction}
         trackWidth={widthStyle}
         nodes={nodeList}
@@ -858,14 +881,18 @@ function fractionAt(event: { clientX: number; clientY: number }): number {
   if (!track) return 0;
 
   const rect = track.getBoundingClientRect();
-  const span = vertical()
+  const isVertical = vertical();
+  const span = isVertical
     ? rect.height || track.clientHeight || 1
     : rect.width || track.clientWidth || 1;
-  const from = vertical()
-    ? event.clientY - rect.top
-    : event.clientX - rect.left;
+  const raw = isVertical
+    ? (event.clientY - rect.top) / span
+    : (event.clientX - rect.left) / span;
 
-  return Math.min(Math.max(from / span, 0), 1);
+  return Math.min(
+    Math.max(alongFraction(isVertical, raw, latest?.rtl === true), 0),
+    1
+  );
 }
 
 function onPress(event: React.MouseEvent<HTMLDivElement>): void {

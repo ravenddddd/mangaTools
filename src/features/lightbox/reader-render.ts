@@ -5,6 +5,7 @@ import { syncFooter } from "./chrome/footer";
 import { barReserve, ensureProgress, removeProgress } from "./chrome/progress";
 import {
   CLASS_ACTIVE,
+  CLASS_LTR,
   CLASS_SINGLE,
   CLASS_SPREAD,
   CLASS_TAKEOVER,
@@ -26,7 +27,7 @@ import { reader } from "./reader-state";
 import type { MangaReaderGallery, MangaReaderSettings } from "./types";
 import type { MangaReaderScreen } from "./layout/spreads";
 import { pageUrl, screenAt } from "./layout/spreads";
-import { FADE_MS, writeSettings } from "./settings";
+import { FADE_MS, turnsLeft, writeSettings } from "./settings";
 import {
   CLASS_SCROLL,
   CLASS_SCROLLING,
@@ -55,6 +56,11 @@ import {
   seekTo,
   zoomColumnTo,
 } from "./reader-input";
+
+/** Puts the reading direction on the container; right-to-left is the default */
+function applyDirection(container: HTMLElement): void {
+  container.classList.toggle(CLASS_LTR, reader.settings.direction === "ltr");
+}
 
 export function sync(lightbox: Element): void {
   const gallery = current();
@@ -131,6 +137,7 @@ export function sync(lightbox: Element): void {
   }
 
   removeColumn();
+  if (reader.container) applyDirection(reader.container);
   if (at >= 0 && reader.settings.showProgress) {
     ensureProgress(lightbox, progressState(gallery, at, lightbox, relaid));
   } else {
@@ -176,6 +183,7 @@ export function progressState(
   return {
     at: Math.max(pageAt(gallery, at), 0),
     total: gallery.pages.length,
+    rtl: turnsLeft(reader.settings),
     // The column's bar is a column too, and its extent is the picture area's rather
     // than a measurement of the pages — see progress.tsx.
     //
@@ -330,6 +338,7 @@ export function ensureContainer(lightbox: Element): void {
   if (!reader.container) {
     reader.container = document.createElement("div");
     reader.container.className = CLASS_SPREAD;
+    applyDirection(reader.container);
     reader.container.addEventListener("click", onSpreadClick);
     reader.container.addEventListener("wheel", onSpreadWheel);
     reader.container.addEventListener("mousedown", onSpreadPress);
@@ -583,9 +592,9 @@ export function draw(screen: MangaReaderScreen, at: number): void {
   reader.awaiting = -1;
   clearRevealTimer();
 
-  // In reading order: the earlier page first in the DOM, which for a
-  // right-to-left book is the right-hand one — the stylesheet reverses them, so
-  // the order here stays "as read" and the direction is one CSS rule.
+  // In reading order: the earlier page first in the DOM. The stylesheet reverses
+  // the pair for right-to-left reading (the default) and leaves it in DOM order
+  // for `.is-ltr`, so the order here stays "as read".
   const pages = screen.pages.map((page, index) => ({
     url: pageUrl(page),
     alt: String(screen.start + index + 1),

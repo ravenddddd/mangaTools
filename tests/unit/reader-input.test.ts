@@ -33,7 +33,7 @@ describe("the arrows", () => {
     const sent: string[] = [];
     document.addEventListener("keydown", (event) => sent.push(event.key));
 
-    const forwards = press("ArrowRight");
+    const forwards = press("ArrowLeft");
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(
       drawn(),
@@ -98,7 +98,7 @@ describe("the arrows", () => {
 
     const sent: string[] = [];
     document.addEventListener("keydown", (event) => sent.push(event.key));
-    const pastTheEnd = press("ArrowRight");
+    const pastTheEnd = press("ArrowLeft");
     // Consuming the press would only be a lie about having moved.
     expect(pastTheEnd.defaultPrevented).toBe(false);
     expect(sent, "and nothing is sent").toStrictEqual([]);

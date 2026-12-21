@@ -54,21 +54,25 @@ export type MangaReaderWheelBindings = {
   [gesture in MangaReaderWheelGesture]: MangaReaderWheelAction;
 };
 
+/** Which side the earlier page sits on and which edge turns forward. */
+export type MangaReaderDirection = "rtl" | "ltr";
+
 /**
  * **What a reader has set for one way of reading.**
  *
- * Everything in the lightbox's options panel except the way of reading itself: how the pages
- * are paired, how a screen arrives, what the progress bar does, and what the wheel's three
- * chords are bound to. Switching the way you are reading switches which of these three sets
- * the panel is showing and editing, which is what the note beside the Reading group says —
- * a wheel that turns a page is right in front of a screen and is a jump in a column, and one
- * set of settings cannot be both.
+ * Everything in the lightbox's options panel except the way of reading itself: which way the
+ * pages read, how the pages are paired, how a screen arrives, what the progress bar does, and
+ * what the wheel's three chords are bound to. Switching the way you are reading switches which
+ * of these three sets the panel is showing and editing, which is what the note beside the
+ * Reading group says — a wheel that turns a page is right in front of a screen and is a jump in
+ * a column, and one set of settings cannot be both.
  *
  * The pairing's own three are in here too, and are only ever *read* while two pages are being
  * paired. They are here because the rule is worth more than the exception: everything but the
  * mode chooser is per mode.
  */
 export interface MangaReaderProfile {
+  direction: MangaReaderDirection;
   coverAlone: boolean;
   detectSpreads: boolean;
   offset: boolean;
@@ -95,6 +99,8 @@ export type MangaReaderWheelEffect =
 export interface MangaReaderSettings {
   /** Which of the three ways the pages are laid out. See MangaReaderReadingMode */
   readingMode: MangaReaderReadingMode;
+  /** Which side the earlier page sits on and which edge turns forward. */
+  direction: MangaReaderDirection;
   /** Whether the first page is given a screen of its own. */
   coverAlone: boolean;
   /** Whether a page wider than it is tall is taken for a spread. */

@@ -44,6 +44,13 @@ import {
   sync,
 } from "./reader-render";
 import { reader } from "./reader-state";
+import { turnsLeft } from "./settings";
+
+/** Maps a turn in left-to-right reading order to the reader's chosen direction. */
+function turnSign(forward: boolean): 1 | -1 {
+  if (turnsLeft(reader.settings)) return forward ? -1 : 1;
+  return forward ? 1 : -1;
+}
 
 export function keysBelongTo(target: HTMLElement | null): boolean {
   if (!target) return false;
@@ -174,7 +181,7 @@ export function onKeyDown(event: KeyboardEvent): void {
 
   // Nothing that way: leave the event to Stash, which will do exactly as much,
   // which is nothing. Consuming it here would only be a lie about having moved.
-  if (!turnBy(lightbox, event.key === "ArrowRight" ? 1 : -1)) return;
+  if (!turnBy(lightbox, turnSign(event.key === "ArrowRight"))) return;
 
   event.preventDefault();
   event.stopPropagation();
@@ -355,7 +362,7 @@ export function onNavClick(event: Event): void {
   const direction = navDirection(event.target as Element | null);
   if (!direction) return;
 
-  if (turnBy(reader.root, direction)) {
+  if (turnBy(reader.root, turnSign(direction === 1))) {
     event.preventDefault();
     event.stopPropagation();
   }
@@ -435,7 +442,7 @@ export function onSpreadClick(event: Event): void {
   const click = event as MouseEvent;
   const width = (event.target as HTMLElement).offsetWidth;
   const forward = !width || click.offsetX >= width / 2;
-  if (turnBy(lightbox, forward ? 1 : -1)) event.stopPropagation();
+  if (turnBy(lightbox, turnSign(forward))) event.stopPropagation();
 }
 
 /** How long the wheel is still before what it has travelled is forgotten */
@@ -909,7 +916,7 @@ export function onTouchUp(event: Event): void {
   // not asked: its swipe is the page turn it always was, and it has no pan.
   if (reader.settings.readingMode !== "scroll" && isZoomed(reader.view)) return;
 
-  turnBy(lightbox, gesture === "forward" ? 1 : -1);
+  turnBy(lightbox, turnSign(gesture === "forward"));
 }
 
 /** A tap on a third of the screen: one page, or nothing in the middle */
@@ -927,7 +934,7 @@ export function tapAt(lightbox: Element, x: number): void {
   const zone = tapZone(x, centre - width / 2, width);
   if (!zone) return;
 
-  turnBy(lightbox, zone);
+  turnBy(lightbox, turnSign(zone === 1));
 }
 
 /** A double tap: the fit and TOUCH_ZOOM, about the place tapped */

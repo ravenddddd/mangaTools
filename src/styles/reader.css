@@ -38,13 +38,16 @@
 }
 
 /*
- * Reading order is what the DOM holds — the earlier page first — and a manga is
- * read right to left, so the earlier page is the *right-hand* one. One rule, and
- * the whole direction question is answered.
+ * Reading order is what the DOM holds: the earlier page first. Right-to-left is
+ * the default, so the stylesheet reverses the pair; `.is-ltr` keeps the DOM order.
  */
 
 .manga-reader-spread {
   flex-direction: row-reverse;
+}
+
+.manga-reader-spread.is-ltr {
+  flex-direction: row;
 }
 
 /*
@@ -695,6 +698,11 @@
   margin-top: -2px;
   background: rgba(255, 255, 255, 0.7);
   transition: width 0.15s ease;
+}
+
+.manga-reader-progress.is-rtl .manga-reader-progress-read {
+  left: auto;
+  right: 0;
 }
 
 /*

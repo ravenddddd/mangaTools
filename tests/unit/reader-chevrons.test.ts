@@ -30,7 +30,7 @@ describe("the chevrons", () => {
     const seen: string[] = [];
     document.addEventListener("click", () => seen.push("click"));
 
-    world.box.navRight.click();
+    world.box.navLeft.click();
     await settle();
 
     expect(
@@ -41,7 +41,7 @@ describe("the chevrons", () => {
       []
     );
 
-    world.box.navLeft.click();
+    world.box.navRight.click();
     await settle();
     expect(drawn(), "the other chevron is the same").toStrictEqual([
       "/image/401/image",
@@ -61,16 +61,16 @@ describe("a click on a page", () => {
     const page = () =>
       world.container?.querySelector(".manga-reader-spread img") as HTMLElement;
 
-    clickPage(page(), 80);
+    clickPage(page(), 10);
     await settle();
     expect(
       drawn(),
-      "the right half goes forward, like Stash's own image click"
+      "the left half goes forward in right-to-left reading"
     ).toStrictEqual(["/image/404/image", "/image/405/image"]);
 
-    clickPage(page(), 10);
+    clickPage(page(), 80);
     await settle();
-    expect(drawn(), "and the left half goes back").toStrictEqual([
+    expect(drawn(), "and the right half goes back").toStrictEqual([
       "/image/402/image",
       "/image/403/image",
     ]);

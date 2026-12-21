@@ -263,6 +263,14 @@ const READER_RULES: [RegExp, string][] = [
     "a group's heading is a block: a span is inline, and an inline box has no vertical margin",
   ],
   [
+    /\.manga-reader-spread\.is-ltr\s*\{[^}]*flex-direction:\s*row\b/,
+    "left-to-right reading keeps the DOM's page order",
+  ],
+  [
+    /\.manga-reader-progress\.is-rtl\s+\.manga-reader-progress-read\s*\{[^}]*right:\s*0/,
+    "the right-to-left fill grows from the right edge",
+  ],
+  [
     /\.manga-reader-row:not\(:last-child\)\s*\{[^}]*margin-bottom:\s*(?!0)/,
     "one row is separated from the next, which is a rule of its own",
   ],

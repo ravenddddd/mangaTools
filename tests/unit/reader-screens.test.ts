@@ -35,7 +35,7 @@ describe("a screen's arrival", () => {
     expect(drawn()).toStrictEqual(["/image/401/image"]);
 
     holdImages();
-    press("ArrowRight");
+    press("ArrowLeft");
     await settle();
 
     expect(
@@ -58,7 +58,7 @@ describe("a screen on its way", () => {
     await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
 
     holdImages();
-    press("ArrowRight");
+    press("ArrowLeft");
 
     // The budget is what keeps a page that never arrives from freezing the
     // reader: the screen goes up anyway.
@@ -74,10 +74,10 @@ describe("a screen on its way", () => {
     await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
 
     holdImages();
-    press("ArrowRight");
+    press("ArrowLeft");
     // A second turn while the first screen is still arriving: whatever was being
     // waited for is not what is being drawn now.
-    press("ArrowRight");
+    press("ArrowLeft");
 
     releaseImages();
     await settle();

@@ -13,12 +13,9 @@
  * travelling forty-five degrees is left to the browser, because a reader trying to
  * scroll a screen mode has nowhere to go with that either.
  *
- * **A swipe left is the next page.** That is what a reader expects of a book on
- * glass: the finger flicks the page away to the left, and the next one comes from
- * the right. (This is the one direction that is *not* the keys': `ArrowRight` turns
- * forward, because a keyboard is not a sheet of paper. The tap's thirds follow the
- * swipe — the right third is forward — so the two touch gestures agree with each
- * other.)
+ * **A swipe follows the reading direction.** In left-to-right reading a swipe to
+ * the left is the next page, and the tap's right third goes forward. Right-to-left
+ * mirrors both; the reader applies the direction from the profile before turning.
  *
  * The view arithmetic a pinch needs is in zoom.ts (zoomedAbout); this file only says
  * what the fingers asked for.
@@ -66,8 +63,8 @@ export function touchGesture(
     return ms <= TOUCH_TAP_MS ? "tap" : "none";
   }
 
-  // Forwards is a flick to the left — see the note at the top of this file. It is not
-  // the arrow key's direction: a key is not a sheet of paper.
+  // "forward" is a flick to the left and "back" to the right; the reader mirrors
+  // them for right-to-left reading. See the note at the top of this file.
   if (across >= TOUCH_SWIPE && across > down * 1.4) {
     return dx < 0 ? "forward" : "back";
   }

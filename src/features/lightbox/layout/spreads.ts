@@ -7,11 +7,10 @@
  * had to drive *that* would be testing Stash's markup rather than the pairing.
  *
  * READING ORDER, NOT VISUAL ORDER. A screen's `pages` come in the order they are
- * read: `pages[0]` is the earlier page. In a right-to-left book the earlier page
- * is drawn on the *right*, so the reader reverses them as it lays them out.
- * Keeping direction out of this file means the rules have no direction in them to
- * get wrong — and a western comic would be the same rules with the reversing done
- * the other way round.
+ * read: `pages[0]` is the earlier page. The direction setting is applied when the
+ * screen is drawn: right-to-left reverses the pair in CSS, left-to-right keeps the
+ * DOM order. Keeping direction out of this file means the pairing rules have no
+ * direction in them to get wrong.
  */
 
 /** One page, as far as pairing cares. Dimensions come from Stash's image rows. */

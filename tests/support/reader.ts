@@ -9,8 +9,12 @@
  * slide would be modelling a page Stash never renders.
  */
 import { answers, type FakeReaderPage } from "../unit/fakes/plugin-api";
-import { defaultProfile } from "../../src/features/lightbox/settings";
+import {
+  defaultProfile,
+  turnsLeft,
+} from "../../src/features/lightbox/settings";
 import { install } from "../../src/features/lightbox/reader";
+import { reader } from "../../src/features/lightbox/reader-state";
 import { storeOf } from "../unit/fakes/store";
 import { emit } from "../../src/core/store";
 import { settings } from "../../src/core/settings";
@@ -374,9 +378,10 @@ export function dispatchKey(key: string): KeyboardEvent {
   return event;
 }
 
-/** One click on Stash's own right-hand chevron, as a reader turns the page */
+/** One click on Stash's forward chevron, as a reader turns the page */
 export function turn(box: LightboxBox, screens = 1): void {
-  for (let i = 0; i < screens; i++) box.navRight.click();
+  const forward = turnsLeft(reader.settings) ? box.navLeft : box.navRight;
+  for (let i = 0; i < screens; i++) forward.click();
 }
 
 interface ImageState {

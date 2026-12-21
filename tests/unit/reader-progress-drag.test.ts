@@ -63,8 +63,8 @@ describe("dragging the bar", () => {
     ) as HTMLElement;
     layOut(track, { left: 0, top: 0, width: 800, height: 16 });
 
-    track.dispatchEvent(mouse("mousedown", 800));
-    document.dispatchEvent(mouse("mouseup", 800));
+    track.dispatchEvent(mouse("mousedown", 0));
+    document.dispatchEvent(mouse("mouseup", 0));
     await settle();
 
     expect(drawn()).toStrictEqual(["/image/405/image"]);
@@ -79,10 +79,10 @@ describe("dragging the bar", () => {
     ) as HTMLElement;
     layOut(track, { left: 0, top: 0, width: 800, height: 16 });
 
-    track.dispatchEvent(pointer("pointerdown", { id: 1, x: 0, y: 0 }));
-    document.dispatchEvent(pointer("pointermove", { id: 1, x: 250, y: 0 }));
-    document.dispatchEvent(pointer("pointermove", { id: 1, x: 700, y: 0 }));
-    document.dispatchEvent(pointer("pointercancel", { id: 1, x: 700, y: 0 }));
+    track.dispatchEvent(pointer("pointerdown", { id: 1, x: 600, y: 0 }));
+    document.dispatchEvent(pointer("pointermove", { id: 1, x: 400, y: 0 }));
+    document.dispatchEvent(pointer("pointermove", { id: 1, x: 200, y: 0 }));
+    document.dispatchEvent(pointer("pointercancel", { id: 1, x: 200, y: 0 }));
     await settle(150);
 
     expect(drawn(), "the throttled final jump is dropped").toStrictEqual([
@@ -99,7 +99,7 @@ describe("dragging the bar", () => {
     ) as HTMLElement;
     layOut(track, { left: 0, top: 0, width: 800, height: 16 });
 
-    track.dispatchEvent(pointer("pointerdown", { id: 1, x: 200, y: 0 }));
+    track.dispatchEvent(pointer("pointerdown", { id: 1, x: 600, y: 0 }));
     track.dispatchEvent(pointer("pointerdown", { id: 2, x: 700, y: 0 }));
     document.dispatchEvent(pointer("pointermove", { id: 2, x: 700, y: 0 }));
     document.dispatchEvent(pointer("pointerup", { id: 2, x: 700, y: 0 }));
@@ -108,7 +108,7 @@ describe("dragging the bar", () => {
       "/image/402/image",
     ]);
 
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 200, y: 0 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 600, y: 0 }));
     await settle();
     expect(drawn()).toStrictEqual(["/image/402/image"]);
   });

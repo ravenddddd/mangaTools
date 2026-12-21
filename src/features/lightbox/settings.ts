@@ -24,6 +24,7 @@
  * write nobody asked for, to spare a few clicks in an install that had chosen something.
  */
 import {
+  type MangaReaderDirection,
   type MangaReaderProfile,
   type MangaReaderProfiles,
   type MangaReaderReadingMode,
@@ -72,6 +73,7 @@ export function defaultProfile(
   mode: MangaReaderReadingMode
 ): MangaReaderProfile {
   return {
+    direction: "rtl",
     coverAlone: true,
     detectSpreads: true,
     offset: false,
@@ -185,6 +187,7 @@ function readProfile(
   };
 
   return {
+    direction: isDirection(at.direction) ? at.direction : fallback.direction,
     coverAlone: flag("coverAlone"),
     detectSpreads: flag("detectSpreads"),
     offset: flag("offset"),
@@ -291,4 +294,14 @@ export function writeSettings(
   }
 
   return merged;
+}
+
+/** Whether a value is a reading direction */
+export function isDirection(value: unknown): value is MangaReaderDirection {
+  return value === "ltr" || value === "rtl";
+}
+
+/** Whether the screen modes turn toward the left; the column keeps its old mapping. */
+export function turnsLeft(settings: MangaReaderSettings): boolean {
+  return settings.readingMode !== "scroll" && settings.direction === "rtl";
 }
