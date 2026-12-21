@@ -11,7 +11,6 @@
   "mangaTools.chapters.bulk.pageTaken": "A chapter already begins here",
   "mangaTools.chapters.bulk.pageTwice": "This page is in the table twice",
   "mangaTools.chapters.bulk.paste": "One title per line",
-  "mangaTools.chapters.bulk.tooMany": "Too many lines — do it in parts",
   "mangaTools.chapters.count": "{n} chapters",
   "mangaTools.chapters.error.indexRange": "That is not one of this gallery's pages",
   "mangaTools.chapters.error.noSuch": "No chapter begins here",

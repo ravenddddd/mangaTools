@@ -8,8 +8,6 @@ import { pageIndexAt } from "./dom";
 import { PagePreview } from "./preview";
 import { type ChaptersInHand, useChaptersTab } from "./store";
 
-const BULK_LIMIT = 64;
-
 interface BulkRow {
   line: number;
   title: string;
@@ -26,7 +24,6 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
   const busy = useChaptersTab((state) => state.busy);
   const [text, setText] = React.useState("");
   const [rows, setRows] = React.useState<BulkRow[]>([]);
-  const [overLimit, setOverLimit] = React.useState(false);
   // Numbers typed into the table, kept by the pasted line they belong to, so a
   // rebuild from the box does not lose the work done below it.
   const pageByLine = React.useRef<string[]>([]);
@@ -42,13 +39,6 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
   const onText = (value: string): void => {
     setText(value);
     const titles = parseChapterList(value);
-    if (titles.length > BULK_LIMIT) {
-      // A table is a thing a person edits by hand; past this it wants cutting up.
-      setRows([]);
-      setOverLimit(true);
-      return;
-    }
-    setOverLimit(false);
     setRows(
       ordered(
         titles.map((title, line) => ({
@@ -132,11 +122,6 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
             onText(event.currentTarget.value)
           }
         />
-        {overLimit ? (
-          <div className="manga-reader-bulk-empty">
-            {t("mangaTools.chapters.bulk.tooMany")}
-          </div>
-        ) : null}
         <table className="manga-reader-bulk-table" hidden={rows.length === 0}>
           <thead>
             <tr data-head="">

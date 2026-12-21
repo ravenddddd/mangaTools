@@ -10,7 +10,6 @@
   "mangaTools.chapters.bulk.pageTaken": "這一頁已經是一章的開頭",
   "mangaTools.chapters.bulk.pageTwice": "這一頁在表裡出現了兩次",
   "mangaTools.chapters.bulk.paste": "一行一個標題",
-  "mangaTools.chapters.bulk.tooMany": "行數太多了 —— 分批來吧",
   "mangaTools.chapters.count": "{n} 章",
   "mangaTools.chapters.error.indexRange": "這不是這本畫廊的頁碼",
   "mangaTools.chapters.error.noSuch": "這裡沒有章節開頭",
