@@ -70,8 +70,10 @@
   // and wheel sections.
   "mangaTools.reader.options": "閱讀選項",
   "mangaTools.reader.options.animation": "動畫",
+  "mangaTools.reader.options.animation.duration": "{name}時長",
   "mangaTools.reader.options.animation.fade": "淡入",
   "mangaTools.reader.options.animation.flip": "翻頁",
+  "mangaTools.reader.options.animation.milliseconds": "{n} 毫秒",
   "mangaTools.reader.options.animation.off": "無",
   "mangaTools.reader.options.animation.slide": "滑動",
   "mangaTools.reader.options.perMode": "設定存在伺服器上，每個閱讀方式各有一套設定，互不影響。",

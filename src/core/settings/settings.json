@@ -45,6 +45,7 @@
           "single": {
             "direction": "ltr",
             "animation": "fade",
+            "duration": { "fade": 200, "slide": 200, "flip": 1000 },
             "showProgress": true,
             "showChapterMarks": true,
             "progressIdleMs": 2000,
@@ -56,6 +57,7 @@
             "detectSpreads": true,
             "offset": false,
             "animation": "fade",
+            "duration": { "fade": 200, "slide": 200, "flip": 1000 },
             "showProgress": true,
             "showChapterMarks": true,
             "progressIdleMs": 2000,

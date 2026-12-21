@@ -3,15 +3,15 @@
  * The animation control in the options panel.
  *
  * Ported from the second block of `tests/reader/06-fade.js`: buttons for the
- * arrival animation — and a length that is the plugin's rather than the reader's,
- * which is why there is no slider for it.
+ * arrival animation, each with its own duration slider stored with the library.
  */
+import { fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { ANIMATION_MS, readSettings } from "../../src/core/settings/reader";
+import { DEFAULT_DURATION, readSettings } from "../../src/core/settings/reader";
 import { settle, startReader, turn } from "../support/reader";
 import { settings } from "../../src/core/settings";
 
@@ -20,6 +20,16 @@ const IDS = ["401", "402", "403", "404", "405"];
 const calls = () =>
   (Element.prototype.animate as unknown as { mock?: { calls: unknown[][] } })
     .mock?.calls ?? [];
+
+const savedReaderSettings = () => {
+  const write = [...mutations]
+    .reverse()
+    .find((mutation) => mutation.text.includes("configurePlugin"));
+  return JSON.parse(
+    (write?.variables as { input?: { readerSettings?: string } })?.input
+      ?.readerSettings || "{}"
+  );
+};
 
 beforeEach(() => {
   resetClient();
@@ -84,7 +94,7 @@ describe("the animation control", () => {
       (turned[turned.length - 1]?.[1] as { duration?: number } | undefined)
         ?.duration,
       "for a length that is the plugin's"
-    ).toBe(ANIMATION_MS);
+    ).toBe(DEFAULT_DURATION.fade);
 
     // None means what it says: the screen arrives at once.
     off.click();
@@ -121,16 +131,66 @@ describe("the animation control", () => {
       "and the old one leaves to the right"
     ).toContain("translateX(100%)");
 
-    const write = [...mutations]
-      .reverse()
-      .find((mutation) => mutation.text.includes("configurePlugin"));
-    const saved = JSON.parse(
-      (write?.variables as { input?: { readerSettings?: string } })?.input
-        ?.readerSettings || "{}"
-    );
     expect(
-      saved.profiles?.double?.animation,
+      savedReaderSettings().profiles?.double?.animation,
       "the choice is written with the library, not only changed in memory"
     ).toBe("slide");
+  });
+
+  it("adjusts each animation's duration separately and saves it", async () => {
+    const world = await startReader({
+      galleryId: "88",
+      ids: IDS,
+      at: 1,
+      mode: "double",
+    });
+    const panel = world.box.lightbox.querySelector(
+      ".manga-reader-menu-settings"
+    ) as HTMLElement;
+    const slider = (id: string) =>
+      panel.querySelector("#" + id) as HTMLInputElement | null;
+    const durationIds = () =>
+      [
+        ...panel.querySelectorAll<HTMLInputElement>('input[id$="-duration"]'),
+      ].map((input) => input.id);
+    const choose = async (id: string) => {
+      (panel.querySelector("#" + id) as HTMLElement).click();
+      await settle();
+    };
+    const fade = slider("manga-reader-fade-duration");
+    expect(Number(fade?.value)).toBe(DEFAULT_DURATION.fade);
+    expect(durationIds()).toStrictEqual(["manga-reader-fade-duration"]);
+    expect(
+      panel.querySelector('label[for="manga-reader-fade-duration"]')
+        ?.textContent
+    ).toBe("Fade in duration");
+
+    fireEvent.change(fade as HTMLInputElement, {
+      target: { value: "350" },
+    });
+    await settle();
+
+    await choose("manga-reader-animation-slide");
+    const slide = slider("manga-reader-slide-duration") as HTMLInputElement;
+    expect(Number(slide?.value)).toBe(DEFAULT_DURATION.slide);
+    expect(durationIds()).toStrictEqual(["manga-reader-slide-duration"]);
+    fireEvent.change(slide, { target: { value: "450" } });
+    await settle();
+
+    await choose("manga-reader-animation-flip");
+    const flip = slider("manga-reader-flip-duration") as HTMLInputElement;
+    expect(Number(flip?.value)).toBe(DEFAULT_DURATION.flip);
+    expect(durationIds()).toStrictEqual(["manga-reader-flip-duration"]);
+    fireEvent.change(flip, { target: { value: "1500" } });
+    await settle();
+
+    await choose("manga-reader-animation-off");
+    expect(durationIds()).toStrictEqual([]);
+
+    const expected = { fade: 350, slide: 450, flip: 1500 };
+    expect(readSettings().duration).toStrictEqual(expected);
+    expect(savedReaderSettings().profiles?.double?.duration).toStrictEqual(
+      expected
+    );
   });
 });

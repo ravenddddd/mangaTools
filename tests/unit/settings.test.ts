@@ -9,6 +9,9 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  ANIMATION_MAX_MS,
+  ANIMATION_MIN_MS,
+  DEFAULT_DURATION,
   DEFAULT_SETTINGS,
   defaultProfile,
   parseReaderSettings,
@@ -106,6 +109,9 @@ describe("settings are parsed defensively", () => {
     expect(at({ coverAlone: false }, "scroll").coverAlone).toBeUndefined();
     expect(at({ direction: "ltr" }, "scroll").direction).toBeUndefined();
     expect(at({ animation: "fade" }, "scroll").animation).toBeUndefined();
+    expect(
+      at({ duration: { fade: 500, slide: 500, flip: 500 } }, "scroll").duration
+    ).toBeUndefined();
     expect(at({ direction: "ltr" }, "double").direction).toBe("ltr");
   });
 
@@ -174,6 +180,25 @@ describe("settings are parsed defensively", () => {
       wheel({}, "scroll"),
       "and the default is the one for the way of reading in hand"
     ).toStrictEqual({ plain: "scroll", shift: "turn", ctrl: "zoom" });
+  });
+
+  it("reads each animation duration separately and clamps it", () => {
+    expect(at({}).duration).toStrictEqual(DEFAULT_DURATION);
+    expect(
+      at({ duration: { fade: 350, slide: 500, flip: 1200 } }, "double").duration
+    ).toStrictEqual({ fade: 350, slide: 500, flip: 1200 });
+    expect(
+      at({ duration: { fade: ANIMATION_MIN_MS - 1 } }).duration
+    ).toStrictEqual({ ...DEFAULT_DURATION, fade: ANIMATION_MIN_MS });
+    expect(
+      at({ duration: { flip: ANIMATION_MAX_MS + 1000 } }).duration?.flip
+    ).toBe(ANIMATION_MAX_MS);
+    expect(at({ duration: { slide: "long" } }).duration?.slide).toBe(
+      DEFAULT_DURATION.slide
+    );
+    expect(at({ duration: { flip: Number.NaN } }).duration?.flip).toBe(
+      DEFAULT_DURATION.flip
+    );
   });
 
   it("reads the bar's clock as a length, with its two ends", () => {

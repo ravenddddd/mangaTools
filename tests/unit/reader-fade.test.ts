@@ -19,7 +19,7 @@ import {
   type FlipBox,
 } from "../support/reader";
 import {
-  ANIMATION_MS,
+  DEFAULT_DURATION,
   parseReaderSettings,
 } from "../../src/core/settings/reader";
 import { settings } from "../../src/core/settings";
@@ -35,6 +35,11 @@ const flipOverlay = () =>
 const calls = () =>
   (Element.prototype.animate as unknown as { mock?: { calls: unknown[][] } })
     .mock?.calls ?? [];
+
+const durations = () =>
+  calls().map(
+    (call) => (call[1] as { duration?: number } | undefined)?.duration
+  );
 
 const animated = () => calls().length;
 
@@ -75,7 +80,30 @@ describe("screen arrival animations", () => {
       { duration?: number },
     ];
     expect(keyframes).toStrictEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(options.duration).toBe(ANIMATION_MS);
+    expect(options.duration).toBe(DEFAULT_DURATION.fade);
+  });
+
+  it("uses each animation's own configured duration", async () => {
+    await startReader({
+      galleryId: "89",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+      profile: { animation: "fade", duration: { fade: 600 } },
+    });
+    expect(durations()[0]).toBe(600);
+
+    await startReader({
+      galleryId: "90",
+      ids: IDS,
+      at: 2,
+      mode: "single",
+      profile: { animation: "slide", duration: { slide: 450 } },
+    });
+    const before = calls().length;
+    press("ArrowLeft");
+    await settle();
+    expect(durations().slice(before)).toStrictEqual([450, 450]);
   });
 
   it("is skipped when the reader has turned it off", async () => {

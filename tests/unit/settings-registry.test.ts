@@ -59,5 +59,12 @@ describe("the settings registry", () => {
     expect(defaults.profiles.single).not.toHaveProperty("coverAlone");
     expect(defaults.profiles.scroll).not.toHaveProperty("direction");
     expect(defaults.profiles.scroll).not.toHaveProperty("animation");
+    expect(defaults.profiles.scroll).not.toHaveProperty("duration");
+    expect(defaults.profiles.single).toMatchObject({
+      duration: { fade: 200, slide: 200, flip: 1000 },
+    });
+    expect(defaults.profiles.double.duration).toStrictEqual(
+      defaults.profiles.single.duration
+    );
   });
 });

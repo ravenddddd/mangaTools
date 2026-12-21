@@ -44,7 +44,11 @@ import type {
 } from "@/core/settings/reader";
 import type { MangaReaderScreen } from "./layout/spreads";
 import { pageUrl, screenAt, singleSide } from "./layout/spreads";
-import { ANIMATION_MS, readSettings, turnsLeft } from "@/core/settings/reader";
+import {
+  animationDuration,
+  readSettings,
+  turnsLeft,
+} from "@/core/settings/reader";
 import { saveReaderSettings } from "@/core/store";
 import {
   CLASS_SCROLL,
@@ -675,9 +679,6 @@ function captureFlipPages(element: HTMLElement): FlipPages | null {
   };
 }
 
-/** The page curl runs slower than the other arrival animations so the sheet reads */
-export const FLIP_MS = 1000;
-
 /** Starts the page-curl transition between the old and new screens */
 function startFlip(
   container: HTMLElement,
@@ -703,7 +704,7 @@ function startFlip(
     forward,
     previous,
     next,
-    duration: FLIP_MS,
+    duration: animationDuration(readSettings(), "flip"),
   });
 }
 
@@ -718,10 +719,10 @@ function startFlip(
  * container itself stays put, so the wheel and pointer keep their target.
  *
  * The carousel is hidden rather than gone, so what shows through is Stash's own
- * backdrop. Whether it happens, and which way, is the reader's setting — the buttons
- * in the options panel — and how long it takes is ANIMATION_MS, which is not. Skipped
- * entirely for a reader who has asked their system for less motion: this is
- * decoration, and decoration does not get to overrule that.
+ * backdrop. Whether it happens, which way, and how long it takes are the reader's
+ * settings in the options panel. Skipped entirely for a reader who has asked their
+ * system for less motion: this is decoration, and decoration does not get to
+ * overrule that.
  */
 export function animateScreen(
   element: HTMLElement,
@@ -729,23 +730,25 @@ export function animateScreen(
   animation: ScreenAnimation,
   outgoing: HTMLElement | null
 ): void {
+  const settings = readSettings();
   if (animation === "fade") {
     trackArrival(
       element.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: ANIMATION_MS,
+        duration: animationDuration(settings, "fade"),
         easing: "ease-out",
       })
     );
     return;
   }
 
-  const reading = turnsLeft(readSettings()) ? -1 : 1;
+  const duration = animationDuration(settings, "slide");
+  const reading = turnsLeft(settings) ? -1 : 1;
   const from = forward ? reading : -reading;
   const offset = from > 0 ? "100%" : "-100%";
   trackArrival(
     element.animate(
       [{ transform: `translateX(${offset})` }, { transform: "translateX(0)" }],
-      { duration: ANIMATION_MS, easing: "ease-out" }
+      { duration, easing: "ease-out" }
     )
   );
   if (!outgoing) return;
@@ -759,7 +762,7 @@ export function animateScreen(
         transform: `${outBase ? `${outBase} ` : ""}translateX(${leave})`,
       },
     ],
-    { duration: ANIMATION_MS, easing: "ease-out" }
+    { duration, easing: "ease-out" }
   );
   runningAnimations.push(exit);
   whenAnimationDone(exit, () => {

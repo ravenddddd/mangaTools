@@ -380,9 +380,8 @@
  * Three groups — the pairing, this gallery's own correction, and the animation — with a
  * rule between them and a quiet heading over each. Stash's own panel is one flat
  * list of controls, so the grouping is this plugin's arrangement; the parts are
- * still its own: a `form-group` between one group and the next, a rule, and rows
- * shaped like the ones on its settings page (the words on the left, the control on
- * the right).
+ * still its own: a `manga-reader-group` for each, a rule, and rows shaped like the
+ * ones on its settings page (the words on the left, the control on the right).
  */
 
 /*
@@ -390,7 +389,7 @@
  *
  * Bootstrap caps a popover at 276px, but Stash overrides that with `max-width: inherit` — so the
  * cap is whatever the box it is drawn in has, which is nothing. It was invisible while this panel
- * was three `form-group`s of short labels; it is not now that a row is a label and a sentence in
+ * was three groups of short labels; it is not now that a row is a label and a sentence in
  * a flex line, because a flex line's natural width is the sum of everything in it and the popover
  * would come out as wide as the longest hint.
  *
@@ -418,6 +417,19 @@
      the groups are drawn edge to edge, and that means knowing the padding they have
      to reach back over. */
   padding: 0.75rem;
+}
+
+.manga-reader-chrome .manga-reader-settings .popover-body,
+.manga-reader-chrome .manga-reader-settings .manga-reader-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.manga-reader-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 /*
@@ -448,7 +460,7 @@
 }
 
 /*
- * A group's heading: Stash's own body colour and size, and a little air under it.
+ * A group's heading: Stash's own body colour and size.
  *
  * It was quieter than this — `$text-muted` at 12px — on the argument that a heading
  * over three controls is a signpost rather than a label. At this size and colour it is
@@ -458,14 +470,6 @@
  */
 
 .manga-reader-group-label {
-  /*
-   * A block, and that is the whole of why this rule has a `display` in it: the heading
-   * is a `span`, a span is inline, and **a vertical margin on an inline box does
-   * nothing at all** — which is what "the number changed and nothing moved" was. The
-   * space under it is this margin, so it has to be a box that has one.
-   */
-  display: block;
-  margin-bottom: 0.6rem;
   color: #f5f8fa; /* Stash's $text-color */
   font-size: 1rem;
   letter-spacing: 0.06em;
@@ -477,7 +481,7 @@
   /* Stash's own `hr` margin is 5px 0; this one reaches the panel's edges instead,
      which is what makes it read as a boundary between groups rather than as another
      line inside one. The -0.75rem is the body's padding, above. */
-  margin: 0.65rem -0.75rem;
+  margin: 0 -0.75rem;
 }
 
 .manga-reader-row {
@@ -497,17 +501,6 @@
   margin: 0;
   /* Bootstrap's own label size, which is what Stash's settings rows use */
   font-size: 1rem;
-}
-
-/*
- * And the space *between* the rows, which is a different thing from the `gap` above:
- * that one is inside a row and this one is what keeps two switches from reading as
- * one control with two labels. The last row carries none — there is nothing after it
- * for the gap to separate it from.
- */
-
-.manga-reader-row:not(:last-child) {
-  margin-bottom: 0.75rem;
 }
 
 /* The "?" beside the options heading; its note is a Bootstrap tooltip. */
@@ -552,27 +545,8 @@
   width: 7.25rem;
 }
 
-/*
- * The one row with its control underneath it, and the seam that comes with that.
- *
- * Two margins meet here and they were never meant to add up: the row's own — the panel
- * spaces its rows out by 0.75rem — and the range input's, and together they read as a gap
- * between two settings rather than between a label and the line it labels. So the pair is
- * spaced here and nowhere else: a quarter of a rem under the words, the row giving up the
- * margin it would have carried, and the slider's own margin replaced by the one that puts
- * the usual gap under *it*.
- *
- * The row's class is doubled in the selector so that this beats
- * `.manga-reader-row:not(:last-child)` above, which is one class and one pseudo-class.
- */
-
-.manga-reader-row.manga-reader-row-slider {
-  margin-bottom: 0.25rem;
-}
-
-.manga-reader-settings .manga-reader-row-slider + .custom-range {
-  margin-top: 0;
-  margin-bottom: 0.75rem;
+.manga-reader-settings .custom-range {
+  margin: 0;
 }
 
 /*
@@ -615,7 +589,6 @@
 .manga-reader-pages {
   display: flex;
   width: 100%;
-  margin-bottom: 0.5rem;
   padding: 2px;
   border-radius: 6px;
   background-color: rgba(16, 22, 26, 0.3);
@@ -639,19 +612,6 @@
 .manga-reader-segment.is-on {
   background-color: rgba(138, 155, 168, 0.3);
   color: #f5f8fa;
-}
-
-/*
- * The last group in the panel, and the panel's own bottom edge.
- *
- * Every group is a `form-group` — that is where the gap *between* one group and the
- * next comes from — and a `form-group` carries its margin at the bottom. On the last
- * one there is nothing after it for the gap to separate it from, so all it did was
- * put a strip of nothing under the final switch.
- */
-
-.manga-reader-chrome .manga-reader-settings .manga-reader-group:last-child {
-  margin-bottom: 0;
 }
 
 /*

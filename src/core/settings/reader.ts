@@ -95,6 +95,13 @@ export type MangaReaderDirection = "rtl" | "ltr";
 /** How a screen arrives when it replaces the one before it. */
 export type MangaReaderAnimation = "none" | "fade" | "slide" | "flip";
 
+/** The duration of each animation, in milliseconds. */
+export interface MangaAnimationDuration {
+  fade: number;
+  slide: number;
+  flip: number;
+}
+
 /** The animation choices, in the order the panel offers them */
 export const ANIMATIONS: MangaReaderAnimation[] = [
   "none",
@@ -162,8 +169,10 @@ export interface MangaReaderProfile {
   wheel: MangaReaderWheelBindings;
   /** Which side the earlier page sits on and which edge turns forward; absent in the column. */
   direction?: MangaReaderDirection;
-  /** How the screen arrives; absent in the column. Fade and slide use ANIMATION_MS; flip uses FLIP_MS. */
+  /** How the screen arrives; absent in the column. */
   animation?: MangaReaderAnimation;
+  /** How long each animation takes, in milliseconds; absent in the column. */
+  duration?: MangaAnimationDuration;
   /** Whether the first page is given a screen of its own; double pages only. */
   coverAlone?: boolean;
   /** Whether a page wider than it is tall is taken for a spread; double pages only. */
@@ -180,6 +189,7 @@ export interface MangaReaderProfile {
 export interface MangaReaderScreenProfile extends MangaReaderProfile {
   direction: MangaReaderDirection;
   animation: MangaReaderAnimation;
+  duration: MangaAnimationDuration;
 }
 
 /** Double pages add the pairing rules */
@@ -220,16 +230,15 @@ const PROFILE_KEYS = Object.fromEntries(
   ])
 ) as Record<MangaReaderReadingMode, (keyof MangaReaderProfile)[]>;
 
-/**
- * How long a screen takes to arrive, in milliseconds.
- *
- * A constant rather than a setting: the length was a slider, and the two answers a
- * reader actually wanted were "yes" and "no" — the ones in between were a reader
- * looking for the length that would stop it being noticeable, which is what this
- * number is. Long enough to read as arriving rather than appearing; short enough that
- * a reader turning pages quickly is never waiting for it.
- */
-export const ANIMATION_MS = 200;
+/** The default duration table, taken from the registry defaults. */
+export const DEFAULT_DURATION: MangaAnimationDuration = {
+  ...READER_DEFAULTS.profiles.single.duration,
+};
+
+/** The range each animation duration slider offers, in milliseconds. */
+export const ANIMATION_MIN_MS = 50;
+export const ANIMATION_MAX_MS = 2000;
+export const ANIMATION_STEP_MS = 50;
 
 /** The two ends of the progress bar's idle slider, neither a length of time. */
 export const PROGRESS_HOLD_MS = 0;
@@ -240,7 +249,11 @@ export const PROGRESS_IDLE_MAX_MS = 10000;
 
 /** A profile copied deeply enough that a write never mutates the source */
 function copyProfile(profile: MangaReaderProfile): MangaReaderProfile {
-  return { ...profile, wheel: { ...profile.wheel } };
+  return {
+    ...profile,
+    wheel: { ...profile.wheel },
+    ...(profile.duration ? { duration: { ...profile.duration } } : {}),
+  };
 }
 
 /** Everything one way of reading is set to, as a reader who has never touched it has it. */
@@ -317,6 +330,9 @@ function readProfile(
       ? (at[key] as boolean)
       : fallback[key] === true;
 
+  const clampMs = (value: number, min: number, max: number): number =>
+    Math.min(Math.max(Math.round(value), min), max);
+
   /**
    * How long the bar stays, in milliseconds — with the two ends of it that are not lengths of
    * time: PROGRESS_HOLD_MS and PROGRESS_NEVER.
@@ -334,10 +350,24 @@ function readProfile(
 
     if (value === PROGRESS_NEVER || value === PROGRESS_HOLD_MS) return value;
 
-    return Math.min(
-      Math.max(Math.round(value), PROGRESS_HOLD_MS),
-      PROGRESS_IDLE_MAX_MS
-    );
+    return clampMs(value, PROGRESS_HOLD_MS, PROGRESS_IDLE_MAX_MS);
+  };
+
+  const readDuration = (): MangaAnimationDuration => {
+    const raw = asObject(at.duration);
+    const defaults = fallback.duration ?? DEFAULT_DURATION;
+    const durationOf = (key: keyof MangaAnimationDuration): number => {
+      const value = raw[key];
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        return defaults[key];
+      }
+      return clampMs(value, ANIMATION_MIN_MS, ANIMATION_MAX_MS);
+    };
+    return {
+      fade: durationOf("fade"),
+      slide: durationOf("slide"),
+      flip: durationOf("flip"),
+    };
   };
 
   /** The three chords, each one checked on its own: one bad value is not three */
@@ -365,6 +395,7 @@ function readProfile(
       ? at.direction
       : fallback.direction;
     profile.animation = readAnimation(at, fallback);
+    profile.duration = readDuration();
   }
 
   if (mode === "double") {
@@ -472,6 +503,21 @@ export function applyReaderSettingsPatch(
     readingMode: mode,
     profiles: profiles as unknown as MangaReaderProfiles,
   };
+}
+
+/** The active screen profile's duration table, falling back to the registry default. */
+export function readerDuration(
+  settings: MangaReaderSettings
+): MangaAnimationDuration {
+  return settings.duration ?? DEFAULT_DURATION;
+}
+
+/** The configured duration for one animation, falling back to the registry default. */
+export function animationDuration(
+  settings: MangaReaderSettings,
+  animation: keyof MangaAnimationDuration
+): number {
+  return readerDuration(settings)[animation];
 }
 
 /** Whether the screen modes turn toward the left; the column keeps its old mapping. */

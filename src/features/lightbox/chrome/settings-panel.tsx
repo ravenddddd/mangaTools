@@ -5,11 +5,15 @@ import { React } from "@/ui/react";
 import { Tip } from "@/ui/tip";
 import { withWheelAction } from "@/features/lightbox/input/wheel";
 import {
+  ANIMATION_MAX_MS,
+  ANIMATION_MIN_MS,
+  ANIMATION_STEP_MS,
   ANIMATIONS,
   isDirection,
   isWheelAction,
   PROGRESS_IDLE_MAX_MS,
   PROGRESS_NEVER,
+  readerDuration,
   READING_MODES,
   WHEEL_ACTIONS,
   WHEEL_GESTURES,
@@ -129,16 +133,12 @@ function Row(props: {
   id: string;
   textId: string;
   control: React.ReactNode;
-  slider?: boolean;
+  params?: { name: string };
 }) {
   return (
-    <div
-      className={cx("manga-reader-row", {
-        "manga-reader-row-slider": props.slider,
-      })}
-    >
+    <div className="manga-reader-row">
       <label className="manga-reader-row-label" htmlFor={props.id}>
-        {t(props.textId)}
+        {t(props.textId, props.params)}
       </label>
       {props.control}
     </div>
@@ -163,6 +163,41 @@ function SwitchRow(props: {
         />
       }
     />
+  );
+}
+
+function SliderRow(props: {
+  id: string;
+  textId: string;
+  params?: { name: string };
+  readout: React.ReactNode;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="manga-reader-field">
+      <Row
+        id={props.id}
+        textId={props.textId}
+        params={props.params}
+        control={<span className="manga-reader-readout">{props.readout}</span>}
+      />
+      <input
+        type="range"
+        className="custom-range"
+        id={props.id}
+        min={String(props.min)}
+        max={String(props.max)}
+        step={String(props.step)}
+        value={String(props.value)}
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+          props.onChange(Number(e.currentTarget.value))
+        }
+      />
+    </div>
   );
 }
 
@@ -220,6 +255,11 @@ export function SettingsPanel(props: {
   const handlers = props.handlers;
   const paired = settings.readingMode === "double";
   const screenMode = settings.readingMode !== "scroll";
+  const duration = readerDuration(settings);
+  const activeAnimation =
+    settings.animation && settings.animation !== "none"
+      ? settings.animation
+      : null;
 
   return (
     <div
@@ -238,7 +278,7 @@ export function SettingsPanel(props: {
         <OptionsHelp />
       </div>
       <div className="popover-body">
-        <div className="form-group manga-reader-group">
+        <div className="manga-reader-group">
           <span className="manga-reader-group-label">
             {t("mangaTools.reader.options.reading")}
           </span>
@@ -301,7 +341,7 @@ export function SettingsPanel(props: {
         {screenMode ? (
           <>
             <hr className="manga-reader-divider" />
-            <div className="form-group manga-reader-group">
+            <div className="manga-reader-group">
               <span className="manga-reader-group-label">
                 {t("mangaTools.reader.options.animation")}
               </span>
@@ -310,12 +350,34 @@ export function SettingsPanel(props: {
                 current={settings.animation}
                 choose={(animation) => handlers.onSetting({ animation })}
               />
+              {activeAnimation ? (
+                <SliderRow
+                  id={`manga-reader-${activeAnimation}-duration`}
+                  textId="mangaTools.reader.options.animation.duration"
+                  params={{
+                    name: t(ANIMATION_OPTIONS[activeAnimation].textId),
+                  }}
+                  readout={t(
+                    "mangaTools.reader.options.animation.milliseconds",
+                    { n: duration[activeAnimation] }
+                  )}
+                  min={ANIMATION_MIN_MS}
+                  max={ANIMATION_MAX_MS}
+                  step={ANIMATION_STEP_MS}
+                  value={duration[activeAnimation]}
+                  onChange={(value) =>
+                    handlers.onSetting({
+                      duration: { ...duration, [activeAnimation]: value },
+                    })
+                  }
+                />
+              ) : null}
             </div>
           </>
         ) : null}
 
         <hr className="manga-reader-divider" />
-        <div className="form-group manga-reader-group">
+        <div className="manga-reader-group">
           <span className="manga-reader-group-label">
             {t("mangaTools.reader.options.progress")}
           </span>
@@ -335,32 +397,22 @@ export function SettingsPanel(props: {
                   handlers.onSetting({ showChapterMarks })
                 }
               />
-              <Row
+              <SliderRow
                 id="manga-reader-idle"
                 textId="mangaTools.reader.options.progress.hideAfter"
-                slider
-                control={
-                  <span className="manga-reader-readout">
-                    {settings.progressIdleMs === PROGRESS_NEVER
-                      ? t("mangaTools.reader.options.progress.never")
-                      : t("mangaTools.reader.options.progress.seconds", {
-                          n: settings.progressIdleMs / 1000,
-                        })}
-                  </span>
+                readout={
+                  settings.progressIdleMs === PROGRESS_NEVER
+                    ? t("mangaTools.reader.options.progress.never")
+                    : t("mangaTools.reader.options.progress.seconds", {
+                        n: settings.progressIdleMs / 1000,
+                      })
                 }
-              />
-              <input
-                type="range"
-                className="custom-range"
-                id="manga-reader-idle"
-                min="0"
-                max={String(IDLE_NEVER_STEP)}
-                step="1"
-                value={String(idleStepOf(settings.progressIdleMs))}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  handlers.onSetting({
-                    progressIdleMs: idleMsOf(Number(e.currentTarget.value)),
-                  })
+                min={0}
+                max={IDLE_NEVER_STEP}
+                step={1}
+                value={idleStepOf(settings.progressIdleMs)}
+                onChange={(step) =>
+                  handlers.onSetting({ progressIdleMs: idleMsOf(step) })
                 }
               />
             </>
@@ -368,7 +420,7 @@ export function SettingsPanel(props: {
         </div>
 
         <hr className="manga-reader-divider" />
-        <div className="form-group manga-reader-group">
+        <div className="manga-reader-group">
           <span className="manga-reader-group-label">
             {t("mangaTools.reader.options.wheel")}
           </span>

@@ -255,12 +255,12 @@ const READER_RULES: [RegExp, string][] = [
     "both menus sit above the chevrons that overlap them: at 1045 they take the clicks",
   ],
   [
-    /\.manga-reader-group:last-child\s*\{[^}]*margin-bottom:\s*0/,
-    "the last group should not carry the gap that separates groups",
+    /\.manga-reader-chrome\s+\.manga-reader-settings\s+\.popover-body,\s*\.manga-reader-chrome\s+\.manga-reader-settings\s+\.manga-reader-group\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*gap:\s*0\.75rem/,
+    "the settings body and groups share one flex gap stack",
   ],
   [
-    /\.manga-reader-group-label\s*\{[^}]*display:\s*block/,
-    "a group's heading is a block: a span is inline, and an inline box has no vertical margin",
+    /\.manga-reader-field\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*gap:\s*0\.25rem/,
+    "a slider sits in its field with a tighter gap under the label row",
   ],
   [
     /\.manga-reader-spread\.is-ltr \.manga-reader-screen\s*\{[^}]*flex-direction:\s*row\b/,
@@ -269,10 +269,6 @@ const READER_RULES: [RegExp, string][] = [
   [
     /\.manga-reader-progress\.is-rtl\s+\.manga-reader-progress-read\s*\{[^}]*right:\s*0/,
     "the right-to-left fill grows from the right edge",
-  ],
-  [
-    /\.manga-reader-row:not\(:last-child\)\s*\{[^}]*margin-bottom:\s*(?!0)/,
-    "one row is separated from the next, which is a rule of its own",
   ],
   [
     /\.manga-reader-chrome\s+\.manga-reader-segment:focus:not\(:focus-visible\)[^{]*\{[^}]*box-shadow:\s*none/,
@@ -303,10 +299,6 @@ const READER_RULES: [RegExp, string][] = [
     "and the track is capped by the row it is in",
   ],
   [
-    /\.manga-reader-row\.manga-reader-row-slider\s*\{[^}]*margin-bottom:\s*0\.25rem/,
-    "the slider's row is spaced as a label rather than as a row",
-  ],
-  [
     /\.manga-reader-settings\s+\.manga-reader-select\s*\{[^}]*width:\s*7\.25rem/,
     "a dropdown in the panel needs a width of its own, or it takes the whole row",
   ],
@@ -327,8 +319,8 @@ const READER_RULES: [RegExp, string][] = [
     "…in both dimensions",
   ],
   [
-    /\.manga-reader-settings\s+\.manga-reader-row-slider\s*\+\s*\.custom-range\s*\{[^}]*margin-top:\s*0/,
-    "the slider's own margin does not come on top of that: the seam must not be the sum of two",
+    /\.manga-reader-settings\s+\.custom-range\s*\{[^}]*margin:\s*0/,
+    "the slider input carries no margin of its own: the field gap spaces it",
   ],
   [
     /\.manga-reader-progress-node::before\s*\{[^}]*height:\s*4px/,
