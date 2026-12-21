@@ -133,7 +133,7 @@ function submitForm(
   const store = useChaptersTab.getState();
   const at = pageIndexAt(String(index), gallery);
   if (at < 0) {
-    store.setValidationError("mangaReader.chapterIndexRange");
+    store.setValidationError("mangaTools.chapters.error.indexRange");
     return;
   }
 
@@ -143,7 +143,7 @@ function submitForm(
   if (current.startPageId === null) {
     const next = addChapterAt(gallery.baseChapters, order, pageId, title);
     if (!next) {
-      store.setValidationError("mangaReader.chapterStartTaken");
+      store.setValidationError("mangaTools.chapters.error.startTaken");
       return;
     }
 
@@ -160,7 +160,7 @@ function submitForm(
   }
 
   if (!next) {
-    store.setValidationError("mangaReader.chapterNoSuch");
+    store.setValidationError("mangaTools.chapters.error.noSuch");
     return;
   }
 
@@ -190,7 +190,9 @@ function deleteChapter(
   );
 
   if (!next) {
-    useChaptersTab.getState().setValidationError("mangaReader.chapterNoSuch");
+    useChaptersTab
+      .getState()
+      .setValidationError("mangaTools.chapters.error.noSuch");
     return;
   }
 

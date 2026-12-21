@@ -130,9 +130,9 @@ function ensureHost(): HTMLElement | null {
  * clause would make every translator write two sentences to say one.
  */
 function titleFor(pressed: boolean, repeats: number): string {
-  if (!pressed) return t("mangaTools.physicalButton.off");
+  if (!pressed) return t("mangaTools.gallery.physical.off");
 
-  let text = t("mangaTools.physicalButton.on");
+  let text = t("mangaTools.gallery.physical.on");
   if (repeats > 0) {
     // One and many, because English needs both and this catalog has no plural
     // rules: "1 pages" in a tooltip is the kind of thing a reader notices and
@@ -141,8 +141,8 @@ function titleFor(pressed: boolean, repeats: number): string {
       " · " +
       t(
         repeats === 1
-          ? "mangaTools.physicalButton.repeatsOne"
-          : "mangaTools.physicalButton.repeats",
+          ? "mangaTools.gallery.physical.repeatsOne"
+          : "mangaTools.gallery.physical.repeats",
         { n: repeats }
       );
   }

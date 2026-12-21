@@ -73,7 +73,7 @@ function BulkButton(props: { className: string }) {
         openBulk();
       }}
     >
-      {t("mangaReader.chaptersFromList")}
+      {t("mangaTools.chapters.fromList")}
     </Button>
   );
 }

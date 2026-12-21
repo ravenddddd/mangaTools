@@ -135,7 +135,7 @@ describe("degrading when the platform cannot help", () => {
     // catalogue's. Asked of the lookup directly: `zh-CN` was used above, so the
     // per-locale formatter it built would answer before the catalogue could —
     // which is the branch this is about.
-    expect(t("mangaTools.language.noLanguage", undefined, "zh-CN")).toBe(
+    expect(t("mangaTools.fields.language.noLanguage", undefined, "zh-CN")).toBe(
       "无语言"
     );
     expect(describeLanguage("zh-Hant", "nl-NL")?.name).toBe("zh-Hant");

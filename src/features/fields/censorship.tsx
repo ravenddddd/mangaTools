@@ -24,9 +24,11 @@ export function CensorshipIcon(props: { value: string }) {
 /** The plugin's own word for a state, for a tooltip or a label. */
 export const censorshipLabel = (value: string): string => {
   const normalized = normalizeCensorship(value);
-  if (normalized === "censored") return t("mangaTools.censorship.censored");
-  if (normalized === "uncensored") return t("mangaTools.censorship.uncensored");
-  return t("mangaTools.censorship.unset");
+  if (normalized === "censored")
+    return t("mangaTools.fields.censorship.censored");
+  if (normalized === "uncensored")
+    return t("mangaTools.fields.censorship.uncensored");
+  return t("mangaTools.fields.censorship.unset");
 };
 
 /** The selector's two options, shared by every surface that offers the field. */

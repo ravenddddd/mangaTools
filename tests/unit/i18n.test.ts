@@ -121,11 +121,11 @@ describe("the plugin locale override", () => {
     setLocale("zh-CN");
     setLocaleOverride("en-GB");
     expect(getLocale()).toBe("en-GB");
-    expect(t("mangaTools.manga.isManga")).toBe("Is manga");
+    expect(t("mangaTools.fields.manga.isManga")).toBe("Is manga");
 
     setLocaleOverride(null);
     expect(getLocale()).toBe("zh-CN");
-    expect(t("mangaTools.manga.isManga")).toBe("是否为漫画");
+    expect(t("mangaTools.fields.manga.isManga")).toBe("是否为漫画");
   });
 
   it("announces its changes to subscribers", () => {
@@ -146,18 +146,20 @@ describe("the plugin locale override", () => {
 
 describe("a string", () => {
   it("is read from the reader's catalogue", () => {
-    expect(t("mangaTools.manga.isManga", undefined, "zh-CN")).toBe(
+    expect(t("mangaTools.fields.manga.isManga", undefined, "zh-CN")).toBe(
       "是否为漫画"
     );
-    expect(t("mangaTools.manga.isManga", undefined, "zh-TW")).toBe(
+    expect(t("mangaTools.fields.manga.isManga", undefined, "zh-TW")).toBe(
       "是否為漫畫"
     );
-    expect(t("mangaTools.manga.isManga", undefined, "en-GB")).toBe("Is manga");
+    expect(t("mangaTools.fields.manga.isManga", undefined, "en-GB")).toBe(
+      "Is manga"
+    );
   });
 
   it("falls back to English, then to the id", () => {
     expect(
-      t("mangaTools.filter.original.isOriginal", undefined, "ja-JP"),
+      t("mangaTools.fields.original.isOriginal", undefined, "ja-JP"),
       "no Japanese catalogue: English rather than the id"
     ).toBe("Is the original");
     expect(
@@ -167,10 +169,12 @@ describe("a string", () => {
   });
 
   it("fills parameters", () => {
-    expect(t("mangaReader.chapterNumber", { n: 6 }, "en-GB")).toBe("Chapter 6");
-    expect(t("mangaReader.chapterNumber", { n: 6 }, "zh-CN")).toBe("第 6 章");
+    expect(t("mangaTools.chapters.number", { n: 6 }, "en-GB")).toBe(
+      "Chapter 6"
+    );
+    expect(t("mangaTools.chapters.number", { n: 6 }, "zh-CN")).toBe("第 6 章");
     expect(
-      t("mangaReader.chapterNumber", { n: 6 }, "ja-JP"),
+      t("mangaTools.chapters.number", { n: 6 }, "ja-JP"),
       "an untranslated locale reads the English wording, number and all"
     ).toBe("Chapter 6");
   });
@@ -180,13 +184,15 @@ describe("the module locale", () => {
   it("is what t reads when no tag is passed", () => {
     setLocale("zh-CN");
     expect(getLocale()).toBe("zh-CN");
-    expect(t("mangaTools.manga.isManga")).toBe("是否为漫画");
+    expect(t("mangaTools.fields.manga.isManga")).toBe("是否为漫画");
   });
 
   it("fills parameters, and the explicit tag wins over the module's", () => {
     setLocale("zh-CN");
-    expect(t("mangaReader.chapterNumber", { n: 6 }, "en-GB")).toBe("Chapter 6");
-    expect(t("mangaReader.chapterNumber", { n: 6 })).toBe("第 6 章");
+    expect(t("mangaTools.chapters.number", { n: 6 }, "en-GB")).toBe(
+      "Chapter 6"
+    );
+    expect(t("mangaTools.chapters.number", { n: 6 })).toBe("第 6 章");
   });
 
   it("announces the settled locale to subscribers", () => {
@@ -229,7 +235,7 @@ describe("react-intl", () => {
       }),
     });
 
-    expect(t("mangaTools.manga.isManga", undefined, "zh-CN")).toBe(
+    expect(t("mangaTools.fields.manga.isManga", undefined, "zh-CN")).toBe(
       "是否为漫画"
     );
   });

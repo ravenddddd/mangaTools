@@ -6,5 +6,5 @@ export function chapterName(
   chapter: MangaReaderPlacedChapter,
   index: number
 ): string {
-  return chapter.title || t("mangaReader.chapterNumber", { n: index + 1 });
+  return chapter.title || t("mangaTools.chapters.number", { n: index + 1 });
 }

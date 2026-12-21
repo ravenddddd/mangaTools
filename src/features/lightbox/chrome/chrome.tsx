@@ -225,7 +225,7 @@ function Chrome(props: {
                   {t("native.chapters")}
                 </span>
                 <span className="manga-reader-menu-count">
-                  {t("mangaReader.chapterCount", {
+                  {t("mangaTools.chapters.count", {
                     n: state.placed.length,
                   })}
                 </span>

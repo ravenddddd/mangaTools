@@ -91,16 +91,16 @@ const PRESENCE_FIELDS: { [name: string]: PresenceField } = {
     key: MANGA_FIELD_NAME,
     // The mark's own name rather than the verb: "Manga is Marked" is the
     // sentence a reader filtering a shelf is looking for.
-    heading: () => t("mangaTools.manga.marked"),
-    on: () => t("mangaTools.filter.manga.marked"),
-    off: () => t("mangaTools.filter.manga.unmarked"),
+    heading: () => t("mangaTools.fields.manga.marked"),
+    on: () => t("mangaTools.fields.manga.state.marked"),
+    off: () => t("mangaTools.fields.manga.state.unmarked"),
   },
   original: {
     key: ORIGINAL_FIELD_NAME,
     // Not the field's own name — see originalHeading, which says why
     heading: originalHeading,
-    on: () => t("mangaTools.filter.original.raw"),
-    off: () => t("mangaTools.filter.original.cooked"),
+    on: () => t("mangaTools.fields.original.raw"),
+    off: () => t("mangaTools.fields.original.cooked"),
   },
 };
 
@@ -282,19 +282,19 @@ export function fieldTagLabels(
   return labels.length ? labels : null;
 }
 
-/** The "language" label, borrowing Stash's own `config.ui.language.heading` word */
+/** The language field's label */
 export function fieldLabel(): string {
-  return t("native.config.ui.language.heading");
+  return t("mangaTools.fields.language");
 }
 
-/** The censorship field's own label — this plugin's word, since Stash has none */
+/** The censorship field's label */
 export function censorshipHeading(): string {
-  return t("mangaTools.censorship.heading");
+  return t("mangaTools.fields.censorship");
 }
 
-/** The translation group's label, and the raw field's — this plugin's words too */
+/** The translation group's label */
 export function translationGroupHeading(): string {
-  return t("mangaTools.translationGroup.heading");
+  return t("mangaTools.fields.translationGroup");
 }
 
 /**
@@ -307,5 +307,5 @@ export function translationGroupHeading(): string {
  * under the field's name.
  */
 export function originalHeading(): string {
-  return t("mangaTools.filter.original.heading");
+  return t("mangaTools.fields.original");
 }

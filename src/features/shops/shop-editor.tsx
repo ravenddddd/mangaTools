@@ -133,12 +133,12 @@ export function ShopDialog(props: {
   return (
     <Modal show onHide={props.onClose}>
       <div className="modal-header">
-        <span>{t("mangaTools.shops.title")}</span>
+        <span>{t("mangaTools.shopLinks.title")}</span>
       </div>
       <div className="modal-body">
         {rows.length === 0 ? (
           <p className="manga-tools-shop-empty">
-            {t("mangaTools.shops.empty")}
+            {t("mangaTools.shopLinks.empty")}
           </p>
         ) : null}
 
@@ -173,13 +173,13 @@ export function ShopDialog(props: {
                 >
                   <span
                     className="manga-tools-shop-grip"
-                    title={t("mangaTools.shops.reorder")}
+                    title={t("mangaTools.shopLinks.reorder")}
                   >
                     <Icon icon={gripIcon} />
                   </span>
                   <ShopIcon shop={shop} />
                   <span className="manga-tools-shop-name">
-                    {shop.name.trim() || t("mangaTools.shops.unnamed")}
+                    {shop.name.trim() || t("mangaTools.shopLinks.name.unnamed")}
                   </span>
                   <Button
                     variant="danger"
@@ -263,7 +263,7 @@ export function ShopsSetting(props: {
   return (
     <>
       <Button variant="secondary" onClick={() => setOpen(true)}>
-        {t("mangaTools.shops.edit")}
+        {t("mangaTools.shopLinks.edit")}
       </Button>
 
       {open ? (

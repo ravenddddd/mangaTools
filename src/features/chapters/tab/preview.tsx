@@ -14,7 +14,7 @@ import type { ChaptersInHand } from "./store";
 export function PagePreview(props: { gallery: ChaptersInHand; value: string }) {
   const [preview, setPreview] = React.useState<string | null>(null);
   const [open, setOpen] = React.useState(false);
-  const label = t("mangaReader.pagePeek");
+  const label = t("mangaTools.chapters.pagePeek");
   const icon = solidGlyph("faImage");
 
   const target = () => {

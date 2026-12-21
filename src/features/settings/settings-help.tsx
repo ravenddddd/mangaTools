@@ -111,20 +111,20 @@ export function HelpExampleCard(props: { highlight: HelpExample }) {
     </span>
   );
 
-  const title = t("mangaTools.settings.help.card.title");
+  const title = t("mangaTools.settings.common.help.card.title");
   const cover = (
     <img
       loading="lazy"
       className="gallery-card-image"
       alt=""
-      src={placeholderCover(t("mangaTools.settings.help.cover"))}
+      src={placeholderCover(t("mangaTools.settings.common.help.card.cover"))}
     />
   );
   const badge = sample ? languageChip(sample, lit("badge").trim()) : null;
   const details = (
     <div className="gallery-card__details">
       <span className="gallery-card__date">
-        {t("mangaTools.settings.help.card.date")}
+        {t("mangaTools.settings.common.help.card.date")}
       </span>
     </div>
   );

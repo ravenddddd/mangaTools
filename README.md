@@ -2593,14 +2593,15 @@ are read directly with
 `t("native.<id>")`; a missing id reads as its key.
 
 Borrow an id only when it is the same word in the same role, such as a generic
-action or Stash's own page heading. Plugin-specific compounds (`mangaReader.chapterNumber`,
-the settings section names) stay in the hand-written catalogs so a translation
-can order them freely.
+action or Stash's own page heading. Plugin-specific compounds
+(`mangaTools.chapters.number`, the settings section names) stay in the
+hand-written catalogs so a translation can order them freely.
 
-The reading half's ids are prefixed `mangaReader.` where the managing half's are
-`mangaTools.`, and nothing else about them differs: they are read from the same
-catalogs by the same lookup. It takes a locale rather than an `intl` object
-because that half draws outside React — see `t()` in `src/i18n/index.ts`.
+The reading half's own ids live under `mangaTools.reader.*` and the shared chapter
+system under `mangaTools.chapters.*`; nothing else about them differs: they are read
+from the same catalogs by the same lookup. It takes
+a locale rather than an `intl` object because that half draws outside React —
+see `t()` in `src/i18n/index.ts`.
 
 **Adding a language** is one file and two commands:
 

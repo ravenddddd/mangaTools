@@ -53,11 +53,11 @@ export function AddShopMenu(props: {
           }
         >
           <Icon icon={solidGlyph("faPlus")} />
-          <span>{t("mangaTools.shops.new")}</span>
+          <span>{t("mangaTools.shopLinks.add.new")}</span>
         </Button>
         <div className="manga-tools-shop-menu-divider" />
         <div className="manga-tools-shop-menu-title">
-          {t("mangaTools.shops.builtin")}
+          {t("mangaTools.shopLinks.add.builtin")}
         </div>
         {BUILTIN_SHOPS.map((preset) => {
           const allowed = props.canAdd(preset);
@@ -81,7 +81,7 @@ export function AddShopMenu(props: {
     <>
       <span ref={button}>
         <Button variant="secondary" onClick={() => setOpen(!open)}>
-          {t("mangaTools.shops.add")}
+          {t("mangaTools.shopLinks.add")}
         </Button>
       </span>
       {open && button.current ? (
@@ -170,13 +170,13 @@ export function ShopForm(props: {
 
       {field(
         "",
-        t("mangaTools.shops.domains"),
+        t("mangaTools.shopLinks.domains"),
         <>
           <ListInput
             idPrefix="manga-tools-shop-domain"
-            label={t("mangaTools.shops.domains")}
+            label={t("mangaTools.shopLinks.domains")}
             values={props.shop.domains}
-            placeholder={t("mangaTools.shops.domainPlaceholder")}
+            placeholder={t("mangaTools.shopLinks.domains")}
             orderable
             errors={props.issues.domainAt}
             onChange={(domains) =>
@@ -194,13 +194,13 @@ export function ShopForm(props: {
       {field(
         "",
         <>
-          {t("mangaTools.shops.regexes")}
-          <WithTip text={t("mangaTools.shops.regexHelp")}>
+          {t("mangaTools.shopLinks.codes")}
+          <WithTip text={t("mangaTools.shopLinks.codes.help")}>
             <span className="manga-tools-help">
               <button
                 type="button"
                 className="manga-tools-help-button"
-                aria-label={t("mangaTools.shops.regexHelp")}
+                aria-label={t("mangaTools.shopLinks.codes.help")}
               >
                 {helpIcon ? <Icon icon={helpIcon} /> : "?"}
               </button>
@@ -209,9 +209,9 @@ export function ShopForm(props: {
         </>,
         <ListInput
           idPrefix="manga-tools-shop-regex"
-          label={t("mangaTools.shops.regexes")}
+          label={t("mangaTools.shopLinks.codes")}
           values={props.shop.regexes}
-          placeholder={t("mangaTools.shops.regexPlaceholder")}
+          placeholder={t("mangaTools.shopLinks.codes")}
           orderable
           errors={props.issues.regexAt}
           onChange={(regexes) =>
@@ -222,7 +222,7 @@ export function ShopForm(props: {
 
       {field(
         "",
-        t("mangaTools.shops.icon"),
+        t("mangaTools.shopLinks.icon"),
         <div className="manga-tools-shop-icon-row">
           <ShopIcon shop={props.shop} />
           <Button
@@ -230,7 +230,7 @@ export function ShopForm(props: {
             variant="secondary"
             onClick={() => fileInput.current?.click()}
           >
-            {t("mangaTools.shops.pickIcon")}
+            {t("mangaTools.shopLinks.icon.pick")}
           </Button>
           <input
             ref={fileInput}

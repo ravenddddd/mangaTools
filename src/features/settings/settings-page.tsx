@@ -80,17 +80,17 @@ export function MangaToolsSettings() {
   );
 
   const localeChoices = [
-    { value: "", label: t("mangaTools.settings.uiLocale.auto") },
+    { value: "", label: t("mangaTools.settings.interface.language.auto") },
     ...LOCALE_CHOICES,
   ];
 
   return (
     <SettingFoldProvider>
-      <SettingSection heading={t("native.config.categories.interface")}>
+      <SettingSection heading={t("mangaTools.settings.section.interface")}>
         <SelectSetting
           id="mangaTools-uiLocale"
-          heading={t("mangaTools.settings.uiLocale.heading")}
-          subHeading={t("mangaTools.settings.uiLocale.description")}
+          heading={t("mangaTools.settings.interface.language")}
+          subHeading={t("mangaTools.settings.interface.language.hint")}
           value={settings.uiLocale}
           options={localeChoices}
           onChange={(next) => persist({ uiLocale: next })}
@@ -98,48 +98,50 @@ export function MangaToolsSettings() {
         <IconsSetting persist={persist} />
         <BooleanSetting
           id="mangaTools-openDetailsBlock"
-          heading={t("mangaTools.settings.openDetailsBlock.heading")}
+          heading={t("mangaTools.settings.interface.openDetailsBlock")}
           checked={settings.openDetailsBlock}
           onChange={writeFlag("openDetailsBlock")}
         />
         <BooleanSetting
           id="mangaTools-openEditBlock"
-          heading={t("mangaTools.settings.openEditBlock.heading")}
+          heading={t("mangaTools.settings.interface.openEditBlock")}
           checked={settings.openEditBlock}
           onChange={writeFlag("openEditBlock")}
         />
         <BooleanSetting
           id="mangaTools-hidePerformers"
-          heading={t("mangaTools.settings.hidePerformers.heading")}
-          subHeading={t("mangaTools.settings.hidePerformers.description")}
+          heading={t("mangaTools.settings.interface.hidePerformers")}
+          subHeading={t("mangaTools.settings.interface.hidePerformers.hint")}
           checked={settings.hidePerformers}
           onChange={writeFlag("hidePerformers")}
         />
       </SettingSection>
 
-      <SettingSection heading={t("mangaTools.settings.sections.fields")}>
+      <SettingSection heading={t("mangaTools.settings.section.fields")}>
         <SettingGroup
           id="mangaTools-mark"
-          heading={t("mangaTools.settings.mark.heading")}
+          heading={t("mangaTools.fields.manga")}
         >
           <BooleanSetting
             id="mangaTools-confirmUnmark"
-            heading={t("mangaTools.settings.confirmUnmark.heading")}
+            heading={t("mangaTools.settings.fields.manga.confirmUnmark")}
             checked={settings.confirmUnmark}
             onChange={writeFlag("confirmUnmark")}
           />
           <BooleanSetting
             id="mangaTools-deleteOnUnmark"
-            heading={t("mangaTools.settings.deleteOnUnmark.heading")}
-            subHeading={t("mangaTools.settings.deleteOnUnmark.description")}
+            heading={t("mangaTools.settings.fields.manga.deleteOnUnmark")}
+            subHeading={t(
+              "mangaTools.settings.fields.manga.deleteOnUnmark.hint"
+            )}
             checked={settings.deleteOnUnmark}
             onChange={writeFlag("deleteOnUnmark")}
           />
           <BooleanSetting
             id="mangaTools-coverIcon"
-            heading={t("mangaTools.settings.coverIcon.heading")}
+            heading={t("mangaTools.settings.fields.manga.coverIcon")}
             help={{
-              text: t("mangaTools.settings.coverIcon.help"),
+              text: t("mangaTools.settings.fields.manga.coverIcon.help"),
               example: "mark",
             }}
             checked={settings.coverIcon}
@@ -149,8 +151,8 @@ export function MangaToolsSettings() {
 
         <SettingSwitch
           id="mangaTools-fields"
-          heading={t("mangaTools.settings.fields.heading")}
-          subHeading={t("mangaTools.settings.fields.description")}
+          heading={t("mangaTools.settings.fields")}
+          subHeading={t("mangaTools.settings.fields.hint")}
           checked={settings.fields}
           onChange={writeFlag("fields")}
         >
@@ -161,10 +163,14 @@ export function MangaToolsSettings() {
             onChange={writeFlag("fieldLanguage")}
           >
             <MultiSelectSetting
-              heading={t("mangaTools.settings.enabledLanguages.heading")}
-              subHeading={t("mangaTools.settings.enabledLanguages.description")}
+              heading={t(
+                "mangaTools.settings.fields.language.enabledLanguages"
+              )}
+              subHeading={t(
+                "mangaTools.settings.fields.language.enabledLanguages.hint"
+              )}
               placeholder={t(
-                "mangaTools.settings.enabledLanguages.placeholder"
+                "mangaTools.settings.fields.language.enabledLanguages.placeholder"
               )}
               value={value}
               options={options}
@@ -181,18 +187,24 @@ export function MangaToolsSettings() {
 
             <BooleanSetting
               id="mangaTools-showFlags"
-              heading={t("mangaTools.settings.showFlags.heading")}
-              subHeading={t("mangaTools.settings.showFlags.description")}
+              heading={t("mangaTools.settings.fields.language.showFlags")}
+              subHeading={t(
+                "mangaTools.settings.fields.language.showFlags.hint"
+              )}
               checked={settings.showFlags}
               onChange={writeFlag("showFlags")}
             />
 
             <BooleanSetting
               id="mangaTools-showCoverBadge"
-              heading={t("mangaTools.settings.showCoverBadge.heading")}
-              subHeading={t("mangaTools.settings.showCoverBadge.description")}
+              heading={t("mangaTools.settings.fields.language.showCoverBadge")}
+              subHeading={t(
+                "mangaTools.settings.fields.language.showCoverBadge.hint"
+              )}
               help={{
-                text: t("mangaTools.settings.showCoverBadge.help"),
+                text: t(
+                  "mangaTools.settings.fields.language.showCoverBadge.help"
+                ),
                 example: "badge",
               }}
               checked={settings.showCoverBadge}
@@ -202,30 +214,38 @@ export function MangaToolsSettings() {
 
           {fieldSwitch(
             "mangaTools-fieldCensorship",
-            t("mangaTools.censorship.heading"),
+            t("mangaTools.fields.censorship"),
             "fieldCensorship"
           )}
 
           {/* Only the edit form's translation group picker uses this order. */}
           <SettingSwitch
             id="mangaTools-fieldTranslationGroup"
-            heading={t("mangaTools.translationGroup.heading")}
+            heading={t("mangaTools.fields.translationGroup")}
             checked={settings.fieldTranslationGroup}
             onChange={writeFlag("fieldTranslationGroup")}
           >
             <SelectSetting
               id="mangaTools-groupOrder"
-              heading={t("mangaTools.settings.groupOrder.heading")}
-              subHeading={t("mangaTools.settings.groupOrder.description")}
+              heading={t(
+                "mangaTools.settings.fields.translationGroup.groupOrder"
+              )}
+              subHeading={t(
+                "mangaTools.settings.fields.translationGroup.groupOrder.hint"
+              )}
               value={settings.groupOrder}
               options={[
                 {
                   value: "name",
-                  label: t("mangaTools.settings.groupOrder.name"),
+                  label: t(
+                    "mangaTools.settings.fields.translationGroup.groupOrder.name"
+                  ),
                 },
                 {
                   value: "use",
-                  label: t("mangaTools.settings.groupOrder.use"),
+                  label: t(
+                    "mangaTools.settings.fields.translationGroup.groupOrder.use"
+                  ),
                 },
               ]}
               onChange={(next: string) =>
@@ -236,7 +256,7 @@ export function MangaToolsSettings() {
 
           {fieldSwitch(
             "mangaTools-fieldOriginal",
-            t("mangaTools.original.heading"),
+            t("mangaTools.fields.original"),
             "fieldOriginal"
           )}
 
@@ -246,8 +266,8 @@ export function MangaToolsSettings() {
 
         <SettingSwitch
           id="mangaTools-shopLinks"
-          heading={t("mangaTools.settings.shopLinks.heading")}
-          subHeading={t("mangaTools.settings.shopLinks.description")}
+          heading={t("mangaTools.settings.fields.shopLinks")}
+          subHeading={t("mangaTools.settings.fields.shopLinks.hint")}
           checked={settings.shopLinks}
           onChange={writeFlag("shopLinks")}
           leading={
@@ -256,17 +276,17 @@ export function MangaToolsSettings() {
         />
       </SettingSection>
 
-      <SettingSection heading={t("mangaTools.settings.sections.reader")}>
+      <SettingSection heading={t("mangaTools.settings.section.reader")}>
         {/* Physical pages changes what a page is, so it lives under the
             lightbox takeover. It is mandatory and drawn as a fixed on switch. */}
         <SettingSwitch
           id="mangaTools-readerTakeover"
-          heading={t("mangaTools.settings.readerTakeover.heading")}
+          heading={t("mangaTools.settings.reader.readerTakeover")}
           subHeading={
             <>
-              {t("mangaTools.settings.readerTakeover.description")}
+              {t("mangaTools.settings.reader.readerTakeover.hint")}
               <SettingNote>
-                {t("mangaTools.settings.readerTakeover.note")}
+                {t("mangaTools.settings.reader.readerTakeover.note")}
               </SettingNote>
             </>
           }
@@ -275,12 +295,12 @@ export function MangaToolsSettings() {
         >
           <BooleanSetting
             id="mangaTools-physicalPages"
-            heading={t("mangaTools.settings.physicalPages.heading")}
+            heading={t("mangaTools.settings.reader.physicalPages")}
             subHeading={
               <>
-                {t("mangaTools.settings.physicalPages.description")}
+                {t("mangaTools.settings.reader.physicalPages.hint")}
                 <SettingNote>
-                  {t("mangaTools.settings.physicalPages.note")}
+                  {t("mangaTools.settings.reader.physicalPages.note")}
                 </SettingNote>
               </>
             }
@@ -291,12 +311,12 @@ export function MangaToolsSettings() {
         </SettingSwitch>
         <SettingSwitch
           id="mangaTools-manageChapters"
-          heading={t("mangaTools.settings.manageChapters.heading")}
+          heading={t("mangaTools.settings.reader.manageChapters")}
           subHeading={
             <>
-              {t("mangaTools.settings.manageChapters.description")}
+              {t("mangaTools.settings.reader.manageChapters.hint")}
               <SettingNote>
-                {t("mangaTools.settings.manageChapters.note")}
+                {t("mangaTools.settings.reader.manageChapters.note")}
               </SettingNote>
             </>
           }
@@ -306,7 +326,7 @@ export function MangaToolsSettings() {
       </SettingSection>
 
       {/* Maintenance is last and only queues a task. */}
-      <SettingSection heading={t("native.config.tasks.maintenance")}>
+      <SettingSection heading={t("mangaTools.settings.section.maintenance")}>
         <ClearFieldsSetting />
       </SettingSection>
     </SettingFoldProvider>

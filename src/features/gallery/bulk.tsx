@@ -200,7 +200,7 @@ export function BulkFieldsRow() {
           onChange={cycleManga}
         />
         <label className="form-check-label" htmlFor="manga_tools_manga">
-          {t("mangaTools.manga.isManga")}
+          {t("mangaTools.fields.manga.isManga")}
         </label>
       </div>
     </div>
@@ -317,7 +317,7 @@ export function BulkFieldsRow() {
           isSearchable={false}
           // The dialog is a scrolling modal, so the menu has to escape it.
           menuPortalTarget={document.body}
-          placeholder={t("mangaTools.select.placeholder")}
+          placeholder={t("mangaTools.fields.language.placeholder")}
           value={selectedLanguage}
           options={[...options, removeOption]}
           formatOptionLabel={formatLanguageWithRemove}
@@ -363,7 +363,7 @@ export function BulkFieldsRow() {
   const censorshipRow = (
     <div className={cls.group} data-field="manga_tools_censorship">
       <label className={cls.label} htmlFor="manga_tools_censorship">
-        {t("mangaTools.censorship.heading")}
+        {t("mangaTools.fields.censorship")}
       </label>
       <div className={cls.control}>
         <Select
@@ -374,7 +374,7 @@ export function BulkFieldsRow() {
           isDisabled={applying}
           isSearchable={false}
           menuPortalTarget={document.body}
-          placeholder={t("mangaTools.censorship.unset")}
+          placeholder={t("mangaTools.fields.censorship.unset")}
           value={censorshipSelected}
           options={[...censorshipChoices, removeOption]}
           formatOptionLabel={formatCensorshipWithRemove}
@@ -514,14 +514,14 @@ export function BulkFieldsRow() {
   const steakIcon = <SteakIcon raw={rawState === "raw"} />;
   const originalTitle = t(
     noLanguage
-      ? "mangaTools.translationGroup.originalNoLanguage"
+      ? "mangaTools.fields.original.noLanguage"
       : rawState === "raw"
         ? restoresGroup
-          ? "mangaTools.translationGroup.originalOffRestore"
-          : "mangaTools.translationGroup.originalOff"
+          ? "mangaTools.fields.original.offRestore"
+          : "mangaTools.fields.original.off"
         : rawState === "mixed"
-          ? "mangaTools.translationGroup.originalMixed"
-          : "mangaTools.translationGroup.originalOn"
+          ? "mangaTools.fields.original.mixed"
+          : "mangaTools.fields.original.on"
   );
   const originalChip = (
     <button
@@ -536,7 +536,7 @@ export function BulkFieldsRow() {
       aria-pressed={
         noLanguage ? true : rawState === "mixed" ? "mixed" : rawState === "raw"
       }
-      aria-label={t("mangaTools.translationGroup.original")}
+      aria-label={t("mangaTools.fields.original.raw")}
       title={originalTitle}
       disabled={noLanguage || applying}
       onClick={cycleOriginal}
@@ -548,7 +548,7 @@ export function BulkFieldsRow() {
   const groupRow = (
     <div className={cls.group} data-field="manga_tools_translation_group">
       <label className={cls.label} htmlFor="manga_tools_translation_group">
-        {t("mangaTools.translationGroup.heading")}
+        {t("mangaTools.fields.translationGroup")}
       </label>
       <div
         className={cls.control + (showOriginal ? " manga-tools-chip-row" : "")}
@@ -562,10 +562,10 @@ export function BulkFieldsRow() {
           menuPortalTarget={document.body}
           placeholder={t(
             noLanguage
-              ? "mangaTools.translationGroup.noLanguageDetail"
+              ? "mangaTools.fields.translationGroup.noLanguageDetail"
               : rawShown
-                ? "mangaTools.translationGroup.originalDetail"
-                : "mangaTools.translationGroup.placeholder"
+                ? "mangaTools.fields.original.detail"
+                : "mangaTools.fields.translationGroup.placeholder"
           )}
           value={
             groupPendingRemove
@@ -607,7 +607,7 @@ export function BulkFieldsRow() {
   const originalRow = (
     <div className={cls.group} data-field="manga_tools_original">
       <label className={cls.label} htmlFor="manga_tools_original">
-        {t("mangaTools.translationGroup.original")}
+        {t("mangaTools.fields.original.raw")}
       </label>
       <div className={cls.control}>
         <div className="form-check form-switch">
@@ -642,8 +642,8 @@ export function BulkFieldsRow() {
               sentences rather than one that hedges. */}
           {t(
             settings.deleteOnUnmark
-              ? "mangaTools.bulk.unmarkWarning"
-              : "mangaTools.bulk.unmarkWarningKeep"
+              ? "mangaTools.fields.manga.bulk.unmarkWarning"
+              : "mangaTools.fields.manga.bulk.unmarkWarningKeep"
           )}
         </div>
       ) : null}

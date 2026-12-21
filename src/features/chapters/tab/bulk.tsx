@@ -119,7 +119,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
     <form noValidate onSubmit={(event) => event.preventDefault()}>
       <div className="form-container">
         <label className="form-label" htmlFor="chapter_list">
-          {t("mangaReader.bulkPaste")}
+          {t("mangaTools.chapters.bulk.paste")}
         </label>
         <FormControl
           as="textarea"
@@ -134,13 +134,13 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
         />
         {overLimit ? (
           <div className="manga-reader-bulk-empty">
-            {t("mangaReader.bulkTooMany")}
+            {t("mangaTools.chapters.bulk.tooMany")}
           </div>
         ) : null}
         <table className="manga-reader-bulk-table" hidden={rows.length === 0}>
           <thead>
             <tr data-head="">
-              {["", "native.title", "mangaReader.bulkPage", ""].map(
+              {["", "native.title", "mangaTools.chapters.bulk.page", ""].map(
                 (key, at) => (
                   <th
                     key={at}
@@ -224,7 +224,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
             disabled={busy || rows.length === 0 || validCount !== rows.length}
             onClick={create}
           >
-            {t("mangaReader.bulkCreate", { n: rows.length })}
+            {t("mangaTools.chapters.bulk.create", { n: rows.length })}
           </Button>
           <Button
             type="button"
@@ -248,12 +248,12 @@ function rowIssue(
   at: number,
   duplicates: Set<number>
 ): string {
-  if (!row.title) return "mangaReader.bulkNoTitle";
-  if (!row.page) return "mangaReader.bulkNoPage";
-  if (at < 0) return "mangaReader.bulkPageRange";
-  if (duplicates.has(at)) return "mangaReader.bulkPageTwice";
+  if (!row.title) return "mangaTools.chapters.bulk.noTitle";
+  if (!row.page) return "mangaTools.chapters.bulk.noPage";
+  if (at < 0) return "mangaTools.chapters.bulk.pageRange";
+  if (duplicates.has(at)) return "mangaTools.chapters.bulk.pageTwice";
   if (gallery.chapters.some((c) => c.at === at)) {
-    return "mangaReader.bulkPageTaken";
+    return "mangaTools.chapters.bulk.pageTaken";
   }
   return "";
 }

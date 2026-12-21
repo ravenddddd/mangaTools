@@ -57,10 +57,10 @@ export function clearTaskArgs(
 
 /** Message ids for the dialog's field labels; language uses the shared helper */
 const LABEL_OF: Record<string, string> = {
-  [MANGA_FIELD_NAME]: "mangaTools.clearFields.manga",
-  [CENSORSHIP_FIELD_NAME]: "mangaTools.clearFields.censorship",
-  [ORIGINAL_FIELD_NAME]: "mangaTools.clearFields.original",
-  [TRANSLATION_GROUP_FIELD_NAME]: "mangaTools.clearFields.translationGroup",
+  [MANGA_FIELD_NAME]: "mangaTools.fields.manga",
+  [CENSORSHIP_FIELD_NAME]: "mangaTools.fields.censorship",
+  [ORIGINAL_FIELD_NAME]: "mangaTools.fields.original",
+  [TRANSLATION_GROUP_FIELD_NAME]: "mangaTools.fields.translationGroup",
   [CHAPTER_FIELD_NAME]: "native.chapters",
 };
 
@@ -227,20 +227,20 @@ export function ClearFieldsSetting() {
     setNotice("");
     queueClearTask(
       clearTaskArgs(chosen, dryRun),
-      t("mangaTools.clearFields.job")
+      t("mangaTools.settings.maintenance.clearFields.job")
     ).then(
       (queued) => {
         setBusy(false);
         if (!queued) {
-          setNotice(t("mangaTools.clearFields.failed"));
+          setNotice(t("mangaTools.settings.maintenance.clearFields.failed"));
           return;
         }
         closeDialog();
-        setNotice(t("mangaTools.clearFields.queued"));
+        setNotice(t("mangaTools.settings.maintenance.clearFields.queued"));
       },
       (e: unknown) => {
         setBusy(false);
-        setNotice(t("mangaTools.clearFields.failed"));
+        setNotice(t("mangaTools.settings.maintenance.clearFields.failed"));
         console.error("[mangaTools] could not queue the clear task:", e);
       }
     );
@@ -249,15 +249,15 @@ export function ClearFieldsSetting() {
   const row = (
     <div className="setting manga-tools-setting">
       <div>
-        <h3>{t("mangaTools.settings.clearFields.heading")}</h3>
+        <h3>{t("mangaTools.settings.maintenance.clearFields")}</h3>
         <div className="sub-heading">
-          {t("mangaTools.settings.clearFields.description")}
+          {t("mangaTools.settings.maintenance.clearFields.hint")}
         </div>
         {notice ? <div className="sub-heading">{notice}</div> : null}
       </div>
       <div>
         <Button variant="danger" onClick={openDialog}>
-          {t("mangaTools.clearFields.button")}
+          {t("mangaTools.settings.maintenance.clearFields.button")}
         </Button>
       </div>
     </div>
@@ -276,13 +276,17 @@ export function ClearFieldsSetting() {
         }}
       >
         <div className="modal-header">
-          <span>{t("mangaTools.clearFields.title")}</span>
+          <span>{t("mangaTools.settings.maintenance.clearFields")}</span>
         </div>
         <div className="modal-body">
-          <p>{t("mangaTools.clearFields.intro")}</p>
+          <p>{t("mangaTools.settings.maintenance.clearFields.intro")}</p>
           {totals ? (
             <p>
-              <b>{t("mangaTools.clearFields.total", { n: totals.total })}</b>
+              <b>
+                {t("mangaTools.settings.maintenance.clearFields.total", {
+                  n: totals.total,
+                })}
+              </b>
             </p>
           ) : null}
           <div className="manga-tools-clear-fields">
@@ -302,7 +306,9 @@ export function ClearFieldsSetting() {
                 ))}
                 <SwitchRow
                   id="mangaTools-clear-dryRun"
-                  label={t("mangaTools.clearFields.dryRun")}
+                  label={t(
+                    "mangaTools.settings.maintenance.clearFields.dryRun"
+                  )}
                   checked={dryRun}
                   onChange={setDryRun}
                 />
@@ -327,7 +333,7 @@ export function ClearFieldsSetting() {
               disabled={busy || chosen.length === 0}
               onClick={confirm}
             >
-              {t("mangaTools.clearFields.confirm")}
+              {t("mangaTools.settings.maintenance.clearFields.confirm")}
             </Button>
           </div>
         </div>

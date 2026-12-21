@@ -38,7 +38,7 @@ export function SidebarFiltersSetting(props: {
     if (name === "language") return fieldLabel();
     if (name === "censorship") return censorshipHeading();
     if (name === "translationGroup") return translationGroupHeading();
-    return t("mangaTools.filter.original.isOriginal");
+    return t("mangaTools.fields.original.isOriginal");
   };
 
   const options = available.map((name) => ({
@@ -54,9 +54,9 @@ export function SidebarFiltersSetting(props: {
   return (
     <MultiSelectSetting
       inputId="mangaTools-sidebarFilters"
-      heading={t("mangaTools.settings.sidebarFilters.heading")}
-      subHeading={t("mangaTools.settings.sidebarFilters.description")}
-      placeholder={t("mangaTools.settings.sidebarFilters.placeholder")}
+      heading={t("mangaTools.settings.fields.sidebarFilters")}
+      subHeading={t("mangaTools.settings.fields.sidebarFilters.hint")}
+      placeholder={t("mangaTools.settings.fields.sidebarFilters.placeholder")}
       value={value}
       options={options}
       onChange={(selected) => {

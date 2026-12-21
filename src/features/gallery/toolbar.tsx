@@ -101,15 +101,15 @@ function ConfirmUnmark(props: {
   return (
     <ConfirmDialog
       variant="danger"
-      confirmLabel={t("mangaTools.manga.confirmOk")}
+      confirmLabel={t("mangaTools.fields.manga.confirmOk")}
       cancelLabel={t("native.actions.cancel")}
       confirmDisabled={props.busy}
       onCancel={props.onCancel}
       onConfirm={props.onConfirm}
     >
-      <div>{t("mangaTools.manga.confirm")}</div>
+      <div>{t("mangaTools.fields.manga.confirm")}</div>
       {props.formDirty ? (
-        <div>{t("mangaTools.manga.confirmUnsavedForm")}</div>
+        <div>{t("mangaTools.fields.manga.confirmUnsavedForm")}</div>
       ) : null}
     </ConfirmDialog>
   );
@@ -321,7 +321,11 @@ export function GalleryToolbar(props: {
           "minimal manga-tools-manga-toggle btn btn-secondary" +
           (marked ? " is-manga" : "")
         }
-        title={t(marked ? "mangaTools.manga.marked" : "mangaTools.manga.mark")}
+        title={t(
+          marked
+            ? "mangaTools.fields.manga.marked"
+            : "mangaTools.fields.manga.mark"
+        )}
         aria-pressed={marked}
         disabled={busy}
         onClick={onToggle}

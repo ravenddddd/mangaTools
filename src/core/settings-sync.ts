@@ -221,7 +221,7 @@ export function saveSettings(patch: SettingsPatch): Promise<void> {
     (e: unknown) => {
       restoreKeys(clearPending(rawKeys, token));
       emit();
-      toast(t("mangaTools.settings.saveFailed"), "danger");
+      toast(t("mangaTools.settings.common.saveFailed"), "danger");
       console.error("[mangaTools] failed to save plugin settings:", e);
     }
   );

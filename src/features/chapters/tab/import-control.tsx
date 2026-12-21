@@ -27,7 +27,7 @@ function ImportControl() {
     return (
       <>
         <div className="manga-reader-chapters-import-warning">
-          {t("mangaReader.reimportWarning")}
+          {t("mangaTools.chapters.import.warning")}
         </div>
         <Button
           type="button"
@@ -38,7 +38,7 @@ function ImportControl() {
             if (gallery) importChapters(gallery);
           }}
         >
-          {t("mangaReader.reimportReplace")}
+          {t("mangaTools.chapters.import.replace")}
         </Button>
         <Button
           type="button"
@@ -54,10 +54,10 @@ function ImportControl() {
 
   const wording =
     mode === "busy"
-      ? "mangaReader.importingChapters"
+      ? "mangaTools.chapters.import.importing"
       : hasOwn
-        ? "mangaReader.reimportChapters"
-        : "mangaReader.importChapters";
+        ? "mangaTools.chapters.import.reimport"
+        : "mangaTools.chapters.import.action";
 
   return (
     <Button
@@ -150,7 +150,7 @@ function importChapters(target: ChaptersInHand): void {
     },
     (e: unknown) => {
       useChaptersTab.getState().finishImport(target.id);
-      toast(t("mangaReader.importChaptersFailed"), "danger");
+      toast(t("mangaTools.chapters.import.failed"), "danger");
       console.error(
         "[mangaReader] could not import this gallery's chapters:",
         e

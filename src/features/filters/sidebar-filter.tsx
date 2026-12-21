@@ -747,7 +747,7 @@ const PRESENCE_SECTIONS: {
   manga: {
     fieldKey: MANGA_FIELD_NAME,
     stateKey: MANGA_SECTION_STATE_KEY,
-    heading: () => t("mangaTools.manga.isManga"),
+    heading: () => t("mangaTools.fields.manga.isManga"),
     what: "manga",
     read: readMangaFilter,
     apply: applyManga,
@@ -755,7 +755,7 @@ const PRESENCE_SECTIONS: {
   original: {
     fieldKey: ORIGINAL_FIELD_NAME,
     stateKey: ORIGINAL_SECTION_STATE_KEY,
-    heading: () => t("mangaTools.filter.original.isOriginal"),
+    heading: () => t("mangaTools.fields.original.isOriginal"),
     what: "raw",
     read: readOriginalFilter,
     apply: applyOriginal,

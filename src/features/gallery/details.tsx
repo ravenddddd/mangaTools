@@ -90,7 +90,7 @@ export function MangaDetailsPanel(props: {
     <div className="manga-tools-panel-body">
       {censorship ? (
         <h6 className="manga-tools-detail">
-          {t("mangaTools.censorship.heading") + ": "}
+          {t("mangaTools.fields.censorship") + ": "}
           <CensorshipIcon value={censorship} /> {censorshipLabel(censorship)}
         </h6>
       ) : null}
@@ -120,7 +120,7 @@ export function MangaDetailsPanel(props: {
             what the name had just said.
           */}
           {original && !isNoLanguage(language.code)
-            ? t("mangaTools.translationGroup.originalInline")
+            ? t("mangaTools.fields.original.inline")
             : null}
         </h6>
       ) : null}
@@ -129,7 +129,7 @@ export function MangaDetailsPanel(props: {
         // here to draw beside it. Drawn last, because it is the one row that is
         // the same shape on every gallery rather than picked from a list.
         <h6 className="manga-tools-detail">
-          {t("mangaTools.translationGroup.heading") + ": "}
+          {t("mangaTools.fields.translationGroup") + ": "}
           {group}
         </h6>
       ) : null}
@@ -147,7 +147,7 @@ export function MangaDetailsPanel(props: {
             first line took the whole run down with it.
           */}
           <span className="manga-tools-shops-label">
-            {t("mangaTools.shops.heading") + ":"}
+            {t("mangaTools.shopLinks") + ":"}
           </span>
           <ShopBadges links={shops} />
         </h6>
@@ -162,7 +162,7 @@ export function MangaDetailsPanel(props: {
         // turned off there is no row to ride on whatever the gallery holds, and a
         // raw mark with no way of being shown is worse than one shown plainly.
         <h6 className="manga-tools-detail">
-          {t("mangaTools.translationGroup.originalDetail")}
+          {t("mangaTools.fields.original.detail")}
         </h6>
       ) : null}
     </div>

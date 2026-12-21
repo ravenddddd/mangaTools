@@ -21,7 +21,7 @@ export function applyEdit(
     (e: unknown) => {
       // Both editors stay open with what was typed; the toast reports the failure.
       useChaptersTab.getState().failWrite(gallery.id);
-      toast(t("mangaReader.chapterWriteFailed"), "danger");
+      toast(t("mangaTools.chapters.error.writeFailed"), "danger");
       console.error(
         "[mangaReader] could not write this gallery's chapters:",
         e

@@ -215,12 +215,12 @@ export function MangaFieldBlock(props: {
     !!originalGroupTaken.group;
   const originalTitle = t(
     noLanguage
-      ? "mangaTools.translationGroup.originalNoLanguage"
+      ? "mangaTools.fields.original.noLanguage"
       : isOriginal
         ? restoresGroup
-          ? "mangaTools.translationGroup.originalOffRestore"
-          : "mangaTools.translationGroup.originalOff"
-        : "mangaTools.translationGroup.originalOn"
+          ? "mangaTools.fields.original.offRestore"
+          : "mangaTools.fields.original.off"
+        : "mangaTools.fields.original.on"
   );
 
   const currentLanguage = describe(pickLanguage(props.values), intl.locale);
@@ -292,7 +292,7 @@ export function MangaFieldBlock(props: {
           inputId="manga_tools_language"
           isClearable
           isSearchable={false}
-          placeholder={t("mangaTools.select.placeholder")}
+          placeholder={t("mangaTools.fields.language.placeholder")}
           value={selectedLanguage}
           options={options}
           // react-select draws a vertical rule between the clear and expand
@@ -325,7 +325,7 @@ export function MangaFieldBlock(props: {
   const censorshipField = (
     <div className={cls.group} data-field="manga_tools_censorship">
       <label className={cls.label} htmlFor="manga_tools_censorship">
-        {t("mangaTools.censorship.heading")}
+        {t("mangaTools.fields.censorship")}
       </label>
       <div className={cls.control}>
         <Select
@@ -334,7 +334,7 @@ export function MangaFieldBlock(props: {
           inputId="manga_tools_censorship"
           isClearable
           isSearchable={false}
-          placeholder={t("mangaTools.censorship.unset")}
+          placeholder={t("mangaTools.fields.censorship.unset")}
           value={censorshipSelected}
           options={censorshipChoices}
           components={{ IndicatorSeparator: () => null }}
@@ -375,7 +375,7 @@ export function MangaFieldBlock(props: {
   const showOriginal = fieldShowing("original");
   const rawShown = showOriginal && isOriginal;
 
-  const originalLabel = t("mangaTools.translationGroup.original");
+  const originalLabel = t("mangaTools.fields.original.raw");
   const originalChip = (
     <button
       type="button"
@@ -420,7 +420,7 @@ export function MangaFieldBlock(props: {
   const groupField = (
     <div className={cls.group} data-field="manga_tools_translation_group">
       <label className={cls.label} htmlFor="manga_tools_translation_group">
-        {t("mangaTools.translationGroup.heading")}
+        {t("mangaTools.fields.translationGroup")}
       </label>
       <div
         className={cls.control + (showOriginal ? " manga-tools-chip-row" : "")}
@@ -435,10 +435,10 @@ export function MangaFieldBlock(props: {
           isDisabled={rawShown || noLanguage}
           placeholder={t(
             noLanguage
-              ? "mangaTools.translationGroup.noLanguageDetail"
+              ? "mangaTools.fields.translationGroup.noLanguageDetail"
               : rawShown
-                ? "mangaTools.translationGroup.originalDetail"
-                : "mangaTools.translationGroup.placeholder"
+                ? "mangaTools.fields.original.detail"
+                : "mangaTools.fields.translationGroup.placeholder"
           )}
           value={groupRaw ? { value: groupRaw, label: groupName } : null}
           options={groupOptions}

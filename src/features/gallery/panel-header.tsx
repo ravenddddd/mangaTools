@@ -19,7 +19,7 @@ export function MangaPanelHeader(props: {
           icon={solidGlyph(props.open ? "faChevronDown" : "faChevronRight")}
           fixedWidth
         />
-        <span>{t("mangaTools.panel.heading")}</span>
+        <span>{t("mangaTools.gallery.panel")}</span>
       </Button>
     </div>
   );

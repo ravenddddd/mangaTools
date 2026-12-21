@@ -134,13 +134,17 @@ export function registerDialogCriterionOptions(
         always?: false;
       }
   )[] = [
-    { field: "manga", titleKey: "mangaTools.manga.isManga", always: true },
-    { field: "censorship", titleKey: "mangaTools.censorship.heading" },
+    {
+      field: "manga",
+      titleKey: "mangaTools.fields.manga.isManga",
+      always: true,
+    },
+    { field: "censorship", titleKey: "mangaTools.fields.censorship" },
     {
       field: "translationGroup",
-      titleKey: "mangaTools.translationGroup.heading",
+      titleKey: "mangaTools.fields.translationGroup",
     },
-    { field: "original", titleKey: "mangaTools.filter.original.isOriginal" },
+    { field: "original", titleKey: "mangaTools.fields.original.isOriginal" },
   ];
 
   for (const card of cards) {

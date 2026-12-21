@@ -41,7 +41,7 @@ describe("the bundle", () => {
       true
     );
     expect(
-      /mangaReader\.chapters/.test(bundle),
+      /mangaTools\.chapters\.bulk/.test(bundle),
       "the modules are inlined rather than left as separate files"
     ).toBe(true);
     expect(

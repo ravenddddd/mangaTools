@@ -21,9 +21,18 @@ const READING_OPTIONS: Record<
   MangaReaderReadingMode,
   { id: string; textId: string }
 > = {
-  single: { id: "manga-reader-single-page", textId: "mangaReader.singlePage" },
-  double: { id: "manga-reader-double-page", textId: "mangaReader.doublePage" },
-  scroll: { id: "manga-reader-scroll", textId: "mangaReader.scrollMode" },
+  single: {
+    id: "manga-reader-single-page",
+    textId: "mangaTools.reader.options.reading.single",
+  },
+  double: {
+    id: "manga-reader-double-page",
+    textId: "mangaTools.reader.options.reading.double",
+  },
+  scroll: {
+    id: "manga-reader-scroll",
+    textId: "mangaTools.reader.options.reading.scroll",
+  },
 };
 
 const READING_SEGMENTS = READING_MODES.map((mode) => ({
@@ -32,17 +41,34 @@ const READING_SEGMENTS = READING_MODES.map((mode) => ({
 }));
 
 const FADE_OPTIONS = [
-  { id: "manga-reader-fade-off", textId: "mangaReader.fadeOff", value: false },
-  { id: "manga-reader-fade-on", textId: "mangaReader.fade", value: true },
+  {
+    id: "manga-reader-fade-off",
+    textId: "mangaTools.reader.options.animation.off",
+    value: false,
+  },
+  {
+    id: "manga-reader-fade-on",
+    textId: "mangaTools.reader.options.animation.fade",
+    value: true,
+  },
 ];
 
 const WHEEL_CHORD_OPTIONS: Record<
   MangaReaderWheelGesture,
   { id: string; textId: string }
 > = {
-  plain: { id: "manga-reader-wheel", textId: "mangaReader.wheel" },
-  shift: { id: "manga-reader-shift-wheel", textId: "mangaReader.wheelShift" },
-  ctrl: { id: "manga-reader-ctrl-wheel", textId: "mangaReader.wheelCtrl" },
+  plain: {
+    id: "manga-reader-wheel",
+    textId: "mangaTools.reader.options.wheel",
+  },
+  shift: {
+    id: "manga-reader-shift-wheel",
+    textId: "mangaTools.reader.options.wheel.shift",
+  },
+  ctrl: {
+    id: "manga-reader-ctrl-wheel",
+    textId: "mangaTools.reader.options.wheel.ctrl",
+  },
 };
 
 const WHEEL_CHORDS = WHEEL_GESTURES.map((gesture) => ({
@@ -51,10 +77,10 @@ const WHEEL_CHORDS = WHEEL_GESTURES.map((gesture) => ({
 }));
 
 const WHEEL_WORDS = {
-  off: "mangaReader.wheelOff",
-  turn: "mangaReader.wheelTurn",
-  zoom: "mangaReader.wheelZoom",
-  scroll: "mangaReader.wheelScroll",
+  off: "mangaTools.reader.options.wheel.off",
+  turn: "mangaTools.reader.options.wheel.turn",
+  zoom: "mangaTools.reader.options.wheel.zoom",
+  scroll: "mangaTools.reader.options.wheel.scroll",
 } as const;
 
 const IDLE_STEP_MS = 500;
@@ -115,12 +141,12 @@ function Help() {
       <button
         type="button"
         className="manga-reader-help-button"
-        aria-label={t("mangaReader.perMode")}
+        aria-label={t("mangaTools.reader.options.perMode")}
       >
         {icon ? <Icon icon={icon} /> : "?"}
       </button>
       <span className="manga-reader-help-panel">
-        {t("mangaReader.perMode")}
+        {t("mangaTools.reader.options.perMode")}
       </span>
     </span>
   );
@@ -177,12 +203,12 @@ export function SettingsPanel(props: {
       )}
       data-menu="settings"
     >
-      <div className="popover-header">{t("mangaReader.options")}</div>
+      <div className="popover-header">{t("mangaTools.reader.options")}</div>
       <div className="popover-body">
         <div className="form-group manga-reader-group">
           <div className="manga-reader-heading-line">
             <span className="manga-reader-group-label">
-              {t("mangaReader.groupReading")}
+              {t("mangaTools.reader.options.reading")}
             </span>
             <Help />
           </div>
@@ -195,13 +221,13 @@ export function SettingsPanel(props: {
             <>
               <SwitchRow
                 id="manga-reader-cover-alone"
-                textId="mangaReader.coverAlone"
+                textId="mangaTools.reader.options.reading.double.coverAlone"
                 checked={settings.coverAlone}
                 onChange={(coverAlone) => handlers.onSetting({ coverAlone })}
               />
               <SwitchRow
                 id="manga-reader-detect-spreads"
-                textId="mangaReader.detectSpreads"
+                textId="mangaTools.reader.options.reading.double.detectSpreads"
                 checked={settings.detectSpreads}
                 onChange={(detectSpreads) =>
                   handlers.onSetting({ detectSpreads })
@@ -209,7 +235,7 @@ export function SettingsPanel(props: {
               />
               <SwitchRow
                 id="manga-reader-offset"
-                textId="mangaReader.offset"
+                textId="mangaTools.reader.options.reading.double.offset"
                 checked={settings.offset}
                 onChange={(offset) => handlers.onOffset(offset)}
               />
@@ -222,7 +248,7 @@ export function SettingsPanel(props: {
             <hr className="manga-reader-divider" />
             <div className="form-group manga-reader-group">
               <span className="manga-reader-group-label">
-                {t("mangaReader.groupAnimation")}
+                {t("mangaTools.reader.options.animation")}
               </span>
               <Pair
                 halves={FADE_OPTIONS}
@@ -236,11 +262,11 @@ export function SettingsPanel(props: {
         <hr className="manga-reader-divider" />
         <div className="form-group manga-reader-group">
           <span className="manga-reader-group-label">
-            {t("mangaReader.groupProgress")}
+            {t("mangaTools.reader.options.progress")}
           </span>
           <SwitchRow
             id="manga-reader-show-progress"
-            textId="mangaReader.showProgress"
+            textId="mangaTools.reader.options.progress.show"
             checked={settings.showProgress}
             onChange={(showProgress) => handlers.onSetting({ showProgress })}
           />
@@ -248,7 +274,7 @@ export function SettingsPanel(props: {
             <>
               <SwitchRow
                 id="manga-reader-show-marks"
-                textId="mangaReader.showChapterMarks"
+                textId="mangaTools.reader.options.progress.marks"
                 checked={settings.showChapterMarks}
                 onChange={(showChapterMarks) =>
                   handlers.onSetting({ showChapterMarks })
@@ -256,13 +282,13 @@ export function SettingsPanel(props: {
               />
               <Row
                 id="manga-reader-idle"
-                textId="mangaReader.progressIdle"
+                textId="mangaTools.reader.options.progress.hideAfter"
                 slider
                 control={
                   <span className="manga-reader-readout">
                     {settings.progressIdleMs === PROGRESS_NEVER
-                      ? t("mangaReader.never")
-                      : t("mangaReader.seconds", {
+                      ? t("mangaTools.reader.options.progress.never")
+                      : t("mangaTools.reader.options.progress.seconds", {
                           n: settings.progressIdleMs / 1000,
                         })}
                   </span>
@@ -289,7 +315,7 @@ export function SettingsPanel(props: {
         <hr className="manga-reader-divider" />
         <div className="form-group manga-reader-group">
           <span className="manga-reader-group-label">
-            {t("mangaReader.groupWheel")}
+            {t("mangaTools.reader.options.wheel")}
           </span>
           {WHEEL_CHORDS.map((chord) => (
             <Row

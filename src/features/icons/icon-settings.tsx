@@ -39,22 +39,22 @@ const MAX_SVG = 64 * 1024;
 
 /** The message id for one slot's name in the dialog */
 const LABEL_OF: { [slot in IconSlot]: string } = {
-  mark: "mangaTools.icons.mark",
-  raw: "mangaTools.icons.raw",
-  cooked: "mangaTools.icons.cooked",
-  censored: "mangaTools.icons.censored",
-  uncensored: "mangaTools.icons.uncensored",
+  mark: "mangaTools.fields.manga",
+  raw: "mangaTools.fields.original.raw",
+  cooked: "mangaTools.fields.original.cooked",
+  censored: "mangaTools.fields.censorship.censored",
+  uncensored: "mangaTools.fields.censorship.uncensored",
 };
 
 /** The three blocks of the dialog, each with the slots it holds. */
 const BLOCKS: { heading: string; slots: IconSlot[] }[] = [
-  { heading: "mangaTools.icons.mark", slots: ["mark"] },
+  { heading: "mangaTools.fields.manga", slots: ["mark"] },
   {
-    heading: "mangaTools.icons.rawHeading",
+    heading: "mangaTools.fields.original",
     slots: ["raw", "cooked"],
   },
   {
-    heading: "mangaTools.icons.censorshipHeading",
+    heading: "mangaTools.fields.censorship",
     slots: ["censored", "uncensored"],
   },
 ];
@@ -123,7 +123,7 @@ function IconLine(props: {
       >
         <Content>
           <div className="manga-tools-shop-menu-title">
-            {t("mangaTools.icons.suggestions")}
+            {t("mangaTools.settings.interface.icons.suggestions")}
           </div>
           {ICON_SUGGESTIONS[props.slot].map((name) => (
             <Button
@@ -154,11 +154,11 @@ function IconLine(props: {
           value={upload ? "" : props.value}
           placeholder={
             upload
-              ? t("mangaTools.icons.svg")
+              ? "SVG"
               : t(
                   props.slot === "mark"
-                    ? "mangaTools.icons.markHint"
-                    : "mangaTools.icons.emptyHint"
+                    ? "mangaTools.settings.interface.icons.markHint"
+                    : "mangaTools.settings.interface.icons.emptyHint"
                 )
           }
           aria-label={t(LABEL_OF[props.slot])}
@@ -171,7 +171,7 @@ function IconLine(props: {
           variant="secondary"
           onClick={() => fileInput.current?.click()}
         >
-          {t("mangaTools.icons.upload")}
+          {t("mangaTools.settings.interface.icons.upload")}
         </Button>
         <input
           ref={fileInput}
@@ -192,8 +192,8 @@ function IconLine(props: {
               }
               props.onProblem(
                 tooLarge
-                  ? t("mangaTools.icons.tooLarge")
-                  : t("mangaTools.icons.notSvg")
+                  ? t("mangaTools.settings.interface.icons.tooLarge")
+                  : t("mangaTools.settings.interface.icons.notSvg")
               );
             });
           }}
@@ -202,7 +202,7 @@ function IconLine(props: {
           <>
             <span ref={button}>
               <Button variant="secondary" onClick={() => setOpen(!open)}>
-                {t("mangaTools.icons.suggestions")}
+                {t("mangaTools.settings.interface.icons.suggestions")}
               </Button>
             </span>
             {Overlay && button.current ? (
@@ -224,8 +224,8 @@ function IconLine(props: {
           disabled={props.slot === "mark"}
           title={
             props.slot === "mark"
-              ? t("mangaTools.icons.markRequired")
-              : t("mangaTools.icons.clear")
+              ? t("mangaTools.settings.interface.icons.markRequired")
+              : t("mangaTools.settings.interface.icons.clear")
           }
           onClick={props.onClear}
         >
@@ -275,10 +275,14 @@ export function IconsDialog(props: {
 
     const value = draft[slot] || "";
     if (!value) {
-      return slot === "mark" ? t("mangaTools.icons.markRequired") : "";
+      return slot === "mark"
+        ? t("mangaTools.settings.interface.icons.markRequired")
+        : "";
     }
     if (isUpload(value)) return "";
-    return iconDefinition(value) ? "" : t("mangaTools.icons.badName");
+    return iconDefinition(value)
+      ? ""
+      : t("mangaTools.settings.interface.icons.badName");
   };
 
   const broken = ICON_SLOTS.some((slot) => problemOf(slot) !== "");
@@ -291,11 +295,11 @@ export function IconsDialog(props: {
   return (
     <Modal show size="lg" onHide={props.onClose}>
       <div className="modal-header">
-        <span>{t("mangaTools.icons.title")}</span>
+        <span>{t("mangaTools.settings.interface.icons")}</span>
       </div>
       <div className="modal-body">
         <p>
-          {t("mangaTools.icons.noteBefore")}
+          {t("mangaTools.settings.interface.icons.noteBefore")}
           <a
             href="https://fontawesome.com/free"
             target="_blank"
@@ -303,7 +307,7 @@ export function IconsDialog(props: {
           >
             Font Awesome Free
           </a>
-          {t("mangaTools.icons.noteAfter")}
+          {t("mangaTools.settings.interface.icons.noteAfter")}
         </p>
         {BLOCKS.map((block) => (
           <div className="manga-tools-icon-block" key={block.heading}>
@@ -356,11 +360,11 @@ export function IconsSetting(props: {
     <>
       <div className="setting manga-tools-setting">
         <div>
-          <h3>{t("mangaTools.icons.heading")}</h3>
+          <h3>{t("mangaTools.settings.interface.icons")}</h3>
         </div>
         <div>
           <Button variant="secondary" onClick={() => setOpen(true)}>
-            {t("mangaTools.icons.edit")}
+            {t("mangaTools.settings.interface.icons.edit")}
           </Button>
         </div>
       </div>

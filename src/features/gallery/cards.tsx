@@ -63,7 +63,7 @@ function MangaPopoverMark() {
       <button
         type="button"
         className="minimal btn btn-primary manga-tools-mark"
-        title={t("mangaTools.manga.marked")}
+        title={t("mangaTools.fields.manga.marked")}
       >
         <MangaIcon />
       </button>

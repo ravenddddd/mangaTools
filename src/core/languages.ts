@@ -294,8 +294,11 @@ export const name = (code: unknown, locale?: string | null): string => {
   if (canonical !== NO_LANGUAGE) return canonical;
 
   return (
-    t("mangaTools.language.noLanguage", undefined, locale || FALLBACK_LOCALE) ||
-    "No language"
+    t(
+      "mangaTools.fields.language.noLanguage",
+      undefined,
+      locale || FALLBACK_LOCALE
+    ) || "No language"
   );
 };
 

@@ -41,13 +41,13 @@ export function issuesOf(
 
   const issues: RowIssues = {
     name: !shop?.name.trim()
-      ? t("mangaTools.shops.nameRequired", undefined, locale)
+      ? t("mangaTools.shopLinks.name.required", undefined, locale)
       : taken
-        ? t("mangaTools.shops.nameTaken", undefined, locale)
+        ? t("mangaTools.shopLinks.name.taken", undefined, locale)
         : "",
     domains:
       !shop || shop.domains.length === 0
-        ? t("mangaTools.shops.domainsRequired", undefined, locale)
+        ? t("mangaTools.shopLinks.domains.required", undefined, locale)
         : "",
     domainAt: [],
     regexAt: [],
@@ -56,15 +56,19 @@ export function issuesOf(
   if (shop) {
     issues.domainAt = shop.domains.map((domain) => {
       if (!isValidDomain(domain)) {
-        return t("mangaTools.shops.domainInvalid", undefined, locale);
+        return t("mangaTools.shopLinks.domains.invalid", undefined, locale);
       }
       const owner = domainOwner(shops, domain, index);
       if (!owner) return "";
-      return t("mangaTools.shops.domainTaken", { name: owner.name }, locale);
+      return t(
+        "mangaTools.shopLinks.domains.taken",
+        { name: owner.name },
+        locale
+      );
     });
     issues.regexAt = shop.regexes.map((source) =>
       source.trim() !== "" && !compilePattern(source)
-        ? t("mangaTools.shops.badPattern", undefined, locale)
+        ? t("mangaTools.shopLinks.codes.invalid", undefined, locale)
         : ""
     );
   }

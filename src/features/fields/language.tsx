@@ -142,5 +142,5 @@ export function offeredUsualLanguage(
 
 /** The wording for the suggested-language chip. */
 export function suggestedLanguageTitle(name: string, count: number): string {
-  return `${t("mangaTools.translationGroup.fill")} ${name} — ${t("mangaTools.translationGroup.suggestedLanguage")} (${count})`;
+  return `${t("mangaTools.fields.translationGroup.fill")} ${name} — ${t("mangaTools.fields.translationGroup.suggestedLanguage")} (${count})`;
 }
