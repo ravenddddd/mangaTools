@@ -117,6 +117,16 @@ export interface ProgressState {
 export const PROGRESS_SCRUB_MS = 120;
 
 /**
+ * How far a press may drift, in client pixels, and still be a click rather than a drag.
+ *
+ * A click on the bar stays where it landed through the small movement of the hand: a
+ * long book puts more than a page under each of those pixels, so reading the pointer
+ * again mid-click is what sent a click on the bar, or on a chapter's tick, to its
+ * neighbouring page.
+ */
+const CLICK_SLOP_PX = 4;
+
+/**
  * Where a page sits on the bar, as a fraction — see the note above.
  *
  * The marks span the whole track: page 0 at 0 and the last page at 1, which is
@@ -836,6 +846,8 @@ function sendSeek(page: number): void {
 
 /** Whether a pointer is down on the bar */
 let pressed = false;
+/** Where the press started, while small movement is still a click rather than a drag */
+let pressOrigin: { x: number; y: number } | null = null;
 
 /**
  * Whether the pointer is on the bar's line at all.
@@ -907,6 +919,7 @@ function pressAt(event: React.MouseEvent<HTMLDivElement>): void {
   // rule as a press anywhere else on the line, which goes to where it landed. What is
   // different is what the bubble says — the name it already had, until the pointer
   // moves and the drag has something of its own to say.
+  pressOrigin = { x: event.clientX, y: event.clientY };
   const tick = tickUnder(event.target);
   if (tick) {
     const fraction = Number(tick.dataset?.fraction || 0);
@@ -969,7 +982,16 @@ function onPointerRelease(event: Event): void {
 
 function onMove(event: Event): void {
   if (!pressed) return;
-  scrubTo(fractionAt(event as MouseEvent));
+  const move = event as MouseEvent;
+  if (
+    pressOrigin &&
+    Math.abs(move.clientX - pressOrigin.x) <= CLICK_SLOP_PX &&
+    Math.abs(move.clientY - pressOrigin.y) <= CLICK_SLOP_PX
+  ) {
+    return;
+  }
+  pressOrigin = null;
+  scrubTo(fractionAt(move));
 }
 
 function detachMouseDrag(): void {

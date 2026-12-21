@@ -29,8 +29,118 @@ const givePageWidth = (world: { container: HTMLElement | null }) => {
 const mouse = (type: string, clientX: number) =>
   new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX });
 
+const LONG_IDS = Array.from({ length: 200 }, (_, index) =>
+  String(1000 + index)
+);
+const CHAPTER_PAGE = 100;
+const CHAPTER_ID = LONG_IDS[CHAPTER_PAGE];
+const LONG_CHAPTERS = JSON.stringify({
+  v: 1,
+  chapters: [{ title: "Chapter", files: [CHAPTER_ID], images: [CHAPTER_ID] }],
+});
+const pageUrl = (index: number) => "/image/" + LONG_IDS[index] + "/image";
+
+/** A long single-page book with one chapter tick, laid out at 800px */
+async function chapterTickBar() {
+  const world = await startReader({
+    galleryId: "9",
+    ids: LONG_IDS,
+    at: 1,
+    customFields: { "plugin.mangaTools.chapters": LONG_CHAPTERS },
+  });
+  await settle();
+
+  const bar = world.box.lightbox.querySelector(
+    ".manga-reader-progress"
+  ) as HTMLElement;
+  const track = bar.querySelector(
+    ".manga-reader-progress-track"
+  ) as HTMLElement;
+  const tick = bar.querySelector(".manga-reader-progress-node") as HTMLElement;
+  layOut(track, { left: 0, top: 0, width: 800, height: 16 });
+  expect(tick.dataset.at, "the tick marks the chapter's first page").toBe(
+    String(CHAPTER_PAGE)
+  );
+  return { track, tick };
+}
+
+interface PressInput {
+  down: (x: number) => MouseEvent;
+  move: (x: number) => MouseEvent;
+  up: (x: number) => MouseEvent;
+}
+
+/** Mouse and finger presses, which reach the bar through different events */
+const PRESS_INPUTS: [string, PressInput][] = [
+  [
+    "mouse",
+    {
+      down: (x) => mouse("mousedown", x),
+      move: (x) => mouse("mousemove", x),
+      up: (x) => mouse("mouseup", x),
+    },
+  ],
+  [
+    "finger",
+    {
+      down: (x) => pointer("pointerdown", { id: 1, x, y: 0 }),
+      move: (x) => pointer("pointermove", { id: 1, x, y: 0 }),
+      up: (x) => pointer("pointerup", { id: 1, x, y: 0 }),
+    },
+  ],
+];
+
 beforeEach(() => {
   resetClient();
+});
+
+describe("clicking the bar", () => {
+  it("lands on the clicked page despite a few pixels of drift", async () => {
+    const { track } = await chapterTickBar();
+
+    track.dispatchEvent(mouse("mousedown", 402));
+    await settle();
+    expect(drawn()).toStrictEqual([pageUrl(CHAPTER_PAGE)]);
+
+    document.dispatchEvent(mouse("mousemove", 405));
+    document.dispatchEvent(mouse("mouseup", 405));
+    await settle();
+
+    expect(drawn()).toStrictEqual([pageUrl(CHAPTER_PAGE)]);
+  });
+});
+
+describe("clicking a chapter tick", () => {
+  it.each(
+    PRESS_INPUTS
+  )("lands on the chapter's page despite a %s click's drift", async (_name, input) => {
+    const { tick } = await chapterTickBar();
+
+    // The tick sits near 402px; three pixels right is already enough for the
+    // pointer's own page arithmetic to round to the next page.
+    tick.dispatchEvent(input.down(402));
+    await settle();
+    expect(drawn()).toStrictEqual([pageUrl(CHAPTER_PAGE)]);
+
+    document.dispatchEvent(input.move(405));
+    document.dispatchEvent(input.up(405));
+    await settle();
+
+    expect(drawn()).toStrictEqual([pageUrl(CHAPTER_PAGE)]);
+  });
+
+  it("still starts a drag once the pointer moves off the tick", async () => {
+    const { tick } = await chapterTickBar();
+
+    tick.dispatchEvent(mouse("mousedown", 402));
+    document.dispatchEvent(mouse("mousemove", 405));
+    document.dispatchEvent(mouse("mousemove", 700));
+    document.dispatchEvent(mouse("mouseup", 700));
+    await settle();
+
+    const expected = Math.round((700 / 800) * (LONG_IDS.length - 1));
+    expect(drawn()).toStrictEqual([pageUrl(expected)]);
+  });
 });
 
 describe("dragging the bar", () => {

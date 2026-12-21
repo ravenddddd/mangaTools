@@ -331,6 +331,11 @@ const READER_RULES: [RegExp, string][] = [
     "…and given the whole height of the track to be aimed at",
   ],
   [
+    /\.manga-reader-progress-thumb\s*\{[^}]*pointer-events:\s*none/,
+    "the handle takes no pointers: it lies over the chapter ticks, and a tick " +
+      "beneath it must stay clickable",
+  ],
+  [
     /\.manga-reader-takeover \.Lightbox-display[^{]*\{[^}]*overflow:\s*hidden/,
     "the pages are clipped to the display: zoomed, they paint over the header whose " +
       "buttons are the only way back out",

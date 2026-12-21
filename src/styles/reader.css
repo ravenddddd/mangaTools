@@ -753,6 +753,12 @@
   box-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
   opacity: 0;
   /*
+   * Decoration only: the handle sits above the chapter ticks, and a thumb that took
+   * pointers would hide every tick beneath it. Clicks fall through to the track,
+   * which is what handles the drag anyway.
+   */
+  pointer-events: none;
+  /*
    * Centred on the track by relation rather than by a number: the track grows on
    * hover, and a fixed offset would sit a pixel low in exactly the state the handle
    * is visible in.
