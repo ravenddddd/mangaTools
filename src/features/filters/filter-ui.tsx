@@ -12,7 +12,7 @@ import { requirePluginApi } from "@/core/plugin-api";
 import { Flag, noLanguageMark } from "@/features/fields/language";
 import { keyboardClickHandler } from "@/native/utils/keyboard";
 import { getLocale, tn } from "@/i18n";
-import { useLocale } from "@/i18n/use-locale";
+import { useLocale } from "@/ui/use-locale";
 import type { ReactElement } from "react";
 import { settings } from "@/core/settings";
 import { languageOptions } from "@/core/languages";

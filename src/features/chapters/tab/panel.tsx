@@ -1,6 +1,6 @@
 /** The Chapters tab's panel content: rows, the single-chapter form or the bulk editor. */
 import { t } from "@/i18n";
-import { useLocale } from "@/i18n/use-locale";
+import { useLocale } from "@/ui/use-locale";
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { Button } from "@/native/stash";

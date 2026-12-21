@@ -10,7 +10,7 @@ import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
 import type { ReactNode } from "react";
 import { t } from "@/i18n";
-import { useLocale } from "@/i18n/use-locale";
+import { useLocale } from "@/ui/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
 import {
   MANGA_FIELD_NAME,

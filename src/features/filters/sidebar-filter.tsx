@@ -27,7 +27,7 @@
 import { React } from "@/ui/react";
 import { MangaIcon } from "@/features/icons/icons";
 import { t, tn } from "@/i18n";
-import { useLocale } from "@/i18n/use-locale";
+import { useLocale } from "@/ui/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
 import { useFieldCandidates } from "./filter-candidates";
 import {

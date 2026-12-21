@@ -1791,12 +1791,15 @@ mangaTools/
 │   │   ├── toast.ts         Stash's toast API, behind an imperative helper
 │   │   ├── use-host.ts       A DOM mount point ensured after React commits
 │   │   ├── use-sortable.ts   A SortableJS drag list bound to a handle
+│   │   ├── use-locale.ts     The interface language as a React subscription
 │   │   └── guarded-block.ts Error boundary that drops one failing block
 │   ├── i18n/
-│   │   ├── index.ts          Both halves' strings, resolved per key from the catalogs beside it
-│   │   ├── en-GB.json        One catalog per Stash interface tag: en-GB / zh-CN / zh-TW
-│   │   ├── zh-CN.json
-│   │   ├── zh-TW.json
+│   │   ├── index.ts          Both halves' strings and locale state
+│   │   └── locales/
+│   │       ├── en-GB.jsonc   One catalog per Stash interface tag: en-GB / zh-CN / zh-TW
+│   │       ├── zh-CN.jsonc
+│   │       ├── zh-TW.jsonc
+│   │       └── index.ts      Generated registry: imports the catalogs beside it
 │   ├── styles/               The stylesheet partials, one per surface (see below)
 │   │   ├── index.css         The partials, in cascade order; the build concatenates them
 │   │   ├── base.css          Shared atoms: react-select, rows, chips, mount points
@@ -2501,7 +2504,7 @@ to cover fewer locales than the platform already provides for nothing.
 
 **The plugin's own strings are translated too.** The headings, descriptions and
 placeholders it writes itself — `Select language…`, the settings page's groups and
-switches — live in `src/i18n/*.json`, and `t(intl, id)` reads them from the
+switches — live in `src/i18n/locales/*.jsonc`, and `t(id)` reads them from the
 catalog named by Stash's UI language. Everything else on screen comes from Stash's
 own messages and follows the language for free.
 
@@ -2534,7 +2537,7 @@ used by both fields and by nothing else. What a third field would need is:
 1. a name and its values in `src/core/fields.ts`, plus a `normalize…` if it is not
    free-form
 2. whatever new surface it needs — see **Adding a surface** below
-3. a message id per string and state in `src/i18n/*.json`
+3. a message id per string and state in `src/i18n/locales/*.jsonc`
 4. a line in `refresh()`'s field list, so a gallery carrying only that field is
    still found by the query that feeds the store
 
@@ -2576,30 +2579,29 @@ deliberately faulted, to prove the rest still register.
 
 ### Translating
 
-The plugin's own strings are the ids in `src/i18n/en-GB.json` — the edit-page
-placeholder, the field headings, the settings blocks, the names a censorship state
-has (current, and what a click would make it), and the reading half's own — the
-lightbox's options panel, the chapter menu, and the two controls in it). Everything else
-either half puts on screen comes from Stash's messages, which Stash already
-translates.
+The plugin's own strings are the ids in `src/i18n/locales/en-GB.jsonc` — the
+edit-page placeholder, the field headings, the settings blocks, the names a
+censorship state has (current, and what a click would make it), and the reading
+half's own — the lightbox's options panel, the chapter menu, and the two controls
+in it). Everything else either half puts on screen comes from Stash's messages,
+which Stash already translates.
 
 The reading half's ids are prefixed `mangaReader.` where the managing half's are
 `mangaTools.`, and nothing else about them differs: they are read from the same
 catalogs by the same lookup. It takes a locale rather than an `intl` object
-because that half draws outside React — see `stringFor` in `src/i18n/index.ts`.
+because that half draws outside React — see `t()` in `src/i18n/index.ts`.
 
-**Adding a language** is two lines and a file:
+**Adding a language** is one file and `pnpm format`:
 
-1. copy `en-GB.json` to a file named after the tag Stash uses —
-   `de-DE.json`, `pt-BR.json`, `ja-JP.json` (the tags are the keys in
+1. copy `src/i18n/locales/en-GB.jsonc` to a file named after the tag Stash uses —
+   `de-DE.jsonc`, `pt-BR.jsonc`, `ja-JP.jsonc` (the tags are the keys in
    `reference/stash/ui/v2.5/src/locales/`)
-2. import it in `src/i18n/index.ts` and add it to `CATALOGS` there
+2. run `pnpm format`
 
-The list is written out by hand, deliberately: esbuild has no equivalent of Vite's
-`import.meta.glob`, so a catalog has to be imported by name, and a file the build
-cannot see would simply never load. `tests/unit/i18n.test.ts` fails if the catalogs
-disagree about which ids exist, which is the mistake that would otherwise only show
-up as a sentence in the wrong language.
+`tools/message-catalogs.mjs` scans `src/i18n/locales/*.jsonc` and generates the
+`CATALOGS` registry, so there is no source edit to make. `tests/unit/i18n.test.ts`
+fails if the catalogs disagree about which ids exist, which is the mistake that
+would otherwise only show up as a sentence in the wrong language.
 
 Keys are not translated, only their values. A locale that has not translated a
 string reads the English one for that string, so a half-finished catalog shows

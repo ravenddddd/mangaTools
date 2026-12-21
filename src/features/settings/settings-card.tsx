@@ -11,7 +11,7 @@ import { PLUGIN_ID } from "@/core/plugin-id";
 import { requirePluginApi } from "@/core/plugin-api";
 import { Icon, solidGlyph } from "@/native/stash";
 import { t } from "@/i18n";
-import { useLocale } from "@/i18n/use-locale";
+import { useLocale } from "@/ui/use-locale";
 import { SETTINGS_PATH } from "./paths";
 
 interface SettingGroupProps {

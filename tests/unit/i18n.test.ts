@@ -1,15 +1,17 @@
 /**
  * The plugin's own strings, and which catalogue a Stash locale reads.
  *
- * The catalogues are named by Stash's own interface tags (`en-GB`, `zh-CN`,
- * `zh-TW`), so the reported tag *is* the key: there is no alias table and no
- * subtag-dropping, and every language this plugin has not been translated into
- * reads `en-GB` — the same role `en-GB` plays inside Stash itself.
+ * The catalogues are named by Stash's own interface tags, so the reported tag
+ * *is* the key: there is no alias table and no subtag-dropping, and every
+ * language this plugin has not been translated into reads `en-GB` — the same
+ * role `en-GB` plays inside Stash itself.
  *
  * The interface locale is not the vocabulary of a gallery's language field: a
  * stored value is a canonical code (`zh-Hans`, `ja`), resolved by
  * `core/languages.ts`, and nothing here rewrites it.
  */
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   announceLocale,
@@ -22,7 +24,7 @@ import {
   t,
   tn,
 } from "../../src/i18n";
-import { CATALOGS } from "../../src/i18n/catalogs";
+import { CATALOGS } from "../../src/i18n/locales";
 
 afterEach(() => {
   setLocale("en-GB");
@@ -33,12 +35,12 @@ afterEach(() => {
 const KEYS = Object.keys(CATALOGS["en-GB"]).sort();
 
 describe("the catalogues", () => {
-  it("are named by Stash's own tags, in one vocabulary with no aliases", () => {
-    expect(Object.keys(CATALOGS).sort()).toStrictEqual([
-      "en-GB",
-      "zh-CN",
-      "zh-TW",
-    ]);
+  it("lists every catalog file by Stash's own tag", () => {
+    const files = readdirSync(path.join(process.cwd(), "src/i18n/locales"))
+      .filter((file) => file.endsWith(".jsonc"))
+      .map((file) => file.replace(/\.jsonc$/, ""))
+      .sort();
+    expect(Object.keys(CATALOGS).sort()).toStrictEqual(files);
   });
 
   it("carry every key the base catalogue has", () => {

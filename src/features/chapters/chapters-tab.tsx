@@ -5,7 +5,7 @@
  * React root for the rows and editors. The import control is a second root.
  */
 import { t } from "@/i18n";
-import { useLocale } from "@/i18n/use-locale";
+import { useLocale } from "@/ui/use-locale";
 import { Button } from "@/native/stash";
 import { React } from "@/ui/react";
 import { flushSyncWork, mountRoot } from "@/ui/react";

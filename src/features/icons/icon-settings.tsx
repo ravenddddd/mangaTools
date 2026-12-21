@@ -18,7 +18,7 @@
  */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
-import { useLocale } from "@/i18n/use-locale";
+import { useLocale } from "@/ui/use-locale";
 import { IconView, iconDefinition } from "./icons";
 import {
   DEFAULT_ICONS,

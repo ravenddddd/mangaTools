@@ -58,7 +58,7 @@ import {
   sameChoices,
 } from "./dialog-fields";
 import { tn } from "@/i18n";
-import { useLocale } from "@/i18n/use-locale";
+import { useLocale } from "@/ui/use-locale";
 import { ClearableInput } from "@/native/components/Shared/ClearableInput";
 import { MangaIcon } from "@/features/icons/icons";
 import {

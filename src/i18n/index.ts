@@ -34,7 +34,7 @@
  * `createIntl`; the plain `{name}` substitution below is the degradation path for
  * a Stash that does not.
  */
-import { CATALOGS } from "./catalogs";
+import { CATALOGS } from "./locales";
 
 /** Message id -> text, per locale. `en-GB` is the one every id must exist in. */
 type MangaToolsCatalog = { [id: string]: string };
@@ -200,7 +200,7 @@ function intlFor(tag: string): IntlShapeLike | null {
 /**
  * One of this plugin's own strings.
  *
- * The id names a message in `src/i18n/*.json`; a locale that has not translated
+ * The id names a message in `src/i18n/locales/*.jsonc`; a locale that has not translated
  * it reads the English one. The locale is the bridge's unless `localeTag` names
  * another — the reader passes the gallery's answer when it is drawing outside
  * the React tree.

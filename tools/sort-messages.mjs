@@ -11,12 +11,10 @@
  * whose keys are out of order and exits non-zero, which is what `format:check`
  * runs in the test chain.
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { CATALOG_DIR, catalogFiles } from "./catalog-files.mjs";
 
-const FILES = readdirSync("src/i18n")
-  .filter((file) => file.endsWith(".jsonc"))
-  .sort()
-  .map((file) => `src/i18n/${file}`);
+const FILES = catalogFiles().map((file) => `${CATALOG_DIR}/${file}`);
 
 const CHECK = process.argv.includes("--check");
 const KEY = /^(\s*)"((?:[^"\\]|\\.)+)":\s*(.*?),?\s*$/;

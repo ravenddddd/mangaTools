@@ -1,7 +1,7 @@
 /** The expanded shop form and the built-in add menu. */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
-import { useLocale } from "@/i18n/use-locale";
+import { useLocale } from "@/ui/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
 import { Button, FormControl, Icon, cx, solidGlyph } from "@/native/stash";
 import { BUILTIN_SHOPS, type Shop } from "./shop-model";

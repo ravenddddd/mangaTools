@@ -20,7 +20,7 @@
 import { React } from "@/ui/react";
 import type { ReactElement, ReactNode } from "react";
 import { t } from "@/i18n";
-import { useLocale as useI18nLocale } from "@/i18n/use-locale";
+import { useLocale as useI18nLocale } from "@/ui/use-locale";
 import {
   pickLanguage,
   store,

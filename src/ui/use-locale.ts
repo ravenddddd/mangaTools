@@ -6,8 +6,8 @@
  * draws the plugin's text calls this hook so the announcement reaches it;
  * `core/i18n-bridge.ts` announces both kinds of change.
  */
-import { React } from "@/ui/react";
-import { getLocale, subscribeLocale } from "./index";
+import { getLocale, subscribeLocale } from "@/i18n";
+import { React } from "./react";
 
 /** Stable across renders, so `useSyncExternalStore` does not resubscribe. */
 const subscribe = (listener: () => void) => subscribeLocale(() => listener());
