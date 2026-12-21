@@ -201,6 +201,11 @@ function displayNamesFor(locale: string): MangaToolsDisplayNames | null {
   return displayNamesCache[locale];
 }
 
+/** A locale tag's name in its own language, or the tag when unavailable. */
+export function localeName(code: string): string {
+  return displayNamesFor(code)?.of(code) || code;
+}
+
 /**
  * Case-insensitive lookup in LANGUAGES. Returns the canonical key, or "" if
  * nothing matches.

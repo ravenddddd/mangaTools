@@ -15,10 +15,12 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   announceLocale,
+  canonicalLocale,
   getLocale,
   resolveLocale,
   setIntlLibrary,
   setLocale,
+  setLocaleOverride,
   setNativeFormatter,
   subscribeLocale,
   t,
@@ -27,6 +29,7 @@ import {
 import { CATALOGS } from "../../src/i18n/locales";
 
 afterEach(() => {
+  setLocaleOverride(null);
   setLocale("en-GB");
   setIntlLibrary(null);
   setNativeFormatter(null);
@@ -86,6 +89,34 @@ describe("which catalogue a locale reads", () => {
   it("does not read inherited object keys as locales", () => {
     expect(resolveLocale("constructor")).toBe("en-GB");
     expect(resolveLocale("toString")).toBe("en-GB");
+  });
+});
+
+describe("the plugin locale override", () => {
+  it("overrides Stash's locale until cleared", () => {
+    setLocale("zh-CN");
+    setLocaleOverride("en-GB");
+    expect(getLocale()).toBe("en-GB");
+    expect(t("mangaTools.manga.isManga")).toBe("Is manga");
+
+    setLocaleOverride(null);
+    expect(getLocale()).toBe("zh-CN");
+    expect(t("mangaTools.manga.isManga")).toBe("是否为漫画");
+  });
+
+  it("announces its changes to subscribers", () => {
+    const seen: string[] = [];
+    const stop = subscribeLocale(() => seen.push(getLocale()));
+    setLocaleOverride("zh-TW");
+    setLocaleOverride(null);
+    stop();
+    expect(seen).toStrictEqual(["zh-TW", "en-GB"]);
+  });
+
+  it("accepts only catalog codes", () => {
+    expect(canonicalLocale("zh_TW")).toBe("zh-TW");
+    expect(canonicalLocale("fr-FR")).toBeNull();
+    expect(canonicalLocale("")).toBeNull();
   });
 });
 

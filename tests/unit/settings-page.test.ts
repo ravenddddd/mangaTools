@@ -23,6 +23,7 @@ import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { MangaToolsSettings } from "../../src/features/settings/settings-page";
 import { settings } from "../../src/core/settings";
+import { getLocale, setLocaleOverride } from "../../src/i18n";
 import { requirePluginApi } from "../../src/core/plugin-api";
 import { saveSettings } from "../../src/core/store";
 
@@ -31,6 +32,8 @@ beforeEach(() => {
   document.body.innerHTML = "";
   resetClient();
   mutations.length = 0;
+  setLocaleOverride(null);
+  settings.uiLocale = "";
   settings.fields = true;
   settings.fieldLanguage = true;
   settings.fieldCensorship = true;
@@ -280,6 +283,7 @@ describe("the settings page", () => {
     expect(
       sections.map((section) => section.querySelector("h1")?.textContent)
     ).toStrictEqual([
+      "Interface",
       "Reader",
       "Chapters",
       "Shops",
@@ -297,6 +301,28 @@ describe("the settings page", () => {
         "rows are flat, not wrapped in an indenting group"
       ).toBeNull();
     }
+  });
+
+  it("offers the plugin interface language in its own top section", async () => {
+    const container = page();
+    const select = container.querySelector(
+      "#mangaTools-uiLocale"
+    ) as HTMLSelectElement;
+    expect([...select.options].map((option) => option.value)).toStrictEqual([
+      "",
+      "en-GB",
+      "zh-CN",
+      "zh-TW",
+    ]);
+
+    fireEvent.change(select, { target: { value: "zh-CN" } });
+    await settle();
+
+    expect(settings.uiLocale).toBe("zh-CN");
+    expect(getLocale(), "the override applies at once").toBe("zh-CN");
+    const payload = (write()?.variables as { input?: Record<string, unknown> })
+      ?.input;
+    expect(payload?.uiLocale).toBe("zh-CN");
   });
 
   it("merges the patch into the stored map, keeping keys it did not touch", async () => {

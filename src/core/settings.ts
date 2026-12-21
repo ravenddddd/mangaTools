@@ -14,13 +14,15 @@
  */
 import { DEFAULT_ICONS, type IconChoices } from "@/features/icons/icon-model";
 import { builtinShops, type Shop } from "@/features/shops/shop-model";
-import { settingBool, settingEnum } from "./settings-registry";
+import { settingBool, settingEnum, settingText } from "./settings-registry";
 
 export { parseFlag } from "./settings-registry";
 
 export type GroupOrder = "name" | "use";
 
 export interface PluginSettings {
+  /** Plugin-only UI language code, or "" to follow Stash */
+  uiLocale: string;
   /** The master switch for the four fields below */
   fields: boolean;
   fieldLanguage: boolean;
@@ -63,6 +65,7 @@ export interface PluginSettings {
  * behaviour for an unreadable value.
  */
 export const settings: PluginSettings = {
+  uiLocale: settingText(null, "uiLocale"),
   fields: settingBool(null, "fields"),
   fieldLanguage: settingBool(null, "fieldLanguage"),
   fieldCensorship: settingBool(null, "fieldCensorship"),

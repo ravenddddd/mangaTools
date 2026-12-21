@@ -22,7 +22,7 @@ type MessageParams = { [name: string]: string | number };
 
 const BASE_LOCALE: Locale = "en-GB";
 
-const LOCALES = Object.keys(CATALOGS) as Locale[];
+export const LOCALES = Object.keys(CATALOGS) as Locale[];
 const BY_EXACT = new Map<string, Locale>(
   LOCALES.map((locale) => [locale, locale])
 );
@@ -32,17 +32,22 @@ const BY_LOWER = new Map<string, Locale>(
 
 export const LOCALE_CHANGED_EVENT = "mangaTools:locale-changed";
 
+/** The catalog code a tag names, or null when no catalog exists for it. */
+export function canonicalLocale(tag: string | null | undefined): Locale | null {
+  if (!tag) return null;
+  const exact = BY_EXACT.get(tag);
+  if (exact) return exact;
+  const cleaned = tag.trim().replace(/_/g, "-");
+  return BY_LOWER.get(cleaned.toLowerCase()) ?? null;
+}
+
 /**
  * The catalog code a tag names; `en-GB` when it names none. Exact Stash tags
  * skip normalisation, while mixed case, surrounding space and underscores fall
  * through to the lowercased lookup.
  */
 export function resolveLocale(tag: string | null | undefined): Locale {
-  if (!tag) return BASE_LOCALE;
-  const exact = BY_EXACT.get(tag);
-  if (exact) return exact;
-  const cleaned = tag.trim().replace(/_/g, "-");
-  return BY_LOWER.get(cleaned.toLowerCase()) ?? BASE_LOCALE;
+  return canonicalLocale(tag) ?? BASE_LOCALE;
 }
 
 const PLACEHOLDER = /\{([a-zA-Z0-9_]+)\}/g;
@@ -66,19 +71,27 @@ function declaredLocale(): string {
 }
 
 let locale = declaredLocale();
+let localeOverride: Locale | null = null;
 const localeListeners = new Set<() => void>();
 
 /** The language the plugin's own text is drawn in. */
 export function getLocale(): string {
-  return locale;
+  return localeOverride ?? locale;
 }
 
 /**
- * Sets the locale the plugin reads. Silent: the bridge calls this while
- * rendering, before the rest of the tree, and announces it after commit.
+ * Sets Stash's locale. Silent: the bridge calls this while rendering, before
+ * the rest of the tree, and announces it after commit.
  */
 export function setLocale(next: string): void {
   locale = next || BASE_LOCALE;
+}
+
+/** A plugin-only language override, or null to follow Stash's locale. */
+export function setLocaleOverride(next: Locale | null): void {
+  if (next === localeOverride) return;
+  localeOverride = next;
+  announceLocale();
 }
 
 /**

@@ -5,7 +5,7 @@
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
-import { t } from "@/i18n";
+import { LOCALES, t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 import {
   BooleanSetting,
@@ -30,6 +30,7 @@ import {
 } from "@/core/settings";
 import {
   languageOptions,
+  localeName,
   parseEnabledLanguages,
   serializeEnabledLanguages,
 } from "@/core/languages";
@@ -38,6 +39,11 @@ import type { MangaToolsOption } from "@/core/plugin-api";
 type BooleanSettingKey = {
   [K in keyof PluginSettings]-?: PluginSettings[K] extends boolean ? K : never;
 }[keyof PluginSettings];
+
+const LOCALE_CHOICES = LOCALES.map((code) => ({
+  value: code,
+  label: localeName(code),
+}));
 
 export function MangaToolsSettings() {
   useGlobalVersion();
@@ -72,8 +78,23 @@ export function MangaToolsSettings() {
     />
   );
 
+  const localeChoices = [
+    { value: "", label: t("mangaTools.settings.uiLocale.auto") },
+    ...LOCALE_CHOICES,
+  ];
+
   return (
     <SettingFoldProvider>
+      <SettingSection heading={t("mangaTools.settings.sections.interface")}>
+        <SelectSetting
+          id="mangaTools-uiLocale"
+          heading={t("mangaTools.settings.uiLocale.heading")}
+          subHeading={t("mangaTools.settings.uiLocale.description")}
+          value={settings.uiLocale}
+          options={localeChoices}
+          onChange={(next) => persist({ uiLocale: next })}
+        />
+      </SettingSection>
       <SettingSection heading={t("mangaTools.settings.sections.reader")}>
         {/* Physical pages changes what a page is, so it lives under the
             lightbox takeover. It is mandatory and drawn as a fixed on switch. */}

@@ -44,12 +44,13 @@ describe("the settings page", () => {
     const page = container.querySelector(".mk-settings-page");
     expect(page).not.toBeNull();
     const sections = page?.querySelectorAll(".setting-section") ?? [];
-    expect(sections).toHaveLength(7);
-    expect(sections[0]?.querySelector("h1")?.textContent).toBe("Reader");
-    expect(sections[4]?.querySelector("h1")?.textContent).toBe(
+    expect(sections).toHaveLength(8);
+    expect(sections[0]?.querySelector("h1")?.textContent).toBe("Interface");
+    expect(sections[1]?.querySelector("h1")?.textContent).toBe("Reader");
+    expect(sections[5]?.querySelector("h1")?.textContent).toBe(
       "How the manga info is shown"
     );
-    expect(sections[6]?.querySelector("h1")?.textContent).toBe("Maintenance");
+    expect(sections[7]?.querySelector("h1")?.textContent).toBe("Maintenance");
     for (const section of [...sections]) {
       expect(section.querySelector(".card")).not.toBeNull();
     }

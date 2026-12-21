@@ -9,6 +9,7 @@ import "./fakes/intl";
 import { answers } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { settings } from "../../src/core/settings";
+import { getLocale, setLocaleOverride } from "../../src/i18n";
 import { refreshSettings, saveSettings } from "../../src/core/settings-sync";
 import { builtinShops } from "../../src/features/shops/shop-model";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
@@ -17,7 +18,9 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
   resetClient();
+  setLocaleOverride(null);
   settings.settingsLoaded = true;
+  settings.uiLocale = "";
   settings.fields = true;
   settings.readerTakeover = true;
   settings.showFlags = true;
@@ -97,5 +100,16 @@ describe("refreshSettings", () => {
     expect(settings.settingsLoaded).toBe(true);
     expect(settings.showFlags).toBe(false);
     expect(settings.fields).toBe(false);
+  });
+
+  it("applies a stored interface language override", async () => {
+    settings.settingsLoaded = false;
+    answers.pluginConfig = { mangaTools: { uiLocale: "zh-CN" } };
+
+    refreshSettings();
+    await settle();
+
+    expect(settings.uiLocale).toBe("zh-CN");
+    expect(getLocale()).toBe("zh-CN");
   });
 });

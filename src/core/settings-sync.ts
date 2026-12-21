@@ -27,7 +27,7 @@ import { setReaderSettingsWriter } from "./reader-settings-bridge";
 import { emit } from "./events";
 import { shopsFromJson, shopsToJson } from "@/features/shops/shop-model";
 import { iconsFromJson, iconsToJson } from "@/features/icons/icon-model";
-import { t } from "@/i18n";
+import { canonicalLocale, setLocaleOverride, t } from "@/i18n";
 import { toast } from "@/ui/toast";
 import {
   pluginSettingsSnapshot,
@@ -77,6 +77,8 @@ function readKey(key: SettingKey, config: PluginConfig): unknown {
       const raw = config[key];
       return typeof raw === "string" && raw ? raw : null;
     }
+    case "uiLocale":
+      return canonicalLocale(settingText(config, key)) ?? "";
   }
 
   const type = SETTINGS[key].type;
@@ -96,6 +98,11 @@ let nextToken = 0;
 /** The raw values last projected onto the live object, per stored key. */
 const projected: PluginConfig = {};
 
+/** Applies the stored plugin-only interface language to the i18n module. */
+function applyUiLocale(): void {
+  setLocaleOverride(canonicalLocale(settings.uiLocale));
+}
+
 /** Projects changed stored keys onto the live object, leaving pending keys alone. */
 function projectSnapshot(): void {
   const raw = pluginSettingsSnapshot();
@@ -103,18 +110,24 @@ function projectSnapshot(): void {
 
   const first = !settings.settingsLoaded;
   let changed = first;
+  let localeChanged = false;
   for (const rawKey of SETTING_KEYS) {
     if (pending.has(rawKey)) continue;
     if (rawKey in projected && Object.is(projected[rawKey], raw[rawKey])) {
       continue;
     }
     projected[rawKey] = raw[rawKey];
-    (settings as unknown as Record<string, unknown>)[liveKeyOf(rawKey)] =
-      readKey(rawKey, raw);
+    const liveKey = liveKeyOf(rawKey);
+    (settings as unknown as Record<string, unknown>)[liveKey] = readKey(
+      rawKey,
+      raw
+    );
+    if (liveKey === "uiLocale") localeChanged = true;
     changed = true;
   }
   settings.settingsLoaded = true;
   settingsSaveRefused = false;
+  if (localeChanged) applyUiLocale();
   if (changed) emit();
 }
 
@@ -175,6 +188,7 @@ export function saveSettings(patch: SettingsPatch): Promise<void> {
   if (keys.length === 0) return Promise.resolve();
 
   Object.assign(settings, patch);
+  if (keys.includes("uiLocale")) applyUiLocale();
   const rawPatch: { [key: string]: unknown } = {};
   for (const key of keys) rawPatch[rawKeyOf(key)] = rawValueOf(key);
 
@@ -234,6 +248,7 @@ function restoreKeys(keys: SettingKey[]): void {
     (settings as unknown as Record<string, unknown>)[liveKeyOf(rawKey)] =
       readKey(rawKey, raw);
   }
+  if (keys.some((key) => liveKeyOf(key) === "uiLocale")) applyUiLocale();
 }
 
 /**

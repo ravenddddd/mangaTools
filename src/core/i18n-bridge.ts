@@ -16,12 +16,7 @@
  * failing to load.
  */
 import { React } from "@/ui/react";
-import {
-  announceLocale,
-  getLocale,
-  setLocale,
-  setNativeFormatter,
-} from "@/i18n";
+import { announceLocale, setLocale, setNativeFormatter } from "@/i18n";
 import { prependAppChild } from "./patches";
 import { requirePluginApi } from "./plugin-api";
 
@@ -36,8 +31,10 @@ export function installIntlBridge(): void {
       if (typeof intl.formatMessage === "function") {
         setNativeFormatter(intl.formatMessage);
       }
+      // Always record Stash's own locale: a plugin override hides it from
+      // getLocale(), so comparing against that would skip updates.
       const next = intl.locale ?? "";
-      if (next && next !== getLocale()) setLocale(next);
+      if (next) setLocale(next);
 
       // Deferred: at mount the listeners attach after this effect, and
       // announcing synchronously would fire before any of them exists.

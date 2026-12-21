@@ -2,6 +2,7 @@
   "version": 1,
   "about": "Every plugin setting Stash stores under configuration.plugins.mangaTools. This is the one place a key's type and default are written down; readers take their defaults from here instead of spelling one at the call site. `shops` has a null default because its built-in list is domain data in shop-model.ts; `icons` is also the default icon choices.",
   "keys": {
+    "uiLocale": { "type": "string", "default": "" },
     "enabledLanguages": { "type": "string", "default": "" },
     "sidebarFilters": { "type": "string", "default": "" },
     "readerTakeover": { "type": "bool", "default": true },
