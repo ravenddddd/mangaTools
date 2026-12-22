@@ -21,7 +21,7 @@ import {
   columnWidth,
   columnZoom,
   forgetColumn,
-  pageAtTop,
+  pageAtOffset,
   rowOffset,
   scrollColumnToFraction,
   setColumnZoom,
@@ -38,25 +38,23 @@ beforeEach(() => {
 describe("which page of a column is at the top", () => {
   // The decision first, on its own: this is arithmetic over where the rows are,
   // and a DOM does not lay anything out.
-  const box = (top: number, bottom: number) => ({ top, bottom });
+  const offsets = [0, 500, 1000, 1500];
 
   it("is the row the top edge falls in", () => {
-    expect(pageAtTop([box(0, 500), box(500, 1000), box(1000, 1500)], 0)).toBe(
-      0
-    );
+    expect(pageAtOffset(offsets, 0, 1, 0)).toBe(0);
     expect(
-      pageAtTop([box(-1000, -500), box(-500, 0), box(0, 500)], 0),
+      pageAtOffset(offsets, 1000, 1, 0),
       "after two pages of scrolling it is the third"
     ).toBe(2);
     expect(
-      pageAtTop([box(0, 500), box(500, 1000)], 499),
+      pageAtOffset(offsets, 499, 1, 0),
       "a row still below the top edge is the page being looked into"
     ).toBe(0);
     expect(
-      pageAtTop([box(-900, -400)], 0),
+      pageAtOffset(offsets, 2000, 1, 0),
       "scrolled past the end, the last page rather than none"
-    ).toBe(0);
-    expect(pageAtTop([], 0), "an empty column has no answer").toBe(-1);
+    ).toBe(2);
+    expect(pageAtOffset([], 0, 1, 0), "an empty column has no answer").toBe(-1);
   });
 });
 

@@ -160,32 +160,6 @@ export function setColumnZoom(next: number, reserved = 0): number {
 let column: HTMLElement | null = null;
 
 /**
- * Which page the reader is on, from where each page's row is.
- *
- * The first row whose bottom edge is below the top of the picture area: the page the
- * reader is looking *into* rather than the one most of which is on screen. The
- * most-visible row is the other candidate, and it is what a scrollbar's thumb would
- * say — but it changes its mind about a tall page going past, and a counter that
- * flickers between two pages is worse than one that says the top page.
- *
- * Pure arithmetic over where the rows are, because the tests' DOM has no layout: a
- * section says where the rows are, and this decides.
- */
-export function pageAtTop(
-  rows: { top: number; bottom: number }[],
-  edge: number
-): number {
-  for (let i = 0; i < rows.length; i++) {
-    if (rows[i].bottom > edge) return i;
-  }
-
-  // Every row is above the edge: the reader has scrolled past the end, which is the
-  // last page rather than none of them. An empty column is the one case with no
-  // answer at all.
-  return rows.length > 0 ? rows.length - 1 : -1;
-}
-
-/**
  * **How many pages a thousand-page gallery actually has on screen at once.**
  *
  * The column used to hold a row — an element and an `<img>` — for every page of the
@@ -253,10 +227,9 @@ export function columnPlan(
 /**
  * The page at a given offset in the column, from the plan's cumulative offsets.
  *
- * The same rule as pageAtTop — the first row whose bottom is below the edge, which is
- * the page the reader is looking *into* — with the geometry already in hand, so a
- * scroll is a bisection over numbers rather than a `getBoundingClientRect` for every
- * row on screen.
+ * The first row whose bottom is below the edge, which is the page the reader is
+ * looking *into*, with the geometry already in hand, so a scroll is a bisection over
+ * numbers rather than a `getBoundingClientRect` for every row on screen.
  */
 function columnOffset(
   offsets: number[],
