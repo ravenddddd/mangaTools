@@ -19,6 +19,7 @@ import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { GalleryToolbar } from "../../src/features/gallery/toolbar";
 import { setEditForm } from "../../src/core/mark";
 import { settings } from "../../src/core/settings";
+import { t } from "../../src/i18n";
 
 const MANGA = { "plugin.mangaTools.manga": "true" };
 
@@ -267,6 +268,53 @@ describe("unmarking from the toolbar", () => {
     fireEvent.click(confirm);
     expect(confirm.disabled, "a second click is blocked while busy").toBe(true);
     await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  async function openUnmarkConfirmation(
+    deleteOnUnmark: boolean
+  ): Promise<string> {
+    settings.confirmUnmark = true;
+    settings.deleteOnUnmark = deleteOnUnmark;
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: { [MANGA]: "true", [LANGUAGE]: "ja" },
+      },
+    ]);
+    toolbar();
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div class="edit-buttons-container"><button class="edit-button"></button></div>'
+    );
+
+    fireEvent.click(toggle() as HTMLElement);
+    return document.querySelector("x-modal-body")?.textContent || "";
+  }
+
+  it.each([
+    {
+      deleteOnUnmark: true,
+      confirm: "mangaTools.fields.manga.confirm",
+      unsaved: "mangaTools.fields.manga.confirmUnsavedForm",
+    },
+    {
+      deleteOnUnmark: false,
+      confirm: "mangaTools.fields.manga.confirmKeep",
+      unsaved: "mangaTools.fields.manga.confirmUnsavedFormKeep",
+    },
+  ])("matches the confirmation to deleteOnUnmark=$deleteOnUnmark", async ({
+    deleteOnUnmark,
+    confirm,
+    unsaved,
+  }) => {
+    const body = await openUnmarkConfirmation(deleteOnUnmark);
+    const other = deleteOnUnmark
+      ? "mangaTools.fields.manga.confirmKeep"
+      : "mangaTools.fields.manga.confirm";
+
+    expect(body).toContain(t(confirm));
+    expect(body).toContain(t(unsaved));
+    expect(body).not.toContain(t(other));
   });
 
   it("does not portal into a detached toolbar host", async () => {

@@ -88,7 +88,7 @@ function ConfirmDialog(props: {
   );
 }
 
-/** Asks before unmarking, since that removes the plugin's fields too. */
+/** Asks before unmarking; what it warns about follows deleteOnUnmark. */
 function ConfirmUnmark(props: {
   onCancel: () => void;
   onConfirm: () => void;
@@ -97,6 +97,7 @@ function ConfirmUnmark(props: {
   formDirty: boolean;
 }) {
   useLocale();
+  const deleteFields = settings.deleteOnUnmark;
 
   return (
     <ConfirmDialog
@@ -107,9 +108,21 @@ function ConfirmUnmark(props: {
       onCancel={props.onCancel}
       onConfirm={props.onConfirm}
     >
-      <div>{t("mangaTools.fields.manga.confirm")}</div>
+      <div>
+        {t(
+          deleteFields
+            ? "mangaTools.fields.manga.confirm"
+            : "mangaTools.fields.manga.confirmKeep"
+        )}
+      </div>
       {props.formDirty ? (
-        <div>{t("mangaTools.fields.manga.confirmUnsavedForm")}</div>
+        <div>
+          {t(
+            deleteFields
+              ? "mangaTools.fields.manga.confirmUnsavedForm"
+              : "mangaTools.fields.manga.confirmUnsavedFormKeep"
+          )}
+        </div>
       ) : null}
     </ConfirmDialog>
   );
