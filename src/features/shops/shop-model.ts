@@ -116,6 +116,9 @@ export function normalizeDomain(raw: string): string {
   const typed = String(raw || "")
     .trim()
     .toLowerCase();
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(typed)) {
+    return typed.startsWith("www.") ? typed.slice(4) : typed;
+  }
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//.test(typed)
     ? typed
     : "http://" + typed;
@@ -141,12 +144,15 @@ export function normalizeDomain(raw: string): string {
  * `*` can only ever fail. The name is normalised first, so `www.` and a trailing
  * dot are not objections.
  */
-export function isValidDomain(raw: string): boolean {
-  const host = normalizeDomain(raw);
+export function isValidHost(host: string): boolean {
   if (!host || host.indexOf(".") === -1) return false;
   return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(
     host
   );
+}
+
+export function isValidDomain(raw: string): boolean {
+  return isValidHost(normalizeDomain(raw));
 }
 
 /**
@@ -296,6 +302,11 @@ export function nameTaken(
   );
 }
 
+/** Whether two normalised domains are equal or one is a subdomain of the other. */
+export function domainsOverlap(one: string, two: string): boolean {
+  return one === two || one.endsWith("." + two) || two.endsWith("." + one);
+}
+
 /**
  * The shop already using a domain, ignoring case and `www.`, or null.
  *
@@ -315,12 +326,9 @@ export function domainOwner(
   for (let index = 0; index < shops.length; index++) {
     if (index === except) continue;
 
-    for (const owned of shops[index].domains) {
-      if (
-        wanted === owned ||
-        wanted.endsWith("." + owned) ||
-        owned.endsWith("." + wanted)
-      ) {
+    for (const raw of shops[index].domains) {
+      const owned = normalizeDomain(raw);
+      if (owned && domainsOverlap(wanted, owned)) {
         return shops[index];
       }
     }

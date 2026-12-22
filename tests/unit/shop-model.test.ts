@@ -173,6 +173,13 @@ describe("the editor's rules", () => {
   it("reports the owner of a domain as the matcher compares it", () => {
     expect(domainOwner(list, "www.TWO.test", -1)?.name).toBe("Two");
     expect(domainOwner(list, "free.test", -1)).toBeNull();
+    const cased = shopsFromJson(
+      JSON.stringify([{ name: "Cased", domains: ["Example.Test"] }])
+    );
+    expect(
+      domainOwner(cased, "www.EXAMPLE.test", -1)?.name,
+      "the owned side is normalised too"
+    ).toBe("Cased");
   });
 });
 

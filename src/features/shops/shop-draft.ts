@@ -3,8 +3,10 @@ import { t } from "@/i18n";
 import {
   compilePattern,
   domainOwner,
-  isValidDomain,
+  domainsOverlap,
+  isValidHost,
   nameTaken,
+  normalizeDomain,
   type Shop,
 } from "./shop-model";
 
@@ -54,15 +56,19 @@ export function issuesOf(
   };
 
   if (shop) {
+    const seen: string[] = [];
     issues.domainAt = shop.domains.map((domain) => {
-      if (!isValidDomain(domain)) {
+      const wanted = normalizeDomain(domain);
+      if (!isValidHost(wanted)) {
         return t("mangaTools.shopLinks.domains.invalid", undefined, locale);
       }
-      const owner = domainOwner(shops, domain, index);
-      if (!owner) return "";
+      const duplicate = seen.some((owned) => domainsOverlap(wanted, owned));
+      if (!duplicate) seen.push(wanted);
+      const owner = duplicate ? null : domainOwner(shops, wanted, index);
+      if (!duplicate && !owner) return "";
       return t(
         "mangaTools.shopLinks.domains.taken",
-        { name: owner.name },
+        { name: duplicate ? shop.name : owner?.name || "" },
         locale
       );
     });

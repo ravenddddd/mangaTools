@@ -74,4 +74,25 @@ describe("a row's issues", () => {
       "a shop with no patterns has no pattern errors — the icon alone is valid"
     ).toBe(0);
   });
+
+  it("flags duplicates and casing within one row", () => {
+    const duplicated = [
+      {
+        name: "One",
+        icon: "",
+        domains: ["Example.test", "www.EXAMPLE.test"],
+        regexes: [],
+      },
+    ] as Shop[];
+    expect(issues(duplicated, 0).domainAt).toStrictEqual([
+      "",
+      "Already used by One",
+    ]);
+
+    const cased = [
+      { name: "One", icon: "", domains: ["A.test"], regexes: [] },
+      { name: "Two", icon: "", domains: ["a.test"], regexes: [] },
+    ] as Shop[];
+    expect(issues(cased, 1).domainAt).toStrictEqual(["Already used by One"]);
+  });
 });
