@@ -52,6 +52,8 @@ export interface MangaReaderGallery {
    * record of a read that fell back to path because the URL named another list.
    */
   order: MangaReaderOrder;
+  /** The order the address bar or opening source asked for before any fallback */
+  requestedOrder: MangaReaderOrder;
   /** Whether these pages are the gallery's full canonical path-ordered list. */
   canonical: boolean;
   screens: MangaReaderScreen[];

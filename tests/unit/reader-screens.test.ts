@@ -149,6 +149,19 @@ describe("the URLs the reader draws", () => {
     expect(world.drawn, "and the path list is what is drawn").toStrictEqual([
       "/image/401/image",
     ]);
+
+    const before = reads().length;
+    await startReader({
+      galleryId: "82",
+      ids: IDS,
+      at: 1,
+      search: "?sortby=date",
+    });
+    await settle();
+    expect(
+      reads().length,
+      "the path fallback is cached for the same requested order"
+    ).toBe(before);
   });
 });
 

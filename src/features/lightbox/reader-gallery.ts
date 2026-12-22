@@ -378,8 +378,8 @@ export function loadGallery(id: string): void {
     already &&
     (!forLightbox ||
       (already.canonical === canonical &&
-        already.order.sort === order.sort &&
-        already.order.direction === order.direction &&
+        already.requestedOrder.sort === order.sort &&
+        already.requestedOrder.direction === order.direction &&
         orderAgrees(already, forLightbox)))
   ) {
     reader.galleryId = id;
@@ -405,7 +405,7 @@ export function loadGallery(id: string): void {
   reader.pending = { id, lightbox: forLightbox };
 
   loadPages(id, order, forLightbox, canonical)
-    .then(({ answer, order }) => {
+    .then(({ answer, order: fetchedOrder }) => {
       // Another opening was asked for while this was in flight: its answer is the
       // one that matters, and this one must not be drawn over it. Matching the
       // lightbox as well as the gallery is what keeps an old answer from consuming
@@ -423,7 +423,7 @@ export function loadGallery(id: string): void {
       // flight, and an answer for the previous one must not be drawn over this one.
       if (reader.root !== forLightbox) return;
 
-      const gallery = galleryFrom(id, answer, order);
+      const gallery = galleryFrom(id, answer, fetchedOrder, order);
       remember(id, gallery);
 
       reader.galleryId = id;
@@ -460,7 +460,8 @@ export function loadGallery(id: string): void {
 export function galleryFrom(
   id: string,
   answer: GalleryAnswer,
-  order: MangaReaderOrder
+  order: MangaReaderOrder,
+  requestedOrder: MangaReaderOrder
 ): MangaReaderGallery {
   return {
     id,
@@ -470,6 +471,7 @@ export function galleryFrom(
     // same one: `refresh` corrects membership, and asking again in whatever the
     // address bar says at that moment would be a different list.
     order,
+    requestedOrder,
     canonical: answer.canonical,
     pairedWith: pairingKey(),
     screens: laidOut(answer.pages),
@@ -566,7 +568,7 @@ export function refresh(id: string): void {
       const was = reader.place;
       const wasId = was >= 0 ? old.pages[was]?.id : undefined;
 
-      remember(id, galleryFrom(id, answer, order));
+      remember(id, galleryFrom(id, answer, order, old.requestedOrder));
 
       if (was >= 0) {
         const at = nextIndex(answer.pages, wasId);
