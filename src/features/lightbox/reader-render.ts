@@ -708,6 +708,7 @@ function startFlip(
     // The display clips zoomed pages at the header; the curl's top lift and its
     // shadow keep their headroom on the lightbox above it.
     overlayHost,
+    resolveImage: preloadedImage,
     container,
     width,
     height,
@@ -837,6 +838,8 @@ export function draw(screen: MangaReaderScreen, at: number): void {
     alt: String(screen.start + index + 1),
   }));
   const probes = pages.map((page) => {
+    const warmed = preloadedImage(page.url);
+    if (warmed) return warmed;
     const image = new Image();
     image.src = page.url;
     return image;
@@ -927,26 +930,59 @@ export function draw(screen: MangaReaderScreen, at: number): void {
   }
 }
 
+interface PreloadedImage {
+  image: HTMLImageElement;
+  decoded: boolean;
+}
+
+const preloaded = new Map<string, PreloadedImage>();
+
+/** A decoded image from preload, if it is still in play and usable */
+function preloadedImage(url: string): HTMLImageElement | null {
+  const entry = preloaded.get(url);
+  return entry?.decoded ? entry.image : null;
+}
+
 /**
- * Warms the images of the screens either side.
+ * Warms and decodes the images of the screens either side, and keeps the
+ * current screen's decoded images for the outgoing half of the next flip.
  *
- * A page turn that waits for its own bytes feels broken, and a screen is two
- * images rather than one. Nothing is awaited: this is the browser's cache being
- * filled, and with the version stamp on the URL (see pageUrl) what it fills is the
- * same entry Stash's own lightbox reads, so the next turn is a cache hit rather
- * than a fetch.
+ * A page turn that waits for its own bytes or decode feels broken, and a screen
+ * is two images rather than one. Entries still in play are reused rather than
+ * decoded again, and with the version stamp on the URL (see pageUrl) what
+ * preload fills is the same entry Stash's own lightbox reads, so the next turn
+ * is a cache hit rather than a fetch.
  */
 export function preload(at: number): void {
   const gallery = current();
   if (!gallery) return;
+
+  const wanted = new Set<string>();
+  for (const delta of [-1, 0, 1]) {
+    const screen = gallery.screens[at + delta];
+    if (!screen) continue;
+    for (const page of screen.pages) wanted.add(pageUrl(page));
+  }
+  for (const url of preloaded.keys()) {
+    if (!wanted.has(url)) preloaded.delete(url);
+  }
 
   for (const delta of [1, -1]) {
     const screen = gallery.screens[at + delta];
     if (!screen) continue;
 
     for (const page of screen.pages) {
-      const image = new Image();
-      image.src = pageUrl(page);
+      const url = pageUrl(page);
+      if (preloaded.has(url)) continue;
+      const entry: PreloadedImage = { image: new Image(), decoded: false };
+      entry.image.src = url;
+      preloaded.set(url, entry);
+      void decodedImage(entry.image).then(() => {
+        entry.decoded =
+          entry.image.complete !== false &&
+          entry.image.naturalWidth > 0 &&
+          entry.image.naturalHeight > 0;
+      });
     }
   }
 }
@@ -991,6 +1027,7 @@ export function deactivate(): void {
   cancelGestures();
   clearRevealTimer();
   clearScreenAnimation();
+  preloaded.clear();
   reader.drawGeneration += 1;
   reader.awaiting = -1;
   removeColumn();

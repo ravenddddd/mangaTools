@@ -1113,11 +1113,17 @@ class MeshCurlRenderer {
   }
 }
 
-function pageImage(page: HTMLElement): HTMLImageElement | null {
+function pageImage(
+  page: HTMLElement,
+  resolve?: (url: string) => HTMLImageElement | null
+): HTMLImageElement | null {
   const img = page.querySelector("img");
-  if (!img || img.complete === false) return null;
-  if (!img.naturalWidth || !img.naturalHeight) return null;
-  return img;
+  if (!img) return null;
+  const url = img.getAttribute("src") || img.src;
+  const chosen = (url && resolve?.(url)) || img;
+  if (chosen.complete === false) return null;
+  if (!chosen.naturalWidth || !chosen.naturalHeight) return null;
+  return chosen;
 }
 
 /**
@@ -1223,6 +1229,8 @@ export interface CanvasCurlInput {
   height: number;
   baseTransform: string;
   transformOrigin: string;
+  /** A decoded copy of a page image, when preload already prepared one */
+  resolveImage?: (url: string) => HTMLImageElement | null;
   previous: CurlPages;
   next: CurlPages;
   leafFromRight: boolean;
@@ -1623,6 +1631,7 @@ export function playCanvasCurl(
     height,
     baseTransform,
     transformOrigin,
+    resolveImage,
     previous,
     next,
     leafFromRight,
@@ -1656,10 +1665,14 @@ export function playCanvasCurl(
   ) {
     return null;
   }
-  const staticImage = roles.static ? pageImage(roles.static.page) : null;
-  const frontImage = pageImage(roles.front.page);
-  const backImage = pageImage(roles.back.page);
-  const bottomImage = roles.bottom ? pageImage(roles.bottom.page) : null;
+  const staticImage = roles.static
+    ? pageImage(roles.static.page, resolveImage)
+    : null;
+  const frontImage = pageImage(roles.front.page, resolveImage);
+  const backImage = pageImage(roles.back.page, resolveImage);
+  const bottomImage = roles.bottom
+    ? pageImage(roles.bottom.page, resolveImage)
+    : null;
   if (
     !frontImage ||
     !backImage ||
@@ -1988,6 +2001,7 @@ export function playCanvasSingleCurl(
     height,
     baseTransform,
     transformOrigin,
+    resolveImage,
     previous,
     next,
     leafFromRight,
@@ -2017,7 +2031,7 @@ export function playCanvasSingleCurl(
   const oldPage = previous.pages[0];
   const newPage = next.pages[0];
   if (!oldPage || !newPage?.isConnected) return null;
-  const oldImage = pageImage(oldPage);
+  const oldImage = pageImage(oldPage, resolveImage);
   if (!oldImage) return null;
   const headroom = topLiftHeadroom(Math.max(box.w, target.w), CURL_TUNING);
   const {
@@ -2055,7 +2069,7 @@ export function playCanvasSingleCurl(
     dir: leafFromRight ? 1 : -1,
   };
   const pageSpan: CurlBox = { x: 0, y: 0, w: viewWidth, h: viewHeight };
-  const newImage = pageImage(newPage) ?? oldImage;
+  const newImage = pageImage(newPage, resolveImage) ?? oldImage;
   const imageRect = imageBoxRect(newImage, target, originX, originY);
   const clipRects: CurlBox[] = [
     {
