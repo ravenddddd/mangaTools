@@ -324,6 +324,39 @@ describe("the bulk write", () => {
     });
   });
 
+  it("keeps pending values when GraphQL errors arrive in a result", async () => {
+    await openFor(["1"], [{ id: "1", custom_fields: MANGA }]);
+    pick("manga_tools_language", "ja");
+
+    const pending = deferredRequest();
+    const results: unknown[] = [];
+    pending.result.subscribe({
+      next: (result) => results.push(result),
+    });
+    await waitFor(() => expect(languageControl().disabled).toBe(true));
+
+    const errored = { errors: [{ message: "refused" }], data: {} };
+    act(() => {
+      pending.observer()?.next(errored);
+      pending.observer()?.complete();
+    });
+    await waitFor(() => {
+      expect(
+        languageControl().disabled,
+        "the rows return after a GraphQL error"
+      ).toBe(false);
+    });
+    expect(results, "the response still reaches Stash").toStrictEqual([
+      errored,
+    ]);
+    expect(languageControl().value, "the pending value is kept for retry").toBe(
+      "ja"
+    );
+    expect(applyCustomFields()).toStrictEqual({
+      partial: { "plugin.mangaTools.language": "ja" },
+    });
+  });
+
   it("re-enables the rows and clears pending values after success", async () => {
     await openFor(["1"], [{ id: "1", custom_fields: MANGA }]);
     pick("manga_tools_language", "ja");

@@ -370,7 +370,8 @@ export function installBulkLink(): void {
           return true;
         };
         const succeed = (result: unknown) => {
-          settle(true);
+          const errors = (result as { errors?: unknown } | null)?.errors;
+          settle(!Array.isArray(errors) || errors.length === 0);
           return result;
         };
 
