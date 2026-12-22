@@ -294,6 +294,18 @@ function positionsIn(order: string[]): (id: string) => number {
   return (id) => position.get(id) ?? Number.MAX_SAFE_INTEGER;
 }
 
+/** Whether any chapter begins at this page in the given order. */
+export function chapterStartsAt(
+  chapters: MangaReaderChapter[],
+  order: string[],
+  pageId: string
+): boolean {
+  const position = positionsIn(order);
+  const at = position(pageId);
+  if (at === Number.MAX_SAFE_INTEGER) return false;
+  return chapters.some((chapter) => startOf(chapter, position) === at);
+}
+
 /** Where a chapter begins in an order: the position of its earliest page */
 function startOf(
   chapter: MangaReaderChapter,
@@ -413,10 +425,7 @@ export function moveChapterStart(
   if (moved < 0) return null;
   // Somewhere another chapter already begins: the two would end up sharing their
   // first page, and one of them would hold nothing.
-  const taken = chapters.some(
-    (chapter, index) => index !== moved && startOf(chapter, position) === to
-  );
-  if (taken) return null;
+  if (chapterStartsAt(chapters, order, toPageId)) return null;
 
   // Everything the order can place, re-cut; then whatever it cannot, kept as it
   // was and kept last.

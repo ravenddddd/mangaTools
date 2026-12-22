@@ -6,6 +6,7 @@ import {
   type MangaReaderChapter,
   type MangaReaderPlacedChapter,
   addChapterAt,
+  chapterStartsAt,
   moveChapterStart,
   removeChapterStartingAt,
   renameChapterAt,
@@ -163,6 +164,10 @@ function submitForm(
     next = renameChapterAt(next, order, current.startPageId, title);
   }
   if (next && index !== Number(current.initialIndex)) {
+    if (chapterStartsAt(gallery.baseChapters, order, pageId)) {
+      store.setValidationError("mangaTools.chapters.error.startTaken");
+      return;
+    }
     next = moveChapterStart(next, order, current.startPageId, pageId);
   }
 

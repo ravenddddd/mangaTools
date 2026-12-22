@@ -28,6 +28,7 @@ import {
   syncChaptersTab,
 } from "../../src/features/chapters/chapters-tab";
 import { start } from "../../src/core/store";
+import { t } from "../../src/i18n";
 import { installToastBridge } from "../../src/ui/toast";
 import { settle, startReader } from "../support/reader";
 
@@ -193,6 +194,23 @@ describe("the Chapters tab", () => {
 
     fireEvent.change(pageInput, { target: { value: "2" } });
     expect(error().textContent, "correcting the page clears it").toBe("");
+  });
+
+  it("reports a taken starting page when moving a chapter", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    const rows = [...wrapper.querySelectorAll(".manga-reader-chapter-row")];
+    const edit = rows[0].querySelectorAll("button")[1] as HTMLElement;
+    fireEvent.click(edit);
+    fireEvent.change(document.querySelector("#image_index") as HTMLElement, {
+      target: { value: "5" },
+    });
+    fireEvent.click(saveButton());
+    expect(
+      document.querySelector(".manga-reader-chapter-page .invalid-feedback")
+        ?.textContent
+    ).toBe(t("mangaTools.chapters.error.startTaken"));
   });
 
   it("waits until the Chapters tab is shown before reading or taking over", async () => {
