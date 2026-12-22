@@ -103,8 +103,6 @@ Stash's catalogs with `pnpm i18n:native --stash <path>`, then run `pnpm format`.
   periodic poll; changes from another tab or outside the browser appear on the
   next route change or page reload. Actions on the current page refresh it
   immediately.
-- **Censorship has no filter, bulk row or setting.** It is readable and settable
-  per gallery.
 
 ## Documentation
 
