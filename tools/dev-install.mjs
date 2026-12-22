@@ -366,10 +366,16 @@ async function main() {
         `uninstalled ${config.id} ${copy.version} (from ${copy.sourceURL})`
       );
     }
-    try {
-      fs.rmSync(siteDir, { recursive: true, force: true });
-    } catch {
-      // The directory can be held by a server that --serve-only left running.
+    // Only the files this tool wrote: siteDir is configurable and may hold other
+    // packages or the user's own files.
+    for (const name of [`${config.id}.zip`, "index.yml"]) {
+      try {
+        fs.rmSync(path.join(siteDir, name), { force: true });
+      } catch (error) {
+        console.error(
+          `dev-install: could not remove ${path.join(siteDir, name)}: ${error.message}`
+        );
+      }
     }
     return;
   }
