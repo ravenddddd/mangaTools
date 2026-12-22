@@ -8,6 +8,8 @@ import {
   wheelDelta,
   wheelEffect,
   wheelGesture,
+  wheelPanDistance,
+  wheelZoomFactor,
 } from "./input/wheel";
 import {
   TOUCH_ZOOM,
@@ -19,8 +21,6 @@ import {
 } from "./input/touch";
 import {
   VIEW_CLICK_MS,
-  VIEW_PAN_STEP,
-  VIEW_STEP,
   fitView,
   isZoomed,
   panned,
@@ -537,7 +537,7 @@ export function onSpreadWheel(event: Event): void {
     // itself — a transform on a scroll box would leave the scroll range where it was and put
     // the edges of a zoomed page out of reach. See the note on `zoom` in scroll.ts.
     const was = columnZoom();
-    const next = zoomedBy(was, delta < 0 ? VIEW_STEP : 1 / VIEW_STEP);
+    const next = zoomedBy(was, wheelZoomFactor(delta));
     if (next === was) return;
 
     // The same path a pinch takes, and for the same reasons: see zoomColumnTo.
@@ -546,26 +546,17 @@ export function onSpreadWheel(event: Event): void {
   }
 
   if (effect === "zoom") {
-    reader.view = zoomed(reader.view, delta < 0 ? VIEW_STEP : 1 / VIEW_STEP);
-    applyView();
-    redrawChrome();
+    reader.view = zoomed(reader.view, wheelZoomFactor(delta));
+  } else if (effect === "pan") {
+    reader.view = panned(reader.view, 0, wheelPanDistance(delta));
+  } else {
+    reader.wheelRun += delta;
+    restWheel();
+    turnWithWheel(lightbox);
     return;
   }
-
-  if (effect === "pan") {
-    reader.view = panned(
-      reader.view,
-      0,
-      delta < 0 ? VIEW_PAN_STEP : -VIEW_PAN_STEP
-    );
-    applyView();
-    redrawChrome();
-    return;
-  }
-
-  reader.wheelRun += delta;
-  restWheel();
-  turnWithWheel(lightbox);
+  applyView();
+  redrawChrome();
 }
 
 /** Restarts the wheel's rest timer, which forgets travel once the wheel is still */

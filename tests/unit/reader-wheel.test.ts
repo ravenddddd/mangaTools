@@ -81,6 +81,46 @@ describe("the wheel", () => {
     expect(view.style.transform).toContain("translate(0px, 75px)");
   });
 
+  it("pans a trackpad's small shifted deltas in proportion", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const view = world.container as HTMLElement;
+    wheel(view, -4, { shiftKey: true });
+    await settle();
+    expect(view.style.transform).toContain("translate(0px, 2px)");
+  });
+
+  it("zooms a trackpad pinch in proportion rather than one step per event", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const view = world.container as HTMLElement;
+    const scale = () => {
+      const match = /scale\(([\d.]+)\)/.exec(view.style.transform || "");
+      return match ? Number(match[1]) : 1;
+    };
+
+    wheel(view, -4, { ctrlKey: true });
+    await settle();
+    const one = scale();
+    expect(one, "a small pinch starts zooming at once").toBeGreaterThan(1);
+    expect(one).toBeLessThan(1.02);
+
+    for (let i = 0; i < 19; i++) wheel(view, -4, { ctrlKey: true });
+    await settle();
+    expect(
+      scale(),
+      "twenty small events do not run away to the maximum zoom"
+    ).toBeLessThan(1.5);
+  });
+
   it("turns a screen for one notch, and adds up a trackpad's small ones", async () => {
     const world = await startReader({
       galleryId: "8",

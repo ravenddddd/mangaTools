@@ -49,6 +49,7 @@ export const VIEW_MAX_ZOOM = 8;
 export const VIEW_STEP = 1.1;
 /** How far one wheel notch scrolls the pages when the wheel is shifted — Stash's own */
 export const VIEW_PAN_STEP = 75;
+
 /**
  * How close to the fitted size counts as being the fitted size.
  *
@@ -57,6 +58,19 @@ export const VIEW_PAN_STEP = 75;
  * offers to reset a zoom nobody can see.
  */
 export const VIEW_SNAP = 0.015;
+
+/** Clamp to the zoom range and snap to 1 when returning near the fit */
+export function settledZoom(
+  from: number,
+  wanted: number,
+  snapFromFit = false
+): number {
+  const bounded = Math.min(Math.max(wanted, VIEW_MIN_ZOOM), VIEW_MAX_ZOOM);
+  // Snap when returning to the fit, so the first tiny fine-delta scroll works.
+  const snappable = snapFromFit || from !== 1;
+  return snappable && Math.abs(bounded - 1) < VIEW_SNAP ? 1 : bounded;
+}
+
 /**
  * How long a press may last and still be the click that turns a page.
  *
@@ -95,13 +109,7 @@ export function isZoomed(view: MangaReaderView): boolean {
  * the scale does not move the middle of it.
  */
 export function zoomed(view: MangaReaderView, factor: number): MangaReaderView {
-  const wanted = Math.min(
-    Math.max(view.zoom * factor, VIEW_MIN_ZOOM),
-    VIEW_MAX_ZOOM
-  );
-  const zoom = Math.abs(wanted - 1) < VIEW_SNAP ? 1 : wanted;
-
-  return { ...view, zoom };
+  return { ...view, zoom: settledZoom(view.zoom, view.zoom * factor) };
 }
 
 /**

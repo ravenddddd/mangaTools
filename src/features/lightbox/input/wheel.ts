@@ -21,6 +21,7 @@ import type {
   MangaReaderWheelGesture,
 } from "@/core/settings/reader";
 import type { MangaReaderWheelEffect } from "@/features/lightbox/types";
+import { VIEW_PAN_STEP, VIEW_STEP } from "@/features/lightbox/layout/zoom";
 
 /** Which of the three chords a wheel event is, ctrl taking precedence over shift */
 export function wheelGesture(wheel: {
@@ -56,6 +57,12 @@ export const WHEEL_TURN = 100;
 
 const WHEEL_LINE_PX = WHEEL_TURN / 3;
 const WHEEL_PAGE_PX = WHEEL_TURN;
+/** Deltas below this many pixels are trackpad/follow-up events, scaled smoothly */
+const WHEEL_FINE_DELTA = 8;
+/** Stash's divisor for fine-delta zoom */
+const WHEEL_ZOOM_FACTOR = 700;
+/** Stash's divisor for fine-delta pan */
+const WHEEL_PAN_FACTOR = 2;
 
 export function wheelDelta(wheel: {
   deltaX: number;
@@ -66,6 +73,18 @@ export function wheelDelta(wheel: {
   if (wheel.deltaMode === 1) return delta * WHEEL_LINE_PX;
   if (wheel.deltaMode === 2) return delta * WHEEL_PAGE_PX;
   return delta;
+}
+
+/** The zoom multiplier for one wheel event's normalised delta */
+export function wheelZoomFactor(delta: number): number {
+  if (Math.abs(delta) < WHEEL_FINE_DELTA) return 1 - delta / WHEEL_ZOOM_FACTOR;
+  return delta < 0 ? VIEW_STEP : 1 / VIEW_STEP;
+}
+
+/** The pan distance for one wheel event's normalised delta */
+export function wheelPanDistance(delta: number): number {
+  if (Math.abs(delta) < WHEEL_FINE_DELTA) return -delta / WHEEL_PAN_FACTOR;
+  return delta < 0 ? VIEW_PAN_STEP : -VIEW_PAN_STEP;
 }
 
 /**

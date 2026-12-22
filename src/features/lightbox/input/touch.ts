@@ -20,11 +20,7 @@
  * The view arithmetic a pinch needs is in zoom.ts (zoomedAbout); this file only says
  * what the fingers asked for.
  */
-import {
-  VIEW_MAX_ZOOM,
-  VIEW_MIN_ZOOM,
-  VIEW_SNAP,
-} from "@/features/lightbox/layout/zoom";
+import { settledZoom } from "@/features/lightbox/layout/zoom";
 
 /** How far a finger may travel and still be the tap it started as, in pixels */
 export const TOUCH_TAP_SLOP = 10;
@@ -134,12 +130,7 @@ export function pinched(
 ): number {
   if (!(startDistance > 0) || !(distance > 0)) return startZoom;
 
-  const wanted = Math.min(
-    Math.max(startZoom * (distance / startDistance), VIEW_MIN_ZOOM),
-    VIEW_MAX_ZOOM
-  );
-
-  return Math.abs(wanted - 1) < VIEW_SNAP ? 1 : wanted;
+  return settledZoom(startZoom, startZoom * (distance / startDistance), true);
 }
 
 /**
