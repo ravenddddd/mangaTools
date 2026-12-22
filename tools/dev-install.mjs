@@ -36,9 +36,10 @@
  *   --uninstall    uninstall the plugin instead
  *   --port <n>     override the port from the config
  *
- * Configuration lives in tools/dev-install.config.json. To move this to another
- * plugin, copy this file, the config and the package.json script, and change
- * the config's id / name / description / manifest / build command.
+ * Configuration lives in tools/dev-install.config.json. Set `publicHost` there
+ * to override the detected LAN address. To move this to another plugin, copy
+ * this file, the config and the package.json script, and change the config's
+ * id / name / description / manifest / build command.
  *
  * STASH_URL and — only when the instance has a password — STASH_API_KEY come
  * from .env, the same file the Playwright config reads. The key is never
@@ -105,6 +106,9 @@ function walk(dir, base = dir, out = []) {
   return out;
 }
 
+const VIRTUAL_INTERFACE =
+  /^(docker|veth|vethernet|br-|virbr|vmnet|vboxnet|virtualbox|vmware|hyper-v|tun|tap|wg|utun|zt|tailscale|wireguard|nordlynx|mullvad|proton|warp|openvpn|ppp)/i;
+
 /** The LAN address a NAS can reach — not 127.0.0.1, not a VPN interface. */
 function lanAddress() {
   const candidates = [];
@@ -116,9 +120,14 @@ function lanAddress() {
   }
   // A private address is the one a NAS on the same network can reach. The
   // first non-internal interface is not a good guess: a VPN is usually listed
-  // first and answers nothing on the LAN.
-  const privateAddress = candidates.find((c) => isPrivateAddress(c.address));
-  return (privateAddress ?? candidates[0])?.address ?? "127.0.0.1";
+  // first and answers nothing on the LAN, so virtual interfaces are skipped
+  // unless nothing else exists.
+  const usable = candidates.filter((c) => !VIRTUAL_INTERFACE.test(c.name));
+  const pool = usable.length ? usable : candidates;
+  return (
+    (pool.find((c) => isPrivateAddress(c.address)) ?? pool[0])?.address ??
+    "127.0.0.1"
+  );
 }
 
 /** RFC 1918 — the ranges a home router hands out. */
