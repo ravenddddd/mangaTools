@@ -385,6 +385,26 @@ describe("the expansion's memo", () => {
     ).toBe(2);
   });
 
+  it("leaves the gallery's Add tab to Stash's candidate list", () => {
+    window.history.replaceState({}, "", "/galleries/801/add");
+    const candidates = [{ id: "candidate" }] as never;
+    const list = renderList(listProps({ images: candidates }));
+
+    expect(
+      list.last().images,
+      "the Add tab keeps its own candidates"
+    ).toStrictEqual([{ id: "candidate" }]);
+  });
+
+  it("hides the physical button while the reader takeover is off", () => {
+    document.body.innerHTML =
+      '<div class="filtered-list-toolbar"><div class="zoom-slider-container"></div></div>';
+    primePhysicalGrid("801", { total: 4, files: GRID.files });
+    settings.readerTakeover = false;
+    renderList(listProps());
+    expect(document.querySelector(".manga-tools-physical-button")).toBeNull();
+  });
+
   it("loads a gallery's files through the scope and files queries", async () => {
     window.history.replaceState({}, "", "/galleries/802");
     answers.physicalGallery = {

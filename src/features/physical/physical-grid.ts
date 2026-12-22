@@ -38,11 +38,8 @@ import {
 } from "@/core/gallery-files";
 import type { MangaToolsIntl } from "@/core/plugin-api";
 import { useIntl } from "@/native/stash";
-import {
-  currentGalleryId,
-  setPhysicalGridForgetter,
-  useGlobalVersion,
-} from "@/core/store";
+import { currentGalleryImagesId } from "@/core/location";
+import { setPhysicalGridForgetter, useGlobalVersion } from "@/core/store";
 import { noteFired, registerPatch } from "@/core/patches";
 import {
   PhysicalPagesButton,
@@ -528,9 +525,9 @@ function registerListPatch(): void {
     const props = args[0] as ImageListProps;
     const next = args[args.length - 1] as (p: ImageListProps) => unknown;
 
-    // The route's gallery whether or not the expansion is in force: a mode turned
-    // off while the tab is open still has to hand the count line back.
-    const routeGalleryId = currentGalleryId();
+    // The Images tab's gallery whether or not the expansion is in force: a mode
+    // turned off while the tab is open still has to hand the count line back.
+    const routeGalleryId = currentGalleryImagesId();
     const mode = physicalPageMode();
     const galleryId = mode ? routeGalleryId : "";
     const [, bump] = React.useState(0);
@@ -666,9 +663,7 @@ function registerListPatch(): void {
 
     // **The toolbar's own button, and it is rendered whether or not the expansion
     // is in force** — that is the whole point of it: an unpressed button is how a
-    // reader finds out the mode is not on. It decides for itself whether this list
-    // is the one it belongs to (a gallery's Images tab, with the setting on), and
-    // portals itself into the toolbar.
+    // reader finds out the mode is not on.
     return React.createElement(
       React.Fragment,
       null,
@@ -676,6 +671,7 @@ function registerListPatch(): void {
       React.createElement(PhysicalPagesButton, {
         filter: props.filter,
         files: grid?.files,
+        visible: mode && routeGalleryId !== "",
       })
     );
   });

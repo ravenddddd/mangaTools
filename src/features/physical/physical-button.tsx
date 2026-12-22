@@ -26,8 +26,6 @@ import { useHost } from "@/ui/use-host";
 import { useLocale } from "@/ui/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
 import { replaceSearch } from "@/core/location";
-import { currentGalleryId } from "@/core/store";
-import { physicalPageMode } from "@/core/fields";
 import { Button, Icon, solidGlyph } from "@/native/stash";
 
 /** Stash's own end-of-toolbar control — see ListViewOptions.tsx */
@@ -153,17 +151,17 @@ function titleFor(pressed: boolean, repeats: number): string {
 export function PhysicalPagesButton(props: {
   filter?: MangaToolsPhysicalFilter | null;
   files?: { imageId: string }[] | null;
+  /** Whether this list is the gallery's Images tab with the mode enabled */
+  visible: boolean;
 }) {
   useLocale();
   const history = requirePluginApi().libraries.ReactRouterDOM.useHistory();
 
-  const shown = physicalPageMode() && currentGalleryId() !== "";
-
   // The host sits inside the toolbar rendered by the component this patch wraps.
   // Its lookup runs after the commit through useHost, so a fresh tab has the
   // toolbar in the document before the mount point is asked for.
-  const host = useHost(ensureHost, shown);
-  if (!shown || !host) return null;
+  const host = useHost(ensureHost, props.visible);
+  if (!props.visible || !host) return null;
 
   const pressed = isPhysicalView(props.filter) && !!props.files?.length;
   const repeats = pressed ? repeatingPages(props.files) : 0;

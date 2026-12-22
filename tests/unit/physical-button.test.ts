@@ -9,7 +9,6 @@ import "./fakes/intl";
 import { historyReplaces } from "./fakes/plugin-api";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { settings } from "../../src/core/settings";
 import {
   PhysicalPagesButton,
   isPhysicalView,
@@ -24,7 +23,6 @@ beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   historyReplaces.length = 0;
-  settings.readerTakeover = true;
 });
 
 describe("when the list is in physical-page view", () => {
@@ -82,6 +80,7 @@ describe("the button", () => {
       React.createElement(PhysicalPagesButton, {
         filter: filter(),
         files: [{ imageId: "1" }, { imageId: "1" }],
+        visible: true,
       })
     );
 
@@ -105,6 +104,7 @@ describe("the button", () => {
       React.createElement(PhysicalPagesButton, {
         filter: filter(),
         files: [],
+        visible: true,
       })
     );
 
@@ -118,7 +118,11 @@ describe("the button", () => {
   it("puts the list into the mode when pressed", () => {
     toolbar();
     render(
-      React.createElement(PhysicalPagesButton, { filter: null, files: null })
+      React.createElement(PhysicalPagesButton, {
+        filter: null,
+        files: null,
+        visible: true,
+      })
     );
     const button = document.querySelector(
       ".manga-tools-physical-button"
@@ -130,11 +134,14 @@ describe("the button", () => {
     );
   });
 
-  it("is not drawn while the reader takeover is off", () => {
-    settings.readerTakeover = false;
+  it("is not drawn when the list does not own it", () => {
     toolbar();
     render(
-      React.createElement(PhysicalPagesButton, { filter: null, files: null })
+      React.createElement(PhysicalPagesButton, {
+        filter: null,
+        files: null,
+        visible: false,
+      })
     );
     expect(document.querySelector(".manga-tools-physical-button")).toBeNull();
   });

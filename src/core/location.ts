@@ -41,6 +41,12 @@ export function isGalleryContext(): boolean {
   return pathNow().split("/").indexOf("galleries") !== -1;
 }
 
+function galleryRoute(): { id: string; tab: string } | null {
+  const m = /^\/galleries\/(\d+)(?:\/(.*))?$/.exec(pathNow());
+  if (!m) return null;
+  return { id: m[1], tab: (m[2] || "").replace(/\/$/, "") };
+}
+
 /**
  * The gallery id in the current URL, or "" when this is not one gallery's page.
  *
@@ -50,8 +56,18 @@ export function isGalleryContext(): boolean {
  * needs to know the plugin is on a gallery page at all.
  */
 export function currentGalleryId(): string {
-  const m = /^\/galleries\/(\d+)(?:\/|$)/.exec(pathNow());
-  return m ? m[1] : "";
+  return galleryRoute()?.id || "";
+}
+
+/**
+ * The gallery id when the URL is the gallery's Images tab, or "" elsewhere.
+ *
+ * `/galleries/{id}/add` is the same gallery's Add panel, where currentGalleryId
+ * also answers; physical pages belong only to the Images tab.
+ */
+export function currentGalleryImagesId(): string {
+  const route = galleryRoute();
+  return route && route.tab === "" ? route.id : "";
 }
 
 /**
