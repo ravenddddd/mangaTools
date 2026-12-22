@@ -331,16 +331,14 @@
 }
 
 /*
- * The dim: a `box-shadow` with a spread wide enough to cover the card, drawn with
- * the element, so there is no overlay to keep in step. What clips it is the frame
- * around the example (see `.manga-tools-help-card`), not Stash's card.
+ * The dim: a wide `box-shadow` spread on the element itself, so there is no
+ * overlay to keep in step. The frame around the example clips it (see
+ * `.manga-tools-help-card`), not Stash's card.
  *
- * Written twice, and the second one is not a duplicate. The badge's text chips
- * carry a drop shadow of their own, declared on two class names
- * (`.manga-tools-badge.is-name`, and `.is-unknown` with it), and a spotlight
- * declared on one class loses to that — which is what "the dim is missing when
- * the flags are off" *was*: the chip kept its one-pixel shadow, the card stayed
- * bright, and only the flag version of the same example dimmed anything.
+ * The badge is listed a second time because its text chips
+ * (`.manga-tools-badge.is-name`, `.is-unknown`) declare a box-shadow of their
+ * own; the extra class makes the spotlight out-rank that without relying on
+ * stylesheet order.
  */
 
 .manga-tools-help-card .manga-tools-help-lit,

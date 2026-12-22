@@ -104,25 +104,15 @@
 }
 
 /*
- * The chips themselves need no look of their own: they carry Stash's own
- * `btn btn-secondary`, which is exactly what the date field's calendar button
- * wears, so they are the same button as far as the theme is concerned — including
- * in dark mode, where a hand-drawn chip would have had to be repainted.
+ * The chips wear Stash's own `btn btn-secondary` (the date field's calendar
+ * button), so the theme paints them in both colour schemes.
  *
- * What is left is their height, which has to be the field's rather than the
- * content's. `height: 100%` is the obvious guess and does nothing: a percentage
- * resolves against a definite height, and this row's height is whatever its
- * tallest item (the field) turns out to be. `align-self: stretch` is how a flex
- * item is taken to that height, and it is set here rather than as `align-items`
- * on the row so that only the chip stretches — the field is the item that *sets*
- * the height, and stretching it would only mean enlarging the box its dropdown
- * menu hangs off the bottom of.
- *
- * `inline-flex` then, because a button taller than its content has to centre that
- * content itself: Bootstrap's `.btn` lays its content out as text on a baseline,
- * which is right for a button sized by its own label and wrong for one stretched
- * to something else's height. (This is also why the flag inside needs no
- * `vertical-align` — a flex item has no baseline to be nudged off.)
+ * Only their height is ours. `height: 100%` cannot work: a percentage resolves
+ * against a definite height, and this row's height comes from the field. So
+ * `align-self: stretch` takes the field's height, on the chip rather than as
+ * `align-items` on the row so the field does not stretch and enlarge the box its
+ * dropdown hangs from. `inline-flex` centres the content in the stretched box;
+ * Bootstrap's baseline layout is for a button sized by its own label.
  */
 
 .manga-tools-chip-row .manga-tools-chip {
@@ -175,13 +165,8 @@
 
 /*
  * Deliberately almost nothing: the collapse header copies Stash's own
- * `CollapseButton` markup and the rows are its own `<h6>` detail rows, so both
- * are styled by Stash's stylesheet and this block only has to place them.
- *
- * TWICE NOW this block has vanished, and both times the same way: an edit that
- * deleted "everything from section X to section Y" where X came first in the file
- * and this section sat in between. If it disappears a third time, that is why —
- * grep for manga-tools-panel before assuming the rules were never written.
+ * `CollapseButton` markup and the rows are its own `<h6>` detail rows, so Stash's
+ * stylesheet paints both and this block only places them.
  */
 
 .manga-tools-panel {

@@ -16,22 +16,12 @@
 }
 
 /*
- * And the row of condition tags that editor draws beside itself — one pill per
- * condition it holds, which is the same selection again in Stash's raw wording
- * ("manga_tools_language = ja").
+ * The row of condition tags Stash draws beside the hidden editor. It restates
+ * the same criterion in Stash's raw wording ("manga_tools_language = ja"), so it
+ * is hidden: the criterion is handed to Stash as the Language criterion, whose
+ * tag in the dialog says the same thing in the reader's own language.
  *
- * A sibling of the editor, not a child, so hiding the editor above does not reach
- * it. This used to be hidden only while empty, on the grounds that it was the
- * honest record of what the criterion holds; it is not one any more, now that the
- * criterion is handed to Stash as the Language criterion and the real tag — the
- * one in the dialog's tag row, which this plugin re-words — says the same thing
- * in the reader's own language.
- *
- * `!important` because it has to be. The row carries Bootstrap's `d-flex`, which
- * is `display: flex !important` — a plain `display: none` loses to it whatever
- * selector is used. Overriding a utility class that is itself important is the
- * one case where this is the right tool. (`margin-bottom: 0` does not work
- * either: `mb-2` is important too.)
+ * `!important` beats Bootstrap's `d-flex`, which is also important.
  */
 
 .criterion-list [data-type="language"] .filter-tags {
@@ -63,9 +53,9 @@
 
 /*
  * The mark beside a plugin card's title in the edit-filters dialog, following
- * discoverLite's card mark. It is larger and stronger than the sidebar's
- * heading mark (0.85em / 0.6 against 0.8em / 0.4) because the dialog title is
- * its own line in the header, not a label in a compact heading row.
+ * discoverLite's card mark: 0.85em at the same 0.6 opacity as the sidebar mark.
+ * The dialog title is its own line in the header, not a label in a compact
+ * heading row, so the glyph is sized for the title.
  */
 
 .manga-tools-dialog-mark-host {

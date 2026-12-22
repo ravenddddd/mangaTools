@@ -1,29 +1,15 @@
 /**
- * The settings page's shop editor: a row, and the dialog behind it.
+ * The settings page's shop editor: a row and the dialog behind it.
  *
- * **The list is data.** The plugin ships four presets (see BUILTIN_SHOPS), and
- * this dialog is where a library changes them: rename a shop, add or remove the
- * domains a link may live on, add the patterns that read its product code, pick
- * an icon. What it edits is a **draft** — the list in force (`settings.shops`) is
- * replaced only when Save is pressed, so Cancel really cancels and a half-typed
- * shop never changes what the edit form recognises.
+ * Edits a draft copy of `settings.shops`; Save writes the draft back and Cancel
+ * discards it. Names and domains must stay unique, so a preset whose name or
+ * domain is in use is disabled in the add menu.
  *
- * **Identity is the name.** Two shops may not share a name, and no domain may be
- * used twice; those two rules are what the dialog checks, and also what decides
- * whether a built-in can be added again — a preset that keeps a name or a domain
- * in use is greyed out, because adding it would break the same rule the form
- * checks. There is no id to store: an edited preset simply stops matching its
- * preset, and the preset becomes addable again.
- *
- * **The two list fields are Stash's own `StringListInput`, reproduced.** That
- * component is not exposed to plugins, so this is its markup (an `input-group`
- * per row, a grip, a danger minus, and an empty row at the end to type into) with
- * Bootstrap's controls. The order matters for the patterns — the first that
- * captures wins — and both lists use the same grip and SortableJS drag.
- *
- * **Errors follow Stash's forms**: `is-invalid` on the control and a message
- * under it, shown once the field has been touched or Save has been pressed; Save
- * is disabled while any error stands.
+ * The two list fields reproduce Stash's `StringListInput`, which is not exposed
+ * to plugins. Both lists reorder with the same drag, and only the pattern order
+ * affects matching (first capture wins). Errors follow Stash's forms: shown once
+ * a row is touched or Save is attempted, and Save stays disabled once an attempt
+ * leaves errors until they are fixed.
  */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";

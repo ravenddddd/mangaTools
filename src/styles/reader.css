@@ -38,8 +38,8 @@
 }
 
 /*
- * Reading order is what the DOM holds: the earlier page first. Left-to-right is
- * the default, so `.is-ltr` keeps that order; right-to-left reverses the pair.
+ * The DOM holds reading order: the earlier page first. The base rule is
+ * `row-reverse`, for right-to-left reading; `.is-ltr` restores that DOM order.
  * The screen layer inside the stationary input container carries the order.
  */
 
@@ -639,19 +639,14 @@
 }
 
 /*
- * Asleep: out of sight — and still taking pointers, which is the half this note used to
- * get wrong. The pointer reaching the bar is one of the two things that wakes it, so a
- * bar with `pointer-events: none` while it is asleep would be a bar nothing can bring
- * back with a hand. The strip therefore answers whether or not it is drawn.
- *
- * What that costs is nothing where the bar sits in the flow: its own row between the
- * picture and the footer, over nothing anybody else wants. In the column it is an
- * overlay instead, but the fit leaves its room free on both sides (see `columnFitted` in
- * scroll.ts), so at the size the mode opens at the strip lies over the margin beside the
- * page. Past that fit — a zoom the reader asked for — the pages do run under it, and a
- * press out there scrubs the book rather than panning the column: the bar being a
- * control rather than a decoration, and a control that answered only where its four
- * pixels of paint are would be one nobody could grab.
+ * Asleep: out of sight but still hit-testable, because the pointer reaching the
+ * bar is one of the things that wakes it; `pointer-events: none` would leave it
+ * unreachable with a hand. Where the bar has its own row between the picture and
+ * the footer this costs nothing. In the column it is an overlay: the fitted
+ * width leaves it room (see `columnFitted` in scroll.ts), so at the size the
+ * mode opens at it lies over the margin beside the page. Past that fit the pages
+ * run under it, and a press there scrubs the book rather than panning the
+ * column.
  */
 
 .manga-reader-progress.is-idle {

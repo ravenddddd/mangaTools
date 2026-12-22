@@ -19,8 +19,8 @@
  * pass in this plugin: an insertion that the observer sees must not insert again,
  * or the two answer each other forever. Removing is guarded too.
  *
- * The head is **always the favicon** (a 38px square slot); the icon-style setting
- * is about the badges in the manga info block, where a wordmark fits.
+ * The head draws the shop's own icon: the same `ShopIcon` the badges in the
+ * manga info block use (a built-in favicon, an uploaded image or a letter).
  */
 import { flushSyncWork, mountRoot, React, type ReactRoot } from "@/ui/react";
 import type { Shop } from "./shop-model";

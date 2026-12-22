@@ -1,12 +1,9 @@
 /*
- * Manga Tools — styles
- *
- * Only adds its own class names; it never overrides Stash's. The one exception
- * is the positioning context the badge needs on the cards it is drawn on.
+ * Manga Tools base styles: shared primitives used across surfaces.
  *
  * Flags use flag-icons' `.fi` / `.fi-<country>`. That stylesheet is loaded
  * globally by Stash (index.scss imports `flag-icons/css/flag-icons.min.css`),
- * so all this file has to do is size them — no assets to ship.
+ * so the plugin sizes flags itself and ships no flag assets.
  */
 
 /*
@@ -157,36 +154,6 @@
 .manga-tools-physical-host {
   display: contents;
 }
-
-/*
- * This plugin's own artwork, masked into shape: the file supplies the outline and
- * this supplies the colour. Three of them — the manga mark, and the two steaks the
- * original-text button draws — and they share every declaration below except the
- * file each one names.
- *
- * Not an <svg> and not an <img>. Inlining the markup would let `currentColor`
- * work — that is what every other icon here does — but the artwork is somebody
- * else's file, worth keeping byte for byte with its attribution comment in it. A
- * served image cannot be recoloured at all, and a mask can: it reads the alpha
- * channel and ignores the paint, so the toggle's two states above are a colour
- * rule each.
- *
- * The height is 1em to match the FontAwesome icons beside it, which are sized in
- * em, and the vertical-align is FontAwesome's own — the toolbar holds both kinds
- * and they have to sit on the same line.
- *
- * The URL is **relative**, and that is the only form that can work. An absolute
- * /plugin/<id>/assets/... has to name the plugin's ID, which this code does not
- * know: `mangaTools` is what the source says, but the ID is whatever the yml file
- * is called, and the test build's is `mangaToolsTest`. A relative URL is resolved
- * against this stylesheet's own address instead, which Stash derives from that
- * same ID — so the icon follows the plugin wherever it is installed, and follows
- * a Stash served under a base path too.
- *
- * `assets/` sits beside this file in the plugin, and the yml maps `/` to that
- * directory, so the relative URL lands on /plugin/<id>/assets/<path> as long as
- * the stylesheet is served from anywhere under /plugin/<id>/.
- */
 
 /*
  * The slot's svg: 1em square by default, in the colour of whatever it sits in.
