@@ -157,6 +157,7 @@ export function BulkFieldsRow() {
     : bulkState.manga === "unmark" || aggregate === "none"
       ? false
       : undefined;
+  const showGroup = fieldShowing("translationGroup");
 
   // React has no `indeterminate` prop, so it is set on the DOM node directly —
   // the same thing Stash's IndeterminateCheckbox does with its ref.
@@ -276,7 +277,10 @@ export function BulkFieldsRow() {
         ? bulkState.group.value
         : selectedGroupAggregate() || "";
 
-  const usualLanguages = usualLanguagesOf(store);
+  const usualLanguages =
+    tri === true && (fieldShowing("language") || showGroup)
+      ? usualLanguagesOf(store)
+      : {};
   const usualForGroup = usualLanguages[groupKey(groupValue)];
   const offered = offeredUsualLanguage(usualForGroup, currentLanguage?.code);
   const offeredInfo = offered ? describe(offered.code, intl.locale) : null;
@@ -404,7 +408,6 @@ export function BulkFieldsRow() {
   // `showOriginal` is asked here as the edit page asks it, because it decides two
   // things in both places: whether the chip is drawn at all, and whether the row
   // is a chip row (a select sharing its column with a button) or a plain one.
-  const showGroup = fieldShowing("translationGroup");
   const showOriginal = fieldShowing("original");
 
   const updateGroup = (next: typeof bulkState.group) => {
@@ -492,15 +495,17 @@ export function BulkFieldsRow() {
   // you mean across a selection, and an order that moves with the library would make
   // the list different every time it is opened. The language grouping below still
   // puts the selection's agreed language first.
-  const known = knownTranslationGroups(intl.locale);
   const agreedLanguage = langShown === BULK_REMOVE_VALUE ? "" : langShown;
-  const groupOptions: BulkGroupOption[] = buildGroupOptions({
-    known,
-    groupName: groupValue,
-    usualLanguages,
-    currentLanguage: agreedLanguage,
-    locale: intl.locale,
-  });
+  const groupOptions: BulkGroupOption[] =
+    tri === true && showGroup
+      ? buildGroupOptions({
+          known: knownTranslationGroups(intl.locale),
+          groupName: groupValue,
+          usualLanguages,
+          currentLanguage: agreedLanguage,
+          locale: intl.locale,
+        })
+      : [];
 
   // The remove entry is this plugin's four-valued answer rather than the clear
   // button: clearing means "leave the group alone", and taking it off a gallery is
