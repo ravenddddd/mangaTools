@@ -7,7 +7,9 @@ import {
 } from "../../src/features/lightbox/animation/page-curl";
 import {
   boxSizesClose,
+  CURL_PIXEL_BUDGET,
   CURL_TUNING,
+  curlDeviceScale,
   localAt,
   shapeAt,
 } from "../../src/features/lightbox/animation/page-curl-canvas";
@@ -79,6 +81,27 @@ describe("canvas arc geometry", () => {
     expect(endFree.lx).toBeCloseTo(-width, 6);
     expect(endFree.z).toBeCloseTo(0, 6);
     expect(CURL_TUNING.phi).toBeGreaterThan(0);
+  });
+});
+
+describe("canvas backing scale", () => {
+  const boxes: PageBox[] = [LEFT, RIGHT];
+
+  it("follows the device pixel ratio and the container zoom", () => {
+    expect(curlDeviceScale(1200, 900, boxes, 1, 1)).toBe(1);
+    expect(curlDeviceScale(1200, 900, boxes, 2, 1)).toBe(2);
+    expect(curlDeviceScale(1200, 900, boxes, 1, 2)).toBe(2);
+    expect(curlDeviceScale(1200, 900, boxes, 1.5, 1.5)).toBe(2.25);
+  });
+
+  it("caps the GL canvas and its textures together within the pixel budget", () => {
+    const scale = curlDeviceScale(2000, 3000, boxes, 4, 4);
+    const texturePixels =
+      boxes.reduce((sum, box) => sum + box.w * box.h, 0) * 2;
+    expect(scale).toBeLessThan(4);
+    expect((2000 * 3000 + texturePixels) * scale * scale).toBeLessThanOrEqual(
+      CURL_PIXEL_BUDGET + 1
+    );
   });
 });
 

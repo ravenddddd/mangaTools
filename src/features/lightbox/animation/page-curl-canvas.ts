@@ -1254,6 +1254,24 @@ function topLiftHeadroom(width: number, tuning: CurlTuning): number {
   return Math.max(8, Math.ceil(tuning.kz * tuning.topLift * maxZ) + 4);
 }
 
+/** The uniform scale factor of a CSS transform, or 1 when there is none. */
+function transformScale(value: string): number {
+  if (!value || value === "none" || typeof DOMMatrixReadOnly === "undefined") {
+    return 1;
+  }
+  try {
+    const matrix = new DOMMatrixReadOnly(value);
+    const axisX = Math.hypot(matrix.a, matrix.b);
+    const axisY = Math.hypot(matrix.c, matrix.d);
+    if (axisX > 0 && axisY > 0 && Math.abs(axisX - axisY) < 1e-6) {
+      return axisX;
+    }
+  } catch {
+    return 1;
+  }
+  return 1;
+}
+
 /** The container's fractional layout size, undoing any active zoom transform. */
 function containerLayoutSize(
   container: HTMLElement,
@@ -1261,28 +1279,40 @@ function containerLayoutSize(
   height: number
 ): { width: number; height: number } {
   const rect = container.getBoundingClientRect();
-  let scale = 1;
-  const computedTransform = window.getComputedStyle(container).transform;
-  if (
-    computedTransform &&
-    computedTransform !== "none" &&
-    typeof DOMMatrixReadOnly !== "undefined"
-  ) {
-    try {
-      const matrix = new DOMMatrixReadOnly(computedTransform);
-      const axisX = Math.hypot(matrix.a, matrix.b);
-      const axisY = Math.hypot(matrix.c, matrix.d);
-      if (axisX > 0 && axisY > 0 && Math.abs(axisX - axisY) < 1e-6) {
-        scale = axisX;
-      }
-    } catch {
-      scale = 1;
-    }
-  }
+  const scale = transformScale(window.getComputedStyle(container).transform);
   return {
     width: rect.width > 0 ? rect.width / scale : width,
     height: rect.height > 0 ? rect.height / scale : height,
   };
+}
+
+export const CURL_PIXEL_BUDGET = 16_000_000;
+
+/**
+ * The backing-store scale for a curl: device pixels times the overlay's zoom,
+ * capped so the GL canvas and each role texture (2D source plus GL copy) fit
+ * the pixel budget.
+ */
+export function curlDeviceScale(
+  canvasWidth: number,
+  canvasHeight: number,
+  textureBoxes: CurlBox[],
+  devicePixelRatio: number,
+  zoomScale: number
+): number {
+  const positive = (value: number) =>
+    Number.isFinite(value) && value > 0 ? value : 1;
+  const target = Math.max(1, positive(devicePixelRatio) * positive(zoomScale));
+  const canvasPixels = Math.max(1, canvasWidth * canvasHeight);
+  const texturePixels =
+    textureBoxes.reduce(
+      (sum, box) => sum + Math.max(0, box.w) * Math.max(0, box.h),
+      0
+    ) * 2;
+  const maxScale = Math.sqrt(
+    CURL_PIXEL_BUDGET / (canvasPixels + texturePixels)
+  );
+  return Math.min(target, maxScale);
 }
 
 interface CurlView {
@@ -1309,6 +1339,7 @@ function createCurlView(params: {
   baseTransform: string;
   transformOrigin: string;
   boxes: CurlBox[];
+  textureBoxes: CurlBox[];
   headroom: number;
 }): CurlView {
   const {
@@ -1320,6 +1351,7 @@ function createCurlView(params: {
     baseTransform,
     transformOrigin,
     boxes,
+    textureBoxes,
     headroom,
   } = params;
   const layout = containerLayoutSize(container, width, height);
@@ -1329,12 +1361,13 @@ function createCurlView(params: {
   const viewTop = Math.min(...boxes.map((box) => box.y));
   const viewBottom = Math.max(...boxes.map((box) => box.y + box.h));
   const viewHeight = viewBottom - viewTop;
-  let dpr = 2;
-  const pixelBudget = 8_000_000;
-  const canvasPixels = viewWidth * (viewHeight + headroom);
-  if (canvasPixels * dpr * dpr > pixelBudget) {
-    dpr = Math.sqrt(pixelBudget / canvasPixels);
-  }
+  const dpr = curlDeviceScale(
+    viewWidth,
+    viewHeight + headroom,
+    textureBoxes,
+    window.devicePixelRatio,
+    transformScale(baseTransform)
+  );
   const hostRect = host.getBoundingClientRect();
   const overlayHostRect = overlayHost.getBoundingClientRect();
   const overlay = document.createElement("div");
@@ -1742,6 +1775,7 @@ export function playCanvasCurl(
     baseTransform,
     transformOrigin,
     boxes: roleBoxes,
+    textureBoxes: [frontBox, backBox],
     headroom,
   });
   const hingeFrom = leafFromRight ? frontBox.x : frontBox.x + frontBox.w;
@@ -2088,6 +2122,7 @@ export function playCanvasSingleCurl(
     baseTransform,
     transformOrigin,
     boxes: [box, target],
+    textureBoxes: [box],
     headroom,
   });
   const hingeFrom = leafFromRight ? box.x : box.x + box.w;
