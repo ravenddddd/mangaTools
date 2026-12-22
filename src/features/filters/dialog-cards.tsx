@@ -83,6 +83,14 @@ const PluginApi = requirePluginApi();
 /** How long a changed Apply URL waits for Stash's model before merging as-is. */
 const APPLY_POLL_MS = 10;
 const APPLY_POLL_TRIES = 30;
+const SAVE_POLL_MS = 50;
+const SAVE_POLL_TRIES = 200;
+const SAVE_DIALOG = ".save-filter-dialog";
+const SAVE_DIALOG_PRIMARY =
+  SAVE_DIALOG +
+  " .modal-footer button.btn-primary, " +
+  SAVE_DIALOG +
+  " .modal-footer button:last-child";
 
 /** One valued field's card: include/exclude over the field's options. */
 function ValuedDialogCard(props: {
@@ -319,6 +327,7 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
    * means.
    */
   const applyPending = React.useRef(false);
+  const saveWaiting = React.useRef(false);
   const applyTimer = React.useRef<number | null>(null);
   const applyAttempts = React.useRef(0);
   const applyBase = React.useRef<MangaToolsFilterModel | null>(null);
@@ -408,16 +417,36 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
       if (!applyPending.current) return;
       const base = applyBase.current;
       const model = lastModel.current;
+      const sameURL = (history.location.search || "") === applySearch.current;
+      const modelChanged = !!model && model !== base;
+      const retry = (delayMs: number): void => {
+        applyAttempts.current += 1;
+        applyTimer.current = window.setTimeout(flush, delayMs);
+      };
+      if (saveWaiting.current) {
+        if (document.querySelector(SAVE_DIALOG)) {
+          if (applyAttempts.current < SAVE_POLL_TRIES) {
+            retry(SAVE_POLL_MS);
+            return;
+          }
+          applyPending.current = false;
+          saveWaiting.current = false;
+          return;
+        }
+        applyPending.current = false;
+        saveWaiting.current = false;
+        if ((modelChanged || !sameURL) && model) {
+          merge(model, choicesRef.current);
+        }
+        return;
+      }
       // A task of its own lets Stash's Apply handler run first. If it left the
       // URL alone, only our card changed and there is no model update to wait
       // for; otherwise poll for the committed model, with a bounded fallback.
-      const sameURL =
-        applyAttempts.current === 0 &&
-        (history.location.search || "") === applySearch.current;
-      const settled = sameURL || !base || (!!model && model !== base);
+      const settled =
+        (applyAttempts.current === 0 && sameURL) || !base || modelChanged;
       if (!settled && applyAttempts.current < APPLY_POLL_TRIES) {
-        applyAttempts.current += 1;
-        applyTimer.current = window.setTimeout(flush, APPLY_POLL_MS);
+        retry(APPLY_POLL_MS);
         return;
       }
       applyPending.current = false;
@@ -454,9 +483,23 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
 
   /** Apply, and the ways Stash itself takes one of our conditions away */
   React.useEffect(() => {
+    function armApply(delayMs: number, waitingForSave: boolean): void {
+      clearApplyTimer();
+      applyPending.current = true;
+      saveWaiting.current = waitingForSave;
+      applyBase.current = lastModel.current;
+      applyAttempts.current = 0;
+      applySearch.current = history.location.search || "";
+      applyTimer.current = window.setTimeout(flushApply, delayMs);
+    }
+
     function onClick(event: Event) {
       const clicked = event.target as Element | null;
       if (!clicked || typeof clicked.closest !== "function") return;
+      if (clicked.closest(SAVE_DIALOG_PRIMARY)) {
+        armApply(SAVE_POLL_MS, true);
+        return;
+      }
       if (!clicked.closest(".edit-filter-dialog")) return;
 
       // Apply, as Stash draws it: the one primary button in the dialog's footer.
@@ -468,15 +511,10 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
       // has already re-rendered, and the effect may well have run by then, in
       // which case it sees nothing pending and the merge never happens again.
       if (clicked.closest(".modal-footer button.btn-primary")) {
-        clearApplyTimer();
-        applyPending.current = true;
-        applyBase.current = lastModel.current;
-        applyAttempts.current = 0;
-        applySearch.current = history.location.search || "";
         // A task, not a microtask: Chrome runs capture-listener microtasks
         // before React's bubble handler, so a microtask here would merge
         // before Stash's Apply and let its URL write overwrite ours.
-        applyTimer.current = window.setTimeout(flushApply, 0);
+        armApply(0, false);
       }
 
       // Every way Stash itself takes a condition away — "clear all" — empties
@@ -581,6 +619,8 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   React.useEffect(() => clearApplyTimer, [clearApplyTimer]);
 
   const dialog = document.querySelector(".edit-filter-dialog");
+  const dialogOpen =
+    !!dialog || !!document.querySelector(`${SAVE_DIALOG}, .load-filter-dialog`);
   const preparedState = React.useState<{
     dialog: Element | null;
     hosts: { [type: string]: Element };
@@ -681,9 +721,10 @@ export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   const sessionRef = React.useRef(0);
   const syncedRef = React.useRef(-1);
   React.useLayoutEffect(() => {
-    if (!dialog) {
+    if (!dialogOpen) {
       sessionRef.current += 1;
       syncedRef.current = -1;
+      saveWaiting.current = false;
       return;
     }
 

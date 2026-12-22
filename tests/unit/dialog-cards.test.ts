@@ -19,7 +19,7 @@ import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { DialogFilterCards } from "../../src/features/filters/dialog-cards";
 import { registerDialogCriterionOptions } from "../../src/features/filters/filter-registration";
 import { FIELD_CARD_TYPES } from "../../src/features/filters/filter-types";
-import { installDialogDom } from "./fakes/dialog";
+import { installDialogDom, installSaveDialogDom } from "./fakes/dialog";
 import { settings } from "../../src/core/settings";
 import { setTranslationGroupsProvider } from "../../src/core/store";
 import {
@@ -215,6 +215,52 @@ describe("the censorship card", () => {
     const chosen = card.querySelector("li.selected-object");
     expect(chosen?.textContent).toContain("Censored");
     expect(card.textContent).toContain("Uncensored");
+  });
+
+  it("keeps its choices while a Save or Load subdialog replaces the dialog", async () => {
+    dialogWith(FIELD_CARD_TYPES.censorship);
+    render(
+      React.createElement(DialogFilterCards, { filter: makeFilterModel() })
+    );
+    const card = cardFor(FIELD_CARD_TYPES.censorship);
+    fireEvent.click(rowWith(card, "Uncensored").querySelector("a") as Element);
+    expect(card.querySelector("li.selected-object")?.textContent).toContain(
+      "Uncensored"
+    );
+
+    installSaveDialogDom();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    dialogWith(FIELD_CARD_TYPES.censorship);
+    await waitFor(() => {
+      expect(
+        cardFor(FIELD_CARD_TYPES.censorship).querySelector("li.selected-object")
+          ?.textContent
+      ).toContain("Uncensored");
+    });
+  });
+
+  it("merges its choices after the Save subdialog commits", async () => {
+    dialogWith(FIELD_CARD_TYPES.censorship);
+    const view = render(
+      React.createElement(DialogFilterCards, { filter: makeFilterModel() })
+    );
+    const card = cardFor(FIELD_CARD_TYPES.censorship);
+    fireEvent.click(rowWith(card, "Uncensored").querySelector("a") as Element);
+
+    installSaveDialogDom();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fireEvent.click(
+      document.querySelector(".save-filter-dialog .btn-primary") as Element
+    );
+    const committed = makeFilterModel();
+    view.rerender(
+      React.createElement(DialogFilterCards, { filter: committed })
+    );
+    document.body.innerHTML = "";
+    await waitFor(() => expect(historyReplaces.length).toBeGreaterThan(0));
+    expect(encodedConditions()).toStrictEqual([
+      censorshipConditionsOf("EQUALS", ["uncensored"]),
+    ]);
   });
 });
 

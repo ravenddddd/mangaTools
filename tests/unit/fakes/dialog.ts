@@ -25,3 +25,14 @@ export function installDialogDom(types: string[] = ["language"]): void {
     </div>
   `;
 }
+
+/** The Save subdialog Stash mounts over the edit-filters dialog */
+export function installSaveDialogDom(): void {
+  document.body.innerHTML = `
+    <div class="save-filter-dialog">
+      <div class="modal-footer">
+        <button class="btn btn-primary">Save</button>
+      </div>
+    </div>
+  `;
+}
