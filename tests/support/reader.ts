@@ -24,6 +24,7 @@ import { reader } from "../../src/features/lightbox/reader-state";
 import { storeOf } from "../unit/fakes/store";
 import { emit } from "../../src/core/store";
 import { settings } from "../../src/core/settings";
+import { vi } from "vitest";
 
 export interface LightboxBox {
   lightbox: HTMLElement;
@@ -643,6 +644,68 @@ export function layOutFlip(
  * (which pointer, and whether it is a touch) are the ones it needs; they are
  * written onto a MouseEvent so the event still travels like one.
  */
+function fakeGl(
+  canvas: HTMLCanvasElement,
+  isLost: () => boolean = () => false,
+  compileOk = true
+): unknown {
+  const base: Record<string, unknown> = {
+    canvas: { width: canvas.width || 1, height: canvas.height || 1 },
+    isContextLost: isLost,
+    getShaderParameter: () => compileOk,
+    getProgramParameter: () => true,
+    getAttribLocation: () => 0,
+    getUniformLocation: () => ({}),
+    createShader: () => ({}),
+    createProgram: () => ({}),
+    createTexture: () => ({}),
+    createBuffer: () => ({}),
+    getExtension: () => null,
+  };
+  return new Proxy(base, {
+    get(target, prop) {
+      if (prop in target) return target[prop as string];
+      if (typeof prop === "string" && prop === prop.toUpperCase()) return 1;
+      return () => undefined;
+    },
+  });
+}
+
+function fake2d(canvas: HTMLCanvasElement): unknown {
+  return new Proxy({ canvas, filter: "none" } as Record<string, unknown>, {
+    get(target, prop) {
+      if (prop in target) return target[prop as string];
+      if (prop === "createLinearGradient") {
+        return () => ({ addColorStop: () => undefined });
+      }
+      return () => undefined;
+    },
+  });
+}
+
+/** Stubs both canvas contexts and returns the offscreen 2D canvases created. */
+export function stubCanvasContexts(
+  isLost: () => boolean = () => false,
+  compileOk = true
+): Set<HTMLCanvasElement> {
+  vi.stubGlobal("CanvasRenderingContext2D", class {});
+  vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
+    1000
+  );
+  vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(
+    1500
+  );
+  const offscreen = new Set<HTMLCanvasElement>();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+    function (this: HTMLCanvasElement, type: string) {
+      if (type === "webgl") return fakeGl(this, isLost, compileOk);
+      offscreen.add(this);
+      return fake2d(this);
+    } as unknown as HTMLCanvasElement["getContext"]
+  );
+  return offscreen;
+}
+
 export function pointer(
   type: string,
   options: { id?: number; x: number; y: number; touch?: boolean }

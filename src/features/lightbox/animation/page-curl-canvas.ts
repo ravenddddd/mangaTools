@@ -750,10 +750,18 @@ function compileShader(
 
 function createCurlProgram(gl: WebGLRenderingContext): WebGLProgram | null {
   const vertex = compileShader(gl, gl.VERTEX_SHADER, MESH_VERTEX_SHADER);
+  if (!vertex) return null;
   const fragment = compileShader(gl, gl.FRAGMENT_SHADER, MESH_FRAGMENT_SHADER);
-  if (!vertex || !fragment) return null;
+  if (!fragment) {
+    gl.deleteShader(vertex);
+    return null;
+  }
   const program = gl.createProgram();
-  if (!program) return null;
+  if (!program) {
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    return null;
+  }
   gl.attachShader(program, vertex);
   gl.attachShader(program, fragment);
   gl.linkProgram(program);
@@ -828,6 +836,7 @@ class MeshCurlRenderer {
   private halfTurn = false;
   private backSharesFront = false;
   private static shared: MeshCurlRenderer | null = null;
+  private static unavailable = false;
 
   private constructor(canvas: HTMLCanvasElement, gl: WebGLRenderingContext) {
     const program = createCurlProgram(gl);
@@ -837,6 +846,11 @@ class MeshCurlRenderer {
     const vertexBuffer = gl.createBuffer();
     const indexBuffer = gl.createBuffer();
     if (!frontTexture || !backTexture || !vertexBuffer || !indexBuffer) {
+      if (frontTexture) gl.deleteTexture(frontTexture);
+      if (backTexture) gl.deleteTexture(backTexture);
+      if (vertexBuffer) gl.deleteBuffer(vertexBuffer);
+      if (indexBuffer) gl.deleteBuffer(indexBuffer);
+      gl.deleteProgram(program);
       throw new Error("mesh buffers failed");
     }
     this.canvas = canvas;
@@ -888,6 +902,7 @@ class MeshCurlRenderer {
   }
 
   public static acquire(): MeshCurlRenderer | null {
+    if (MeshCurlRenderer.unavailable) return null;
     if (MeshCurlRenderer.shared) {
       if (!MeshCurlRenderer.shared.gl.isContextLost()) {
         return MeshCurlRenderer.shared;
@@ -905,7 +920,10 @@ class MeshCurlRenderer {
     } catch {
       gl = null;
     }
-    if (!gl) return null;
+    if (!gl) {
+      MeshCurlRenderer.unavailable = true;
+      return null;
+    }
     try {
       const renderer = new MeshCurlRenderer(canvas, gl);
       canvas.addEventListener("webglcontextlost", (event) => {
@@ -917,6 +935,8 @@ class MeshCurlRenderer {
       MeshCurlRenderer.shared = renderer;
       return renderer;
     } catch {
+      MeshCurlRenderer.unavailable = true;
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
       return null;
     }
   }
