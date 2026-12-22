@@ -159,6 +159,8 @@ const reads = () =>
   );
 
 describe("the gallery read", () => {
+  const ALL = ["811", "812", "813", "814", "815", "816", "817", "818"];
+
   it("is asked once, and never written into Apollo's cache", async () => {
     await startReader({ galleryId: "83", ids: IDS, at: 1 });
     expect(reads().length, "one read for the opening").toBe(1);
@@ -175,6 +177,62 @@ describe("the gallery read", () => {
       reads().length,
       "a gallery already read is not asked for again"
     ).toBe(1);
+  });
+
+  it("matches a paged carousel in the full list's order", async () => {
+    const world = await startReader({
+      galleryId: "85",
+      ids: ALL,
+      at: 1,
+      search: "?sortby=date",
+      carousel: { ids: ["816", "815", "814"], current: 3 },
+    });
+
+    expect(
+      reads().map((query) => (query.variables as { sort?: string }).sort),
+      "the requested order agrees and is not read again in path"
+    ).toStrictEqual(["date"]);
+    expect(world.drawn).toStrictEqual(["/image/814/image"]);
+  });
+
+  it("matches a filtered carousel as a subsequence of the full list", async () => {
+    const world = await startReader({
+      galleryId: "87",
+      ids: ALL,
+      at: 1,
+      search: "?sortby=date",
+      carousel: { ids: ["815", "813", "811"], current: 2 },
+    });
+
+    expect(
+      reads().map((query) => (query.variables as { sort?: string }).sort),
+      "a non-contiguous filtered subset still agrees"
+    ).toStrictEqual(["date"]);
+    expect(world.drawn).toStrictEqual(["/image/813/image"]);
+  });
+
+  it("reuses a cached gallery for another page of the same carousel", async () => {
+    await startReader({
+      galleryId: "86",
+      ids: ALL,
+      at: 1,
+      carousel: { ids: ["815", "816", "817"], current: 2 },
+    });
+    const first = reads().length;
+    expect(first, "one read for the first page").toBe(1);
+
+    const second = await startReader({
+      galleryId: "86",
+      ids: ALL,
+      at: 1,
+      carousel: { ids: ["816", "817", "818"], current: 2 },
+    });
+    await settle();
+
+    expect(reads().length, "the cached list covers the second page").toBe(
+      first
+    );
+    expect(second.drawn).toStrictEqual(["/image/817/image"]);
   });
 });
 

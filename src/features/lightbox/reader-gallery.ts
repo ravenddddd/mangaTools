@@ -7,6 +7,7 @@ import { syncChaptersTab } from "@/features/chapters/chapters-tab";
 import {
   type MangaReaderChapter,
   type MangaReaderPlacedChapter,
+  pageImageId,
   placeChapters,
 } from "@/features/chapters/chapters";
 import { chaptersOf } from "@/features/chapters/chapters-source";
@@ -621,7 +622,7 @@ async function loadPages(
   const shown = carouselImage(lightbox);
   if (!shown) return { answer, order };
 
-  if (!answer.pages.some((page) => (page.imageId || page.id) === shown.id)) {
+  if (!answer.pages.some((page) => pageImageId(page) === shown.id)) {
     throw new Error(
       "[mangaReader] the lightbox is showing image " +
         shown.id +
@@ -665,6 +666,12 @@ async function loadPages(
  * than about membership: Stash draws the current slide and one either side of it,
  * so a list that has the right images at the wrong places disagrees at one of them.
  *
+ * When the carousel holds the whole list, each slide must be at its own index, so a
+ * list in another order is rejected before its first page. A carousel showing one
+ * page or a filtered subset has local indices instead: its slide sequence is a
+ * contiguous slice for a page and an ordered subsequence for a filter, so a partial
+ * carousel agrees when all its slides appear in order in the list.
+ *
  * Physical pages are the exception, and not a gap: they are file *occurrences* of
  * images, so the two lists are not index for index the same once an image repeats,
  * and their order is not a guess at all — it is the server's own path order, which
@@ -680,13 +687,24 @@ export function orderAgrees(
 ): boolean {
   if (list.fileScope) return true;
 
-  const slides = carouselSlides(lightbox);
-  if (!slides) return true;
+  const read = carouselSlides(lightbox);
+  if (!read) return true;
+  const { slides, total } = read;
 
-  return slides.every((slide) => {
-    const page = list.pages[slide.at];
-    return page !== undefined && (page.imageId || page.id) === slide.id;
-  });
+  if (total === list.pages.length) {
+    return slides.every((slide) => {
+      const page = list.pages[slide.at];
+      return page !== undefined && pageImageId(page) === slide.id;
+    });
+  }
+  if (total > list.pages.length) return false;
+
+  let next = 0;
+  for (const page of list.pages) {
+    if (pageImageId(page) === slides[next].id) next += 1;
+    if (next === slides.length) return true;
+  }
+  return false;
 }
 
 /** Chapters placed for a gallery, or none when its list is projected. */
@@ -733,8 +751,7 @@ export function placeOf(
   for (let i = 0; i < gallery.pages.length; i++) {
     // Otherwise the carousel names an image, and the first occurrence of it is
     // where a lightbox opened by Stash lands.
-    if ((gallery.pages[i].imageId || gallery.pages[i].id) === shown.id)
-      return i;
+    if (pageImageId(gallery.pages[i]) === shown.id) return i;
   }
 
   return -1;

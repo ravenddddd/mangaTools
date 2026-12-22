@@ -205,6 +205,8 @@ export interface ReaderOptions {
   physical?: { fileId: string; imageId: string }[];
   /** The occurrences Stash's lightbox was handed, one per page */
   fragments?: (string | null)[];
+  /** A carousel showing only one page or filtered subset of the gallery */
+  carousel?: { ids: string[]; current: number; total?: number };
   /** The page's path, overriding the gallery route startReader would build */
   path?: string;
   /** Starts as the bridge does for a canonical Chapters-tab opening */
@@ -313,7 +315,12 @@ export async function startReader(
     ? { galleryId, imageId: String(ids[at - 1] ?? "") }
     : null;
 
-  const box = buildLightbox(at, total, ids, options.fragments);
+  const box = buildLightbox(
+    options.carousel?.current ?? at,
+    options.carousel?.total ?? options.carousel?.ids.length ?? total,
+    options.carousel?.ids ?? ids,
+    options.fragments
+  );
   if (options.counterText !== undefined)
     box.counter.textContent = options.counterText;
   // The observer only sees what happens after it is watching. Two nudges, with a

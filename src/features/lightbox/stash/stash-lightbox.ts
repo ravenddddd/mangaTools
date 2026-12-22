@@ -369,15 +369,16 @@ function carouselOf(
  * everywhere after the first page, and a reader drawn from it turns to pages the
  * gallery does not have there.
  *
- * The index is the carousel's own — the same one `carouselImage` reports — so a
- * caller compares them against the same list position for position.
+ * The index is the carousel's own — the same one `carouselImage` reports. The
+ * carousel's total slide count says whether it holds the whole list or only one
+ * page or filtered subset, whose indices are local to that subset.
  *
  * Null when the carousel cannot be read, or has drawn nothing: a reader that cannot
  * tell does not get to conclude anything, which is the rule this whole file follows.
  */
 export function carouselSlides(
   lightbox: Element
-): Array<{ at: number; id: string }> | null {
+): { slides: Array<{ at: number; id: string }>; total: number } | null {
   const carousel = carouselOf(lightbox);
   if (!carousel) return null;
 
@@ -388,7 +389,9 @@ export function carouselSlides(
     if (image) slides.push({ at, id: image.id });
   }
 
-  return slides.length > 0 ? slides : null;
+  return slides.length > 0
+    ? { slides, total: carousel.element.children.length }
+    : null;
 }
 
 interface GalleryPayload {
