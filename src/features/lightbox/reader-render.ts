@@ -440,6 +440,7 @@ export function ensureColumn(
 ): void {
   ensureContainer(lightbox);
   if (!reader.container) return;
+  reader.opening = false;
   clearScreenAnimation();
 
   reader.container.classList.remove(CLASS_SIDE_LEFT, CLASS_SIDE_RIGHT);
@@ -637,11 +638,16 @@ function screenAnimation(): ScreenAnimation | null {
   return animation;
 }
 
+/** The screen currently drawn in a container, if there is one */
+function screenIn(element: HTMLElement): HTMLElement | null {
+  const first = element.firstElementChild;
+  if (!(first instanceof HTMLElement)) return null;
+  return first.classList.contains(CLASS_SCREEN) ? first : null;
+}
+
 /** Copies the current screen before the stage replaces it, for the slide's exit half */
 function snapshotScreen(element: HTMLElement): HTMLElement | null {
-  if (!element.parentElement || !element.querySelector("." + CLASS_SCREEN)) {
-    return null;
-  }
+  if (!element.parentElement || !screenIn(element)) return null;
   const clone = element.cloneNode(true) as HTMLElement;
   clone.classList.add("manga-reader-outgoing");
   clone.setAttribute("aria-hidden", "true");
@@ -803,6 +809,8 @@ function clearRevealTimer(): void {
  */
 export function draw(screen: MangaReaderScreen, at: number): void {
   if (!reader.container) return;
+  const opening = reader.opening;
+  reader.opening = false;
 
   // Which edge the arriving screen comes from for the slide animation. A relaid or
   // first screen has no previous index, so it counts as moving forward.
@@ -840,7 +848,7 @@ export function draw(screen: MangaReaderScreen, at: number): void {
     // one that is merely empty because nothing was drawn yet.
     if (reader.awaiting === at) reader.awaiting = -1;
 
-    const animation = screenAnimation();
+    const animation = opening ? null : screenAnimation();
     const outgoing =
       animation === "slide" ? snapshotScreen(reader.container) : null;
 
@@ -1019,6 +1027,7 @@ export function closeLightbox(): void {
   reader.handedFor = null;
   reader.place = -1;
   reader.startPlace = -1;
+  reader.opening = false;
   // Any read in flight belongs to the element being closed; a reopen starts its
   // own. The answer still checks the element, so this is a tidy-up, not the guard.
   reader.pending = null;

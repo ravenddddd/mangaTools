@@ -1118,7 +1118,7 @@ be a second scrollbar around the first.
 | | **Cover on a page of its own** | A cover sits on the side the first turn starts from. Double page only |
 | | **Detect spreads automatically** | A page wider than it is tall is taken for one image spanning two pages. Double page only |
 | | **Shift the pairing by one page** | Moves the pair boundary by one page: over a cover alone, it pairs the cover with the first page. For pages grouped wrongly, or `O`. Double page only |
-| **Animation** | **None / Fade in / Slide / Flip** | How a screen arrives: at once, fading in, sliding in from the reading side, or turning like a page over the old screen. The two screen modes only. Fade, slide and flip each have their own duration slider in the options panel, stored per way of reading: 50 ms steps from 50 to 2000 ms, defaulting to 200 ms for fade and slide and 1000 ms for flip |
+| **Animation** | **None / Fade in / Slide / Flip** | How a screen arrives after the opening one: at once, fading in, sliding in from the reading side, or turning like a page over the old screen. An opening lightbox shows its first screen at once. The two screen modes only. Fade, slide and flip each have their own duration slider in the options panel, stored per way of reading: 50 ms steps from 50 to 2000 ms, defaulting to 200 ms for fade and slide and 1000 ms for flip |
 | **Progress** | **Progress bar** | This plugin's own bar — along the bottom in the two screen modes, down the side of the picture in the column. **On by default**; off, it is not drawn at all rather than hidden |
 | | **Chapter marks** | A tick on the bar where each chapter begins. In every mode, and put away with the bar: a mark on a bar that is not drawn is a setting with nothing to say |
 | | **Hide after** | How long the bar stays once it is out — a slider, in half-seconds up to 10, with the value beside it. Its two ends are not lengths of time: **0** is "only while the pointer is on it", and the top step is **never**, which is also the bar being there from the moment a lightbox opens. Both put away with the bar |
@@ -1468,9 +1468,10 @@ that never arrives cannot leave the reader looking at one they have already turn
 A turn that overtakes a screen still waiting takes its place: a counter decides
 which draw owns the container, so the older one cannot land on top of it.
 
-That one step is then **animated in** with a fade, a slide or a page turn: a pair of
-pages filling the display is a large area to change between two frames, and at a turn
-that reads as a flash. The fade is against the lightbox's own background rather than
+That one step is then **animated in** with a fade, a slide or a page turn, except
+on an opening lightbox, which shows its first screen at once: a pair of pages filling
+the display is a large area to change between two frames, and at a turn that reads as
+a flash. The fade is against the lightbox's own background rather than
 over the page before it — a cross-fade is smoother on a photograph and worse on
 everything else, since two pages of text superimposed are illegible soup for as long
 as it lasts. The slide moves the old screen out through one edge while the new one comes in

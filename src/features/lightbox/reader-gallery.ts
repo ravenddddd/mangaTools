@@ -134,6 +134,7 @@ export function step(): void {
     reader.reinserts = 0;
     reader.logged = false;
     reader.handedFor = null;
+    reader.opening = true;
   }
 
   const wantedId = galleryOf(lightbox);

@@ -56,6 +56,11 @@ export const reader = {
    * across lightboxes so a second visit is synchronous — see askAboutImage.
    */
   galleriesOfImage: {} as { [imageId: string]: string | null },
+  /**
+   * Whether this lightbox has not shown a first screen or column yet. Its first
+   * display appears without an arrival animation; cleared when that display runs.
+   */
+  opening: false,
   /** The screen the reader has asked for */
   shownAt: -1,
   /**

@@ -16,7 +16,9 @@ import {
   press,
   settle,
   startReader,
+  turn,
   type FlipBox,
+  type ReaderOptions,
 } from "../support/reader";
 import {
   DEFAULT_DURATION,
@@ -42,6 +44,20 @@ const durations = () =>
   );
 
 const animated = () => calls().length;
+
+async function openUnanimated(options: ReaderOptions) {
+  const before = animated();
+  const world = await startReader(options);
+  expect(animated() - before, "the opening screen is not animated in").toBe(0);
+  return world;
+}
+
+async function openAndTurn(options: ReaderOptions) {
+  const world = await openUnanimated(options);
+  turn(world.box);
+  await settle();
+  return world;
+}
 
 beforeEach(() => {
   resetClient();
@@ -71,10 +87,10 @@ afterEach(() => {
 });
 
 describe("screen arrival animations", () => {
-  it("is asked for once per screen, for the keyframes it says", async () => {
-    await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "single" });
+  it("animates a turn, not the screen that opens the lightbox", async () => {
+    await openAndTurn({ galleryId: "8", ids: IDS, at: 1, mode: "single" });
 
-    expect(animated(), "the screen was animated in, once").toBe(1);
+    expect(animated(), "the turn was animated in, once").toBe(1);
     const [keyframes, options] = calls()[0] as [
       { opacity: number }[],
       { duration?: number },
@@ -84,7 +100,7 @@ describe("screen arrival animations", () => {
   });
 
   it("uses each animation's own configured duration", async () => {
-    await startReader({
+    await openAndTurn({
       galleryId: "89",
       ids: IDS,
       at: 1,
@@ -93,7 +109,7 @@ describe("screen arrival animations", () => {
     });
     expect(durations()[0]).toBe(600);
 
-    await startReader({
+    await openUnanimated({
       galleryId: "90",
       ids: IDS,
       at: 2,
@@ -107,7 +123,7 @@ describe("screen arrival animations", () => {
   });
 
   it("is skipped when the reader has turned it off", async () => {
-    await startReader({
+    await openAndTurn({
       galleryId: "8",
       ids: IDS,
       at: 1,
@@ -129,7 +145,7 @@ describe("screen arrival animations", () => {
       dispatchEvent: () => false,
     });
 
-    await startReader({
+    await openAndTurn({
       galleryId: "8",
       ids: IDS,
       at: 1,
@@ -140,15 +156,18 @@ describe("screen arrival animations", () => {
   });
 
   it("slides a forward screen in from the reading side", async () => {
-    await startReader({
+    await openAndTurn({
       galleryId: "8",
       ids: IDS,
-      at: 2,
+      at: 1,
       mode: "single",
       profile: { animation: "slide" },
     });
-    const [keyframes] = calls()[0] as [{ transform?: string }[]];
-    expect(keyframes[0]?.transform).toContain("translateX(100%)");
+    const [forward] = calls()[0] as [{ transform?: string }[]];
+    expect(
+      forward[0]?.transform,
+      "a forward turn comes from the right"
+    ).toContain("translateX(100%)");
 
     const before = calls().length;
     press("ArrowLeft");
@@ -173,7 +192,7 @@ describe("screen arrival animations", () => {
   });
 
   it("mirrors the slide for right-to-left reading", async () => {
-    await startReader({
+    await openAndTurn({
       galleryId: "8",
       ids: IDS,
       at: 1,
@@ -185,8 +204,8 @@ describe("screen arrival animations", () => {
   });
 
   it("falls back to a fade when the page sizes differ too much", async () => {
-    const world = await startReader({
-      galleryId: "8",
+    const world = await openUnanimated({
+      galleryId: "92",
       ids: FLIP_IDS,
       at: 2,
       mode: "double",
@@ -216,8 +235,8 @@ describe("screen arrival animations", () => {
     expect(drawn()).toStrictEqual(["/image/404/image", "/image/405/image"]);
   });
 
-  it("fades the first screen when flip has no previous screen", async () => {
-    await startReader({
+  it("does not animate the first screen when opening with flip", async () => {
+    await openUnanimated({
       galleryId: "87",
       ids: IDS,
       at: 1,
@@ -225,11 +244,6 @@ describe("screen arrival animations", () => {
       profile: { animation: "flip" },
     });
     expect(flipOverlay()).toBeNull();
-    expect(animated(), "a fade replaces the unavailable flip").toBe(1);
-    expect(calls()[calls().length - 1]?.[0]).toStrictEqual([
-      { opacity: 0 },
-      { opacity: 1 },
-    ]);
   });
 
   it("respects reduced motion for the flip", async () => {
@@ -243,8 +257,8 @@ describe("screen arrival animations", () => {
       removeEventListener: () => undefined,
       dispatchEvent: () => false,
     });
-    const world = await startReader({
-      galleryId: "8",
+    const world = await openUnanimated({
+      galleryId: "93",
       ids: FLIP_IDS,
       at: 2,
       mode: "double",
@@ -268,19 +282,13 @@ describe("screen arrival animations", () => {
           finished: pending,
         }) as unknown as Animation
     );
-    const world = await startReader({
-      galleryId: "8",
+    const world = await openUnanimated({
+      galleryId: "91",
       ids: IDS,
       at: 1,
       mode: "single",
       profile: { animation: "slide" },
     });
-    expect(
-      (
-        animate.mock.instances[0] as unknown as Element | undefined
-      )?.classList.contains("manga-reader-screen"),
-      "the wheel's container stays still"
-    ).toBe(true);
 
     const view = world.container as HTMLElement;
     const images = () =>
@@ -297,6 +305,11 @@ describe("screen arrival animations", () => {
       );
     wheel();
     await settle();
+    const [first] = animate.mock.instances as unknown as Element[];
+    expect(
+      first?.classList.contains("manga-reader-screen"),
+      "the wheel's container stays still"
+    ).toBe(true);
     expect(
       images(),
       "the wheel turns instead of waiting for the slide"
