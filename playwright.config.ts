@@ -50,8 +50,8 @@ export default defineConfig({
   use: {
     baseURL,
     headless: true,
-    // The system Edge, so no browser download is needed. Change this (or pass
-    // --project) on a machine that does not have it.
+    // The system Edge, so no browser download is needed. Change this channel
+    // on a machine that does not have it.
     channel: "msedge",
     viewport: { width: 1440, height: 900 },
     // Omitted entirely without a key: an empty header is not "no

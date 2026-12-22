@@ -36,4 +36,4 @@ pnpm test:e2e
 ```
 
 The config uses the system Edge (`channel: "msedge"`), so no browser is
-downloaded. Change it, or pass `--project`, on a machine without it.
+downloaded. Change `channel` in `playwright.config.ts` on a machine without it.
