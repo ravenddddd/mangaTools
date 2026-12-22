@@ -305,6 +305,8 @@ export const answers: {
   imageGalleries: { [imageId: string]: string[] };
   /** Throw on a document the fake does not know, rather than answer `{}` */
   strict: boolean;
+  /** Holds the reader's gallery query open while pending */
+  holdReaderGallery: Promise<void> | null;
 } = {
   galleries: [],
   pluginConfig: {},
@@ -317,6 +319,7 @@ export const answers: {
   pluginOperation: null,
   imageGalleries: {},
   strict: true,
+  holdReaderGallery: null,
 };
 
 /** The folder and zip file a physical gallery's scope is built from */
@@ -491,7 +494,7 @@ export const client = {
           },
         ],
       }));
-      return Promise.resolve({
+      const payload = {
         data: {
           findGallery: {
             id: gallery?.id || "",
@@ -508,7 +511,11 @@ export const client = {
           },
           pages: { images: pages },
         },
-      });
+      };
+      if (answers.holdReaderGallery) {
+        return answers.holdReaderGallery.then(() => payload);
+      }
+      return Promise.resolve(payload);
     }
     if (text.includes("findGalleries")) {
       return Promise.resolve({

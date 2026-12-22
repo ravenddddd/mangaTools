@@ -63,6 +63,7 @@ export async function storeOf(galleries: StoreGallery[]): Promise<void> {
 export function resetClient(): void {
   resetPluginSettingsCache();
   resetPendingFields();
+  answers.holdReaderGallery = null;
   answers.galleries = [];
   answers.pluginConfig = {};
   answers.readerGallery = null;

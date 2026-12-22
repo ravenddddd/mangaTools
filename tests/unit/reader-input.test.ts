@@ -15,10 +15,12 @@ import {
   dispatchKey,
   drawn,
   press,
+  settle,
   startReader,
   turn,
 } from "../support/reader";
 import { deactivate } from "../../src/features/lightbox/reader-render";
+import { answers } from "./fakes/plugin-api";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
@@ -111,6 +113,40 @@ describe("the arrows", () => {
     const key = press("ArrowRight");
     expect(key.defaultPrevented, "Stash owns the arrows again").toBe(false);
     expect(drawn()).toStrictEqual(before);
+  });
+
+  it("stay owned while the gallery pages are still loading", async () => {
+    let release!: () => void;
+    answers.holdReaderGallery = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    try {
+      const world = await startReader({
+        galleryId: "49",
+        ids: IDS,
+        at: 1,
+        mode: "double",
+      });
+      expect(world.container, "the pages have not arrived yet").toBeNull();
+      expect(
+        world.box.lightbox.classList.contains("manga-reader-takeover"),
+        "but the lightbox is already claimed"
+      ).toBe(true);
+
+      const arrow = press("ArrowRight");
+      expect(arrow.defaultPrevented, "the arrow is swallowed").toBe(true);
+      expect(arrow.cancelBubble).toBe(true);
+      const shortcut = press("d");
+      expect(
+        shortcut.defaultPrevented,
+        "and Stash's delete shortcut cannot target the hidden image"
+      ).toBe(true);
+      expect(shortcut.cancelBubble).toBe(true);
+    } finally {
+      release();
+      answers.holdReaderGallery = null;
+      await settle(30);
+    }
   });
 });
 
