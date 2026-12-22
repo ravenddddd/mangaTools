@@ -158,7 +158,7 @@ export interface MangaToolsApolloClient {
   /**
    * A mutation, which Apollo also writes into its cache, whatever the mutation
    * asks for. The plugin's own mutations ask for as little as they can: see
-   * {@link MARK_QUERY_TEXT} in `core/mark.ts`.
+   * `MARK_QUERY_TEXT` in `core/mark.ts`.
    */
   mutate(options: {
     mutation: unknown;

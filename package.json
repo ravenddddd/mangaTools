@@ -14,7 +14,7 @@
     "i18n:native": "node tools/sync-native.mjs",
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm build && pnpm test:unit && pnpm lint:py && pnpm typecheck:py && pnpm test:py",
+    "test": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm lint:tsdoc && pnpm build && pnpm test:unit && pnpm lint:py && pnpm typecheck:py && pnpm test:py",
     "dev:install": "node tools/dev-install.mjs",
     "dev:serve": "node tools/dev-install.mjs --serve-only",
     "dev:uninstall": "node tools/dev-install.mjs --uninstall",
@@ -23,7 +23,8 @@
     "test:coverage": "vitest run --coverage",
     "lint:py": "python -m ruff check mangaTools.py backend tests/python",
     "typecheck:py": "python -m mypy",
-    "test:py": "python -m unittest discover -s tests/python -t ."
+    "test:py": "python -m unittest discover -s tests/python -t .",
+    "lint:tsdoc": "pnpm dlx --package typedoc@0.28.20 --package typescript@6.0.3 typedoc --options typedoc.json"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.0",
