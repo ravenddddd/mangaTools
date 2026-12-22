@@ -195,6 +195,7 @@
   "mangaTools.shopLinks.empty": "No shops. Links are left as Stash's own.",
   "mangaTools.shopLinks.icon": "Icon",
   "mangaTools.shopLinks.icon.pick": "Choose file…",
+  "mangaTools.shopLinks.icon.failed": "Could not read that image.",
   "mangaTools.shopLinks.name.required": "Name is a required field",
   "mangaTools.shopLinks.name.taken": "Another shop already has this name",
   "mangaTools.shopLinks.name.unnamed": "Untitled",

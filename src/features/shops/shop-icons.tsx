@@ -1,7 +1,10 @@
 /** Shop icon uploads: reading an image into a 32px PNG data URI. */
 
+/** Upper bound on a source image before it is decoded into an icon */
+const MAX_ICON_BYTES = 2 * 1024 * 1024;
+
 export interface IconRead {
-  /** Resolves with the data URI, or null when cancelled */
+  /** Resolves with the data URI, or null when cancelled or unreadable */
   promise: Promise<string | null>;
   cancel: () => void;
 }
@@ -29,6 +32,14 @@ export function iconFromFile(file: File): IconRead {
     resolve(icon);
   };
 
+  if (file.size > MAX_ICON_BYTES) {
+    finish(null);
+    return {
+      promise,
+      cancel() {},
+    };
+  }
+
   reader = new FileReader();
   reader.onload = () => {
     if (settled) return;
@@ -40,7 +51,7 @@ export function iconFromFile(file: File): IconRead {
       canvas.height = 32;
       const context = canvas.getContext("2d");
       if (!context) {
-        finish("");
+        finish(null);
         return;
       }
       // **Cropped, not squashed.** A 16:9 picture drawn into 32×32 comes out
@@ -48,7 +59,7 @@ export function iconFromFile(file: File): IconRead {
       // that reads as an icon and leaves the aspect ratio alone.
       const source = Math.min(image.naturalWidth, image.naturalHeight);
       if (source <= 0) {
-        finish("");
+        finish(null);
         return;
       }
       const x = (image.naturalWidth - source) / 2;
@@ -56,10 +67,10 @@ export function iconFromFile(file: File): IconRead {
       context.drawImage(image, x, y, source, source, 0, 0, 32, 32);
       finish(canvas.toDataURL("image/png"));
     };
-    image.onerror = () => finish("");
+    image.onerror = () => finish(null);
     image.src = String(reader?.result || "");
   };
-  reader.onerror = () => finish("");
+  reader.onerror = () => finish(null);
   reader.readAsDataURL(file);
 
   return {

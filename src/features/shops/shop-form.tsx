@@ -110,6 +110,7 @@ export function ShopForm(props: {
   useLocale();
   const fileInput = React.useRef<HTMLInputElement | null>(null);
   const upload = React.useRef<IconRead | null>(null);
+  const [iconError, setIconError] = React.useState(false);
   const cancelUpload = () => {
     upload.current?.cancel();
     upload.current = null;
@@ -252,14 +253,19 @@ export function ShopForm(props: {
               input.value = "";
               if (!file) return;
               cancelUpload();
+              setIconError(false);
               const current = iconFromFile(file);
               upload.current = current;
               props.onIconPending?.(true);
               current.promise.then((icon) => {
-                if (icon === null || upload.current !== current) return;
+                if (upload.current !== current) return;
                 upload.current = null;
-                props.onChange((shop) => ({ ...shop, icon }));
                 props.onIconPending?.(false);
+                if (icon === null) {
+                  setIconError(true);
+                  return;
+                }
+                props.onChange((shop) => ({ ...shop, icon }));
               });
             }}
           />
@@ -268,11 +274,17 @@ export function ShopForm(props: {
               variant="secondary"
               onClick={() => {
                 cancelUpload();
+                setIconError(false);
                 props.onChange((shop) => ({ ...shop, icon: "" }));
               }}
             >
               {t("native.actions.remove")}
             </Button>
+          ) : null}
+          {iconError ? (
+            <div className="invalid-feedback d-block">
+              {t("mangaTools.shopLinks.icon.failed")}
+            </div>
           ) : null}
         </div>
       )}

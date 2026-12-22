@@ -41,7 +41,10 @@ function pendingIconUpload() {
     }
     abort(): void {}
   }
-  let image: { onload: (() => void) | null } | null = null;
+  let image: {
+    onload: (() => void) | null;
+    onerror: (() => void) | null;
+  } | null = null;
   class PendingImage {
     naturalWidth = 64;
     naturalHeight = 64;
@@ -72,6 +75,12 @@ function pendingIconUpload() {
       reader.result = "data:image/png;base64,SOURCE";
       reader.onload?.();
       image?.onload?.();
+    },
+    fail() {
+      if (!reader) return;
+      reader.result = "data:image/png;base64,SOURCE";
+      reader.onload?.();
+      image?.onerror?.();
     },
   };
 }
@@ -142,6 +151,29 @@ describe("a shop icon being read", () => {
         .querySelector(".manga-tools-shop-form .manga-tools-shop-icon")
         ?.getAttribute("src")
     ).toBe("data:image/png;base64,ICON");
+  });
+
+  it("keeps the existing icon and reports a failed decode", async () => {
+    settings.shops = [
+      {
+        name: "Example",
+        icon: "data:image/png;base64,OLD",
+        domains: ["example.com"],
+        regexes: [],
+      },
+    ];
+    const upload = pendingIconUpload();
+    const container = openEditor();
+    chooseIcon(container);
+    await act(async () => upload.fail());
+
+    expect(
+      container
+        .querySelector(".manga-tools-shop-form .manga-tools-shop-icon")
+        ?.getAttribute("src"),
+      "a broken image does not clear the icon"
+    ).toBe("data:image/png;base64,OLD");
+    expect(container.textContent).toContain("Could not read that image");
   });
 
   it("does not bring back a row deleted while its icon is decoding", async () => {

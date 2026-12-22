@@ -194,6 +194,7 @@
   "mangaTools.shopLinks.empty": "沒有商店。連結依 Stash 自己的方式顯示。",
   "mangaTools.shopLinks.icon": "圖示",
   "mangaTools.shopLinks.icon.pick": "選擇檔案…",
+  "mangaTools.shopLinks.icon.failed": "無法讀取該圖片。",
   "mangaTools.shopLinks.name.required": "名稱 是必填欄位",
   "mangaTools.shopLinks.name.taken": "已有同名商店",
   "mangaTools.shopLinks.name.unnamed": "（未命名）",
