@@ -12,18 +12,28 @@ type NativeFieldClasses = {
  * Column widths differ between Stash versions, so mirroring the row already on
  * screen keeps this plugin's rows aligned without hard-coding breakpoints.
  */
+const cache = new WeakMap<
+  Element,
+  { group: string; classes: NativeFieldClasses | null }
+>();
+
 export function readNativeFieldClasses(
   anchor: Element | null
 ): NativeFieldClasses | null {
   if (!anchor) return null;
+  const cached = cache.get(anchor);
+  if (cached && cached.group === anchor.className) return cached.classes;
 
   const label = anchor.querySelector("label");
   const control = label?.nextElementSibling;
-  if (!label || !control) return null;
-
-  return {
-    group: anchor.className,
-    label: label.className,
-    control: control.className,
-  };
+  const classes =
+    label && control
+      ? {
+          group: anchor.className,
+          label: label.className,
+          control: control.className,
+        }
+      : null;
+  cache.set(anchor, { group: anchor.className, classes });
+  return classes;
 }

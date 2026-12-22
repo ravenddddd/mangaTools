@@ -233,12 +233,17 @@ export function MangaFieldBlock(props: {
         : "mangaTools.fields.original.on"
   );
 
+  const showGroup = fieldShowing("translationGroup");
+  const showOriginal = fieldShowing("original");
   const currentLanguage = describe(pickLanguage(props.values), intl.locale);
-  let options: MangaToolsOption[] = enabledLanguageOptions(intl.locale);
+  const languageOpen = open && fieldShowing("language");
+  let options: MangaToolsOption[] = languageOpen
+    ? enabledLanguageOptions(intl.locale)
+    : [];
 
   // Keep an unrecognised current value in the list, otherwise picking
   // something else would make it unreachable.
-  if (currentLanguage && !currentLanguage.known) {
+  if (languageOpen && currentLanguage && !currentLanguage.known) {
     options = [languageOptionFor(currentLanguage), ...options];
   }
 
@@ -247,7 +252,10 @@ export function MangaFieldBlock(props: {
     : null;
 
   // The language every group's galleries usually carry, in one walk of the store.
-  const usualLanguages = usualLanguagesOf(store);
+  const usualLanguages =
+    open && (fieldShowing("language") || showGroup)
+      ? usualLanguagesOf(store)
+      : {};
   const usual = usualLanguages[groupKey(translationGroupOf(props.values))];
   const offered = offeredUsualLanguage(usual, currentLanguage?.code);
   const offeredInfo = offered ? describe(offered.code, intl.locale) : null;
@@ -365,24 +373,24 @@ export function MangaFieldBlock(props: {
   const groupName = translationGroupOf(props.values);
 
   // Only this field honours settings.groupOrder; bulk and sidebar keep name order.
-  const known =
-    settings.groupOrder === "use"
-      ? knownTranslationGroupsByUse(intl.locale)
-      : knownTranslationGroups(intl.locale);
-  const groupOptions: MangaToolsGroupOption[] = buildGroupOptions({
-    known,
-    groupName,
-    usualLanguages,
-    currentLanguage: currentLanguage?.code || "",
-    locale: intl.locale,
-  });
+  const groupOptions: MangaToolsGroupOption[] =
+    open && showGroup
+      ? buildGroupOptions({
+          known:
+            settings.groupOrder === "use"
+              ? knownTranslationGroupsByUse(intl.locale)
+              : knownTranslationGroups(intl.locale),
+          groupName,
+          usualLanguages,
+          currentLanguage: currentLanguage?.code || "",
+          locale: intl.locale,
+        })
+      : [];
 
   // Raw and group are two answers to one question, so the raw toggle sits on the
   // group row while both are shown; with the group field off it gets its own
   // switch row. The group box is disabled only while raw is visible, since a
   // hidden raw switch would leave no way out.
-  const showGroup = fieldShowing("translationGroup");
-  const showOriginal = fieldShowing("original");
   const rawShown = showOriginal && isOriginal;
 
   const originalLabel = t("mangaTools.fields.original.raw");
