@@ -469,6 +469,13 @@ export function BulkFieldsRow() {
         bulkState.groupBeforeRaw = null;
       }
 
+      if (next === null && bulkState.group?.kind === "set") {
+        // A pending group requires clearing raw, so the chip cannot cancel that
+        // removal while the group is still waiting to be written.
+        bulkState.original = "notRaw";
+        return;
+      }
+
       bulkState.original = next;
     });
   };
@@ -533,7 +540,7 @@ export function BulkFieldsRow() {
       }
       aria-label={t("mangaTools.fields.original.raw")}
       title={originalTitle}
-      disabled={noLanguage || applying}
+      disabled={noLanguage || applying || bulkState.group?.kind === "set"}
       onClick={cycleOriginal}
     >
       {steakIcon}

@@ -485,6 +485,42 @@ describe("removing a value across a selection", () => {
     });
   });
 
+  it("keeps clearing raw when a pending group is set on a mixed selection", async () => {
+    await openFor(
+      ["1", "2"],
+      [
+        {
+          id: "1",
+          custom_fields: {
+            ...MANGA,
+            "plugin.mangaTools.language": "ja",
+            "plugin.mangaTools.original": "true",
+          },
+        },
+        {
+          id: "2",
+          custom_fields: {
+            ...MANGA,
+            "plugin.mangaTools.language": "ja",
+            "plugin.mangaTools.translationGroup": "Old Group",
+          },
+        },
+      ]
+    );
+    const group = document.querySelector(
+      'select[id="manga_tools_translation_group"]'
+    ) as HTMLSelectElement & { mangaInputChange: (text: string) => void };
+    group.mangaInputChange("New Group");
+    fireEvent.click(
+      document.querySelector(".manga-tools-original") as HTMLElement
+    );
+
+    expect(applyCustomFields()).toStrictEqual({
+      partial: { "plugin.mangaTools.translationGroup": "New Group" },
+      remove: ["plugin.mangaTools.original"],
+    });
+  });
+
   it("sets a group whose name equals the remove sentinel", async () => {
     await openFor(
       ["1"],
