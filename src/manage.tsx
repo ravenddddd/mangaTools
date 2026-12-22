@@ -265,7 +265,7 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
         // Values already in the cache need no replay; the rest go into the form
         // now, so its Save sends them in the whole-map update.
         settlePendingFields(galleryId, current);
-        const applied = applyPendingFields(galleryId, current);
+        const applied = applyPendingFields(galleryId, current, undefined, true);
         if (applied.changed) props.onChange(applied.values);
       }
     }

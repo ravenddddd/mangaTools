@@ -12,88 +12,153 @@ import { pickField, setField } from "./fields";
 
 export type PendingFields = Record<string, string>;
 
-const pendingFields = new Map<string, PendingFields>();
-
-/** A copy of the pending values for this gallery, or null when there are none */
-export function pendingFieldsFor(galleryId: string): PendingFields | null {
-  const pending = pendingFields.get(galleryId);
-  return pending ? { ...pending } : null;
+interface PendingEntry {
+  pending: PendingFields;
+  /** Form values before pending fields were replayed, for rollback */
+  previous: PendingFields;
 }
 
-/** Merges quiet-written values into the gallery's pending record */
+const entries = new Map<string, PendingEntry>();
+
+/**
+ * A copy of the pending values for this gallery.
+ *
+ * @returns The pending map, or null when there are none
+ */
+export function pendingFieldsFor(galleryId: string): PendingFields | null {
+  const entry = entries.get(galleryId);
+  return entry && Object.keys(entry.pending).length
+    ? { ...entry.pending }
+    : null;
+}
+
+/**
+ * Merges quiet-written values into the gallery's pending record.
+ *
+ * @param galleryId - Gallery whose record changes
+ * @param fields - Canonical field names and values written quietly
+ */
 export function recordPendingFields(
   galleryId: string,
   fields: PendingFields
 ): void {
-  const current = pendingFields.get(galleryId);
-  if (!current) {
-    if (Object.keys(fields).length) pendingFields.set(galleryId, { ...fields });
+  const entry = entries.get(galleryId);
+  if (!entry) {
+    if (Object.keys(fields).length) {
+      entries.set(galleryId, {
+        pending: { ...fields },
+        previous: {},
+      });
+    }
     return;
   }
 
-  let next: PendingFields | null = null;
   Object.keys(fields).forEach((name) => {
-    if (current[name] !== fields[name]) {
-      next = next || { ...current };
-      next[name] = fields[name];
-    }
+    if (entry.pending[name] !== fields[name])
+      entry.pending[name] = fields[name];
   });
-  if (next) pendingFields.set(galleryId, next);
 }
 
-/** Drops the named pending fields for this gallery */
+/**
+ * Drops the named pending fields for this gallery.
+ *
+ * @param galleryId - Gallery whose record changes
+ * @param names - Canonical field names to forget
+ */
 export function forgetPendingFields(
   galleryId: string,
   names: readonly string[]
 ): void {
-  const pending = pendingFields.get(galleryId);
-  if (!pending || !names.some((name) => pending[name] !== undefined)) return;
+  const entry = entries.get(galleryId);
+  if (!entry || !names.some((name) => entry.pending[name] !== undefined)) {
+    return;
+  }
 
-  const next = { ...pending };
   names.forEach((name) => {
-    delete next[name];
+    delete entry.pending[name];
+    delete entry.previous[name];
   });
-  if (Object.keys(next).length) pendingFields.set(galleryId, next);
-  else pendingFields.delete(galleryId);
+  if (!Object.keys(entry.pending).length) entries.delete(galleryId);
+}
+
+/**
+ * Drops failed pending fields and returns the values their form held before
+ * replay, so the open form can be restored.
+ *
+ * @param galleryId - Gallery whose record changes
+ * @param fields - Canonical field names and values the failed write sent
+ * @returns Previous form values for fields that had been replayed
+ */
+export function forgetFailedPendingFields(
+  galleryId: string,
+  fields: PendingFields
+): PendingFields {
+  const entry = entries.get(galleryId);
+  if (!entry) return {};
+
+  const previous: PendingFields = {};
+  Object.keys(fields).forEach((name) => {
+    if (entry.pending[name] !== fields[name]) return;
+    if (entry.previous[name] !== undefined) {
+      previous[name] = entry.previous[name];
+      delete entry.previous[name];
+    }
+    delete entry.pending[name];
+  });
+  if (!Object.keys(entry.pending).length) entries.delete(galleryId);
+  return previous;
 }
 
 function forgetMatching(
   galleryId: string,
   matches: (name: string, value: string) => boolean
 ): void {
-  const pending = pendingFields.get(galleryId);
-  if (!pending) return;
-  const names = Object.keys(pending).filter((name) =>
-    matches(name, pending[name])
+  const entry = entries.get(galleryId);
+  if (!entry) return;
+  const names = Object.keys(entry.pending).filter((name) =>
+    matches(name, entry.pending[name])
   );
   if (names.length) forgetPendingFields(galleryId, names);
-}
-
-/** Drops only the named fields still holding the values a failed write sent */
-export function forgetPendingValues(
-  galleryId: string,
-  fields: PendingFields
-): void {
-  forgetMatching(galleryId, (name, value) => fields[name] === value);
 }
 
 /**
  * Drops fields a saved GalleryUpdate has carried: their values are now in the
  * server and in Apollo's cache. A quiet write that arrived while the save was
  * in flight has a different value and stays pending.
+ *
+ * @param galleryId - Gallery whose record changes
+ * @param full - Full custom-fields map from the save
  */
 export function settlePendingFields(galleryId: string, full: unknown): void {
   forgetMatching(galleryId, (name, value) => pickField(full, name) === value);
 }
 
-/** Applies pending values and any extra overrides, returning a new map if changed */
+/** Drops recorded form rollback values for one gallery. */
+export function clearPreviousPendingFields(galleryId: string): void {
+  const entry = entries.get(galleryId);
+  if (entry) entry.previous = {};
+}
+
+/**
+ * Applies pending values and any extra overrides.
+ *
+ * @param galleryId - Gallery whose record is read
+ * @param values - Current form or gallery values
+ * @param extra - Additional overrides ahead of pending values
+ * @param rememberPrevious - Record prior values for failed-write rollback
+ * @returns The updated values and whether anything changed
+ */
 export function applyPendingFields<T>(
   galleryId: string,
   values: T,
-  extra?: PendingFields
+  extra?: PendingFields,
+  rememberPrevious = false
 ): { values: T; changed: boolean } {
-  const pending = pendingFields.get(galleryId);
-  const overrides: PendingFields = { ...(pending ?? {}), ...(extra ?? {}) };
+  let entry = entries.get(galleryId);
+  const overrides: PendingFields = {
+    ...(entry?.pending ?? {}),
+    ...(extra ?? {}),
+  };
   const names = Object.keys(overrides);
   if (!names.length) return { values, changed: false };
 
@@ -101,6 +166,15 @@ export function applyPendingFields<T>(
   let changed = false;
   names.forEach((name) => {
     if (pickField(next, name) !== overrides[name]) {
+      if (rememberPrevious) {
+        if (!entry) {
+          entry = { pending: {}, previous: {} };
+          entries.set(galleryId, entry);
+        }
+        if (entry.previous[name] === undefined) {
+          entry.previous[name] = pickField(values, name);
+        }
+      }
       next = setField(next, name, overrides[name]) as unknown as T;
       changed = true;
     }
@@ -108,7 +182,7 @@ export function applyPendingFields<T>(
   return { values: next, changed };
 }
 
-/** Clears the whole record (tests only) */
+/** Clears the whole record (tests only). */
 export function resetPendingFields(): void {
-  pendingFields.clear();
+  entries.clear();
 }

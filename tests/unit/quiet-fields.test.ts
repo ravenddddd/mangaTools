@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { answers, patches } from "./fakes/plugin-api";
+import { answers, client, patches } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
@@ -36,8 +36,15 @@ function renderForm(
     return null;
   }
   function Host() {
+    const [current, setCurrent] = React.useState(values);
     return patchFor("CustomFieldsInput")(
-      { values, onChange },
+      {
+        values: current,
+        onChange: (next: Record<string, string>) => {
+          setCurrent(next);
+          onChange(next);
+        },
+      },
       Original
     ) as React.ReactElement | null;
   }
@@ -110,5 +117,34 @@ describe("quiet writes and the edit form", () => {
     ).rejects.toThrow("the write was refused");
 
     expect(pendingFieldsFor("1")).toBeNull();
+  });
+
+  it("rolls back a pending value replayed into a form when the write fails", async () => {
+    let reject: (error: Error) => void = () => undefined;
+    vi.spyOn(client, "mutate").mockImplementation(
+      () =>
+        new Promise((_, refuse) => {
+          reject = refuse;
+        })
+    );
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const written: Record<string, string>[] = [];
+
+    const writing = writeQuietly("1", {
+      partial: { [MANGA]: "true" },
+    });
+    renderForm({}, (next) => written.push(next));
+    expect(written[0]?.[MANGA], "the opening form got the pending mark").toBe(
+      "true"
+    );
+
+    reject(new Error("refused"));
+    await expect(writing).rejects.toThrow("refused");
+    await Promise.resolve();
+
+    expect(
+      written[written.length - 1]?.[MANGA] ?? "",
+      "the failed write is removed from the open form"
+    ).toBe("");
   });
 });

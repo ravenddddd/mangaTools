@@ -32,7 +32,11 @@ import {
   writeStoreOptimistically,
 } from "./store";
 import { gqlDoc, requirePluginApi } from "./plugin-api";
-import { forgetPendingValues, recordPendingFields } from "./pending-fields";
+import {
+  clearPreviousPendingFields,
+  forgetFailedPendingFields,
+  recordPendingFields,
+} from "./pending-fields";
 import type { CustomFieldsMap } from "./store";
 
 const _PluginApi = requirePluginApi();
@@ -114,7 +118,19 @@ function rememberQuietly(galleryId: string, fields: unknown): void {
  * that failed does not take a later successful one with it.
  */
 function forgetQuietly(galleryId: string, fields: unknown): void {
-  forgetPendingValues(galleryId, quietFieldsOf(fields));
+  const values = quietFieldsOf(fields);
+  const previous = forgetFailedPendingFields(galleryId, values);
+
+  const form = editFormFor(galleryId);
+  if (!form || Object.keys(previous).length === 0) return;
+  let next = form.values;
+  let changed = false;
+  Object.keys(previous).forEach((name) => {
+    if (pickField(next, name) !== values[name]) return;
+    next = setField(next, name, previous[name]);
+    changed = true;
+  });
+  if (changed) form.onChange(next);
 }
 
 /**
@@ -332,5 +348,8 @@ export const writeChapters = (
  * writes into a form that is no longer there.
  */
 export function setEditForm(form: typeof editForm): void {
+  if (form && editForm && editForm.galleryId !== form.galleryId) {
+    clearPreviousPendingFields(editForm.galleryId);
+  }
   editForm = form;
 }
