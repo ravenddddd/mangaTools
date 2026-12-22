@@ -292,6 +292,7 @@ function paintCurlShadow(
 
 /** Whether this 2D context understands `filter: blur()` */
 function canvasSupportsBlur(ctx: CanvasRenderingContext2D): boolean {
+  if (!("filter" in ctx)) return false;
   try {
     ctx.filter = "blur(1px)";
     const supported = ctx.filter === "blur(1px)";
