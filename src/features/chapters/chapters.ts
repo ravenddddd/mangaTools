@@ -440,10 +440,15 @@ export function moveChapterStart(
 
   const runs = placed.map((entry, i) => ({
     title: entry.chapter.title,
-    pages: order.slice(
-      entry.at,
-      i + 1 < placed.length ? placed[i + 1].at : order.length
-    ),
+    pages: [
+      ...order.slice(
+        entry.at,
+        i + 1 < placed.length ? placed[i + 1].at : order.length
+      ),
+      ...entry.chapter.pages.filter(
+        (id) => position(id) === Number.MAX_SAFE_INTEGER
+      ),
+    ],
   }));
 
   const unplaced = chapters.filter(

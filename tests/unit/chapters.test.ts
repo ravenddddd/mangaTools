@@ -306,6 +306,18 @@ describe("editing a list, as arithmetic", () => {
     expect(moveChapterStart(list(), order, "4", "99")).toBeNull();
   });
 
+  it("keeps pages outside the order when moving a start", () => {
+    const order5 = ["1", "2", "3", "4", "5"];
+    const listWithStale = [
+      { title: "A", pages: ["1", "2", "stale-a"] },
+      { title: "B", pages: ["4", "5", "stale-b"] },
+    ];
+    expect(moveChapterStart(listWithStale, order5, "1", "3")).toStrictEqual([
+      { title: "A", pages: ["3", "stale-a"] },
+      { title: "B", pages: ["4", "5", "stale-b"] },
+    ]);
+  });
+
   it("removes the chapter beginning at a page and releases its pages", () => {
     const removed = removeChapterStartingAt(list(), order, "4");
     expect(
