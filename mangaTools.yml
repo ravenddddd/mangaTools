@@ -11,9 +11,9 @@
 # how the reader is set up — one page or two, the fade, the cover on its own — which
 # belongs beside the lightbox options it sits with; that half's settings are stored
 # as one JSON string in `readerSettings` below, so that every browser reads the same
-# way. See src/lightbox/settings.ts.
+# way. See src/core/settings/reader.ts.
 name: Manga Tools
-description: Manages manga galleries in Stash — language, censorship and translation group — and reads them two pages at a time.
+description: Manga library tools for Stash, with fields, shop links, chapters, physical-page reading and a configurable single, double or scroll reader.
 # Shown as the link button beside the plugin in Settings → Plugins.
 url: https://github.com/ravenddddd/mangaTools
 version: 0.10.130

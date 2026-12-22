@@ -1,7 +1,7 @@
 {
   "id": "mangaTools",
   "name": "Manga Tools",
-  "description": "Manages manga galleries in Stash — language, censorship and translation group — and reads them two pages at a time.",
+  "description": "Manga library tools for Stash, with fields, shop links, chapters, physical-page reading and a configurable single, double or scroll reader.",
   "buildCommand": "pnpm build",
   "distDir": "dist",
   "manifest": "mangaTools.yml",

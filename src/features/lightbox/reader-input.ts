@@ -151,14 +151,13 @@ export function onKeyDown(event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (keysBelongTo(event.target as HTMLElement | null)) return;
 
-  // **Stash 0.32 gives its lightbox a `d d` delete shortcut.** In takeover mode
+  // **Stash gives its lightbox a `d d` delete shortcut.** In takeover mode
   // Stash's carousel is not what is on screen: its index stays where the plugin
   // handed the list over while the reader advances its own `place`, so the second
   // `d` would open Stash's delete dialog on a different image from the one being
   // read — and the dialog deletes what it names. The plugin has no delete of its
   // own, so the key is swallowed rather than misdirected; a reader who wants it can
-  // read with Stash's lightbox. Nothing is bound to `d` on 0.31.1, so this is inert
-  // there, and a focused text control keeps its own keys.
+  // read with Stash's lightbox. A focused text control keeps its own keys.
   if (event.key === "d" || event.key === "D") {
     event.preventDefault();
     event.stopPropagation();

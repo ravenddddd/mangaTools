@@ -135,12 +135,6 @@ export function decorateShopUrls(form: Element, sync = true): void {
       host = document.createElement("div");
       host.className = "input-group-prepend " + PREFIX;
       const root = mountRoot(host);
-      if (!root) {
-        console.error(
-          "[mangaTools] ReactDOMClient is unavailable, so the shop link head cannot render"
-        );
-        continue;
-      }
       entry = { root };
       roots.set(host, entry);
       group.insertBefore(host, group.children[0] || null);

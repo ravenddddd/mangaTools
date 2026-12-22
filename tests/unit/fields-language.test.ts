@@ -10,18 +10,15 @@ import { noLanguageMark } from "../../src/features/fields/language";
 
 const api = window.PluginApi as {
   libraries: { FontAwesomeSolid: Record<string, unknown> };
-  components: { Icon: unknown };
 };
 const libraries = api.libraries.FontAwesomeSolid;
 const glyph = libraries.faCommentSlash;
-const Icon = api.components.Icon;
 
 const draw = () =>
   render(React.createElement(React.Fragment, null, noLanguageMark("zxx")));
 
 afterEach(() => {
   libraries.faCommentSlash = glyph;
-  api.components.Icon = Icon;
   settings.showFlags = true;
 });
 
@@ -30,15 +27,11 @@ describe("noLanguageMark", () => {
     expect(draw().container.firstChild).toBeTruthy();
   });
 
-  it("draws nothing when the glyph or Icon is missing, or flags are off", () => {
+  it("draws nothing when the glyph is missing or flags are off", () => {
     delete libraries.faCommentSlash;
     expect(draw().container.firstChild).toBeNull();
 
     libraries.faCommentSlash = glyph;
-    api.components.Icon = undefined;
-    expect(draw().container.firstChild).toBeNull();
-
-    api.components.Icon = Icon;
     settings.showFlags = false;
     expect(draw().container.firstChild).toBeNull();
   });

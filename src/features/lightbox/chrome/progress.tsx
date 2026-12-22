@@ -232,7 +232,6 @@ let latest: ProgressState | null = null;
 let host: HTMLElement | null = null;
 let owner: Element | null = null;
 let root: ReactRoot | null = null;
-let failureReported = false;
 let bar: HTMLElement | null = null;
 let track: HTMLElement | null = null;
 
@@ -461,7 +460,6 @@ export function ensureProgress(
   lightbox: Element,
   state: ProgressState
 ): HTMLElement | null {
-  if (failureReported) return null;
   latest = state;
 
   // A gallery of one page has no progress to show, and a bar across the bottom of a
@@ -479,19 +477,8 @@ export function ensureProgress(
     return owner === lightbox ? bar : null;
   }
 
-  if (!host) build();
-  if (!host) return null;
-  if (!root) {
-    root = mountRoot(host);
-    if (!root) {
-      host = null;
-      failureReported = true;
-      console.error(
-        "[mangaReader] ReactDOMClient is unavailable, so the progress bar cannot render"
-      );
-      return null;
-    }
-  }
+  const barHost = host ?? build();
+  if (!root) root = mountRoot(barHost);
 
   // React owns the lightbox's children and can take this row away with them; the
   // observer puts it back, the same way the pages' container is put back.
@@ -499,7 +486,7 @@ export function ensureProgress(
   owner = lightbox;
   update(state);
 
-  return bar ?? host;
+  return bar ?? barHost;
 }
 
 /** Takes the bar away, with the lightbox it belonged to */
@@ -641,13 +628,14 @@ export function placeVerticalBar(
 }
 
 /** The host the bar's React root renders into, once per lightbox */
-function build(): void {
+function build(): HTMLElement {
   host = document.createElement("div");
   host.style.display = "contents";
   // Asleep to begin with: a lightbox that has just opened has said nothing yet, and a
   // bar that appears over the picture with it is a bar to be got rid of before the
   // picture can be read. What wakes it is the pointer reaching it, or a turn.
   asleep = true;
+  return host;
 }
 
 /**

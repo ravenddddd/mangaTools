@@ -11,7 +11,7 @@ import type { ReactElement } from "react";
 import { settings } from "@/core/settings";
 import { isNoLanguage, languageOptions } from "@/core/languages";
 import { t } from "@/i18n";
-import { hasIcon, Icon, solidGlyph } from "@/native/stash";
+import { Icon, solidGlyph } from "@/native/stash";
 import type { MangaToolsUsualLanguage } from "@/core/plugin-api";
 
 /**
@@ -32,9 +32,8 @@ export function Flag(props: { flag: string; className?: string }) {
 /**
  * The mark for "no linguistic content", drawn where a language draws its flag.
  *
- * Returns null for every other value, when flags are off, or when the glyph or
- * Icon is unavailable — callers use the null check to decide whether a mark was
- * drawn.
+ * Returns null for every other value, when flags are off, or when the glyph is
+ * unavailable — callers use the null check to decide whether a mark was drawn.
  */
 export function noLanguageMark(
   code: string,
@@ -42,7 +41,6 @@ export function noLanguageMark(
 ): ReactElement | null {
   if (!settings.showFlags || !isNoLanguage(code)) return null;
 
-  if (!hasIcon()) return null;
   const glyph = solidGlyph("faCommentSlash");
   if (!glyph) return null;
 

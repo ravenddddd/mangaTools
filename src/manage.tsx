@@ -65,7 +65,6 @@
  */
 import { React } from "@/ui/react";
 import "./core/fields";
-import { requirePluginApi } from "./core/plugin-api";
 import { DialogFilterCards } from "./features/filters/dialog-cards";
 import { registerDialogCriterionOptions } from "./features/filters/filter-registration";
 import { ListTagRemoval } from "./features/filters/filter-tags";
@@ -107,11 +106,6 @@ import {
   isOwnField,
   setField,
 } from "./core/fields";
-
-// Throws if Stash has not injected its API, the one thing that can go wrong at
-// load time. Binding the result once gives every reference below a
-// non-optional type without a single non-null assertion later on.
-const PluginApi = requirePluginApi();
 
 /**
  * Pulls the original component out of a patch.instead callback's arguments.
@@ -155,15 +149,6 @@ function findFilter(node: ReactNode): MangaToolsFilterModel | null {
 
   return findFilter(props.children);
 }
-
-/** Whether this Stash has the sidebar patch container the sections mount through */
-function hasSidebarSectionsContainer(): boolean {
-  const components = PluginApi.components as { [name: string]: unknown };
-  return !!components && !!components["FilteredGalleryList.SidebarSections"];
-}
-
-/** Whether the missing-sidebar-container error has been logged already */
-let warnedMissingSidebarContainer = false;
 
 // 1. The badge on the bottom of the gallery card cover.
 //
@@ -518,20 +503,6 @@ registerPatch("after", "FilteredGalleryList.SidebarSections", (...args) => {
 registerPatch("after", "FilteredGalleryList", (...args) => {
   const result = resultFrom(args);
   noteFired("FilteredGalleryList");
-
-  // The container the sections are mounted through, checked here rather than at
-  // load: components are registered as their module loads, and this one may not
-  // exist yet when the plugin does. Rendering the list is the proof that its
-  // module is loaded, and a Stash without it — it arrived in v0.31 — would
-  // otherwise lose the three sections without a word.
-  if (!warnedMissingSidebarContainer && !hasSidebarSectionsContainer()) {
-    warnedMissingSidebarContainer = true;
-    console.error(
-      "[mangaTools] this Stash has no FilteredGalleryList.SidebarSections, so " +
-        "the language, censorship and manga filter sections are unavailable. " +
-        "Stash v0.31 added the patch container they are mounted through."
-    );
-  }
 
   publishSidebarFilter(findFilter(result));
   return result;

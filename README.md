@@ -1,9 +1,9 @@
 # Manga Tools
 
 One Stash plugin for managing a manga library and reading it. It adds manga
-fields to Stash's own gallery surfaces and replaces the lightbox for marked
-galleries with a reader that handles single pages, double-page spreads and a
-continuous scroll mode.
+fields, shop links and chapter tools to Stash's gallery surfaces, and replaces
+the lightbox for marked galleries with a configurable single-page, double-page
+or continuous-scroll reader.
 
 It does not modify Stash core code. Everything goes through the UI plugin API,
 so Stash upgrades do not produce merge conflicts.
@@ -36,7 +36,7 @@ so Stash upgrades do not produce merge conflicts.
 
 ## Requirements
 
-- **Stash 0.31.1 or later** (developed and tested on 0.32).
+- **Stash 0.32 or later.**
 - **Python 3** for the plugin's Stash task (surveying and clearing the plugin's
   fields). The plugin itself has no Python package dependencies.
 - Node.js and pnpm are only needed for development.

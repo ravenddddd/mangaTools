@@ -87,13 +87,11 @@ export const MAX_REINSERTS = 8;
  * gallery they came from. So a path change under an open lightbox is that lightbox's
  * cue to close, through the same Escape Stash's own close runs.
  *
- * **Back is no longer this one's business (0.32).** Stash now gives its lightbox a
- * history entry of its own and closes it on `popstate`; Back pops that entry without
- * changing the pathname, so this handler never sees it and the overlay goes with the
- * lightbox Stash closed. On 0.31.1 Back *did* move the page, and this was the close
- * that stopped the lightbox being left behind — it is still needed on 0.32 for
- * navigation, which Stash does not close (a router push fires no `popstate`, and the
- * provider sits above the routes).
+ * **Back is not this handler's business.** Stash gives its lightbox a history entry
+ * of its own and closes it on `popstate`; Back pops that entry without changing the
+ * pathname, so this handler never sees it and the overlay goes with the lightbox
+ * Stash closed. It is still needed for navigation, which Stash does not close (a
+ * router push fires no `popstate`, and the provider sits above the routes).
  *
  * A change of *query* is not a move: the Images list re-sorts by writing `sortby`
  * into the URL with the lightbox open, and closing it there would be closing it for

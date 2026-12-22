@@ -179,7 +179,7 @@ function cleanupRoot(): void {
   mounted = null;
 }
 
-function ensureRoot(panel: HTMLElement): ReactRoot | null {
+function ensureRoot(panel: HTMLElement): ReactRoot {
   if (hostIn(panel) && mounted) return mounted.root;
 
   cleanupRoot();
@@ -188,13 +188,6 @@ function ensureRoot(panel: HTMLElement): ReactRoot | null {
   host.className = "manga-reader-chapters-root";
   panel.appendChild(host);
   const root = mountRoot(host);
-  if (!root) {
-    host.remove();
-    console.error(
-      "[mangaReader] ReactDOMClient is unavailable, so the Chapters tab cannot render"
-    );
-    return null;
-  }
   mounted = { panel, host, root };
   return root;
 }
@@ -214,16 +207,14 @@ function render(panel: HTMLElement, gallery: ChaptersInHand): void {
 
   const root = ensureRoot(panel);
   renderedGalleryId = gallery.id;
-  if (root) {
-    const Guard = guardedBlock();
-    flushSyncWork(() =>
-      root.render(
-        <Guard key={gallery.id} name="chapters tab">
-          <ChaptersPanel />
-        </Guard>
-      )
-    );
-  }
+  const Guard = guardedBlock();
+  flushSyncWork(() =>
+    root.render(
+      <Guard key={gallery.id} name="chapters tab">
+        <ChaptersPanel />
+      </Guard>
+    )
+  );
 }
 
 /**
@@ -281,12 +272,6 @@ function ensureBulkButton(owner: Element | null): void {
     host.style.display = "contents";
     host.setAttribute(BULK_HOST, "");
     const root = mountRoot(host);
-    if (!root) {
-      console.error(
-        "[mangaReader] ReactDOMClient is unavailable, so the bulk chapter button cannot render"
-      );
-      return;
-    }
     bulkHost = host;
     bulkRoot = root;
   }

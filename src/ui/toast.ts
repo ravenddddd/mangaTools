@@ -14,31 +14,22 @@ type ToastVariant = "success" | "danger";
 
 let currentToast: MangaToolsToast | null = null;
 
-/**
- * Patches the hook into the tree once. A Stash without `useToast` simply gets
- * no toasts; nothing else depends on the bridge.
- */
+/** Patches the hook into the tree once */
 export function installToastBridge(): void {
-  try {
-    const useToast = requirePluginApi().hooks?.useToast;
-    if (typeof useToast !== "function") return;
-    const readToast = useToast;
+  const useToast = requirePluginApi().hooks.useToast;
 
-    function ToastBridge(): null {
-      const toastApi = readToast();
-      React.useEffect(() => {
-        currentToast = toastApi;
-        return () => {
-          if (currentToast === toastApi) currentToast = null;
-        };
-      }, [toastApi]);
-      return null;
-    }
-
-    prependAppChild(() => React.createElement(ToastBridge, null));
-  } catch (e) {
-    console.warn("[mangaTools] toast bridge unavailable:", e);
+  function ToastBridge(): null {
+    const toastApi = useToast();
+    React.useEffect(() => {
+      currentToast = toastApi;
+      return () => {
+        if (currentToast === toastApi) currentToast = null;
+      };
+    }, [toastApi]);
+    return null;
   }
+
+  prependAppChild(() => React.createElement(ToastBridge, null));
 }
 
 /** Shows a toast, or drops it while the bridge has not mounted yet. */

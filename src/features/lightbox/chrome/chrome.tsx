@@ -25,7 +25,6 @@ interface Active {
 }
 
 let active: Active | null = null;
-let failureReported = false;
 
 function renderActive(): void {
   if (!active) return;
@@ -48,8 +47,7 @@ function cleanup(): void {
 export function ensureChrome(
   lightbox: Element,
   state: ChromeState
-): HTMLElement | null {
-  if (failureReported) return null;
+): HTMLElement {
   if (
     active &&
     active.lightbox === lightbox &&
@@ -65,13 +63,6 @@ export function ensureChrome(
   const host = document.createElement("div");
   host.className = "Lightbox-header manga-reader-chrome";
   const root = mountRoot(host);
-  if (!root) {
-    failureReported = true;
-    console.error(
-      "[mangaReader] ReactDOMClient is unavailable, so the reader header cannot render"
-    );
-    return null;
-  }
 
   const stash = lightbox.querySelector(
     ".Lightbox-header:not(.manga-reader-chrome)"

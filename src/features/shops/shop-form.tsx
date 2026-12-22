@@ -32,7 +32,7 @@ export function AddShopMenu(props: {
 
   // A DOM node rather than the Button itself: react-bootstrap 1.x checks the
   // target with `findDOMNode` for a component, and that is on its way out in the
-  // React Stash 0.32 runs. A wrapper span is the element it needs either way.
+  // React Stash runs. A wrapper span is the element it needs either way.
   const button = React.useRef<HTMLElement | null>(null);
   const [open, setOpen] = React.useState(false);
 

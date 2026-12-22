@@ -5,7 +5,7 @@ import { describe, findCanonical } from "@/core/languages";
 import { requirePluginApi } from "@/core/plugin-api";
 import { languageChip } from "@/features/fields/language";
 import { MangaIcon } from "@/features/icons/icons";
-import { Icon, hasIcon, solidGlyph, useIntl } from "@/native/stash";
+import { Icon, solidGlyph, useIntl } from "@/native/stash";
 
 /** Which part of the example card a setting's help panel is about */
 export type HelpExample = "badge" | "mark";
@@ -53,11 +53,10 @@ let gridCardLoad: Promise<void> | null = null;
 function loadGridCard(): Promise<void> {
   const api = requirePluginApi();
   if (api.components.GridCard) return Promise.resolve();
-  const galleries = api.loadableComponents?.Galleries;
-  const loadComponents = api.utils?.loadComponents;
-  if (!galleries || !loadComponents) return Promise.resolve();
+  const galleries = api.loadableComponents.Galleries;
+  if (!galleries) return Promise.resolve();
   if (!gridCardLoad) {
-    gridCardLoad = loadComponents([galleries]).catch((e: unknown) => {
+    gridCardLoad = api.utils.loadComponents([galleries]).catch((e: unknown) => {
       gridCardLoad = null;
       console.error(
         "[mangaTools] could not load Stash's card component for the help example:",
@@ -264,7 +263,7 @@ export function HelpIcon(props: { text: string; example: HelpExample }) {
           if (!hovering.current) settle(false);
         }}
       >
-        {icon && hasIcon() ? <Icon icon={icon} /> : "?"}
+        {icon ? <Icon icon={icon} /> : "?"}
       </button>
       {show && trigger.current && Overlay && Popover ? (
         <Overlay

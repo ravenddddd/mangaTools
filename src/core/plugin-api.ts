@@ -14,12 +14,7 @@
  * UI plugin API is possible but pointless: an inaccurate declaration is worse
  * than none, since it would type-check code that fails at runtime.
  */
-import type {
-  ComponentType,
-  ReactElement,
-  ReactNode,
-  ReactPortal,
-} from "react";
+import type { ComponentType, ReactNode, ReactPortal } from "react";
 
 /** One entry of the language table in languages.ts */
 export interface MangaToolsLanguage {
@@ -150,12 +145,8 @@ export interface MangaToolsIntl {
     descriptor: { id: string; defaultMessage?: string },
     values?: { [name: string]: unknown }
   ): string;
-  /**
-   * The line above an image list is worded with the locale's own digits and
-   * separators, because Stash's is. Optional: an engine without it writes the
-   * bare digits rather than failing.
-   */
-  formatNumber?(value: number): string;
+  /** The line above an image list uses the locale's own digits and separators. */
+  formatNumber(value: number): string;
 }
 
 /** The slice of the Apollo client this plugin uses */
@@ -358,16 +349,13 @@ export type MangaToolsLightboxShow = (props: {
   initialIndex?: number;
   showNavigation?: boolean;
   /**
-   * **The slideshow is stopped on the way in.** Stash 0.32 lets a gallery card open
+   * **The slideshow is stopped on the way in.** Stash lets a gallery card open
    * the lightbox with the slideshow already running (`autostartGallerySlideshow`,
    * opened straight from the galleries page, #7035): its provider keeps advancing
    * Stash's own carousel under whatever a plugin drew. The reader replaces the
    * carousel, so that timer is a hidden thing moving underneath it — and when it
    * crosses a page boundary Stash unmounts the display the reader's container lives
-   * in. Sending both false is the takeover asking for a still carousel. 0.31.1 has
-   * the same `slideshowEnabled` in its state and its own timer, so it stops there
-   * too; `slideshowAutostart` is merged into a state that has no such field, which
-   * is harmless.
+   * in. Sending both false is the takeover asking for a still carousel.
    */
   slideshowEnabled?: boolean;
   slideshowAutostart?: boolean;
@@ -405,7 +393,7 @@ export interface IPluginApi {
   };
 
   /** Lazy route chunks, for loading components they register. */
-  loadableComponents?: {
+  loadableComponents: {
     Galleries?: () => Promise<unknown>;
   };
 
@@ -415,19 +403,14 @@ export interface IPluginApi {
       container: Element,
       key?: string | number | null
     ): ReactPortal;
-    /**
-     * `react-dom`'s legacy render entry. Optional, but no longer called:
-     * plugin roots mount through `ReactDOMClient` (see `mountRoot` in
-     * `ui/react.ts`).
-     */
-    render?: (element: ReactElement, container: Element) => unknown;
+    flushSync(update: () => void): void;
   };
   /**
-   * `react-dom/client`, which Stash 0.32 hands over. Only `createRoot` is used:
+   * `react-dom/client`, which Stash hands over. Only `createRoot` is used:
    * the plugin mounts its components into hosts it creates, and one root per
    * host is required by React 18.
    */
-  ReactDOMClient?: {
+  ReactDOMClient: {
     createRoot(container: Element): {
       render(node: ReactNode): void;
       unmount(): void;
@@ -518,7 +501,7 @@ export interface IPluginApi {
 
   utils: {
     /** Loads lazy route chunks so their registered components exist. */
-    loadComponents?(components: Array<() => Promise<unknown>>): Promise<void>;
+    loadComponents(components: Array<() => Promise<unknown>>): Promise<void>;
     StashService: {
       getClient(): MangaToolsApolloClient;
       useConfigurePlugin(): [MangaToolsConfigurePluginFn];
@@ -542,8 +525,8 @@ export interface IPluginApi {
    */
   hooks: {
     useLightbox(state?: unknown): MangaToolsLightboxShow;
-    /** Stash's toast API; optional, since an older Stash may not expose it. */
-    useToast?(): MangaToolsToast;
+    /** Stash's toast API */
+    useToast(): MangaToolsToast;
   };
 
   patch: {

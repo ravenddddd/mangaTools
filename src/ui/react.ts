@@ -10,8 +10,8 @@ import type * as ReactTypes from "react";
 
 interface PluginApiLike {
   React?: typeof ReactTypes;
-  ReactDOM?: { flushSync?(update: () => void): void };
-  ReactDOMClient?: {
+  ReactDOM: { flushSync(update: () => void): void };
+  ReactDOMClient: {
     createRoot(container: Element): {
       render(node: unknown): void;
       unmount(): void;
@@ -38,20 +38,20 @@ export interface ReactRoot {
   unmount(): void;
 }
 
-/** Mounts a React root on `host`, or returns null when Stash offers no client */
-export function mountRoot(host: Element): ReactRoot | null {
+/** Mounts a React root on `host` */
+export function mountRoot(host: Element): ReactRoot {
   const client = getReactDOMClient();
-  if (!client) return null;
+  if (!client) {
+    throw new Error(
+      "[mangaTools] Stash PluginApi.ReactDOMClient is unavailable"
+    );
+  }
   return client.createRoot(host);
 }
 
-/**
- * Runs `update` and, when react-dom can, lets React commit it before returning.
- */
+/** Runs `update` and lets React commit it before returning */
 export function flushSyncWork(update: () => void): void {
-  const flush = pluginApi()?.ReactDOM?.flushSync;
-  if (typeof flush === "function") flush(update);
-  else update();
+  pluginApi()?.ReactDOM.flushSync(update);
 }
 
 /** A forwarding object so `React.createElement` and hooks resolve at call time. */

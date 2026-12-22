@@ -104,10 +104,8 @@ const listProps = (over: Partial<ListProps> = {}): ListProps => ({
     searchTerm: "",
     criteria: [],
   },
-  // What Stash passes. `pageCount` is the one count 0.31.1 and 0.32 both give
-  // (`totalCount` arrived in 0.32; the expansion keeps it only as a fallback).
+  // What Stash passes.
   pageCount: 2,
-  totalCount: 3,
   selectedIds: SELECTED,
   images: [],
   onSelectChange: () => undefined,
@@ -222,19 +220,13 @@ describe("one physical page", () => {
   });
 
   it("keeps a page size of one, with the remainder on the last page", () => {
-    // The bug this pins: the plan used to be derived from `totalCount`, which this
-    // Stash does not pass to `ImageList` — the count became 1, every file landed on
-    // one page, and `perPage=1` did nothing.
     const filter = {
       sortBy: "path",
       sortDirection: "ASC",
       currentPage: 1,
       itemsPerPage: 1,
     };
-    const first = expandPhysicalPage(
-      listProps({ filter, pageCount: 3, totalCount: undefined }),
-      GRID
-    );
+    const first = expandPhysicalPage(listProps({ filter, pageCount: 3 }), GRID);
 
     expect(first?.perPage).toBe(1);
     expect(
@@ -247,7 +239,6 @@ describe("one physical page", () => {
       listProps({
         filter: { ...filter, currentPage: 3, searchTerm: "", criteria: [] },
         pageCount: 3,
-        totalCount: undefined,
       }),
       GRID
     );

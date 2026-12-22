@@ -80,23 +80,12 @@ export function regularGlyph(name: string): unknown {
   return libraries()?.FontAwesomeRegular?.[name] ?? null;
 }
 
-/**
- * Stash's `Icon` wrapper, from the components Stash has registered.
- *
- * Optional on an old Stash: a missing Icon draws nothing rather than taking
- * the component down.
- */
+/** Stash's `Icon` wrapper, from the components Stash has registered */
 export function Icon(props: AnyProps): ReactElement | null {
-  const api = requirePluginApi();
-  const Component = api.components?.Icon as AnyComponent | undefined;
-  return Component && props.icon != null
+  const Component = requirePluginApi().components.Icon as AnyComponent;
+  return props.icon != null
     ? React.createElement(Component as never, props as never)
     : null;
-}
-
-/** Whether Stash's `Icon` wrapper is available to draw with. */
-export function hasIcon(): boolean {
-  return Boolean(requirePluginApi().components?.Icon);
 }
 
 /**

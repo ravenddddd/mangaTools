@@ -113,7 +113,7 @@ describe("handing the reader's list to Stash's lightbox", () => {
 
     expect(
       last().slideshowEnabled,
-      "0.32 can open with its slideshow running"
+      "Stash can open with its slideshow running"
     ).toBe(false);
     expect(last().slideshowAutostart).toBe(false);
   });

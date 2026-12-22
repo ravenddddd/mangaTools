@@ -184,11 +184,7 @@ function load(galleryId: string): Promise<GalleryFileList> {
 /**
  * Stash's page count, with the files laid into it at the chosen page size.
  *
- * `imagePages` is **Stash's own count**, taken from the `pageCount` prop — not
- * derived from a total. **0.31.1 does not pass a `totalCount` to `ImageList` at
- * all** (0.32 does), and deriving the count from `undefined` made it 1, which put
- * every file on one page: the page-size selector did nothing. `pageCount` is the
- * one prop both versions give, so it is what this plans with.
+ * `imagePages` is **Stash's own count**, taken from the `pageCount` prop.
  *
  * The page size is the reader's, exactly: pages 1 … P−1 hold `userPerPage` files
  * and the **last page takes the remainder**. Stash's count is the ceiling
@@ -233,8 +229,7 @@ export function physicalIndexRange(
  *
  * `formatNumber` is react-intl's own formatter, which the interface did not need
  * until this line: the plugin's catalogs are plain lookups with no number
- * formatting. Falls back to the bare digits where an older React Intl has none —
- * the same text with no thousands separator.
+ * formatting.
  */
 export function physicalIndexText(
   intl: MangaToolsIntl,
@@ -244,16 +239,12 @@ export function physicalIndexText(
   pages: number
 ): string {
   const range = physicalIndexRange(page, perPage, total, pages);
-  const number = (value: number) =>
-    typeof intl.formatNumber === "function"
-      ? intl.formatNumber(value)
-      : String(value);
   return (
-    number(range.first) +
+    intl.formatNumber(range.first) +
     "-" +
-    number(range.last) +
+    intl.formatNumber(range.last) +
     " of " +
-    number(Math.max(0, Math.floor(total) || 0))
+    intl.formatNumber(Math.max(0, Math.floor(total) || 0))
   );
 }
 
@@ -361,6 +352,7 @@ interface ImageListProps {
     itemsPerPage?: number;
   };
   images?: Occurrence[];
+  /** Written back to the wrapped list as the occurrence total; not read here. */
   totalCount?: number;
   pageCount?: number;
   selectedIds?: Set<string>;
@@ -474,13 +466,8 @@ export function expandPhysicalPage(
 
   const userPerPage = Math.max(1, Number(filter?.itemsPerPage) || 100);
 
-  // Stash's page count as it passed it to the list. `totalCount` is only a
-  // fallback: this Stash gives `ImageList` a `pageCount` and no total.
-  const stashedPages = Number(props.pageCount) || 0;
-  const imagePages =
-    stashedPages > 0
-      ? stashedPages
-      : Math.max(1, Math.ceil((Number(props.totalCount) || 0) / userPerPage));
+  // Stash's page count as it passed it to the list.
+  const imagePages = Number(props.pageCount) || 1;
 
   const plan = physicalPagePlan(imagePages, userPerPage, grid.total);
   const wanted = Number(filter?.currentPage) || 1;
@@ -586,12 +573,10 @@ function registerListPatch(): void {
     // results are the honest ones), and `pageCount` is the page count it plans
     // with. Omitted, a filter change leaves every dependency identical and the
     // memo keeps the answer from the other state — the search is ignored, or a
-    // cleared one stays ignored. `pageCount` is the one count 0.31.1 and 0.32 both
-    // pass, so `totalCount` (0.32 only) cannot stand in for it.
+    // cleared one stays ignored.
     const searchTerm = filter?.searchTerm;
     const criteriaCount = filter?.criteria?.length ?? 0;
     const pageCount = props.pageCount;
-    const totalCount = props.totalCount;
     const selectedIds = props.selectedIds;
 
     // **The selection handler is read through a ref, not a dependency.** It is a
@@ -625,7 +610,6 @@ function registerListPatch(): void {
         searchTerm,
         criteriaCount,
         pageCount,
-        totalCount,
         selectedIds,
         selectImage,
       ]

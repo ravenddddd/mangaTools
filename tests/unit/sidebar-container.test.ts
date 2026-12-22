@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The sidebar's patch container: which sections go in, in what order, and what
- * happens on a Stash that has no container to put them in.
+ * The sidebar's patch container: which sections go in, in what order, and the
+ * gallery-list patch that publishes the filter they read.
  *
  * Ported from the gating and container blocks of `tests/sections/06-sidebar.js`.
  * The container is handed nothing but its children, so a test hands it children
@@ -10,7 +10,7 @@
  * function from `(props, output)` to an element tree, and what it returns is the
  * whole question.
  */
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { patches } from "./fakes/plugin-api";
@@ -121,44 +121,7 @@ describe("the sidebar container", () => {
   });
 });
 
-describe("a Stash without the sidebar container", () => {
-  beforeAll(() => {
-    // The fake has no such component registered, which is the point: the patch
-    // would register happily and never fire, and the sections would vanish
-    // without a word.
-    delete (
-      window as unknown as {
-        PluginApi: { components: Record<string, unknown> };
-      }
-    ).PluginApi.components["FilteredGalleryList.SidebarSections"];
-  });
-
-  it("says so once, when the gallery list first renders", () => {
-    const complaints: string[] = [];
-    const spy = vi
-      .spyOn(console, "error")
-      .mockImplementation((...args: unknown[]) => {
-        complaints.push(args.map(String).join(" "));
-      });
-    try {
-      // The list's output is where the plugin notices: rendering the list is
-      // the proof that its module — and the container's — would have loaded.
-      patchFor("FilteredGalleryList")(
-        {},
-        React.createElement("div", { className: "list" })
-      );
-    } finally {
-      spy.mockRestore();
-    }
-
-    expect(
-      complaints.some((line) =>
-        line.includes("no FilteredGalleryList.SidebarSections")
-      ),
-      "the loss is reported rather than drawn as an empty sidebar"
-    ).toBe(true);
-  });
-
+describe("the gallery list patch", () => {
   it("publishes the filter the sections read, from the list's own output", () => {
     const model = makeFilterModel();
     patchFor("FilteredGalleryList")(

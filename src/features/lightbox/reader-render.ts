@@ -455,10 +455,7 @@ export function ensureContainer(lightbox: Element): void {
   // containing block for the container rather than the page.
   (display as HTMLElement).style.position = "relative";
   display.appendChild(reader.container);
-  if (!mountStage(reader.container)) {
-    deactivate();
-    return;
-  }
+  mountStage(reader.container);
   lightbox.classList.add(CLASS_ACTIVE);
 }
 

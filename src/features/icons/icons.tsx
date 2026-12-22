@@ -14,7 +14,7 @@
  */
 import { React } from "@/ui/react";
 import { settings } from "@/core/settings";
-import { Icon, cx, hasIcon, regularGlyph, solidGlyph } from "@/native/stash";
+import { Icon, cx, regularGlyph, solidGlyph } from "@/native/stash";
 import {
   DEFAULT_ICONS,
   isUpload,
@@ -77,7 +77,7 @@ export function IconView(props: { value: string; className?: string }) {
   }
 
   const definition = iconDefinition(value);
-  if (!hasIcon() || !definition) return null;
+  if (!definition) return null;
 
   return <Icon icon={definition} className={className} />;
 }

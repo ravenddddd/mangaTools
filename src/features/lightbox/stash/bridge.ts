@@ -88,11 +88,10 @@ function LightboxBridge(): null {
           // effect could consume it, and the lightbox then opened on the first
           // image: the reader saw page one however far down the grid they clicked.
           ...(request.at === undefined ? {} : { initialIndex: request.at }),
-          // **A still carousel.** 0.32 can open the lightbox with its slideshow
+          // **A still carousel.** Stash can open the lightbox with its slideshow
           // already running (a gallery card's preview, #7035), and that timer moves
           // Stash's own carousel — which the reader has replaced — underneath the
-          // reader's screens. Sent false on every handover; 0.31.1 has the same
-          // `slideshowEnabled` state and its own timer, and no autostart at all.
+          // reader's screens. Sent false on every handover.
           slideshowEnabled: false,
           slideshowAutostart: false,
         });

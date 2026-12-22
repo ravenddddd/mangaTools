@@ -533,9 +533,8 @@ export function removeConditionQuery(
  * section itself. Everything else in the filter — the other plugin fields and
  * Stash's own criteria — stays in the scope.
  *
- * Null when the model cannot answer: a list from an older Stash without
- * `makeFilter`, or a malformed model. The caller then leaves its options
- * unfiltered rather than showing none.
+ * Null when the model cannot answer, e.g. a malformed model. The caller then
+ * leaves its options unfiltered rather than showing none.
  */
 export function galleryFilterWithoutField(
   filter: MangaToolsFilterModel,

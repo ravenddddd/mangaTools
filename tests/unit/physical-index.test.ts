@@ -141,7 +141,7 @@ describe("the line's numbers", () => {
     ).toStrictEqual({ first: 301, last: 400 });
   });
 
-  it("uses the interface's number formatting when there is one, and bare digits when there is not", () => {
+  it("uses the interface's number formatting for every number", () => {
     expect(
       physicalIndexText(
         { formatNumber: (n: number) => `[${n}]` } as never,
@@ -149,15 +149,7 @@ describe("the line's numbers", () => {
         2,
         4,
         2
-      ),
-      "every number, not just the file total"
+      )
     ).toBe("[1]-[2] of [4]");
-    expect(
-      physicalIndexText({} as never, 4, 100, 316, 4),
-      "without react-intl's formatter the bare digits are written"
-    ).toBe("301-316 of 316");
-    expect(physicalIndexText({} as never, 4, 100, 511, 4)).toBe(
-      "301-511 of 511"
-    );
   });
 });
