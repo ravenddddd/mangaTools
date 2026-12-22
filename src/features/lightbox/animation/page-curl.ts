@@ -36,7 +36,10 @@ import {
   MAX_GAP,
   playCanvasCurl,
   playCanvasSingleCurl,
+  releaseCurlResources,
 } from "./page-curl-canvas";
+
+export { releaseCurlResources as releasePageCurlResources };
 
 export type FlipDirection = "forward" | "back";
 export type ReadingDirection = "ltr" | "rtl";

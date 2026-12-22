@@ -32,6 +32,7 @@ import {
   type FlipPages,
   type PageCurlHandle,
   playPageCurl,
+  releasePageCurlResources,
 } from "./animation/page-curl";
 import {
   current,
@@ -1061,6 +1062,7 @@ export function deactivate(): void {
   cancelGestures();
   clearRevealTimer();
   clearScreenAnimation();
+  releasePageCurlResources();
   preloaded.clear();
   reader.drawGeneration += 1;
   reader.awaiting = -1;

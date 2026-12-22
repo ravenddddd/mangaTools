@@ -25,6 +25,7 @@ import {
   parseReaderSettings,
 } from "../../src/core/settings/reader";
 import { settings } from "../../src/core/settings";
+import { deactivate } from "../../src/features/lightbox/reader-render";
 
 const IDS = ["401", "402", "403", "404", "405"];
 const FLIP_IDS = ["401", "402", "403", "404", "405", "406", "407"];
@@ -33,6 +34,65 @@ const RIGHT_BOX: FlipBox = { x: 721, y: 0, w: 545.5, h: 763 };
 const layoutRestores: (() => void)[] = [];
 const flipOverlay = () =>
   document.querySelector(".manga-reader-flip-overlay") as HTMLElement | null;
+
+function fakeGl(
+  canvas: HTMLCanvasElement,
+  isLost: () => boolean = () => false
+): unknown {
+  const base: Record<string, unknown> = {
+    canvas: { width: canvas.width || 1, height: canvas.height || 1 },
+    isContextLost: isLost,
+    getShaderParameter: () => true,
+    getProgramParameter: () => true,
+    getAttribLocation: () => 0,
+    getUniformLocation: () => ({}),
+    createShader: () => ({}),
+    createProgram: () => ({}),
+    createTexture: () => ({}),
+    createBuffer: () => ({}),
+  };
+  return new Proxy(base, {
+    get(target, prop) {
+      if (prop in target) return target[prop as string];
+      if (typeof prop === "string" && prop === prop.toUpperCase()) return 1;
+      return () => undefined;
+    },
+  });
+}
+
+function fake2d(canvas: HTMLCanvasElement): unknown {
+  return new Proxy({ canvas, filter: "none" } as Record<string, unknown>, {
+    get(target, prop) {
+      if (prop in target) return target[prop as string];
+      if (prop === "createLinearGradient") {
+        return () => ({ addColorStop: () => undefined });
+      }
+      return () => undefined;
+    },
+  });
+}
+
+/** Stubs both canvas contexts and returns the offscreen 2D canvases created. */
+function stubCanvasContexts(
+  isLost: () => boolean = () => false
+): Set<HTMLCanvasElement> {
+  vi.stubGlobal("CanvasRenderingContext2D", class {});
+  vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
+    1000
+  );
+  vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(
+    1500
+  );
+  const offscreen = new Set<HTMLCanvasElement>();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+    function (this: HTMLCanvasElement, type: string) {
+      if (type === "webgl") return fakeGl(this, isLost);
+      offscreen.add(this);
+      return fake2d(this);
+    } as unknown as HTMLCanvasElement["getContext"]
+  );
+  return offscreen;
+}
 
 const calls = () =>
   (Element.prototype.animate as unknown as { mock?: { calls: unknown[][] } })
@@ -290,51 +350,7 @@ describe("screen arrival animations", () => {
 
   it("settles a flip at once when its WebGL context is lost", async () => {
     let lost = false;
-    vi.stubGlobal("CanvasRenderingContext2D", class {});
-    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
-      1000
-    );
-    vi.spyOn(
-      HTMLImageElement.prototype,
-      "naturalHeight",
-      "get"
-    ).mockReturnValue(1500);
-    const fakeGl = (canvas: HTMLCanvasElement) => {
-      const base: Record<string, unknown> = {
-        canvas: { width: canvas.width || 1, height: canvas.height || 1 },
-        isContextLost: () => lost,
-        getShaderParameter: () => true,
-        getProgramParameter: () => true,
-        getAttribLocation: () => 0,
-        getUniformLocation: () => ({}),
-        createShader: () => ({}),
-        createProgram: () => ({}),
-        createTexture: () => ({}),
-        createBuffer: () => ({}),
-      };
-      return new Proxy(base, {
-        get(target, prop) {
-          if (prop in target) return target[prop as string];
-          if (typeof prop === "string" && prop === prop.toUpperCase()) return 1;
-          return () => undefined;
-        },
-      });
-    };
-    const fake2d = (canvas: HTMLCanvasElement) =>
-      new Proxy({ canvas, filter: "none" } as Record<string, unknown>, {
-        get(target, prop) {
-          if (prop in target) return target[prop as string];
-          if (prop === "createLinearGradient") {
-            return () => ({ addColorStop: () => undefined });
-          }
-          return () => undefined;
-        },
-      });
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      function (this: HTMLCanvasElement, type: string) {
-        return type === "webgl" ? fakeGl(this) : fake2d(this);
-      } as unknown as HTMLCanvasElement["getContext"]
-    );
+    stubCanvasContexts(() => lost);
 
     const world = await openUnanimated({
       galleryId: "95",
@@ -359,6 +375,39 @@ describe("screen arrival animations", () => {
       drawn(),
       "and the screen it was turning to is on show"
     ).toStrictEqual(["/image/404/image", "/image/405/image"]);
+  });
+
+  it("reuses its offscreen canvases across flips and releases them on close", async () => {
+    const canvases = stubCanvasContexts();
+
+    const world = await openUnanimated({
+      galleryId: "96",
+      ids: FLIP_IDS,
+      at: 2,
+      mode: "double",
+      profile: {
+        animation: "flip",
+        duration: { fade: 10, slide: 10, flip: 10 },
+      },
+    });
+    const view = world.container as HTMLElement;
+    layoutRestores.push(layOutFlip(view, [LEFT_BOX, RIGHT_BOX]));
+
+    press("ArrowRight");
+    await settle(80);
+    press("ArrowRight");
+    await settle(80);
+
+    expect(
+      canvases.size,
+      "two turns reuse the front, back and shadow canvases"
+    ).toBe(3);
+
+    deactivate();
+    expect(
+      [...canvases].map((canvas) => canvas.width),
+      "closing the reader frees the cached canvases"
+    ).toStrictEqual([0, 0, 0]);
   });
 
   it("does not animate the first screen when opening with flip", async () => {

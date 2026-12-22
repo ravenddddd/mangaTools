@@ -1389,14 +1389,21 @@ function watchContextLoss(
 }
 
 const SHADOW_MASK_PIXELS = 150_000;
+const CURL_IDLE_RELEASE_MS = 10_000;
 let shadowMaskCanvas: HTMLCanvasElement | null = null;
 let shadowMaskContext: CanvasRenderingContext2D | null = null;
 let shadowMaskSupportsBlur: boolean | null = null;
+let releaseTimer: number | null = null;
 
-/** Drops the offscreen canvases kept for reuse once no curl is running. */
-function leaveCurl(): void {
-  activeCurls = Math.max(0, activeCurls - 1);
+function cancelScheduledRelease(): void {
+  if (releaseTimer !== null) window.clearTimeout(releaseTimer);
+  releaseTimer = null;
+}
+
+/** Drops the offscreen canvases kept for reuse, once no curl is running. */
+export function releaseCurlResources(): void {
   if (activeCurls > 0) return;
+  cancelScheduledRelease();
   for (const texture of [cachedFrontTexture, cachedBackTexture]) {
     if (!texture) continue;
     texture.width = 0;
@@ -1411,6 +1418,21 @@ function leaveCurl(): void {
   shadowMaskCanvas = null;
   shadowMaskContext = null;
   shadowMaskSupportsBlur = null;
+}
+
+function beginCurl(): void {
+  cancelScheduledRelease();
+  activeCurls += 1;
+}
+
+/** Keeps the offscreen canvases for the next turn, releasing them once idle. */
+function leaveCurl(): void {
+  activeCurls = Math.max(0, activeCurls - 1);
+  if (activeCurls > 0) return;
+  releaseTimer = window.setTimeout(() => {
+    releaseTimer = null;
+    releaseCurlResources();
+  }, CURL_IDLE_RELEASE_MS);
 }
 
 function getShadowMaskCanvas(): HTMLCanvasElement | null {
@@ -1906,7 +1928,7 @@ export function playCanvasCurl(
       ? window.cancelAnimationFrame.bind(window)
       : (handle: number) => window.clearTimeout(handle);
 
-  activeCurls += 1;
+  beginCurl();
   let stopContextLoss = (): void => undefined;
   const cleanup = (): void => {
     if (done) return;
@@ -2214,7 +2236,7 @@ export function playCanvasSingleCurl(
       ? window.cancelAnimationFrame.bind(window)
       : (handle: number) => window.clearTimeout(handle);
 
-  activeCurls += 1;
+  beginCurl();
   let stopContextLoss = (): void => undefined;
   const cleanup = (): void => {
     if (done) return;
