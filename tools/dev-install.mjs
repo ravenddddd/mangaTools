@@ -149,7 +149,12 @@ function serve(dir, listenPort) {
       return;
     }
     const file = path.join(dir, urlPath === "/" ? "index.yml" : urlPath);
-    if (!file.startsWith(dir)) {
+    const relative = path.relative(dir, file);
+    if (
+      relative === ".." ||
+      relative.startsWith(".." + path.sep) ||
+      path.isAbsolute(relative)
+    ) {
       res.writeHead(403).end();
       return;
     }
