@@ -47,6 +47,15 @@ export const reader = {
    */
   gallerySource: null as "path" | "card" | "image" | null,
   /**
+   * Set by the bridge when openReader hands over a canonical path-ordered list
+   * (Chapters tab), with the image the request starts on. Consumed by loadGallery;
+   * ignored unless the lightbox opens on that gallery and image.
+   */
+  openingCanonical: null as {
+    galleryId: string;
+    imageId: string;
+  } | null,
+  /**
    * Every image whose galleries are being asked about, and the callers waiting on
    * the answer. Cleared when it arrives; answers are kept in galleriesOfImage.
    */

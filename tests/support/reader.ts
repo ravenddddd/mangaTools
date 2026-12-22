@@ -20,6 +20,7 @@ import {
   turnsLeft,
 } from "../../src/core/settings/reader";
 import { install } from "../../src/features/lightbox/reader";
+import { reader } from "../../src/features/lightbox/reader-state";
 import { storeOf } from "../unit/fakes/store";
 import { emit } from "../../src/core/store";
 import { settings } from "../../src/core/settings";
@@ -206,6 +207,8 @@ export interface ReaderOptions {
   fragments?: (string | null)[];
   /** The page's path, overriding the gallery route startReader would build */
   path?: string;
+  /** Starts as the bridge does for a canonical Chapters-tab opening */
+  canonicalOpening?: boolean;
 }
 
 export interface ReaderWorld {
@@ -305,6 +308,10 @@ export async function startReader(
         new MouseEvent("click", { bubbles: true, cancelable: true })
       );
   }
+
+  reader.openingCanonical = options.canonicalOpening
+    ? { galleryId, imageId: String(ids[at - 1] ?? "") }
+    : null;
 
   const box = buildLightbox(at, total, ids, options.fragments);
   if (options.counterText !== undefined)

@@ -60,6 +60,7 @@ function ChapterRow(props: {
               images: gallery.images,
               totalCount: gallery.images.length,
               at: chapter.at,
+              canonicalGalleryId: gallery.id,
             })
           }
         >

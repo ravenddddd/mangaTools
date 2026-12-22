@@ -20,6 +20,7 @@ import {
   openReader,
 } from "../../src/features/lightbox/stash/bridge";
 import type { LightboxImage } from "../../src/features/lightbox/stash/stash-lightbox";
+import { reader } from "../../src/features/lightbox/reader-state";
 
 const images = [
   { id: "801", paths: { image: "/image/801/image" } },
@@ -50,6 +51,7 @@ beforeEach(() => {
   cleanup();
   lightboxShows.length = 0;
   patches.length = 0;
+  reader.openingCanonical = null;
 });
 
 describe("handing the reader's list to Stash's lightbox", () => {
@@ -105,6 +107,25 @@ describe("handing the reader's list to Stash's lightbox", () => {
       "initialIndex" in last(),
       "handing a list to a lightbox that is already up must leave its place alone"
     ).toBe(false);
+  });
+
+  it("marks a canonical Chapters-tab opening for the reader", () => {
+    mountBridge();
+
+    openReader({
+      images,
+      totalCount: 5,
+      at: 1,
+      canonicalGalleryId: "77",
+    });
+
+    expect(reader.openingCanonical).toStrictEqual({
+      galleryId: "77",
+      imageId: "802",
+    });
+
+    openReader({ images, totalCount: 5 });
+    expect(reader.openingCanonical).toBeNull();
   });
 
   it("sends a still carousel, so Stash's timer cannot move it underneath", () => {

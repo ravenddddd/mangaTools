@@ -47,6 +47,7 @@ export function PagePreview(props: { gallery: ChaptersInHand; value: string }) {
             images: props.gallery.images,
             totalCount: props.gallery.images.length,
             at: found.at,
+            canonicalGalleryId: props.gallery.id,
           });
         }}
       >

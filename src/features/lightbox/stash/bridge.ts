@@ -20,6 +20,7 @@
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 import { registerPatch, resultFrom } from "@/core/patches";
+import { reader } from "../reader-state";
 import type { LightboxImage } from "./stash-lightbox";
 
 /**
@@ -34,6 +35,8 @@ export interface OpenReaderRequest {
    * go on looking at it.
    */
   at?: number;
+  /** Set when the list is the gallery's canonical path order (Chapters tab) */
+  canonicalGalleryId?: string;
 }
 
 /**
@@ -70,6 +73,12 @@ function LightboxBridge(): null {
   React.useEffect(() => {
     const mine = {
       open(request: OpenReaderRequest) {
+        reader.openingCanonical = request.canonicalGalleryId
+          ? {
+              galleryId: request.canonicalGalleryId,
+              imageId: String(request.images[request.at ?? 0]?.id ?? ""),
+            }
+          : null;
         showRef.current({
           images: request.images,
           // One page of everything, so the lightbox never asks for another: this list

@@ -328,9 +328,20 @@ export function loadGallery(id: string): void {
   // another gallery, or the same one after changing the list's sort, is a different
   // order. See gallerySource, and lightboxOrder, whose answer orderAgrees still checks.
   const source = reader.gallerySource;
+  const requested = reader.openingCanonical;
+  const shownImage =
+    forLightbox && requested ? carouselImage(forLightbox) : null;
+  const canonicalOpening =
+    requested !== null &&
+    requested.galleryId === id &&
+    requested.imageId === shownImage?.id;
+  reader.openingCanonical = null;
   const order: MangaReaderOrder =
-    source === "card" ? pathOrder() : lightboxOrder(window.location.search);
+    canonicalOpening || source === "card"
+      ? pathOrder()
+      : lightboxOrder(window.location.search);
   const canonical =
+    canonicalOpening ||
     source === "card" ||
     (!lightboxIsFiltered(window.location.search) && isPathAscending(order));
 

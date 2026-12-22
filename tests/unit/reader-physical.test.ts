@@ -157,6 +157,42 @@ describe("a gallery of files", () => {
     expect(opened.drawn).toStrictEqual(["/image/904/image"]);
   });
 
+  it("shows chapters for a Chapters-tab opening despite an Images-tab sort", async () => {
+    const world = await startReader({
+      galleryId: "79",
+      ids: ["401", "402"],
+      at: 2,
+      search: "?sortby=date",
+      canonicalOpening: true,
+      customFields: {
+        "plugin.mangaTools.chapters": JSON.stringify({
+          v: 1,
+          chapters: [
+            { title: "A", files: ["401"], images: ["401"] },
+            { title: "B", files: ["402"], images: ["402"] },
+          ],
+        }),
+      },
+    });
+    await settle();
+
+    expect(world.drawn).toStrictEqual(["/image/402/image"]);
+    const menu = world.box.lightbox.querySelector(
+      ".manga-reader-chapter-menu"
+    ) as HTMLElement | null;
+    expect(menu, "the canonical opening keeps its chapter menu").toBeTruthy();
+    (
+      menu?.querySelector(".manga-reader-menu-button") as HTMLButtonElement
+    ).click();
+    await settle();
+    expect(
+      [...(menu?.querySelectorAll(".manga-reader-chapter-name") || [])].map(
+        (node) => node.textContent
+      ),
+      "the canonical opening keeps its chapters"
+    ).toContain("B");
+  });
+
   it("hides chapters on non-path orders and filtered lists", async () => {
     for (const search of ["?sortby=date", "?q=featured"]) {
       const world = await startReader({
