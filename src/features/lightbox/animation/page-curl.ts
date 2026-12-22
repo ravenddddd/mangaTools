@@ -146,6 +146,7 @@ function canvasInput(
 ): CanvasCurlInput {
   const {
     host,
+    overlayHost,
     container,
     width,
     height,
@@ -157,6 +158,7 @@ function canvasInput(
   } = options;
   return {
     host,
+    overlayHost,
     container,
     width,
     height,

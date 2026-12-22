@@ -1216,6 +1216,8 @@ export interface CurlPages {
 
 export interface CanvasCurlInput {
   host: HTMLElement;
+  /** The unclipped layer the overlay mounts on, so headroom clears the display */
+  overlayHost: HTMLElement;
   container: HTMLElement;
   width: number;
   height: number;
@@ -1277,7 +1279,6 @@ function containerLayoutSize(
 
 interface CurlView {
   overlay: HTMLDivElement;
-  overlayHost: HTMLElement;
   canvasStyle: Record<string, string>;
   layoutWidth: number;
   layoutHeight: number;
@@ -1293,6 +1294,7 @@ interface CurlView {
 /** Measures the union of the turn's page boxes and builds its overlay element. */
 function createCurlView(params: {
   host: HTMLElement;
+  overlayHost: HTMLElement;
   container: HTMLElement;
   width: number;
   height: number;
@@ -1303,6 +1305,7 @@ function createCurlView(params: {
 }): CurlView {
   const {
     host,
+    overlayHost,
     container,
     width,
     height,
@@ -1324,7 +1327,6 @@ function createCurlView(params: {
   if (canvasPixels * dpr * dpr > pixelBudget) {
     dpr = Math.sqrt(pixelBudget / canvasPixels);
   }
-  const overlayHost = host.closest<HTMLElement>(".Lightbox-display") ?? host;
   const hostRect = host.getBoundingClientRect();
   const overlayHostRect = overlayHost.getBoundingClientRect();
   const overlay = document.createElement("div");
@@ -1354,7 +1356,6 @@ function createCurlView(params: {
   };
   return {
     overlay,
-    overlayHost,
     canvasStyle,
     layoutWidth: layout.width,
     layoutHeight: layout.height,
@@ -1616,6 +1617,7 @@ export function playCanvasCurl(
   if (typeof CanvasRenderingContext2D === "undefined") return null;
   const {
     host,
+    overlayHost,
     container,
     width,
     height,
@@ -1626,7 +1628,14 @@ export function playCanvasCurl(
     leafFromRight,
     duration,
   } = input;
-  if (width <= 0 || height <= 0 || !host.isConnected) return null;
+  if (
+    width <= 0 ||
+    height <= 0 ||
+    !host.isConnected ||
+    !overlayHost.isConnected
+  ) {
+    return null;
+  }
   const roles = resolveRoles({ previous, next, leafFromRight });
   if (!roles) return null;
   const roleBoxes = [
@@ -1668,7 +1677,6 @@ export function playCanvasCurl(
   );
   const {
     overlay,
-    overlayHost,
     canvasStyle,
     layoutWidth,
     layoutHeight,
@@ -1681,6 +1689,7 @@ export function playCanvasCurl(
     originY,
   } = createCurlView({
     host,
+    overlayHost,
     container,
     width,
     height,
@@ -1973,6 +1982,7 @@ export function playCanvasSingleCurl(
   if (typeof CanvasRenderingContext2D === "undefined") return null;
   const {
     host,
+    overlayHost,
     container,
     width,
     height,
@@ -1983,7 +1993,14 @@ export function playCanvasSingleCurl(
     leafFromRight,
     duration,
   } = input;
-  if (width <= 0 || height <= 0 || !host.isConnected) return null;
+  if (
+    width <= 0 ||
+    height <= 0 ||
+    !host.isConnected ||
+    !overlayHost.isConnected
+  ) {
+    return null;
+  }
   if (
     previous.pages.length !== 1 ||
     previous.boxes.length !== 1 ||
@@ -2005,7 +2022,6 @@ export function playCanvasSingleCurl(
   const headroom = topLiftHeadroom(Math.max(box.w, target.w), CURL_TUNING);
   const {
     overlay,
-    overlayHost,
     canvasStyle,
     viewX,
     viewTop,
@@ -2016,6 +2032,7 @@ export function playCanvasSingleCurl(
     originY,
   } = createCurlView({
     host,
+    overlayHost,
     container,
     width,
     height,

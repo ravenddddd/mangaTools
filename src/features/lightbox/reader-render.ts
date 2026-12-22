@@ -691,7 +691,11 @@ function startFlip(
   previous: FlipPages | null,
   forward: boolean
 ): PageCurlHandle | null {
-  if (!previous || !container.parentElement) return null;
+  const host = container.parentElement;
+  const overlayHost = reader.root;
+  if (!previous || !host || !(overlayHost instanceof HTMLElement)) {
+    return null;
+  }
   const next = captureFlipPages(container);
   if (!next) return null;
   const style = window.getComputedStyle(container);
@@ -700,7 +704,10 @@ function startFlip(
   const height = container.offsetHeight || Math.round(rect.height);
   if (width <= 0 || height <= 0) return null;
   return playPageCurl({
-    host: container.parentElement,
+    host,
+    // The display clips zoomed pages at the header; the curl's top lift and its
+    // shadow keep their headroom on the lightbox above it.
+    overlayHost,
     container,
     width,
     height,

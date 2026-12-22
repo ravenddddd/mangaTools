@@ -70,6 +70,14 @@
   overflow: hidden;
 }
 
+/* The page-curl overlay sits on the lightbox so its top-lift headroom clears
+   this clip; keep the header's controls above that band. */
+
+.Lightbox.manga-reader-takeover .Lightbox-header {
+  position: relative;
+  z-index: 6;
+}
+
 /*
  * And the next-page chevron steps inboard of it.
  *
