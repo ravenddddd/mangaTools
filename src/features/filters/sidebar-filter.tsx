@@ -16,10 +16,10 @@
  * file mounts by name.
  *
  * Both are **hooks that are called rather than components that are rendered**:
- * they read the section's open state and repair its tag row, so they have to be
- * hooks, and being called keeps the element tree flat, which is what the section
- * tests navigate. See the note on languageChip in fields/language.tsx for the
- * same rule where no hook is involved.
+ * they read the section's open state, so they have to be hooks, and being called
+ * keeps the element tree flat, which is what the section tests navigate. See the
+ * note on languageChip in fields/language.tsx for the same rule where no hook
+ * is involved.
  *
  * The three valued sections share one implementation so their behavior cannot
  * drift apart.
@@ -33,12 +33,10 @@ import { useFieldCandidates } from "./filter-candidates";
 import {
   censorshipHeading,
   fieldLabel,
-  fieldTagLabels,
   modifierValueLabel,
   translationGroupHeading,
 } from "./filter-labels";
 import {
-  adoptLanguageCriterion,
   applyCensorship,
   applyGroup,
   applyLanguage,
@@ -68,7 +66,6 @@ import {
   translationGroupOptions,
   visibleOptions,
 } from "./filter-ui";
-import { relabelListTags } from "./filter-tags";
 import { censorshipOptions } from "@/features/fields/censorship";
 import {
   CandidateList,
@@ -314,8 +311,6 @@ type ValuedSectionProps = {
   leading?: (option: MangaToolsOption) => ReactElement | null;
   /** Whether the candidates are searchable — true where the list is long enough to type at */
   search?: boolean;
-  /** A repair to the criterion Stash owns, which only the language field needs */
-  adopt?: (filter: MangaToolsFilterModel) => void;
 };
 
 /** What a row draws before its label: the field's own leading mark, else its flag */
@@ -346,22 +341,6 @@ function useValuedSection(props: ValuedSectionProps) {
 
   const selection = props.read(props.filter);
   const available = useFieldCandidates(props.filter, props.fieldKey, open);
-
-  // This field's tags, re-worded as this plugin words them. Its own conditions
-  // rather than the criterion as a whole: the fields share one criterion, so a
-  // filter with a censorship in it too is the same criterion with another
-  // condition on it, and the two tags are worded independently.
-  const tagLabelsFor = fieldTagLabels(props.filter, props.fieldKey);
-
-  // Both of the repairs to the filter Stash owns happen here, in the one surface
-  // that is mounted for as long as the list is: the criterion is handed over to
-  // Stash's controls (see adoptLanguageCriterion) and its tag is re-worded (see
-  // relabelListTags). Every change to the filter decodes into fresh criterion
-  // objects, so both are repeated on each commit.
-  React.useLayoutEffect(() => {
-    if (props.adopt) props.adopt(props.filter);
-    if (tagLabelsFor) relabelListTags(props.fieldKey, tagLabelsFor);
-  });
 
   function update(next: MangaToolsLanguageSelection) {
     props.apply(props.filter, history, next);
@@ -571,7 +550,6 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
       apply: applyLanguage,
       options: visibleOptions,
       search: true,
-      adopt: adoptLanguageCriterion,
       // A flag where a language has one — see decoration, which falls back to it —
       // and this plugin's own mark for the one value that is not a place.
       leading: (o) => languageMark(o).leading ?? null,
@@ -606,10 +584,6 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
  * the entry file from `FilteredGalleryList`'s output, since the container is
  * handed nothing but children — and reports changes by rewriting the URL, which
  * is the route in (see applyLanguage).
- *
- * It is also the one section that repairs the criterion Stash owns, handing it
- * over to Stash's own controls (see adoptLanguageCriterion) so that the filter it
- * sets shows as this plugin's card rather than as a generic custom field.
  */
 export function SidebarLanguageFilter(props: {
   filter: MangaToolsFilterModel;
@@ -652,8 +626,8 @@ export function SidebarCensorshipFilter(props: {
  *
  * A **custom hook that is called, not a component that is rendered**, and both
  * halves of that are deliberate. It has to be a hook — it reads the section's
- * open state and repairs the tag row — and the lint rule that insists on it is
- * right: called from anywhere but a component or a hook, those calls are a bug.
+ * open state — and the lint rule that insists on it is right: called from
+ * anywhere but a component or a hook, those calls are a bug.
  * It is *called* rather than rendered for the reason languageChip gives in
  * fields/language.tsx: the element tree is what the section tests navigate, and a
  * component boundary here would be one more level between a section and the
@@ -680,12 +654,6 @@ function usePresenceSection(props: PresenceSectionProps) {
 
   const state = props.read(props.filter);
   const available = useFieldCandidates(props.filter, props.fieldKey, open);
-
-  const tagLabelsFor = fieldTagLabels(props.filter, props.fieldKey);
-
-  React.useLayoutEffect(() => {
-    if (tagLabelsFor) relabelListTags(props.fieldKey, tagLabelsFor);
-  });
 
   const options = narrowOptions(
     presenceFilterOptions(),

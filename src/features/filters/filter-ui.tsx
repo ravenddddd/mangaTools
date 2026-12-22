@@ -374,13 +374,13 @@ export function isFieldTag(
  */
 type TaggedFieldName = MangaToolsFieldName | "manga";
 
-type TaggedField = {
+export type TaggedField = {
   name: TaggedFieldName;
   key: string;
   mark: string;
 };
 
-const TAGGED_FIELDS: TaggedField[] = [
+export const TAGGED_FIELDS: TaggedField[] = [
   { name: "language", key: FIELD_NAME, mark: TAG_MARK },
   {
     name: "censorship",

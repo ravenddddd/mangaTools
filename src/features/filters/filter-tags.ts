@@ -8,9 +8,11 @@
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 import { replaceSearch } from "@/core/location";
-import { removeConditionQuery } from "./filter-query";
+import { removeConditionQuery, adoptLanguageCriterion } from "./filter-query";
+import { fieldTagLabels } from "./filter-labels";
 import {
   TAG_SELECTOR,
+  TAGGED_FIELDS,
   isTagOf,
   tagPosition,
   taggedFieldByKey,
@@ -82,6 +84,41 @@ export function relabelListTags(fieldKey: string, labels: string[]): void {
   const field = taggedFieldByKey(fieldKey);
   if (!field) return;
   writeTagLabels(listTagsOf(field.name), labels, field.mark);
+}
+
+/** Re-words every field's tags in the list's row in one DOM scan */
+export function relabelAllListTags(filter: MangaToolsFilterModel): void {
+  const buckets = new Map<string, Element[]>();
+  const all = document.querySelectorAll(TAG_SELECTOR);
+
+  for (let i = 0; i < all.length; i++) {
+    const tag = all[i];
+    if (tag.closest(".edit-filter-dialog")) continue;
+    const field = TAGGED_FIELDS.find((entry) => isTagOf(entry.name, tag));
+    if (!field) continue;
+    const tags = buckets.get(field.name) ?? [];
+    tags.push(tag);
+    buckets.set(field.name, tags);
+  }
+
+  for (const field of TAGGED_FIELDS) {
+    const tags = buckets.get(field.name);
+    if (!tags?.length) continue;
+    const labels = fieldTagLabels(filter, field.key);
+    if (labels) writeTagLabels(tags, labels, field.mark);
+  }
+}
+
+/**
+ * Repairs Stash's filter criterion and list tags for every field, independent
+ * of which sidebar sections are shown. Hidden fields still have tags and cards.
+ */
+export function FilterRepairs(props: { filter: MangaToolsFilterModel }) {
+  React.useLayoutEffect(() => {
+    adoptLanguageCriterion(props.filter);
+    relabelAllListTags(props.filter);
+  });
+  return null;
 }
 
 /**

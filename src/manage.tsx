@@ -67,7 +67,7 @@ import { React } from "@/ui/react";
 import "./core/fields";
 import { DialogFilterCards } from "./features/filters/dialog-cards";
 import { registerDialogCriterionOptions } from "./features/filters/filter-registration";
-import { ListTagRemoval } from "./features/filters/filter-tags";
+import { FilterRepairs, ListTagRemoval } from "./features/filters/filter-tags";
 import { getLocale } from "./i18n";
 import {
   SidebarCensorshipFilter,
@@ -519,8 +519,13 @@ registerPatch("instead", "GalleryList", (...args: unknown[]) => {
 
   return (
     <>
-      {props.filter ? <DialogFilterCards filter={props.filter} /> : null}
-      {props.filter ? <ListTagRemoval filter={props.filter} /> : null}
+      {props.filter ? (
+        <>
+          <DialogFilterCards filter={props.filter} />
+          <ListTagRemoval filter={props.filter} />
+          <FilterRepairs filter={props.filter} />
+        </>
+      ) : null}
       <Original {...props} />
     </>
   );
