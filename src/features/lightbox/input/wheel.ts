@@ -34,24 +34,9 @@ export function wheelGesture(wheel: {
 }
 
 /**
- * How far a wheel event travelled, in pixels, and which way.
- *
- * `deltaY` is the axis a wheel normally sends, and the one this plugin reads everywhere
- * else. `deltaX` is what some browsers put it on when shift is held — scrolling sideways is
- * *their* meaning for that chord — so a chord the reader has bound to something reads
- * whichever axis carries the movement rather than the one that happens to be named. A
- * trackpad that sends both is taken as a vertical movement, which is what it meant.
- *
- * `deltaMode` names the unit: pixels by default, lines on a Firefox mouse wheel, and pages
- * for a device that reports whole screens. Lines become pixels at forty each — a three-line
- * notch is one screen's worth of travel — and a page-mode notch is one screen's worth too.
- */
-/**
- * How much wheel travel turns one screen.
- *
- * A mouse's own notch is about a hundred pixels, so a notch is a page and no more.
- * The number is what makes a *trackpad* usable: it sends a burst of small events for
- * one flick, and a page turn per event would cross a book in a flick.
+ * How much wheel travel turns one screen. A mouse notch is about 100px, so a
+ * notch is a page. A trackpad sends a burst of small events per flick, and one
+ * page per event would cross a book in a flick.
  */
 export const WHEEL_TURN = 100;
 
@@ -64,6 +49,11 @@ const WHEEL_ZOOM_FACTOR = 700;
 /** Stash's divisor for fine-delta pan */
 const WHEEL_PAN_FACTOR = 2;
 
+/**
+ * How far a wheel event travelled, in pixels, and which way. Prefer `deltaY`.
+ * Some browsers put shift-wheel travel on `deltaX`, and a trackpad sending both
+ * is vertical. `deltaMode` 1 is lines (Firefox), 2 is whole pages.
+ */
 export function wheelDelta(wheel: {
   deltaX: number;
   deltaY: number;

@@ -111,24 +111,20 @@ export function prefetchImage(event: Event): void {
   if (imageId) askAboutImage(imageId);
 }
 
-/**
- * Handles the arrows while the spread view is up.
- *
- * Listens on `window` **in the capture phase**, which is what puts it in front of
- * the lightbox's own handler on `document`: the event path runs window, then
- * document, then the target. The event is then stopped there, and this plugin
- * moves the lightbox itself — by whole screens rather than by pages, which is the
- * whole point of the mode.
- *
- * Events this plugin did not make are left alone, by `isTrusted`: a synthetic key
- * press is not the reader's, and handling one would be acting on a press that
- * never happened.
- */
 /** Whether the reader is currently drawing over the lightbox and owns its input. */
 function ownsInput(): boolean {
   return wanted() && !!reader.root?.classList.contains(CLASS_TAKEOVER);
 }
 
+/**
+ * Handles the arrows and swallows Stash's lightbox shortcuts while the reader
+ * owns input.
+ *
+ * Listens on `window` in the capture phase so it runs before Stash's own handler
+ * on `document`, and consumes every arrow the reader owns, even at the edges so
+ * Stash's hidden carousel cannot move. Synthetic events are ignored via
+ * `isTrusted`.
+ */
 export function onKeyDown(event: KeyboardEvent): void {
   if (!event.isTrusted || !ownsInput() || !reader.root) return;
 
@@ -211,33 +207,10 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
 /**
  * How wide the pages on show are drawn, which is the width the progress bar takes.
  *
- * Measured from the *layout* box of each image — `offsetWidth` and `offsetLeft`,
- * neither of which the zoom's transform touches — and taken as the span from the
- * leftmost edge to the rightmost, so a pair measures as the pair and a lone page as
- * itself. Nothing has been laid out yet on the first pass of a fresh lightbox, and a
- * width of zero is answered for in the stylesheet: the track's own maximum keeps it
- * from drawing wider than the row it is in.
- *
- * **Every image on screen has to have a size before any of this counts.** The two
- * pages of a screen arrive one at a time, and the first to land measures as itself:
- * half a pair is not the width of a pair, and taking that measurement is what made
- * the bar narrow to one page and then jump back out — a bar "collapsing", and only
- * ever in double-page mode, since on a single page the one image landing *is* the
- * whole measurement. A partial measurement is no measurement, so this answers zero
- * and the bar holds the width it had, exactly as it does for a screen that has
- * measured nothing at all. See `lastWidth` in progress.tsx.
- *
- * **And it measures the pages of a *screen*, not whatever the container happens to be
- * holding.** A container on its way from one layout to another still holds the last
- * one's: the column's rows, each of them a page as wide as the whole picture area, for
- * as long as it takes the new screen's images to arrive. Those are not pages on show in
- * any sense — a column's row is not a page of a screen, and its width is the *fit*
- * rather than the page's own — and measuring them is what made the bar come out at very
- * nearly the full length of the picture area, together with pages that were themselves
- * still the column's, for a few frames after a reader left the column.
- *
- * The class is what tells them apart, and it is the class a *page of a screen* wears:
- * the boxes `draw` builds, one per page, which a column's rows never are.
+ * Measured from layout boxes (`offsetWidth`/`offsetLeft`, untouched by zoom) as
+ * the span from leftmost to rightmost image. Returns 0 when a screen has not
+ * fully sized yet or the container still shows another layout's rows: a partial
+ * or stale measurement makes the bar jump. See `lastWidth` in progress.tsx.
  */
 export function pictureWidth(pages: number): number {
   if (!reader.container || pages <= 0) return 0;
@@ -489,35 +462,15 @@ export function actionOf(
 }
 
 /**
- * The wheel: a page — or, with **ctrl** held, closer and further away.
+ * The wheel: turns a page, zooms, pans or scrolls according to the reader's
+ * bindings for the reading mode in hand (see wheel.ts).
  *
- * The three chords and what they do are **the reader's to set** — three choices in the
- * options panel, one per chord, each of them one of three actions or off. What is left here
- * is the doing: which chord an event is, what that chord is bound to, and what that binding
- * *means* in the mode the reader is in, which is the one part of it that is not a matter of
- * taste. All three of those questions are asked of wheel.ts, which is where the answers are
- * written down and tested on their own.
- *
- * Untouched, this is not Stash's arrangement, and deliberately. Its `scrollMode` default is
- * Zoom, so its wheel zooms and its shifted wheel scrolls; here the wheel turns a page, which
- * is what a hand on a wheel in front of a book means, and **ctrl+wheel** is what zooms —
- * which is also where a browser puts its own zoom, so the chord is taken rather than passed
- * on. Shift keeps Stash's own meaning for it: up and down the page, for looking at a tall
- * one without turning away from it.
- *
- * A wheel is not one event per notch. What it has travelled is added up and a screen
- * is turned per WHEEL_TURN of it, with the remainder kept — a slow drift adds up to
- * a turn of its own otherwise — and forgotten once the wheel has been still for
- * WHEEL_REST_MS.
- *
- * The zoom keeps Stash's numbers and this plugin's centre: about the middle of the
- * screen rather than about the pointer, because the pages are fitted to a box and
- * what a reader means by "closer" is closer in the middle of what they are looking
- * at.
- *
- * The carousel behind these pages is hidden rather than gone, and a hidden element
- * is not a place a wheel event can land — so this is the only wheel in the lightbox,
- * and there is nothing to stop from hearing it.
+ * Travel accumulates and a turn happens per WHEEL_TURN of it, keeping the
+ * remainder, and is forgotten once the wheel has been still for WHEEL_REST_MS.
+ * In the screen modes zoom is about the middle of the screen, not the pointer.
+ * In the column it resizes the pages in place, keeping the reader's position.
+ * The event is consumed even when the chord is off, so ctrl+wheel cannot zoom
+ * the interface.
  */
 export function onSpreadWheel(event: Event): void {
   const lightbox = reader.root;

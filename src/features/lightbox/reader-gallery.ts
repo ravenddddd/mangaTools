@@ -220,9 +220,8 @@ export function step(silent = false): void {
   // lightboxIsLoading, gallerySource and orderAgrees.
   if (lightboxIsLoading(lightbox)) return;
 
-  // Read whether or not the mode is on: the chapters are what the lightbox is handed
-  // once this gallery is in hand, and a reader who never turns the spread view on
-  // still wants them. The mode decides what is *drawn*, and nothing else.
+  // Read the gallery and hand over its chapters before anything is drawn: the
+  // reading mode decides what is shown, not whether the pages are loaded.
   if (reader.galleryId !== wantedId || !reader.loaded.has(wantedId)) {
     loadGallery(wantedId);
     return;
@@ -263,13 +262,8 @@ export function unclaim(lightbox: Element): void {
 }
 
 /**
- * Whether the reader should be drawing, as far as can be told without asking.
- *
- * The mode is not part of this any more. It used to be — with the switch off, Stash's
- * own lightbox was left to draw — and taking the lightbox over is what removes the
- * distinction: on a gallery that is manga, this plugin draws, and the switch only says
- * whether a screen is one page or two. A reader who wants none of it unmarks the
- * gallery; that is the gate, and the only one.
+ * Whether the reader should be drawing: the takeover setting is on and the
+ * lightbox's gallery is marked as manga.
  */
 export function wanted(): boolean {
   // The one switch that turns *this half* off, asked wherever this half is about to do
@@ -283,12 +277,12 @@ export function wanted(): boolean {
 }
 
 /**
- * Takes this plugin's switch back out of a lightbox on a gallery that is not manga.
+ * Clears the takeover from a lightbox when its gallery is not marked as manga or
+ * the takeover setting is off.
  *
- * Rare but worth having: the mark can be removed from a gallery whose lightbox is
- * open, and the switch is the one thing of ours that is *added* rather than drawn —
- * a container is taken away by deactivating, and this is the same errand for a menu
- * entry.
+ * A lightbox that is not the reader's current one is only unclaimed, because
+ * deactivating acts on the current reader. The current one is deactivated if
+ * claimed or drawing, which hands it back to Stash.
  */
 export function leaveUnmarked(lightbox: Element): void {
   if (reader.root !== lightbox) {

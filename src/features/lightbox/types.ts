@@ -65,10 +65,10 @@ export interface MangaReaderGallery {
    * again after a switch was moved would be drawn the old way — the cache outliving
    * the settings it was built from.
    *
-   * The four that decide a layout, as one string, rather than a flag per setting: the
-   * question the pass asks is "were these cut by what is set now", and a fifth setting
-   * added to the layout has to change the answer without anyone remembering to add it
-   * here. See pairingKey in reader-gallery.ts.
+   * The three layout settings as one string, rather than a flag per setting: the
+   * pass asks whether these pages were cut by what is set now, and a fourth layout
+   * setting then changes the answer without anyone remembering to add it here. See
+   * pairingKey in reader-gallery.ts.
    */
   pairedWith: string;
   /**

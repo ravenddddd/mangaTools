@@ -319,13 +319,6 @@ export function sync(lightbox: Element, silent = false): void {
   }
 }
 
-/**
- * Everything the progress bar draws from, gathered at the moment it is drawn.
- *
- * The page the chapter name is asked for is the *reader's* page number, and the
- * answer comes from the same membership rule the header's own name uses — see
- * chapterAt — so the bar cannot name a different chapter than the header does.
- */
 function columnFraction(): number {
   const container = reader.container;
   return container ? columnScrollFraction(container) : 0;
@@ -341,6 +334,11 @@ function scrollColumnFraction(fraction: number): number {
   return container ? scrollColumnToFraction(container, fraction) : -1;
 }
 
+/**
+ * Everything the progress bar draws from, gathered as it is drawn.
+ * `chapterNameAt` uses the same chapterAt membership rule as the header, so the
+ * bar cannot name a different chapter than the header does.
+ */
 export function progressState(
   gallery: MangaReaderGallery,
   at: number,
@@ -1146,12 +1144,11 @@ export function screenNow(gallery: MangaReaderGallery): number {
 }
 
 /**
- * Stops drawing, and undoes everything drawing changed.
+ * Stops drawing and undoes everything drawing changed.
  *
- * Leaves the lightbox as it was found: the carousel visible again, the display's
- * positioning restored, the container gone. Nothing here assumes it is in a good
- * state — the mode can be turned off from the options menu at any moment, and the
- * lightbox may already be closing.
+ * Leaves the lightbox as found: carousel visible, display positioning restored,
+ * container gone. Nothing here assumes a good state: the takeover can be
+ * switched off in settings at any moment, and the lightbox may already be closing.
  */
 export function deactivate(): void {
   reader.counting.clear();

@@ -165,9 +165,8 @@ export function layout(
 /**
  * Which screen a page is on, or -1 when the index is not in the list.
  *
- * The reader asks this with *Stash's* idea of the current page, which is why it
- * takes a page index rather than a screen index: the two are different numbers
- * and Stash's is the one the lightbox header and keyboard work in.
+ * Takes a page index rather than a screen index: `place` is a page while screens
+ * hold one or two, and this is the conversion between them.
  */
 export function screenAt(
   screens: MangaReaderScreen[],

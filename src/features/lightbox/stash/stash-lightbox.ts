@@ -155,37 +155,17 @@ export function pressEscape(): void {
 }
 
 /**
- * Reads the order the lightbox is showing its images in, from the URL.
+ * Reads the order the lightbox is showing its images in from the URL.
  *
- * **The pages have to be fetched in the order they are being shown.** The lightbox
- * opened from the gallery page's Chapters tab is Stash's own and always path — but
- * the one opened from the Images tab holds *the list's* images, in the list's own
- * sort, and that is a list the reader never sees. Pairing path-ordered pages
- * against a title-ordered carousel draws the wrong pages, and puts every index
- * this plugin computes — which page a screen starts at, which thumbnail to click
- * to reach a chapter — off by however much the two orders disagree.
+ * The URL's `sortby` names the list the lightbox was opened from; without it the
+ * order is path. Direction follows Stash's rule: an absent `sortdir` means
+ * ascending except for `date`, which means descending. Filtered lists narrow
+ * Stash's list but not our gallery query, so the answer is marked non-canonical
+ * (see placeForGallery).
  *
- * The URL is where the list keeps its filter (`?sortby=title&perPage=500`), and
- * Stash clears it when you leave the tab that owns it — so an absent `sortby` is
- * the case with no list behind it, which is the Chapters-tab lightbox and its path
- * order. Both read correctly, which is the only property that matters here.
- *
- * The direction rule is Stash's own, from `configureFromDecodedParams` in
- * `models/list-filter/filter.ts`: absent means ascending, *except* for `date`,
- * which means descending. Reproduced rather than simplified — a `date` list sorted
- * the other way would be a mismatch like any other.
- *
- * Filtered lists — see lightboxIsFiltered — narrow Stash's list, not the reader's
- * gallery query; the answer is marked non-canonical (see placeForGallery).
- *
- * **A guess, asked for only where the address bar can be right.** A gallery card's
- * preview is the gallery, which Stash itself fetches in path order whatever the list
- * is sorted by, so the caller does not come here for one at all (see gallerySource
- * in reader-state.ts). Everywhere else the address bar is the sort of the list the
- * lightbox holds — and can still be describing another list entirely, which is why
- * the answer is verified against the lightbox's own slides and replaced with path
- * when they disagree (see orderAgrees). Nothing here should be trusted with the
- * question "what order is this lightbox in".
+ * A guess only: a card preview is path and never comes here (see gallerySource
+ * in reader-state.ts), and every other answer is verified against the lightbox's
+ * own slides and replaced with path when they disagree (see orderAgrees).
  */
 export function lightboxOrder(search: string): MangaReaderOrder {
   const params = new URLSearchParams(search || "");
