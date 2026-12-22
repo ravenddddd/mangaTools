@@ -33,8 +33,13 @@ class ArgTrueTest(unittest.TestCase):
 
 
 class FakeStash:
-    def __init__(self, galleries: dict[str, list[str]] | None = None) -> None:
-        self.galleries = galleries or {}
+    def __init__(
+        self,
+        galleries: dict[str, list[str]],
+        fail_writes: bool = False,
+    ) -> None:
+        self.galleries = galleries
+        self.fail_writes = fail_writes
         self.mutations: list[tuple[str, dict[str, object]]] = []
 
     def graphql(self, query: str, variables: dict[str, object]) -> dict[str, object]:
@@ -49,6 +54,8 @@ class FakeStash:
                     ]
                 }
             }
+        if self.fail_writes:
+            raise RuntimeError("write failed")
         self.mutations.append((query, variables))
         return {"bulkGalleryUpdate": []}
 
@@ -70,6 +77,32 @@ class RunTest(unittest.TestCase):
         )
         self.assertTrue(result.get("dryRun"))
         self.assertEqual(stash.mutations, [])
+
+    def test_no_usable_fields_is_an_error(self) -> None:
+        stash = FakeStash({})
+        with self.assertRaises(tasks.PluginError) as caught:
+            tasks.run(
+                FakeCtx({"fields": "bogus"}, stash)  # type: ignore[arg-type]
+            )
+        self.assertEqual(caught.exception.code, "tasks.noFields")
+
+    def test_failed_batches_raise_with_counts(self) -> None:
+        stash = FakeStash(
+            {"plugin.mangaTools.manga": ["1", "2"]}, fail_writes=True
+        )
+        with self.assertRaises(tasks.PluginError) as caught:
+            tasks.run(
+                FakeCtx(
+                    {
+                        "fields": "plugin.mangaTools.manga",
+                        "dryRun": "false",
+                    },
+                    stash,  # type: ignore[arg-type]
+                )
+            )
+        self.assertEqual(caught.exception.code, "tasks.clearFailed")
+        self.assertEqual(caught.exception.params["cleared"], 0)
+        self.assertEqual(caught.exception.params["failed"], 2)
 
 
 class EntryDispatchTest(unittest.TestCase):

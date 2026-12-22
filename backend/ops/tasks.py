@@ -12,6 +12,8 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING, Any
 
+from ..core.errors import PluginError
+
 if TYPE_CHECKING:
     from ..adapters.stash import StashApi
     from ..entry.context import Ctx
@@ -74,11 +76,12 @@ def galleries_with(stash: StashApi, field: str) -> list[str]:
 
 
 def run(ctx: Ctx) -> dict[str, Any]:
-    fields = chosen_fields(ctx.arg("fields", "all"))
+    raw_fields = ctx.arg("fields", "all")
+    fields = chosen_fields(raw_fields)
     dry_run = arg_true(ctx.arg("dryRun", "true"))
 
     if not fields:
-        return {"error": "no fields selected: " + str(ctx.arg("fields", ""))}
+        raise PluginError("tasks.noFields", requested=str(raw_fields))
 
     seen: set[str] = set()
     ids: list[str] = []
@@ -126,5 +129,13 @@ def run(ctx: Ctx) -> dict[str, Any]:
                 )
             )
 
-    log("Done: {} cleared, {} failed".format(cleared, failed))
+    summary = "{} cleared, {} failed".format(cleared, failed)
+    log("Done: " + summary)
+    if failed:
+        raise PluginError(
+            "tasks.clearFailed",
+            cleared=cleared,
+            failed=failed,
+            message=summary,
+        )
     return {"cleared": cleared, "failed": failed}
