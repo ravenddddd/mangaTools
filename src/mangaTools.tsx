@@ -2,10 +2,10 @@
  * Manga Tools — one plugin, two halves.
  *
  * **The managing half** (`src/manage.tsx` and the features it mounts) *manages* a
- * manga library: the manga mark and the three fields that go with it (language,
- * censorship, translation group) as Stash custom fields, the controls for them on
- * the edit page and in the bulk dialog, the sidebar filters, the cover badges, the
- * details panel. Its own header — the top of `src/manage.tsx` — describes it in
+ * manga library: the manga mark and the four fields that go with it (language,
+ * censorship, translation group, original) as Stash custom fields, the controls
+ * for them on the edit page and in the bulk dialog, the sidebar filters, the cover
+ * badges, the details panel. Its own header (the top of `src/manage.tsx`) describes it in
  * full, and `features/gallery/`, `features/fields/`, `features/filters/`,
  * `features/icons/`, `features/shops/`, `features/physical/` and
  * `features/settings/` are the surfaces it is made of.
@@ -43,10 +43,8 @@ import { installSettingsRoute } from "./features/settings/route";
 requirePluginApi();
 
 /**
- * Starts one half, and keeps a failure in it from taking the other down.
- *
- * Two entries rather than one wrapped call, because the reader is the half that
- * has to survive: whatever else is wrong with the page, a reader can still read.
+ * Starts one piece of the plugin and keeps its failure from taking the rest
+ * down, so a broken half, bridge or page costs only itself.
  */
 function isolate(half: string, install: () => void): void {
   try {

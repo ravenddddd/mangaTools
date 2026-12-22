@@ -377,9 +377,9 @@ export function physicalIndexText(
 }
 
 /**
- * The line above an image list. Stash draws it in `ImageList`'s own render, one
- * level above the component this module patches, from the query's deduplicated
- * total — which is why it cannot be fixed through props.
+ * The line above an image list. Stash draws it in `FilteredImageList`, one
+ * level above the `ImageList` this module patches, from the query's
+ * deduplicated total, which is why it cannot be fixed through props.
  */
 const INDEX_SELECTOR = ".pagination-index-container .paginationIndex";
 
@@ -908,10 +908,10 @@ function registerListPatch(): void {
 
     /**
      * **The "N–M of T" line, which no prop reaches.** Stash draws it in
-     * `ImageList`'s own render above this component, from the query's
-     * deduplicated total; the list is handed `totalCount`/`pageCount` but the
-     * line is computed before it. So it is one text node in the DOM, and this is
-     * the module that knows the file total.
+     * `FilteredImageList`, one level above the `ImageList` this module patches,
+     * from the query's deduplicated total; the list is handed
+     * `totalCount`/`pageCount` but the line is computed before it. So it is one
+     * text node in the DOM, and this is the module that knows the file total.
      *
      * **No dependency array on purpose.** The line appears only once the list's
      * cached result has loaded, and that is not a change in this list's values:

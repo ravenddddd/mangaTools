@@ -1136,11 +1136,9 @@ function pageImage(
 }
 
 /**
- * Puts a detached old-screen page back on screen as a flat DOM page.
- *
- * The square is the measured page box in layout space, so inside the
- * transformed container the copy inherits the same zoom and pan as the real
- * pages and the browser rasterizes it identically.
+ * The rectangle an image paints in inside a page box, contain-fitted and
+ * snapped to whole pixels relative to the host origin so the DOM clone and
+ * its texture line up.
  */
 function imageBoxRect(
   img: HTMLImageElement,

@@ -1,29 +1,16 @@
 /**
- * The footer's name for the image, and its link to it.
+ * Keeps Stash's footer image link on the image the reader is looking at.
  *
- * Stash's footer is its own render of *its* place in the lightbox: the image's name,
- * a link to the image, a link back to the gallery. This half does not move that
- * place — a turn is the reader's own arithmetic, and Stash's carousel is left where
- * the reader opened it, hidden, still holding the index it mounted with. So the
- * footer named the image the reader opened on, for as long as the lightbox stayed
- * open: correct on the first page and never again.
+ * Stash's footer renders from the carousel's mounted index, which this half never
+ * moves, so it would otherwise name the image the reader opened on. Only the image
+ * link needs correcting: its text and href. The gallery link is already right,
+ * because there is one gallery behind all of this.
  *
- * The gallery link needs nothing. There is one gallery behind all of this, the reader
- * never leaves it, and Stash renders that link from the gallery the image belongs to
- * rather than from the page in front of the reader. What is corrected is the image
- * link, which names a page: its text, and where it points.
- *
- * Corrected in place rather than drawn again. Stash's own markup is what makes the
- * footer look like a footer, and a node this plugin inserted into a tree React owns
- * is a node React is free to remove again. Both writes are guarded by a comparison,
- * because this runs on every pass over the document.
- *
- * One thing cannot be fixed in place: a router link navigates by the destination it
- * was *rendered* with, not by the href in the document, so a corrected href would
- * still take the reader to the image they opened on. The click is stopped before the
- * router hears it and the browser follows the href instead — a page load where
- * Stash's own link is a router navigation, which is the one difference a plugin
- * cannot help having: it has no router of its own to ask.
+ * Corrections are made in place on Stash's own markup (a node inserted into
+ * React's tree is free for React to remove), guarded by comparisons since this
+ * runs on every pass. A router link navigates by the destination it was rendered
+ * with, not the href in the DOM, so the click is stopped in the capture phase and
+ * the browser follows the corrected href.
  */
 import { t } from "@/i18n";
 import type { LightboxImage } from "@/features/lightbox/stash/stash-lightbox";

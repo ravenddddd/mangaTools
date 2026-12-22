@@ -1,39 +1,14 @@
 /**
  * The reading progress bar: where the reader is in the book, and a way to move.
  *
- * Stash has nothing like it — its lightbox has a counter and, if asked for, a strip
- * of thumbnails, and neither is a way to cross four hundred pages — so this is this
- * plugin's own furniture rather than a copy of anything. What it is a copy of is the
- * *feel*: a player's scrubber, which is the one thing a reader has certainly used
- * for exactly this.
+ * The handle follows the pointer on every event with easing off. The jump is
+ * throttled to PROGRESS_SCRUB_MS because a jump is a fetch and a decode.
  *
- * **The handle follows the pointer, and only the jump is throttled.** Two things at
- * two speeds, and both are needed: the handle is redrawn on every pointer event with
- * its easing switched off, because a handle that moves a page at a time is a handle
- * that does not follow a hand; the jump is held to one every PROGRESS_SCRUB_MS,
- * because a jump is a fetch and a decode. So the bar tracks the pointer exactly and
- * the picture chases it.
+ * A page is a mark spanning the whole bar: page 0 at 0 and the last page at 1.
+ * Clicking snaps to the nearest mark, and the read fill ends at the same mark.
+ * A chapter is a tick at its first page. Column mode swaps the axis.
  *
- * **A page is a mark on the bar, and the marks span the whole of it.** The first
- * page is at 0 and the last at 1, so the handle reaches the end of the line exactly
- * when the reader reaches the end of the book. Page 3 of 40 sits at 3/39 and page 4
- * at 4/39; letting go halfway between two marks — 3.4 in page terms, 3.5 for the
- * boundary by the same arithmetic — lands on the nearer of them. (Snapping to the
- * slice the pointer is *in* — the `floor` reading — means always arriving backwards,
- * which is what this replaced.) Which *screen* that page belongs to is not this
- * half's business: a jump hands the reader a page and the reader finds the screen
- * holding it.
- *
- * **The read fill ends at that same mark**, which is why the handle sits on its edge
- * and not past it: everything before the mark has been read.
- *
- * **A chapter is a tick, drawn where its first page sits** — the same mark again, so
- * a tick and the handle line up whenever the reader is in that chapter, and two
- * chapters beginning on one page are one tick.
- *
- * The fractions, the snapping and the tick arithmetic are pure functions, called by
- * the tests directly: a mistake there would be invisible in a DOM test and obvious
- * on a bar.
+ * The fraction, snap and tick arithmetic are pure functions tested directly.
  */
 import { flushSyncWork, mountRoot, React, type ReactRoot } from "@/ui/react";
 import { cx } from "@/native/stash";

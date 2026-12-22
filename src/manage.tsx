@@ -1,66 +1,34 @@
 /**
- * Manga Tools — a toolbox that adapts Stash galleries to manga/comic management.
+ * Manga Tools, a toolbox that adapts Stash galleries to manga/comic management.
  *
- * Everything goes through the UI plugin API; no Stash core code is modified, so
+ * Everything goes through the UI plugin API. No Stash core code is modified, so
  * Stash upgrades never produce merge conflicts.
  *
- * The language attribute lives in one of the Gallery's custom fields,
- * `plugin.mangaTools.language`. What is stored is the canonical code, not the
- * display name, and the name is looked up only when rendering — the same
- * approach Stash takes for performer nationality. It surfaces in five places:
+ * The tools half owns the manga mark and the four Gallery custom fields that
+ * matter only on a marked gallery: language, censorship, translation group and
+ * original. Their names, read/write helpers and visibility rules live in
+ * `core/fields.ts`. `core/store.ts` is the state surfaces read: the store, its
+ * fetch, and re-exports for change signals and location; settings live in
+ * `core/settings.ts` and `core/settings/`. `core/mark.ts` holds the mark and its
+ * write path.
  *
- *   - a flag badge on the bottom of the gallery card cover
- *   - a dropdown on the gallery edit page, so you never type a code by hand
- *   - the same dropdown in the bulk edit dialog, gated by the manga mark and
- *     riding along with Apply
- *   - a collapsible block in the details tab, where the raw code would be — the
- *     language as its flag and localised name, the censorship mark beside it
- *   - a filter section in the gallery list's sidebar (sidebar-filter.tsx),
- *     which narrows the list to one language
+ * **This file is what is left: the patches that mount the surfaces, and
+ * `install()`**. A surface is drawn by the patch that has the right props in
+ * hand, and by no other: cards (`features/gallery/cards.tsx`), the toolbar
+ * switch (`features/gallery/toolbar.tsx`), details
+ * (`features/gallery/details.tsx`), edit page
+ * (`features/gallery/edit-page.tsx`), bulk dialog (`features/gallery/bulk.tsx`),
+ * filters (`features/filters/`), shops (`features/shops/`) and physical pages
+ * (`features/physical/`). The settings page (`features/settings/`) is a
+ * registered route, with a link patched into the plugin card.
  *
- * A second attribute, the censorship mark, works the same way and lives in
- * `plugin.mangaTools.censorship`. It is a two-valued field rather than a boolean:
- * "not marked" is the absence of the key, which is what the selector's own clear
- * button produces. It surfaces in three places:
+ * New features keep the same shape: patches hand anything they do not own
+ * straight back to the original component, shared data lives in a module
+ * rather than on the window, and a surface reaches down to `store.ts` rather
+ * than sideways into another surface.
  *
- *   - a selector on the gallery edit page, beside the language one
- *   - a row in the details tab's block, as icon and word
- *   - a selector in the bulk edit dialog, gated the same way
- *
- * A third field decides whether any of it applies. A gallery carrying
- * `plugin.mangaTools.manga` is manga; one that does not is an ordinary Stash
- * gallery, and the only thing of this plugin's on it is the switch that sets the
- * mark. Everything above is drawn only on the first kind — and the card carries
- * that same mark's icon at the end of its popover row, which is what says which
- * kind a card is without opening anything.
- *
- * `languages.ts` holds the language codes and flags, `censorship.ts` the
- * censorship vocabulary, `fields.ts` the field names and the generic read/write
- * helpers, and `store.ts` the state every other module reads — the store, the
- * fetch behind it, the settings, and the subscription a surface redraws off.
- * Filtering is spread across modules — `filter-query.ts` the
- * criterion read/write logic, `filter-registration.ts` the dialog's card
- * options, `filter-ui.tsx` the rows both surfaces share, `filter-tags.ts` the
- * list's tag row, `sidebar-filter.tsx` the five sidebar sections, and
- * `dialog-cards.tsx` the dialog's filter cards.
- * `features/fields/` and `icons.tsx` hold the small
- * pieces more than one surface draws, `mark.ts` the mark and the one write path,
- * and `hosts.ts` the mount points every portal goes through.
- *
- * Every surface is a module of its own from there: the card's badge and mark
- * (cards.tsx), the toolbar switch (toolbar.tsx), the details tab's block
- * (details.tsx), the edit form's block (edit-page.tsx), the bulk dialog's rows
- * (bulk.tsx), and the settings page (settings-page.tsx). **This file is what is
- * left: the patches that mount them, and `install()`** — a surface is drawn by
- * the patch that has the right props in hand, and by no other surface.
- *
- * New features should keep the same shape: patches that hand anything they do
- * not own straight back to the original component, shared data in a module
- * rather than on the window, and a surface that reaches down to `store.ts`
- * rather than sideways into another surface.
- *
- * The plugin is one bundled file. The modules imported below are inlined into
- * it, so Stash loads exactly the one file ui.javascript names in mangaTools.yml
+ * The plugin is one bundled file: the modules imported below are inlined into
+ * it, so Stash loads exactly the file ui.javascript names in mangaTools.yml
  * and there is no load order left to get wrong.
  */
 import { React } from "@/ui/react";
@@ -292,22 +260,13 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
   );
 });
 
-// 3. Edit page: stop rendering the input row of every field this plugin owns —
-//    they are all handled above now. Every other field goes straight back to the
-//    original component, so the plugin has zero effect on them.
+// 3. Edit page: stop rendering the input row of every field this plugin owns,
+//    including switched-off fields (they are hidden rather than handed back as
+//    Stash's raw rows). Every other field goes straight to the original
+//    component.
 //
-//    isNew must pass through: that is the "new field" row, and the user may be
-//    in the middle of typing a name that will turn out to be ours. Returning null
-//    would make the whole row vanish mid-keystroke.
-//
-//    All three, not just the language: this patch is what stops a raw
-//    `plugin.mangaTools.censorship` row appearing in the form, and it went
-//    unnoticed that it only ever checked for the language one until the other two
-//    fields existed.
-//
-//    Every key this plugin recognises is replaced, including fields that are
-//    switched off: a disabled field is hidden rather than handed back to Stash's raw
-//    row, and the details page below lifts the same keys.
+//    `isNew` must pass through: the reader may be naming a new field that turns
+//    out to be one of ours, and returning null would remove the row mid-keystroke.
 registerPatch("instead", "CustomFieldInput", (...args: unknown[]) => {
   const props = args[0] as { field?: string; isNew?: boolean };
   const Original = originalFrom(args);
@@ -322,25 +281,15 @@ registerPatch("instead", "CustomFieldInput", (...args: unknown[]) => {
   return <Original {...props} />;
 });
 
-// 4. Detail page: show the language as "flag + localised name", positioned
-//    under "photographer", and hang the censorship button off the toolbar.
+// 4. Detail page: lift this plugin's fields out of `values` so Stash does not
+//    also draw them as raw rows, and mount the details panel and the manga mark
+//    switch beside the original component.
 //
-//    Note the target is CustomFields (plural, the container), not CustomField —
-//    the latter is a plain React.FC with no PatchComponent wrapper, so patching
-//    it reports no error and simply never runs.
-//
-//    Both of this plugin's fields are lifted out of `values`, so Stash does not
-//    also draw them as raw custom-field rows; everything else is handed to the
-//    original untouched. The panel portals itself under "photographer" and
-//    draws the language entry there, and the censorship button portals itself
-//    into the toolbar —
-//    which is why this component is where it is rendered from. It is the one
-//    patchable component on this page that has the gallery's custom fields in
-//    hand, and the toolbar's own component is not patchable at all.
-//
-//    The button does not depend on those fields being there, only on this being
-//    a gallery: `CustomFields` is rendered by the gallery detail panel whatever
-//    a gallery carries, including nothing.
+//    The target is CustomFields (plural, the container), not CustomField: the
+//    latter is a plain React.FC with no PatchComponent wrapper, so patching it
+//    reports no error and simply never runs. This is the one patchable component
+//    on the page with the gallery's custom fields in hand, so the toolbar's mark
+//    switch is rendered from here; it needs only a gallery, not any stored field.
 registerPatch("instead", "CustomFields", (...args: unknown[]) => {
   const props = args[0] as { values?: CustomFieldsMap; fullWidth?: boolean };
   const Original = originalFrom(args);
@@ -388,9 +337,9 @@ registerPatch("instead", "CustomFields", (...args: unknown[]) => {
         {...(lifted ? Object.assign({}, props, { values: rest }) : props)}
       />
       {/*
-        The panel, in the details tab, where the plain language row used to be.
-        Drawn for a manga gallery that carries a value; the panel itself drops
-        out entirely when none of its three fields is set.
+        The panel in the details tab, drawn for a marked gallery. The panel itself
+        drops out entirely when none of its four fields is set and it has no shop
+        link to show.
       */}
       {galleryId && isMarkedNow(galleryId, values) ? (
         <Guard key={galleryId} name="manga panel">
@@ -455,14 +404,12 @@ registerPatch("after", "FilteredGalleryList.SidebarSections", (...args) => {
 
   return (
     <>
-      {/* One section per field, each drawn only while its field is. The manga
-          section is not one of them: the mark is what makes a gallery this
-          plugin's at all, so it is offered whatever the four switches say — and
-          it is first, because it is the one that is always there.
+      {/* One section per field, each drawn only while its filter is offered. The
+          manga section is always offered, and first, because the mark is what
+          makes a gallery this plugin's at all.
 
-          The order is the fields' own: the two that describe what a gallery *is*
-          (which language, whose translation), then the two that qualify the
-          edition (censorship, and whether it is the original). */}
+          The rest follow SIDEBAR_FILTERS' order: language, censorship,
+          translation group, original. */}
       <SidebarMangaFilter filter={filter} />
       {filterShowing("language") ? (
         <SidebarLanguageFilter filter={filter} />
@@ -580,18 +527,13 @@ registerPatch("after", "RatingSystem", (...args: unknown[]) => {
 registerPhysicalPagePatches();
 
 /**
- * Brings the tools half up: the settings refresh, the store's first fetch, and
- * the location listener.
+ * Starts the tools half: the asset base, the location and store listeners, the
+ * settings refresh and the first store fetch.
  *
- * The patches above had no part in this — they registered themselves as the file
- * loaded, and each one is guarded on its own (see registerPatch), so none of them
- * can throw. This is the whole of what a caller has to *do*, and the caller is
- * the shared entry (`src/mangaTools.tsx`), which calls it inside its own guard:
- * a Stash this half cannot start on costs the tools and not the reader.
- *
- * Nothing calls it here. It used to be called from the bottom of this file, back
- * when this file was the entry — one bundle means one entry, and the load-time
- * work of both halves is now the shared one's to start.
+ * The patches above register at module load, and `registerPatch` guards each
+ * registration, so none can throw there. The shared entry (`src/mangaTools.tsx`)
+ * calls this inside its own guard, so a Stash this half cannot start on costs the
+ * tools and not the reader.
  */
 export function install(): void {
   start();
