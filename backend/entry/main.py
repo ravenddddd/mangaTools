@@ -26,6 +26,14 @@ MODES: dict[str, tuple[str, str]] = {
 
 
 def handler_for(mode: str) -> Optional[Handler]:
+    """Resolve the handler registered for one mode.
+
+    Args:
+        mode: Mode name from the plugin input.
+
+    Returns:
+        The handler callable, or None when the mode is unknown.
+    """
     spec = MODES.get(mode)
     if spec is None:
         return None
@@ -34,6 +42,11 @@ def handler_for(mode: str) -> Optional[Handler]:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
+    """Dispatch one plugin invocation and emit its result line.
+
+    Args:
+        argv: Optional argument list instead of `sys.argv`.
+    """
     try:
         from .context import Ctx
 

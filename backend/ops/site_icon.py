@@ -63,6 +63,7 @@ class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
         headers: Any,
         newurl: str,
     ) -> Optional[urllib.request.Request]:
+        """Follow the redirect only when its target is HTTP(S)."""
         if http_url(newurl) is None:
             raise PluginError("assets.fetchFailed")
         return super().redirect_request(req, fp, code, msg, headers, newurl)

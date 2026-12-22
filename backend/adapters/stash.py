@@ -12,7 +12,10 @@ from typing import Any, Optional
 
 
 class StashApi:
+    """GraphQL client bound to the Stash instance that started this process."""
+
     def __init__(self, fragment: Any) -> None:
+        """Read connection details from the plugin input fragment."""
         data = fragment if isinstance(fragment, dict) else {}
         connection = data.get("server_connection", {}) or {}
         if not isinstance(connection, dict):
@@ -43,6 +46,18 @@ class StashApi:
         query: str,
         variables: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
+        """Send one GraphQL request to Stash.
+
+        Args:
+            query: GraphQL document to execute.
+            variables: Optional variable values.
+
+        Returns:
+            The response's GraphQL `data` object.
+
+        Raises:
+            RuntimeError: When the HTTP request fails or GraphQL returns errors.
+        """
         import urllib.error
         import urllib.request
 

@@ -23,13 +23,21 @@ exclude = [
 # I    import order (auto-fixable)
 # B    bugbear: except/raise mistakes, mutable defaults, loop-variable closures
 # E501 line length, at the width the code is already written to
+# D    pydocstyle, using the Google docstring convention below
 #
 # Deliberately off, as in the sibling plugin: `UP` (would rewrite every
 # `.format`), `BLE` (the backend catches broad exceptions on purpose at every
 # boundary), `SIM` (mostly opinions about `with` and ternaries).
-select = ["F", "E9", "I", "B", "E501"]
+select = ["F", "E9", "I", "B", "E501", "D"]
 
 [lint.isort]
 # The backend is a package; the tests import it after adding the repo root.
 known-first-party = ["backend"]
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.per-file-ignores]
+# Tests describe themselves by name; docstrings stay optional there.
+"tests/python/*.py" = ["D"]
 

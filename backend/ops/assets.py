@@ -41,14 +41,27 @@ KINDS = {"shop": SHOP_DIR}
 
 
 def plugin_dir() -> Path:
+    """Return the installed plugin directory."""
     return Path(__file__).resolve().parents[2]
 
 
 def plugin_assets_dir() -> Path:
+    """Return the plugin's assets directory."""
     return plugin_dir() / "assets"
 
 
 def folder_for(kind: Any) -> str:
+    """Map an asset kind to its folder under assets.
+
+    Args:
+        kind: Asset kind name from the operation arguments.
+
+    Returns:
+        The folder name for the kind.
+
+    Raises:
+        PluginError: When the kind is unknown.
+    """
     name = str(kind or "").strip()
     folder = KINDS.get(name)
     if folder is None:
@@ -67,6 +80,17 @@ def valid_png(data: bytes) -> bool:
 
 
 def decode_icon(raw: Any) -> bytes:
+    """Validate and decode a 64px PNG data URI.
+
+    Args:
+        raw: Data URI value from the operation arguments.
+
+    Returns:
+        The decoded PNG bytes.
+
+    Raises:
+        PluginError: When the value is malformed, oversized or not a 64px PNG.
+    """
     text = str(raw or "").strip()
     if not text.startswith(DATA_URI_PREFIX):
         raise PluginError("assets.badImage")
@@ -159,6 +183,14 @@ def prune_icons(
 
 
 def upload(ctx: Ctx) -> dict[str, Any]:
+    """Store one uploaded icon and return its asset path.
+
+    Args:
+        ctx: Plugin invocation context carrying `kind` and `data`.
+
+    Returns:
+        A dictionary with `path` relative to the assets directory.
+    """
     path = store_icon(
         ctx.arg("data", ""),
         ctx.arg("kind", ""),
@@ -168,6 +200,14 @@ def upload(ctx: Ctx) -> dict[str, Any]:
 
 
 def prune(ctx: Ctx) -> dict[str, Any]:
+    """Delete unreferenced old icons and return the removed count.
+
+    Args:
+        ctx: Plugin invocation context carrying `kind` and `keep`.
+
+    Returns:
+        A dictionary with the number of files removed.
+    """
     removed = prune_icons(
         plugin_assets_dir(),
         ctx.arg("kind", ""),

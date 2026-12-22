@@ -44,14 +44,33 @@ mutation($input: BulkGalleryUpdateInput!) {
 
 
 def log(message: str, level: str = "i") -> None:
+    """Write a Stash task log line to stderr.
+
+    Args:
+        message: Text shown in the task log.
+        level: Stash log level code.
+    """
     print("\x01{}\x02{}".format(level, message), file=sys.stderr, flush=True)
 
 
 def progress(fraction: float) -> None:
+    """Report a progress fraction to Stash.
+
+    Args:
+        fraction: Progress between 0 and 1.
+    """
     log("{:.4f}".format(fraction), "p")
 
 
 def chosen_fields(raw: Any) -> list[str]:
+    """Normalize the requested field names.
+
+    Args:
+        raw: Comma-separated field names, "all", or an empty value.
+
+    Returns:
+        Known canonical field names in field order, or all fields for "all".
+    """
     wanted = str(raw or "").strip().lower()
     if wanted in ("", "all"):
         return list(FIELDS)
@@ -65,12 +84,29 @@ def chosen_fields(raw: Any) -> list[str]:
 
 
 def arg_true(value: Any) -> bool:
+    """Interpret a task boolean argument.
+
+    Args:
+        value: Boolean or string value from the args map.
+
+    Returns:
+        True for true, "true", "1" or "yes", ignoring case and space.
+    """
     if value is True:
         return True
     return str(value or "").strip().lower() in ("true", "1", "yes")
 
 
 def galleries_with(stash: StashApi, field: str) -> list[str]:
+    """List galleries carrying one custom field.
+
+    Args:
+        stash: Stash GraphQL client for this invocation.
+        field: Full custom field name.
+
+    Returns:
+        Gallery ids carrying the field.
+    """
     data = stash.graphql(
         FIND_QUERY, {"fields": [{"field": field, "modifier": "NOT_NULL"}]}
     )
@@ -79,6 +115,17 @@ def galleries_with(stash: StashApi, field: str) -> list[str]:
 
 
 def run(ctx: Ctx) -> dict[str, Any]:
+    """Survey or clear the chosen plugin fields.
+
+    Args:
+        ctx: Plugin invocation context carrying `fields` and `dryRun`.
+
+    Returns:
+        Summary counts for the run.
+
+    Raises:
+        PluginError: When no field is usable or a clearing batch fails.
+    """
     raw_fields = ctx.arg("fields", "all")
     fields = chosen_fields(raw_fields)
     dry_run = arg_true(ctx.arg("dryRun", "true"))
