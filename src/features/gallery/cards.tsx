@@ -21,12 +21,7 @@ import { React } from "@/ui/react";
 import type { ReactElement, ReactNode } from "react";
 import { t } from "@/i18n";
 import { useLocale as useI18nLocale } from "@/ui/use-locale";
-import {
-  pickLanguage,
-  store,
-  storedIsManga,
-  useGlobalVersion,
-} from "@/core/store";
+import { pickLanguage, store, storedIsManga } from "@/core/store";
 import { languageChip } from "@/features/fields/language";
 import { MangaIcon } from "@/features/icons/icons";
 import { settings } from "@/core/settings";
@@ -34,7 +29,6 @@ import { describe } from "@/core/languages";
 
 /** Reads the in-memory store only; issues no requests. */
 export function LanguageBadge(props: { galleryId: string }) {
-  useGlobalVersion();
   const locale = useI18nLocale();
 
   const info = describe(
