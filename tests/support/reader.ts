@@ -204,6 +204,8 @@ export interface ReaderOptions {
   physical?: { fileId: string; imageId: string }[];
   /** The occurrences Stash's lightbox was handed, one per page */
   fragments?: (string | null)[];
+  /** The page's path, overriding the gallery route startReader would build */
+  path?: string;
 }
 
 export interface ReaderWorld {
@@ -233,12 +235,10 @@ export async function startReader(
   } = options;
 
   document.body.innerHTML = "";
-  window.history.replaceState(
-    {},
-    "",
-    (options.cardClick ? "/galleries" : "/galleries/" + galleryId) +
-      (search || "")
-  );
+  const route =
+    options.path ??
+    (options.cardClick ? "/galleries" : "/galleries/" + galleryId);
+  window.history.replaceState({}, "", route + (search || ""));
   answers.readerGallery = {
     id: galleryId,
     custom_fields: {

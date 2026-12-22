@@ -17,7 +17,6 @@ import { fetchGalleryFiles, type GalleryFileScope } from "@/core/gallery-files";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import type { MangaReaderOrder } from "@/features/lightbox/types";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
-import { markedInStore } from "@/core/store-bridge";
 
 /**
  * The selectors, spelled once so a page of Stash's markup is read the same way
@@ -52,27 +51,17 @@ export function galleryIdFromPath(pathname: string): string | null {
 }
 
 /**
- * Which gallery an image is in, as the server answers it.
+ * The galleries an image belongs to, as the server answers them.
  *
  * Asked when the path cannot say which gallery a lightbox belongs to: on a gallery's
  * own page the URL is the whole answer (see galleryIdFromPath), but a scene's, a
- * performer's or a tag's page opens the lightbox over *that entity's* galleries, and
- * nothing in the address bar names one.
+ * performer's or a tag's page can lightbox an image from any of that entity's
+ * galleries. The page markup does not reliably say which one, so the server's
+ * answer is used.
  *
- * **The answer comes from the server rather than from the page**, and that is a
- * correction rather than a preference: the page was tried first. A scene's Galleries
- * tab draws each gallery as a card with its images under it, so the image the
- * lightbox is on is one of the ones in that card — except when it is not. On a real
- * page of the user's, the image the lightbox was showing was in no `.gallery-card` at
- * all (the page's own copies had been swapped for lazy-loading placeholders), and the
- * plugin declined to take the lightbox over with nothing said. The layout is Stash's
- * to change; the image's galleries are a fact.
- *
- * Marked galleries only: an image can be in several, and the one this plugin manages
- * is the only one whose lightbox it has any business in — which is also the condition
- * the takeover itself is under.
- *
- * Null for an image in no gallery of ours, and for a Stash that cannot answer.
+ * Returns every gallery id; the reader picks the marked one against the current
+ * store when it reads this, so a store that answers later needs no new query. Null
+ * when Stash cannot answer.
  */
 export const IMAGE_GALLERIES_QUERY_TEXT = [
   "query MangaReaderImageGalleries($id: ID) {",
@@ -87,9 +76,9 @@ export const IMAGE_GALLERIES_QUERY_TEXT = [
 
 let imageGalleriesQuery: unknown = null;
 
-export async function galleryIdOfImage(
+export async function imageGalleryIds(
   imageId: string
-): Promise<string | null> {
+): Promise<string[] | null> {
   if (!imageGalleriesQuery) {
     imageGalleriesQuery = gqlDoc(
       IMAGE_GALLERIES_QUERY_TEXT,
@@ -113,12 +102,13 @@ export async function galleryIdOfImage(
     | undefined;
 
   const galleries = data?.findImage?.galleries || [];
+  const ids: string[] = [];
   for (let i = 0; i < galleries.length; i++) {
     const id = galleries[i]?.id ? String(galleries[i].id) : "";
-    if (id && markedInStore(id) === true) return id;
+    if (id) ids.push(id);
   }
 
-  return null;
+  return ids;
 }
 
 /**

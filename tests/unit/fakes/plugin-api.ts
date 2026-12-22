@@ -301,6 +301,8 @@ export const answers: {
   pageQuery: string | null;
   /** What `runPluginOperation` answers, for plugin operations the page tests */
   pluginOperation: unknown;
+  /** Which galleries each image belongs to, for the reader's image lookup */
+  imageGalleries: { [imageId: string]: string[] };
   /** Throw on a document the fake does not know, rather than answer `{}` */
   strict: boolean;
 } = {
@@ -313,6 +315,7 @@ export const answers: {
   failMutations: false,
   pageQuery: null,
   pluginOperation: null,
+  imageGalleries: {},
   strict: true,
 };
 
@@ -513,7 +516,11 @@ export const client = {
       });
     }
     if (text.includes("MangaReaderImageGalleries")) {
-      return Promise.resolve({ data: { findImage: { galleries: [] } } });
+      const id = (options.variables as { id?: unknown } | undefined)?.id;
+      const galleries = (answers.imageGalleries[String(id)] || []).map(
+        (galleryId) => ({ id: galleryId })
+      );
+      return Promise.resolve({ data: { findImage: { galleries } } });
     }
     if (text.includes("configuration")) {
       return Promise.resolve({

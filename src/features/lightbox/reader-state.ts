@@ -52,10 +52,11 @@ export const reader = {
    */
   imageWaiters: {} as { [imageId: string]: (() => void)[] },
   /**
-   * Every image whose galleries have been asked about, and what came back. Kept
-   * across lightboxes so a second visit is synchronous — see askAboutImage.
+   * Every image whose galleries have been asked about, and the gallery ids the
+   * server named. Kept across lightboxes so a second visit is synchronous — see
+   * askAboutImage. Whether one is marked is checked against the current store.
    */
-  galleriesOfImage: {} as { [imageId: string]: string | null },
+  galleriesOfImage: {} as { [imageId: string]: string[] },
   /**
    * Whether this lightbox has not shown a first screen or column yet. Its first
    * display appears without an arrival animation; cleared when that display runs.

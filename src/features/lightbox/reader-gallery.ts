@@ -20,7 +20,7 @@ import {
   fetchGallery,
   fetchImageCount,
   galleryIdFromPath,
-  galleryIdOfImage,
+  imageGalleryIds,
   isPathAscending,
   lightboxIsFiltered,
   lightboxIsLoading,
@@ -51,6 +51,14 @@ const CACHE_LIMIT = 8;
  * a lightbox opens, and the answer to the query arrives later still. The observer
  * calls back on the next change, and the resolve below calls back itself.
  */
+/** The first of these galleries the store marks as manga, or null. */
+function markedGalleryOf(galleryIds: string[]): string | null {
+  for (let i = 0; i < galleryIds.length; i++) {
+    if (markedInStore(galleryIds[i]) === true) return galleryIds[i];
+  }
+  return null;
+}
+
 export function galleryOf(lightbox: Element): string | null {
   const fromPath = galleryIdFromPath(window.location.pathname);
   if (fromPath) {
@@ -84,10 +92,12 @@ export function galleryOf(lightbox: Element): string | null {
   const image = carouselImage(lightbox);
   if (!image) return null;
 
-  // Answered already — by the prefetch, or by an earlier lightbox on this image —
-  // which is the case that makes the takeover happen in this same `step`.
+  // The server's gallery list is cached; the marked one is chosen against the
+  // current store, so a store that answers later settles it without a new query.
   if (image.id in reader.galleriesOfImage) {
-    reader.pageGalleryId = reader.galleriesOfImage[image.id];
+    const galleryId = markedGalleryOf(reader.galleriesOfImage[image.id]);
+    if (!galleryId) return null;
+    reader.pageGalleryId = galleryId;
     reader.gallerySource = "image";
     return reader.pageGalleryId;
   }
@@ -728,14 +738,14 @@ export function remember(id: string, gallery: MangaReaderGallery): void {
 }
 
 /**
- * Asks which of this plugin's galleries an image is in, once per image.
+ * Asks which galleries an image is in, once per image.
  *
  * `whenAnswered` runs when the answer is in hand, and immediately when it already
  * was. Callers asking while the question is still out join the wait rather than
  * dropping out: the prefetch on pointerdown asks first, and the lightbox asks again
- * a moment later. The question is never asked twice: answers are kept even when the
- * answer is "none of yours", which keeps a page of images from becoming a query per
- * hover, per click and per observer callback.
+ * a moment later. The server's gallery ids stay cached for the session; the marked
+ * gallery is chosen against the current store when read, so a late store answer
+ * needs no further query.
  */
 export function askAboutImage(
   imageId: string,
@@ -755,9 +765,10 @@ export function askAboutImage(
   }
 
   reader.imageWaiters[imageId] = whenAnswered ? [whenAnswered] : [];
-  galleryIdOfImage(imageId).then(
-    (answerGalleryId) => {
-      reader.galleriesOfImage[imageId] = answerGalleryId;
+  imageGalleryIds(imageId).then(
+    (galleryIds) => {
+      reader.galleriesOfImage[imageId] = galleryIds ?? [];
+
       const waiting = reader.imageWaiters[imageId];
       delete reader.imageWaiters[imageId];
       for (const callback of waiting) {

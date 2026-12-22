@@ -116,7 +116,7 @@ describe("requests for an image's gallery", () => {
       expect(queries.length - before, "one question").toBe(1);
       await settle(20);
       expect(seen).toStrictEqual([1, 2, 3]);
-      expect(reader.galleriesOfImage[imageId]).toBeNull();
+      expect(reader.galleriesOfImage[imageId]).toStrictEqual([]);
       expect(reader.imageWaiters[imageId]).toBeUndefined();
     } finally {
       delete reader.galleriesOfImage[imageId];
