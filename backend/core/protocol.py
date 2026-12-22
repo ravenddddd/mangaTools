@@ -1,9 +1,8 @@
 """The process boundary: one JSON fragment in, one JSON line out.
 
 Stash writes the plugin input to stdin as JSON and reads the answer from a single
-stdout line shaped `{"output": ...}` or `{"error": ...}`. Arguments arrive either
-as plain values (an operation's `args` map) or as typed envelopes such as
-`{"str": "..."}` (a task's arguments); both are unwrapped here.
+stdout line shaped `{"output": ...}` or `{"error": ...}`. Arguments arrive as
+plain values in the `args` map.
 """
 
 from __future__ import annotations
@@ -29,10 +28,7 @@ class PluginInput:
         return value if isinstance(value, dict) else {}
 
     def arg(self, key: str, default: Any = "") -> Any:
-        value = self._args.get(key, default)
-        if isinstance(value, dict):
-            return value.get("str", default)
-        return value
+        return self._args.get(key, default)
 
     def raw_arg(self, key: str, default: Any = None) -> Any:
         return self._args.get(key, default)
