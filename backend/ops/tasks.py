@@ -1,4 +1,4 @@
-"""The plugin's server-side tasks, dispatched on the `action` argument.
+"""The plugin's server-side task: surveying and clearing its fields.
 
 The clear task is this module's whole work — ported from the JavaScript task
 Stash used to run (`mangaToolsTasks.js`): the same two steps, find the galleries

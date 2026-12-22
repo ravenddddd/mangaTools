@@ -124,7 +124,6 @@ describe("the manifest", () => {
     ).toMatch(/removes nothing/);
     expect(clear?.defaultArgs).toStrictEqual({
       mode: "task",
-      action: "clear",
       fields: "all",
       dryRun: "true",
     });

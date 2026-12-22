@@ -59,6 +59,5 @@ tasks:
     description: Counts the galleries carrying each of this plugin's fields. Running it from here removes nothing.
     defaultArgs:
       mode: task
-      action: clear
       fields: all
       dryRun: "true"
