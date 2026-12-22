@@ -81,6 +81,8 @@ function LightboxBridge(): null {
           : null;
         showRef.current({
           images: request.images,
+          // A previous paged opener may have left Stash's loading flag set
+          isLoading: false,
           // One page of everything, so the lightbox never asks for another: this list
           // is the whole gallery, and a page callback would be a second way of saying
           // which images it holds. Clear whatever a paged opener (GalleryList) left.

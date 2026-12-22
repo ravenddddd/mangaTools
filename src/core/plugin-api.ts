@@ -341,6 +341,8 @@ export interface MangaToolsToast {
  */
 export type MangaToolsLightboxShow = (props: {
   images?: unknown[];
+  /** Clears a loading spinner left by an earlier paged opener */
+  isLoading?: boolean;
   pageSize?: number;
   pages?: number;
   page?: number;

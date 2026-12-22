@@ -63,6 +63,7 @@ describe("handing the reader's list to Stash's lightbox", () => {
 
     expect(last()).toStrictEqual({
       images,
+      isLoading: false,
       pages: 1,
       page: 1,
       pageCallback: undefined,
