@@ -17,6 +17,9 @@ import {
   BULK_ID,
   findPanel,
   isStashButton,
+  PANE_ATTRIBUTES,
+  panelShown,
+  paneOf,
   placeBulkHost,
   stashButtonBefore,
 } from "./tab/dom";
@@ -62,6 +65,34 @@ let createButton: {
   button: HTMLElement;
   listener: (event: Event) => void;
 } | null = null;
+let observedPane: Element | null = null;
+let paneObserver: MutationObserver | null = null;
+
+/** Watches the hidden tab pane so opening the Chapters tab starts the sync. */
+function watchPaneActivation(panel: HTMLElement | null): void {
+  const pane = panel ? paneOf(panel) : null;
+  if (pane === observedPane) return;
+
+  paneObserver?.disconnect();
+  paneObserver = null;
+  observedPane = pane;
+  if (!pane || typeof MutationObserver !== "function") return;
+
+  paneObserver = new MutationObserver(() => {
+    try {
+      syncChaptersTab();
+    } catch (e) {
+      console.error(
+        "[mangaReader] the Chapters tab failed to sync when opened:",
+        e
+      );
+    }
+  });
+  paneObserver.observe(pane, {
+    attributes: true,
+    attributeFilter: [...PANE_ATTRIBUTES],
+  });
+}
 
 function BulkButton(props: { className: string }) {
   useLocale();
@@ -116,6 +147,13 @@ export function syncChaptersTab(): void {
     releaseDom();
     return;
   }
+  // Stash keeps every tab pane mounted. A hidden Chapters tab does not need its
+  // gallery read or its rows taken over until the tab is opened.
+  if (!panelShown(panel)) {
+    watchPaneActivation(panel);
+    return;
+  }
+  watchPaneActivation(null);
 
   // Nothing to say without a way to open the lightbox: a takeover that listed
   // chapters nobody could click would be worse than Stash's own rows, which at
@@ -272,6 +310,7 @@ function releaseCreate(): void {
 
 /** Drops everything this half put into the page, keeping the cached gallery */
 function releaseDom(): void {
+  watchPaneActivation(null);
   cleanupRoot();
   cleanupBulk();
   releaseCreate();

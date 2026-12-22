@@ -74,13 +74,20 @@ const CHAPTERS = JSON.stringify({
 });
 
 /** Stash's chapters panel: its Create button, and the list under it */
-function chaptersPanel(withStashRow = false): HTMLElement {
+function chaptersPanel(
+  withStashRow = false,
+  paneActive?: boolean
+): HTMLElement {
   const wrapper = document.createElement("div");
-  wrapper.innerHTML = `
+  const inner = `
     <button type="button" class="btn btn-primary">Create Chapter</button>
     <div class="container">${
       withStashRow ? '<div class="stash-chapter-row">Stash row</div>' : ""
     }</div>`;
+  wrapper.innerHTML =
+    paneActive === undefined
+      ? inner
+      : `<div class="tab-pane fade${paneActive ? " active show" : ""}" role="tabpanel" aria-hidden="${!paneActive}">${inner}</div>`;
   document.body.appendChild(wrapper);
   return wrapper;
 }
@@ -89,6 +96,9 @@ const rowTexts = (wrapper: HTMLElement) =>
   [...wrapper.querySelectorAll(".manga-reader-chapter-row")].map(
     (row) => row.textContent
   );
+
+const galleryReads = () =>
+  queries.filter((query) => query.text.includes("MangaReaderGallery")).length;
 
 async function openTab(
   options: {
@@ -99,6 +109,7 @@ async function openTab(
     beforePanel?: () => void;
     physical?: { fileId: string; imageId: string }[];
     stashRow?: boolean;
+    paneActive?: boolean;
   } = {}
 ): Promise<HTMLElement> {
   if (options.toast) {
@@ -120,7 +131,7 @@ async function openTab(
   await settle();
   options.beforePanel?.();
 
-  const wrapper = chaptersPanel(options.stashRow);
+  const wrapper = chaptersPanel(options.stashRow, options.paneActive);
   // A mutation the reader's observer sees: the tab is synced on every pass.
   document.body.appendChild(document.createElement("span"));
   if (options.settle === false) return wrapper;
@@ -157,6 +168,39 @@ describe("the Chapters tab", () => {
     const rows = rowTexts(wrapper);
     expect(rows.length, "one row per chapter").toBe(2);
     expect(rows.join(" "), "named as the list names them").toContain("開幕");
+  });
+
+  it("waits until the Chapters tab is shown before reading or taking over", async () => {
+    let reads = 0;
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+      settle: false,
+      paneActive: false,
+      beforePanel: () => {
+        reads = galleryReads();
+      },
+    });
+    await settle();
+
+    const create = wrapper.querySelector("button.btn") as HTMLElement;
+    expect(
+      galleryReads() - reads,
+      "no gallery read while the tab is hidden"
+    ).toBe(0);
+    expect(
+      create.hasAttribute("data-manga-reader-taken"),
+      "Stash's Create button is left alone"
+    ).toBe(false);
+    expect(wrapper.querySelector("#manga-reader-chapters-bulk")).toBeNull();
+
+    const pane = wrapper.querySelector(".tab-pane") as HTMLElement;
+    pane.classList.add("active", "show");
+    pane.setAttribute("aria-hidden", "false");
+    await settle();
+
+    expect(galleryReads() - reads, "the gallery is read once shown").toBe(1);
+    expect(create.hasAttribute("data-manga-reader-taken")).toBe(true);
+    expect(rowTexts(wrapper).length).toBe(2);
   });
 
   it("marks page numbers that name the same page as duplicates", async () => {
@@ -319,22 +363,19 @@ describe("the Chapters tab", () => {
   });
 
   it("requests a gallery's chapters once while the first read is in flight", async () => {
-    const countReads = () =>
-      queries.filter((query) => query.text.includes("query MangaReaderGallery"))
-        .length;
     let before = 0;
     const wrapper = await openTab({
       customFields: { "plugin.mangaTools.chapters": CHAPTERS },
       settle: false,
       beforePanel: () => {
-        before = countReads();
+        before = galleryReads();
       },
     });
     syncChaptersTab();
     syncChaptersTab();
     await settle();
 
-    expect(countReads() - before).toBe(1);
+    expect(galleryReads() - before).toBe(1);
     expect(wrapper.querySelectorAll(".manga-reader-chapter-row").length).toBe(
       2
     );

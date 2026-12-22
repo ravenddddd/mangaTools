@@ -18,6 +18,25 @@ export function findPanel(): HTMLElement | null {
   return null;
 }
 
+/** The pane attributes that decide whether a panel is on screen. */
+export const PANE_ATTRIBUTES = ["class", "aria-hidden", "hidden"];
+
+/** The Bootstrap tab pane holding a panel, when it is inside one. */
+export function paneOf(panel: HTMLElement): Element | null {
+  return panel.closest(".tab-pane");
+}
+
+/** Whether the panel is on screen, not inside an inactive Bootstrap tab pane. */
+export function panelShown(panel: HTMLElement): boolean {
+  const pane = paneOf(panel);
+  if (!pane) return true;
+  return (
+    pane.classList.contains("active") &&
+    pane.getAttribute("aria-hidden") !== "true" &&
+    !pane.hasAttribute("hidden")
+  );
+}
+
 /** Stash's Create button before a panel, stepping over this plugin's bulk button. */
 export function stashButtonBefore(panel: HTMLElement): Element | null {
   let at = panel.previousElementSibling;
