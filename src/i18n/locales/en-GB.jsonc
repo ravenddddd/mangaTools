@@ -64,7 +64,6 @@
   "mangaTools.gallery.physical.repeatsOne": "1 page repeats an image",
   // The reader's options panel, grouped by its reading, animation, progress
   // and wheel sections.
-  "mangaTools.physical.index": "{first}-{last} of {total}",
   "mangaTools.reader.chrome.closeLightbox": "Close Lightbox",
   "mangaTools.reader.chrome.resetZoom": "Reset zoom",
   "mangaTools.reader.chrome.toggleFullscreen": "Toggle Fullscreen",
