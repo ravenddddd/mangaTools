@@ -277,10 +277,9 @@ export interface GalleryFileList {
   /**
    * The physical pages — `files.length`.
    *
-   * Video files are not pages (a page is a file of an Image), so this is the count
-   * of what the reader will walk. Revalidation asks the server for its own count,
-   * which includes a video; a gallery that had one would re-read on every opening
-   * rather than miss a change, which is the safe direction.
+   * Video files are not pages (a page is a file of an Image), and revalidation
+   * counts the same gallery-filtered image files, so its count agrees with this
+   * one for a stable gallery.
    */
   total: number;
 }
@@ -414,10 +413,14 @@ function byPath(a: GalleryFileEntry, b: GalleryFileEntry): number {
 /**
  * How many files the gallery holds now, or null when the server did not say.
  *
- * The same filter as the list, counted rather than fetched: a membership change is
- * noticed without paying for the list again. See revalidate in reader-gallery.ts.
+ * The same membership as the list, counted rather than fetched: the scope filter
+ * plus `images_filter` keeps it to ImageFiles of images in this gallery, so
+ * non-image files in the folder and images removed from the gallery do not move
+ * the count. A membership change is noticed without paying for the list again.
+ * See revalidate in reader-gallery.ts.
  */
 export async function fetchGalleryFileCount(
+  galleryId: string,
   scope: GalleryFileScope
 ): Promise<number | null> {
   if (!scope.folderId && !scope.zipFileId) return 0;
@@ -431,9 +434,15 @@ export async function fetchGalleryFileCount(
   const query = countQueryDoc;
   if (!query) return null;
 
-  const fileFilter = scope.zipFileId
+  const scopeFilter = scope.zipFileId
     ? { zip_file: { value: [scope.zipFileId], modifier: "INCLUDES" } }
     : { parent_folder: { value: [scope.folderId], modifier: "INCLUDES" } };
+  const fileFilter = {
+    ...scopeFilter,
+    images_filter: {
+      galleries: { value: [galleryId], modifier: "INCLUDES" },
+    },
+  };
 
   const data = (await requirePluginApi()
     .utils.StashService.getClient()

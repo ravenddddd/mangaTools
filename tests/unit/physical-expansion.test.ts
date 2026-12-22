@@ -31,6 +31,7 @@ import { changesGalleryImages } from "../../src/core/client";
 import { settings } from "../../src/core/settings";
 import {
   type GalleryFileList,
+  fetchGalleryFileCount,
   GALLERY_FILES_QUERY_TEXT,
   GALLERY_FILES_WITH_IMAGES_QUERY_TEXT,
   GALLERY_FILE_COUNT_QUERY_TEXT,
@@ -697,6 +698,36 @@ describe("the physical queries", () => {
       ) && GALLERY_FILE_COUNT_QUERY_TEXT.includes("count"),
       "the count query names Stash's file filter and asks only for the count"
     ).toBe(true);
+  });
+
+  it("counts only the gallery's image files, matching the list query", async () => {
+    await fetchGalleryFileCount("801", { folderId: null, zipFileId: "9001" });
+    await fetchGalleryFileCount("801", { folderId: "55", zipFileId: null });
+
+    const filters = queries
+      .filter((entry) => entry.text.includes("MangaToolsGalleryFileCount"))
+      .map(
+        (entry) =>
+          (entry.variables as { fileFilter: Record<string, unknown> })
+            .fileFilter
+      );
+    expect(
+      filters,
+      "the count is scoped by folder or zip and limited to images in the gallery"
+    ).toStrictEqual([
+      {
+        zip_file: { value: ["9001"], modifier: "INCLUDES" },
+        images_filter: {
+          galleries: { value: ["801"], modifier: "INCLUDES" },
+        },
+      },
+      {
+        parent_folder: { value: ["55"], modifier: "INCLUDES" },
+        images_filter: {
+          galleries: { value: ["801"], modifier: "INCLUDES" },
+        },
+      },
+    ]);
   });
 });
 

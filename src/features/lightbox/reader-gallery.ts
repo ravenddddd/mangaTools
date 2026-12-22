@@ -485,7 +485,7 @@ export function revalidate(id: string): void {
   // count, where the deduped list is revalidated by the image count. A duplicate
   // occurrence added or removed changes the first and not the second.
   const asked = cached?.fileScope
-    ? fetchGalleryFileCount(cached.fileScope).then((count) =>
+    ? fetchGalleryFileCount(id, cached.fileScope).then((count) =>
         count === null ? null : { count, was: cached.fileTotal ?? -1 }
       )
     : fetchImageCount(id).then((count) =>
