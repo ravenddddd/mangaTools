@@ -36,6 +36,7 @@
  * libraries, and nothing from the reader half.
  */
 import { React } from "@/ui/react";
+import { t } from "@/i18n";
 import {
   type GalleryFileEntry,
   type GalleryFileList,
@@ -372,12 +373,14 @@ export function physicalIndexText(
   pages: number
 ): string {
   const range = physicalIndexRange(page, perPage, total, pages);
-  return (
-    intl.formatNumber(range.first) +
-    "-" +
-    intl.formatNumber(range.last) +
-    " of " +
-    intl.formatNumber(Math.max(0, Math.floor(total) || 0))
+  return t(
+    "mangaTools.physical.index",
+    {
+      first: intl.formatNumber(range.first),
+      last: intl.formatNumber(range.last),
+      total: intl.formatNumber(Math.max(0, Math.floor(total) || 0)),
+    },
+    intl.locale
   );
 }
 

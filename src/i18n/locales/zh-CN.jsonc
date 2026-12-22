@@ -63,6 +63,11 @@
   "mangaTools.gallery.physical.repeatsOne": "重复 1 页",
   // The reader's options panel, grouped by its reading, animation, progress
   // and wheel sections.
+  "mangaTools.physical.index": "{first}-{last} / 共 {total}",
+  "mangaTools.reader.chrome.closeLightbox": "关闭灯箱",
+  "mangaTools.reader.chrome.resetZoom": "重置缩放",
+  "mangaTools.reader.chrome.toggleFullscreen": "切换全屏",
+  "mangaTools.reader.footer.noFileName": "无文件名",
   "mangaTools.reader.options": "阅读选项",
   "mangaTools.reader.options.animation": "动画",
   "mangaTools.reader.options.animation.duration": "{name}时长",

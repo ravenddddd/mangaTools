@@ -298,7 +298,7 @@ function Chrome(props: {
           <button
             type="button"
             className="btn btn-link manga-reader-zoom"
-            title="Reset zoom"
+            title={t("mangaTools.reader.chrome.resetZoom")}
             onClick={act(handlers.onResetZoom)}
           >
             {glyph("faSearchMinus")}
@@ -309,7 +309,7 @@ function Chrome(props: {
           <button
             type="button"
             className="btn btn-link manga-reader-fullscreen"
-            title="Toggle Fullscreen"
+            title={t("mangaTools.reader.chrome.toggleFullscreen")}
             onClick={act(() => {
               if (inFullscreen(props.lightbox)) document.exitFullscreen();
               else props.lightbox.requestFullscreen();
@@ -322,7 +322,7 @@ function Chrome(props: {
         <button
           type="button"
           className="btn btn-link manga-reader-close"
-          title="Close Lightbox"
+          title={t("mangaTools.reader.chrome.closeLightbox")}
           onClick={act(handlers.onClose)}
         >
           {glyph("faTimes")}

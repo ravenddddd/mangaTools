@@ -25,6 +25,7 @@
  * Stash's own link is a router navigation, which is the one difference a plugin
  * cannot help having: it has no router of its own to ask.
  */
+import { t } from "@/i18n";
 import type { LightboxImage } from "@/features/lightbox/stash/stash-lightbox";
 
 /** Marks Stash's own image link as one this plugin has claimed */
@@ -78,5 +79,7 @@ function titleOf(image: LightboxImage): string {
   const path = image.visual_files?.[0]?.path || "";
   // Everything up to the last separator, either kind: Stash's own regex, so a path
   // from a Windows library names the file the same way a Linux one does.
-  return path ? path.replace(/^.*[\\/]/, "") : "No File Name";
+  return path
+    ? path.replace(/^.*[\\/]/, "")
+    : t("mangaTools.reader.footer.noFileName");
 }
