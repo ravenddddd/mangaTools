@@ -205,12 +205,16 @@ export function chaptersFromStash(
   if (!Array.isArray(rows)) return [];
 
   // By start, because the runs are read off consecutive pairs — and Stash's own
-  // order is not something to rely on for that.
+  // order is not something to rely on for that. If two rows share a start, the
+  // first one wins.
   const starts: { title: string; index: number }[] = [];
+  const seen = new Set<number>();
   for (const row of rows) {
     const index = Number(row?.image_index);
     if (!Number.isInteger(index) || index < 1 || index > pathIds.length)
       continue;
+    if (seen.has(index)) continue;
+    seen.add(index);
 
     starts.push({
       title: typeof row?.title === "string" ? row.title : "",
@@ -231,19 +235,27 @@ export function chaptersFromStash(
   });
 }
 
+/** Chapters that can be placed, with their positions in the current order. */
+export interface PlacedChapterList {
+  baseChapters: MangaReaderChapter[];
+  chapters: MangaReaderPlacedChapter[];
+}
+
 /**
  * Places each chapter at its earliest page in this order and records its latest
- * page. Chapters with no page on screen are dropped; ties keep input order.
+ * page. Chapters with no page on screen are dropped from both lists; ties keep
+ * input order.
  */
-export function placeChapters(
+export function placeChapterList(
   chapters: MangaReaderChapter[],
   pages: MangaReaderPage[]
-): MangaReaderPlacedChapter[] {
+): PlacedChapterList {
   const position = new Map<string, number>();
   for (let i = 0; i < pages.length; i++) {
     if (!position.has(pages[i].id)) position.set(pages[i].id, i);
   }
 
+  const baseChapters: MangaReaderChapter[] = [];
   const placed: MangaReaderPlacedChapter[] = [];
   for (const chapter of chapters) {
     let at = -1;
@@ -256,11 +268,20 @@ export function placeChapters(
     }
 
     if (at < 0) continue;
+    baseChapters.push(chapter);
     placed.push({ title: chapter.title, pages: chapter.pages, at, to });
   }
 
   placed.sort((a, b) => a.at - b.at);
-  return placed;
+  return { baseChapters, chapters: placed };
+}
+
+/** Placed chapters only, dropping those the order cannot anchor. */
+export function placeChapters(
+  chapters: MangaReaderChapter[],
+  pages: MangaReaderPage[]
+): MangaReaderPlacedChapter[] {
+  return placeChapterList(chapters, pages).chapters;
 }
 
 /** Page id to position; unknown ids sort last rather than being dropped. */

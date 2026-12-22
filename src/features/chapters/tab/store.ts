@@ -9,7 +9,7 @@ import { create } from "zustand";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 import type { LightboxImage } from "@/features/lightbox/stash/stash-lightbox";
 import {
-  placeChapters,
+  placeChapterList,
   type MangaReaderChapter,
   type MangaReaderPlacedChapter,
 } from "../chapters";
@@ -42,7 +42,7 @@ interface ChaptersTabState {
 
 interface ChaptersTabStore extends ChaptersTabState {
   reset(): void;
-  setGallery(gallery: ChaptersInHand): void;
+  setGallery(gallery: Omit<ChaptersInHand, "chapters">): void;
   chaptersWritten(galleryId: string, written: MangaReaderChapter[]): void;
   showForm(form: ChapterFormState): void;
   hideForm(): void;
@@ -76,6 +76,18 @@ function isEmpty(state: ChaptersTabState): boolean {
   );
 }
 
+function withPlacedChapters(
+  gallery: Omit<ChaptersInHand, "chapters">,
+  baseChapters: MangaReaderChapter[]
+): ChaptersInHand {
+  const placed = placeChapterList(baseChapters, gallery.pages);
+  return {
+    ...gallery,
+    baseChapters: placed.baseChapters,
+    chapters: placed.chapters,
+  };
+}
+
 export const useChaptersTab = create<ChaptersTabStore>((set, get) => ({
   ...EMPTY_STATE,
 
@@ -85,18 +97,14 @@ export const useChaptersTab = create<ChaptersTabStore>((set, get) => ({
   },
 
   setGallery(gallery) {
-    set({ inHand: gallery });
+    set({ inHand: withPlacedChapters(gallery, gallery.baseChapters) });
   },
 
   chaptersWritten(galleryId, written) {
     const gallery = get().inHand;
     if (!gallery || gallery.id !== galleryId) return;
     set({
-      inHand: {
-        ...gallery,
-        baseChapters: written,
-        chapters: placeChapters(written, gallery.pages),
-      },
+      inHand: withPlacedChapters(gallery, written),
     });
   },
 

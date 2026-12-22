@@ -27,7 +27,6 @@ import { openForm } from "./tab/form";
 import { ChaptersPanel } from "./tab/panel";
 import { type ChaptersInHand, editorsOpen, useChaptersTab } from "./tab/store";
 import { bridged } from "@/features/lightbox/stash/bridge";
-import { placeChapters } from "./chapters";
 import { chaptersOf } from "./chapters-source";
 import { watchChapters } from "./chapters-write";
 import { settings } from "@/core/settings";
@@ -189,13 +188,11 @@ function loadChapters(id: string, refresh: boolean): void {
       const state = useChaptersTab.getState();
       if (refresh && state.inHand?.id !== id) return;
 
-      const chapters = chaptersOf(answer);
       state.setGallery({
         id,
         images: answer.images,
         pages: answer.pages,
-        baseChapters: chapters,
-        chapters: placeChapters(chapters, answer.pages),
+        baseChapters: chaptersOf(answer),
       });
       if (!refresh) syncChaptersTab();
     })

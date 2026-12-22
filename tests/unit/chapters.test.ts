@@ -14,6 +14,7 @@ import {
   moveChapterStart,
   parseChapterLines,
   parseChapterList,
+  placeChapterList,
   placeChapters,
   readChapters,
   removeChapterStartingAt,
@@ -138,6 +139,34 @@ describe("Stash's own chapters", () => {
       chaptersFromStash([{ title: "gone", image_index: 99 }], ["1", "2", "3"])
     ).toStrictEqual([]);
     expect(chaptersFromStash(null, ["1"])).toStrictEqual([]);
+  });
+
+  it("keeps one chapter for a duplicated start position", () => {
+    expect(
+      chaptersFromStash(
+        [
+          { title: "first", image_index: 1 },
+          { title: "second", image_index: 1 },
+        ],
+        ["a", "b"]
+      )
+    ).toStrictEqual([{ title: "first", pages: ["a", "b"] }]);
+  });
+});
+
+describe("chapters that cannot be placed", () => {
+  it("drops empty and unknown chapters from the base and placed lists", () => {
+    const pages = pagesOf("a", "b");
+    expect(
+      placeChapterList(
+        [
+          { title: "empty", pages: [] },
+          { title: "elsewhere", pages: ["z"] },
+          { title: "here", pages: ["b"] },
+        ],
+        pages
+      ).baseChapters
+    ).toStrictEqual([{ title: "here", pages: ["b"] }]);
   });
 });
 
