@@ -52,9 +52,10 @@ https://ravenddddd.github.io/stash-plugin-repo/index.yml
 Install **Manga Tools**, then reload plugins. Updates are available under
 **Installed Plugins → Update**.
 
-To install manually instead, copy the whole `mangaTools` directory into
-`<Stash config dir>/plugins/` and reload plugins. Keep the directory complete:
-the JS and CSS paths in `mangaTools.yml` are relative to it.
+To install manually instead, run `pnpm build` and copy the contents of
+`dist/` into `<Stash config dir>/plugins/mangaTools/`, then reload plugins.
+Keep the files together: the JS and CSS paths in `mangaTools.yml` are relative
+to the manifest.
 
 ## Development
 
