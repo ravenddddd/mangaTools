@@ -18,11 +18,13 @@ import {
   columnPageScrollFraction,
   columnScrollFraction,
   columnScrolled,
+  columnWidth,
   columnZoom,
   forgetColumn,
   pageAtTop,
   rowOffset,
   scrollColumnToFraction,
+  setColumnZoom,
 } from "../../src/features/lightbox/layout/scroll";
 import { unmountStage } from "../../src/features/lightbox/stage";
 import { reader } from "../../src/features/lightbox/reader-state";
@@ -100,6 +102,27 @@ describe("where the column is scrolled", () => {
     expect(element.scrollTop).toBe(400);
     scrollColumnToFraction(element, 2);
     expect(element.scrollTop).toBe(800);
+  });
+});
+
+describe("the column's width", () => {
+  it("uses the widest row rather than only the first page", () => {
+    const into = document.createElement("div");
+    document.body.appendChild(into);
+    layOut(into, { left: 0, top: 0, width: 1000, height: 1000 });
+    const pages = [
+      { id: "narrow", width: 100, height: 150 },
+      { id: "wide", width: 500, height: 700 },
+    ];
+    buildColumn(into, pages, () => "");
+    setColumnZoom(1);
+    try {
+      expect(columnWidth()).toBe(500);
+    } finally {
+      unmountStage();
+      forgetColumn();
+      into.remove();
+    }
   });
 });
 

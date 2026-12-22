@@ -75,10 +75,13 @@ export function columnLayoutVersion(): number {
   return layoutVersion;
 }
 
-/** The displayed width of a page row in the column, for placing the vertical bar */
+/** The widest displayed page row in the column, for placing the vertical bar */
 export function columnWidth(): number {
-  const page = columnPages[0];
-  return page ? zoom * columnRowWidth(page, fit) : 0;
+  let width = 0;
+  for (const page of columnPages) {
+    width = Math.max(width, columnRowWidth(page, fit));
+  }
+  return zoom * width;
 }
 
 /**
