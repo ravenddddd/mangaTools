@@ -26,6 +26,11 @@
  * images replaces the cached clone when available. The real image id is put back
  * for the card's link by the `ImageCard` patch.
  *
+ * **Selection follows the physical page.** Stash's `useListSelect` looks image
+ * ids up in its deduplicated page array. That array is swapped in place for the
+ * physical page's distinct real images while expanded and restored afterwards, so
+ * selection, select-all and the image dialogs see the images on screen.
+ *
  * Down, never sideways: this reads the shared `gallery-files` module and Stash's
  * libraries, and nothing from the reader half.
  */
@@ -35,12 +40,13 @@ import {
   type GalleryFileList,
   fetchGalleryFiles,
   fetchGalleryScope,
+  firstFileByImage,
 } from "@/core/gallery-files";
 import type { MangaToolsIntl } from "@/core/plugin-api";
 import { useIntl } from "@/native/stash";
 import { currentGalleryImagesId } from "@/core/location";
 import { setPhysicalGridForgetter, useGlobalVersion } from "@/core/store";
-import { noteFired, registerPatch } from "@/core/patches";
+import { noteFired, noteOnce, registerPatch } from "@/core/patches";
 import {
   PhysicalPagesButton,
   isPhysicalView,
@@ -385,8 +391,20 @@ function withFragment(url: string, fileId: string): string {
   return url ? url + "#" + fileId : url;
 }
 
-/** A file occurrence as a card — the image's own object, with the file swapped in. */
-function occurrenceOf(
+function fileVisual(
+  file: GalleryFileEntry
+): Occurrence["visual_files"][number] {
+  return {
+    __typename: "ImageFile",
+    id: file.fileId,
+    path: file.path,
+    width: file.width,
+    height: file.height,
+  };
+}
+
+/** The fields an occurrence and a real image share, from live metadata or the grid's clone. */
+function imageBaseOf(
   file: GalleryFileEntry,
   liveImage?: Record<string, unknown>
 ): Occurrence {
@@ -399,24 +417,15 @@ function occurrenceOf(
 
   return {
     ...image,
-    // Unique across occurrences of the same image, which is what React keys and
-    // the grid's selection bookkeeping need. The ImageCard patch turns it back
-    // into the real image id for the card's link.
-    id: occurrenceId(file.imageId, file.fileId),
+    id: file.imageId,
     title: liveImage ? (image.title ?? "") : (image.title ?? file.title),
     paths: {
       thumbnail: paths.thumbnail || file.thumbnail,
       preview: paths.preview || file.preview,
-      image: withFragment(paths.image || file.imageUrl, file.fileId),
+      image: paths.image || file.imageUrl,
     },
-    visual_files: [
-      {
-        __typename: "ImageFile",
-        id: file.fileId,
-        path: file.path,
-        width: file.width,
-        height: file.height,
-      },
+    visual_files: (image.visual_files as Occurrence["visual_files"]) || [
+      fileVisual(file),
     ],
     tags: image.tags || [],
     performers: image.performers || [],
@@ -427,9 +436,44 @@ function occurrenceOf(
   };
 }
 
+/** A file occurrence as a card — the image's own object, with the file swapped in. */
+function occurrenceOf(
+  file: GalleryFileEntry,
+  liveImage?: Record<string, unknown>
+): Occurrence {
+  const base = imageBaseOf(file, liveImage);
+  return {
+    ...base,
+    // Unique across occurrences of the same image, which is what React keys and
+    // the grid's selection bookkeeping need. The ImageCard patch turns it back
+    // into the real image id for the card's link.
+    id: occurrenceId(file.imageId, file.fileId),
+    paths: {
+      ...base.paths,
+      image: withFragment(base.paths.image, file.fileId),
+    },
+    visual_files: [fileVisual(file)],
+  };
+}
+
+/**
+ * A real image entry for Stash's selection and its image dialogs. It carries
+ * `visual_files` because DeleteImagesDialog reads their paths.
+ */
+type RealImage = Occurrence;
+
+function realImageOf(
+  file: GalleryFileEntry,
+  liveImage?: Record<string, unknown>
+): RealImage {
+  return { ...imageBaseOf(file, liveImage), id: file.imageId };
+}
+
 /** One physical page, as the list needs it. */
 export interface PhysicalPage {
   images: Occurrence[];
+  /** Real image objects for this page, one per distinct image in first-occurrence order. */
+  realImages: RealImage[];
   selectedIds: Set<string>;
   onSelectChange?: (id: string, selected: boolean, shiftKey: boolean) => void;
   /** Every file in the gallery — the pagination's total */
@@ -481,6 +525,10 @@ export function expandPhysicalPage(
     occurrenceOf(file, live.get(file.imageId))
   );
 
+  const realImages = Array.from(firstFileByImage(files).values(), (file) =>
+    realImageOf(file, live.get(file.imageId))
+  );
+
   // Selection is by image: every occurrence of a selected image is selected, and
   // a click on any of them selects the image Stash knows.
   const selected = new Set<string>();
@@ -500,6 +548,7 @@ export function expandPhysicalPage(
 
   return {
     images,
+    realImages,
     selectedIds: selected,
     onSelectChange: change,
     total: grid.total,
@@ -591,15 +640,29 @@ function registerListPatch(): void {
       []
     );
 
+    // The array Stash handed this list is quickly replaced with the physical
+    // page's images below; keep its pristine copy for the expansion's live
+    // metadata so the pure function always sees Stash's own fragments.
+    const pristine = React.useRef<{
+      source: ImageListProps["images"];
+      items: Occurrence[];
+    } | null>(null);
+    const saved = pristine.current;
+    const sourceImages =
+      saved && saved.source === props.images ? saved.items : props.images;
+
     const expanded = React.useMemo(
       () =>
         mode && grid
-          ? expandPhysicalPage({ ...props, onSelectChange: selectImage }, grid)
+          ? expandPhysicalPage(
+              { ...props, images: sourceImages, onSelectChange: selectImage },
+              grid
+            )
           : null,
       [
         mode,
         grid,
-        props.images,
+        sourceImages,
         sortBy,
         sortDirection,
         currentPage,
@@ -611,6 +674,62 @@ function registerListPatch(): void {
         selectImage,
       ]
     );
+
+    // Selection changes rebuild `expanded`, but not which images the page holds.
+    // Keep the real-image list identical across those renders so the array swap
+    // below only runs when the page layout changes.
+    const pageKey = expanded
+      ? `${expanded.page}:${expanded.perPage}:${expanded.pages}:${expanded.total}`
+      : "";
+    const realImages = React.useMemo(
+      () => (expanded ? expanded.realImages : null),
+      [
+        pageKey,
+        grid,
+        mode,
+        sortBy,
+        sortDirection,
+        currentPage,
+        itemsPerPage,
+        searchTerm,
+        criteriaCount,
+        pageCount,
+      ]
+    );
+
+    // Stash's useListSelect looks ids up in the `items` array it closed over —
+    // the same array as props.images. Swap its contents in place (a new array
+    // would not reach that closure) for the physical page's real images, then
+    // restore it. Layout effect: Stash already rendered with the deduplicated list.
+    const parentImages = props.images;
+    React.useLayoutEffect(() => {
+      if (!realImages || !parentImages || !Array.isArray(parentImages)) return;
+      const previous = pristine.current;
+      const original =
+        previous && previous.source === parentImages
+          ? previous.items
+          : parentImages.slice();
+      pristine.current = { source: parentImages, items: original };
+      try {
+        parentImages.splice(0, parentImages.length, ...realImages);
+      } catch {
+        noteOnce(
+          "physical-selection",
+          "could not give Stash's image list the physical page's images; selection may ignore some occurrences"
+        );
+        return;
+      }
+      return () => {
+        try {
+          parentImages.splice(0, parentImages.length, ...original);
+        } catch {
+          noteOnce(
+            "physical-selection-restore",
+            "could not restore Stash's image list after physical-page expansion"
+          );
+        }
+      };
+    }, [parentImages, realImages]);
 
     /**
      * **The "N–M of T" line, which no prop reaches.** Stash draws it in

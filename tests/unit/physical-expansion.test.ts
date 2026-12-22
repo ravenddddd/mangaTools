@@ -112,8 +112,9 @@ const listProps = (over: Partial<ListProps> = {}): ListProps => ({
   ...over,
 });
 
-const ids = (page: { images?: unknown[] } | null) =>
-  (page?.images || []).map((image) => (image as { id: string }).id);
+const imageIds = (items?: unknown[]) =>
+  (items || []).map((image) => (image as { id: string }).id);
+const ids = (page: { images?: unknown[] } | null) => imageIds(page?.images);
 
 beforeAll(() => {
   registerPhysicalPagePatches();
@@ -180,6 +181,24 @@ describe("one physical page", () => {
       page?.images[1].title,
       "an image absent from the live list still uses the cached clone"
     ).toBe("Image 1002");
+  });
+
+  it("names each image on the page once for Stash's selection", () => {
+    const first = expandPhysicalPage(listProps(), GRID);
+    expect(imageIds(first?.realImages)).toStrictEqual(["1001", "1002"]);
+
+    const second = expandPhysicalPage(
+      listProps({
+        filter: {
+          sortBy: "path",
+          sortDirection: "ASC",
+          currentPage: 2,
+          itemsPerPage: 2,
+        },
+      }),
+      GRID
+    );
+    expect(imageIds(second?.realImages)).toStrictEqual(["1001", "1003"]);
   });
 
   it("chooses the image Stash knows when an occurrence is chosen", () => {
@@ -347,6 +366,7 @@ describe("the expansion's memo", () => {
       last: () => handed[handed.length - 1] as { images?: unknown[] },
       rerender: (next: ListProps) =>
         view.rerender(React.createElement(Host, next)),
+      unmount: () => view.unmount(),
     };
   }
 
@@ -383,6 +403,55 @@ describe("the expansion's memo", () => {
       (list.last().images || []).length,
       "and a cleared search is expanded again, not stuck at Stash's list"
     ).toBe(2);
+  });
+
+  it("gives Stash's selection the physical page's real image list", () => {
+    primePhysicalGrid("801", { total: 4, files: GRID.files });
+    const parentItems = [{ id: "999" }];
+    const list = renderList(listProps({ images: parentItems as never }));
+
+    expect(
+      imageIds(parentItems),
+      "Stash's selection can find every image the physical page shows"
+    ).toStrictEqual(["1001", "1002"]);
+    expect(
+      parentItems.some((image) => image.id === "1001"),
+      "the lookup useListSelect performs finds the occurrence's image"
+    ).toBe(true);
+
+    list.rerender(
+      listProps({
+        images: parentItems as never,
+        filter: {
+          ...(listProps().filter || {}),
+          searchTerm: "filtered",
+        },
+      })
+    );
+    expect(
+      imageIds(parentItems),
+      "leaving physical view restores Stash's list without unmounting"
+    ).toStrictEqual(["999"]);
+
+    list.rerender(
+      listProps({
+        images: parentItems as never,
+        filter: {
+          ...(listProps().filter || {}),
+          currentPage: 2,
+        },
+      })
+    );
+    expect(
+      imageIds(parentItems),
+      "another physical page gets its own images"
+    ).toStrictEqual(["1001", "1003"]);
+
+    list.unmount();
+    expect(
+      imageIds(parentItems),
+      "the wrapped list gets its own list back"
+    ).toStrictEqual(["999"]);
   });
 
   it("leaves the gallery's Add tab to Stash's candidate list", () => {
