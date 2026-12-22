@@ -55,6 +55,16 @@ describe("a gallery Stash cannot answer for", () => {
       errors.some((line) => /could not read this gallery's pages/.test(line)),
       "and the failure is said out loud rather than passed over"
     ).toBe(true);
+
+    const read = queries.length;
+    document.body.appendChild(document.createElement("span"));
+    await settle();
+    document.body.appendChild(document.createElement("span"));
+    await settle();
+    expect(
+      queries.length,
+      "a failed gallery is not retried on every DOM mutation"
+    ).toBe(read);
   });
 });
 

@@ -96,6 +96,8 @@ export const reader = {
    * fetch per opening; both id and element must match for an answer to count.
    */
   pending: null as { id: string; lightbox: Element } | null,
+  /** A gallery whose read failed for the current lightbox; not retried until it closes */
+  failedGallery: null as string | null,
   /**
    * The gallery whose image count is being asked for, if any. One question at a
    * time, since passes over the document are frequent.

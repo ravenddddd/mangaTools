@@ -1209,6 +1209,7 @@ export function closeLightbox(): void {
   // Any read in flight belongs to the element being closed; a reopen starts its
   // own. The answer still checks the element, so this is a tidy-up, not the guard.
   reader.pending = null;
+  reader.failedGallery = null;
 
   deactivate();
   reader.root = null;

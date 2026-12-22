@@ -198,6 +198,8 @@ export function step(silent = false): void {
     return;
   }
 
+  if (reader.failedGallery === wantedId) return;
+
   // Claimed before anything can be drawn in it.
   //
   // Stash's lightbox opens wearing its own chrome — its own counter, its own idea of
@@ -427,6 +429,7 @@ export function loadGallery(id: string): void {
       remember(id, gallery);
 
       reader.galleryId = id;
+      reader.failedGallery = null;
       reader.shownAt = -1;
       reader.place = -1;
       step();
@@ -446,6 +449,7 @@ export function loadGallery(id: string): void {
           "view off:",
         e
       );
+      reader.failedGallery = id;
       deactivate();
     });
 }
