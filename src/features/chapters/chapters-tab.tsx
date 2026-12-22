@@ -38,6 +38,8 @@ import {
 const INTERCEPTED_ATTR = "data-manga-reader-taken";
 /** Class that hides Stash's Create button while an editor is open */
 const CLASS_EDITING = "manga-reader-chapters-editing";
+/** Class that hides Stash's own panel children while this plugin draws the rows */
+const CLASS_TAKEOVER = "manga-reader-chapters-takeover";
 
 interface Mounted {
   panel: HTMLElement;
@@ -160,15 +162,13 @@ export function syncChaptersTab(): void {
     });
 }
 
-/** Whether the panel still holds our root and nothing else */
+/** Whether the panel still holds our root */
 function hostIn(panel: HTMLElement): boolean {
   return (
     !!mounted &&
     mounted.panel === panel &&
     mounted.host.isConnected &&
-    mounted.host.parentNode === panel &&
-    panel.childNodes.length === 1 &&
-    panel.firstChild === mounted.host
+    mounted.host.parentNode === panel
   );
 }
 
@@ -176,6 +176,7 @@ function cleanupRoot(): void {
   if (!mounted) return;
   mounted.root.unmount();
   mounted.host.remove();
+  mounted.panel.classList.remove(CLASS_TAKEOVER);
   mounted = null;
 }
 
@@ -183,7 +184,9 @@ function ensureRoot(panel: HTMLElement): ReactRoot {
   if (hostIn(panel) && mounted) return mounted.root;
 
   cleanupRoot();
-  if (panel.children.length > 0) panel.textContent = "";
+  // Stash's own children stay in the DOM (React still owns them); the class
+  // hides them while our root draws in their place.
+  panel.classList.add(CLASS_TAKEOVER);
   const host = document.createElement("div");
   host.className = "manga-reader-chapters-root";
   panel.appendChild(host);

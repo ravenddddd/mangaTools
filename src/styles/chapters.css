@@ -5,6 +5,12 @@
   display: none;
 }
 
+/* Hide Stash's mounted chapter rows while this plugin renders its own. */
+
+.manga-reader-chapters-takeover > :not(.manga-reader-chapters-root) {
+  display: none;
+}
+
 /* Page field: leave room for the preview button, hide spin buttons, and position
    the preview box from this field. */
 

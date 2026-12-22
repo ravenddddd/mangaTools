@@ -72,11 +72,13 @@ const CHAPTERS = JSON.stringify({
 });
 
 /** Stash's chapters panel: its Create button, and the list under it */
-function chaptersPanel(): HTMLElement {
+function chaptersPanel(withStashRow = false): HTMLElement {
   const wrapper = document.createElement("div");
   wrapper.innerHTML = `
     <button type="button" class="btn btn-primary">Create Chapter</button>
-    <div class="container"></div>`;
+    <div class="container">${
+      withStashRow ? '<div class="stash-chapter-row">Stash row</div>' : ""
+    }</div>`;
   document.body.appendChild(wrapper);
   return wrapper;
 }
@@ -94,6 +96,7 @@ async function openTab(
     settle?: boolean;
     beforePanel?: () => void;
     physical?: { fileId: string; imageId: string }[];
+    stashRow?: boolean;
   } = {}
 ): Promise<HTMLElement> {
   if (options.toast) {
@@ -115,7 +118,7 @@ async function openTab(
   await settle();
   options.beforePanel?.();
 
-  const wrapper = chaptersPanel();
+  const wrapper = chaptersPanel(options.stashRow);
   // A mutation the reader's observer sees: the tab is synced on every pass.
   document.body.appendChild(document.createElement("span"));
   if (options.settle === false) return wrapper;
@@ -369,6 +372,30 @@ describe("the Chapters tab", () => {
     expect(partial?.["plugin.mangaTools.chapters"]).toBe(
       '{"v":1,"chapters":[{"title":"A","files":["f1"],"images":["901"]},' +
         '{"title":"Beta","files":["f3","f4"],"images":["901","903"]}]}'
+    );
+  });
+
+  it("keeps Stash's own rows mounted underneath and shows them after release", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+      stashRow: true,
+    });
+    const panel = wrapper.querySelector(".container") as HTMLElement;
+    const stashRow = panel.querySelector(".stash-chapter-row");
+    expect(stashRow, "Stash's row was not deleted").toBeTruthy();
+    expect(panel.classList.contains("manga-reader-chapters-takeover")).toBe(
+      true
+    );
+
+    await storeOf([]);
+    document.body.appendChild(document.createElement("span"));
+    await settle();
+
+    expect(stashRow?.isConnected, "the same node is still in the panel").toBe(
+      true
+    );
+    expect(panel.classList.contains("manga-reader-chapters-takeover")).toBe(
+      false
     );
   });
 
