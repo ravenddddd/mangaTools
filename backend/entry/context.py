@@ -1,4 +1,4 @@
-"""What one plugin invocation has: the input, the Stash connection, the directory."""
+"""What one plugin invocation has: the input and the Stash connection."""
 
 from __future__ import annotations
 
@@ -9,10 +9,9 @@ from ..core.protocol import PluginInput
 
 
 class Ctx:
-    def __init__(self, fragment: Any, plugin_dir: str) -> None:
+    def __init__(self, fragment: Any) -> None:
         self.input = PluginInput(fragment)
         self.stash = StashApi(fragment)
-        self.plugin_dir = plugin_dir
 
     @property
     def mode(self) -> str:

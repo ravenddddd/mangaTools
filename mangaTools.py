@@ -22,4 +22,4 @@ if _PLUGIN_DIR not in sys.path:
 from backend.entry.main import main  # noqa: E402  (needs the path above)
 
 if __name__ == "__main__":
-    main(_PLUGIN_DIR)
+    main()

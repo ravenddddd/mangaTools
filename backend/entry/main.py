@@ -32,12 +32,12 @@ def handler_for(mode: str) -> Optional[Handler]:
     return cast(Handler, getattr(importlib.import_module(module), attribute))
 
 
-def main(plugin_dir: str, argv: Optional[Sequence[str]] = None) -> None:
+def main(argv: Optional[Sequence[str]] = None) -> None:
     try:
         from .context import Ctx
 
         fragment = protocol.read_fragment(argv)
-        ctx = Ctx(fragment, plugin_dir)
+        ctx = Ctx(fragment)
         mode = (ctx.mode or "").strip()
         handler = handler_for(mode)
         if handler is None:
