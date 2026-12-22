@@ -123,14 +123,13 @@ export const FALLBACK_LOCALE = "en";
  * Held at module scope because the dropdown asks for all 14 names on every
  * render, and constructing a formatter is by far the expensive part of that.
  */
-const displayNamesCache: { [locale: string]: MangaToolsDisplayNames | null } =
-  {};
+const displayNamesCache = new Map<string, MangaToolsDisplayNames | null>();
 
 /**
  * One collator per locale, kept for the same reason as the formatters above:
  * these are built per render, not once.
  */
-const collatorCache: { [locale: string]: Intl.Collator } = {};
+const collatorCache = new Map<string, Intl.Collator>();
 
 /**
  * A collator for a UI locale, for ordering the dropdown's options.
@@ -142,15 +141,17 @@ const collatorCache: { [locale: string]: Intl.Collator } = {};
  * user-supplied custom locales, so an unusual tag is not hypothetical.
  */
 export function collatorFor(locale: string): Intl.Collator {
-  if (!(locale in collatorCache)) {
-    try {
-      collatorCache[locale] = new Intl.Collator(locale);
-    } catch {
-      collatorCache[locale] = new Intl.Collator(FALLBACK_LOCALE);
-    }
-  }
+  const cached = collatorCache.get(locale);
+  if (cached) return cached;
 
-  return collatorCache[locale];
+  let collator: Intl.Collator;
+  try {
+    collator = new Intl.Collator(locale);
+  } catch {
+    collator = new Intl.Collator(FALLBACK_LOCALE);
+  }
+  collatorCache.set(locale, collator);
+  return collator;
 }
 
 /**
@@ -186,19 +187,19 @@ function buildDisplayNames(
  * not old enough to crash on: name degrades to the raw code instead.
  */
 function displayNamesFor(locale: string): MangaToolsDisplayNames | null {
-  if (!(locale in displayNamesCache)) {
-    const ctor = (
-      Intl as unknown as { DisplayNames?: MangaToolsDisplayNamesCtor }
-    ).DisplayNames;
+  const cached = displayNamesCache.get(locale);
+  if (cached !== undefined) return cached;
+  const ctor = (
+    Intl as unknown as { DisplayNames?: MangaToolsDisplayNamesCtor }
+  ).DisplayNames;
 
-    displayNamesCache[locale] =
-      typeof ctor === "function"
-        ? buildDisplayNames(ctor, [locale, FALLBACK_LOCALE]) ||
-          buildDisplayNames(ctor, [FALLBACK_LOCALE])
-        : null;
-  }
-
-  return displayNamesCache[locale];
+  const names =
+    typeof ctor === "function"
+      ? buildDisplayNames(ctor, [locale, FALLBACK_LOCALE]) ||
+        buildDisplayNames(ctor, [FALLBACK_LOCALE])
+      : null;
+  displayNamesCache.set(locale, names);
+  return names;
 }
 
 /** A locale tag's name in its own language, or the tag when unavailable. */

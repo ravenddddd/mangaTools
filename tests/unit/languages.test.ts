@@ -17,13 +17,23 @@ import {
 import {
   LANGUAGES,
   NO_LANGUAGE,
+  collatorFor,
   describe as describeLanguage,
   isNoLanguage,
   languageOptions,
+  localeName,
   name,
   normalize,
 } from "../../src/core/languages";
 import { t } from "../../src/i18n/index";
+
+describe("locale formatter caches", () => {
+  it("does not treat inherited object keys as cached locales", () => {
+    const collator = collatorFor("constructor");
+    expect(typeof collator.compare).toBe("function");
+    expect(typeof localeName("toString")).toBe("string");
+  });
+});
 
 describe("normalisation", () => {
   // Values are only ever written by this plugin's own dropdown, so only letter
