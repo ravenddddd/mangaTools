@@ -25,6 +25,7 @@ import {
   translationGroupOf,
 } from "@/core/fields";
 import { isNoLanguage, normalize } from "@/core/languages";
+import { forgetPendingFields } from "@/core/pending-fields";
 import type { MangaToolsApolloOperation } from "@/core/plugin-api";
 import { bulkState, resetBulkPending } from "./bulk-state";
 
@@ -224,9 +225,11 @@ function bulkUnmarkKeys(): string[] {
  * merged when no field was touched. Unmark ignores the other pending fields and
  * clears everything this plugin owns; only mark writes the manga field itself.
  *
- * @returns true when the operation was modified
+ * @returns the field names and gallery ids written, or null when unmodified
  */
-function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
+function applyPendingFields(
+  operation: MangaToolsApolloOperation
+): { names: string[]; ids: string[] } | null {
   const partial: { [name: string]: string } = {};
   const remove: string[] = [];
 
@@ -271,15 +274,16 @@ function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
     }
   }
 
-  if (!Object.keys(partial).length && !remove.length) return false;
+  const partialNames = Object.keys(partial);
+  if (!partialNames.length && !remove.length) return null;
 
   const input = operation.variables
     ? (operation.variables.input as { ids?: unknown } | undefined)
     : undefined;
-  if (!input || !Array.isArray(input.ids)) return false;
+  if (!input || !Array.isArray(input.ids)) return null;
 
   const fields: { partial?: Record<string, string>; remove?: string[] } = {};
-  if (Object.keys(partial).length) fields.partial = partial;
+  if (partialNames.length) fields.partial = partial;
   if (remove.length) fields.remove = remove;
 
   operation.variables = Object.assign({}, operation.variables, {
@@ -292,7 +296,10 @@ function applyPendingFields(operation: MangaToolsApolloOperation): boolean {
     }),
   });
 
-  return true;
+  return {
+    names: [...partialNames, ...remove],
+    ids: input.ids.map(String),
+  };
 }
 
 /**
@@ -337,8 +344,8 @@ export function installBulkLink(): void {
           isGalleryContext() && isGalleryBulkUpdate(operation.query);
         if (!galleryBulk) return forward(operation);
 
-        const modified = applyPendingFields(operation);
-        if (modified) {
+        const applied = applyPendingFields(operation);
+        if (applied) {
           console.info(
             "[mangaTools] bulk update: sending the manga fields with the dialog's own update"
           );
@@ -351,7 +358,10 @@ export function installBulkLink(): void {
         const settle = (succeeded: boolean) => {
           if (settled) return false;
           settled = true;
-          if (succeeded && modified) {
+          if (succeeded && applied) {
+            applied.ids.forEach((id) => {
+              forgetPendingFields(id, applied.names);
+            });
             resetBulkPending();
             refreshAfterWrite();
           }

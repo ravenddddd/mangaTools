@@ -24,6 +24,10 @@ import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { settings } from "../../src/core/settings";
 import { NO_LANGUAGE } from "../../src/core/languages";
 import {
+  pendingFieldsFor,
+  recordPendingFields,
+} from "../../src/core/pending-fields";
+import {
   BulkFieldsRow,
   captureSelection,
 } from "../../src/features/gallery/bulk";
@@ -327,6 +331,35 @@ describe("the bulk write", () => {
       applyCustomFields(),
       "the successful update cleared the pending value"
     ).toBeUndefined();
+  });
+
+  it("drops stale quiet writes for the fields a bulk update carries", async () => {
+    await openFor(["1"], [{ id: "1", custom_fields: MANGA }]);
+    pick("manga_tools_language", "ja");
+    recordPendingFields("1", {
+      "plugin.mangaTools.language": "fr",
+      "plugin.mangaTools.censorship": "censored",
+    });
+    recordPendingFields("2", { "plugin.mangaTools.language": "fr" });
+
+    const pending = deferredRequest();
+    pending.result.subscribe({});
+    await waitFor(() => expect(languageControl().disabled).toBe(true));
+
+    act(() => {
+      pending.observer()?.next({ data: {} });
+      pending.observer()?.complete();
+    });
+    await waitFor(() => expect(languageControl().disabled).toBe(false));
+
+    expect(
+      pendingFieldsFor("1"),
+      "the bulk-written field is superseded; other quiet writes stay"
+    ).toStrictEqual({ "plugin.mangaTools.censorship": "censored" });
+    expect(
+      pendingFieldsFor("2"),
+      "another gallery is untouched by this update"
+    ).toStrictEqual({ "plugin.mangaTools.language": "fr" });
   });
 
   it("writes the mark and a picked value in one update", async () => {
