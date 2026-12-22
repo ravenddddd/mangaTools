@@ -32,8 +32,7 @@ ui:
   # the two of censorship — are **not** here: they are Font Awesome names or SVGs
   # the reader uploads, chosen in the icons dialog and kept in the settings.
   #
-  # `build.mjs` copies whatever this maps, so a directory named here is a
-  # directory that ships; naming one that does not exist fails the build.
+  # `build.mjs` copies the repository's `assets` directory under this mapping.
   assets:
     /: assets
 
