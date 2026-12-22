@@ -156,7 +156,13 @@ function loadClearFieldTotals(): Promise<ClearFieldTotals | null> {
   return client
     .query({ query, fetchPolicy: "no-cache" })
     .then((res: { data?: unknown } | undefined) => scanFrom(res?.data))
-    .catch(() => null);
+    .catch((error: unknown) => {
+      console.error(
+        "[mangaTools] could not count the galleries carrying the fields:",
+        error
+      );
+      return null;
+    });
 }
 
 /** One row of the dialog: a label and its switch */
@@ -194,14 +200,18 @@ export function ClearFieldsSetting() {
   const [notice, setNotice] = React.useState("");
 
   const [totals, setTotals] = React.useState<ClearFieldTotals | null>(null);
+  const [scanFailed, setScanFailed] = React.useState(false);
   const totalsRequest = React.useRef(0);
 
   const openDialog = () => {
     const request = ++totalsRequest.current;
     setTotals(null);
+    setScanFailed(false);
     setOpen(true);
     void loadClearFieldTotals().then((next) => {
-      if (totalsRequest.current === request) setTotals(next);
+      if (totalsRequest.current !== request) return;
+      setTotals(next);
+      setScanFailed(next === null);
     });
   };
 
@@ -232,6 +242,9 @@ export function ClearFieldsSetting() {
       (queued) => {
         setBusy(false);
         if (!queued) {
+          console.error(
+            "[mangaTools] could not queue the clear task: no client or task mutation document"
+          );
           setNotice(t("mangaTools.settings.maintenance.clearFields.failed"));
           return;
         }
@@ -246,6 +259,10 @@ export function ClearFieldsSetting() {
     );
   };
 
+  const noticeText = notice ? (
+    <div className="sub-heading">{notice}</div>
+  ) : null;
+
   const row = (
     <div className="setting manga-tools-setting">
       <div>
@@ -253,7 +270,7 @@ export function ClearFieldsSetting() {
         <div className="sub-heading">
           {t("mangaTools.settings.maintenance.clearFields.hint")}
         </div>
-        {notice ? <div className="sub-heading">{notice}</div> : null}
+        {noticeText}
       </div>
       <div>
         <Button variant="danger" onClick={openDialog}>
@@ -280,6 +297,12 @@ export function ClearFieldsSetting() {
         </div>
         <div className="modal-body">
           <p>{t("mangaTools.settings.maintenance.clearFields.intro")}</p>
+          {noticeText}
+          {scanFailed ? (
+            <div className="sub-heading">
+              {t("mangaTools.settings.maintenance.clearFields.scanFailed")}
+            </div>
+          ) : null}
           {totals ? (
             <p>
               <b>

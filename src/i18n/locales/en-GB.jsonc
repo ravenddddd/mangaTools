@@ -160,6 +160,7 @@
   "mangaTools.settings.maintenance.clearFields.intro": "Choose which fields to remove. Only galleries carrying one of them are touched.",
   "mangaTools.settings.maintenance.clearFields.job": "Remove the plugin's fields",
   "mangaTools.settings.maintenance.clearFields.queued": "Added to Stash's task queue — progress and the log are on the Tasks page.",
+  "mangaTools.settings.maintenance.clearFields.scanFailed": "Could not count the galleries carrying these fields.",
   "mangaTools.settings.maintenance.clearFields.total": "This would affect {n} gallery(ies)",
   // The settings page's Reader section: the lightbox takeover, physical pages
   // and chapter management.

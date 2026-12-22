@@ -159,6 +159,7 @@
   "mangaTools.settings.maintenance.clearFields.intro": "选择要移除的字段。只有带有其中任意一个字段的画廊会被处理。",
   "mangaTools.settings.maintenance.clearFields.job": "移除本插件的字段",
   "mangaTools.settings.maintenance.clearFields.queued": "已加入 Stash 任务队列——进度和日志见「设置 → 任务」。",
+  "mangaTools.settings.maintenance.clearFields.scanFailed": "无法统计带有这些字段的画廊数量。",
   "mangaTools.settings.maintenance.clearFields.total": "将会影响 {n} 个画廊",
   // The settings page's Reader section: the lightbox takeover, physical pages
   // and chapter management.

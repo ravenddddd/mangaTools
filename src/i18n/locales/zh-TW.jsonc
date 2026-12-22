@@ -159,6 +159,7 @@
   "mangaTools.settings.maintenance.clearFields.intro": "選擇要移除的欄位。只有帶有其中任一個欄位的畫廊會被處理。",
   "mangaTools.settings.maintenance.clearFields.job": "移除本外掛的欄位",
   "mangaTools.settings.maintenance.clearFields.queued": "已加入 Stash 任務佇列——進度和日誌見「設定 → 任務」。",
+  "mangaTools.settings.maintenance.clearFields.scanFailed": "無法統計帶有這些欄位的畫廊數量。",
   "mangaTools.settings.maintenance.clearFields.total": "將會影響 {n} 個畫廊",
   // The settings page's Reader section: the lightbox takeover, physical pages
   // and chapter management.

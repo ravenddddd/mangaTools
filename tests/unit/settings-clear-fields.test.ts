@@ -103,17 +103,35 @@ describe("the clear-fields dialog", () => {
     });
   });
 
-  it("reports a failed queue", async () => {
+  it("reports a failed queue inside the open dialog", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      const { container } = openDialog();
+      openDialog();
       answers.failMutations = true;
       fireEvent.click(confirmButton());
 
       await waitFor(() => {
-        expect(container.textContent).toContain("could not be queued");
+        expect(
+          document.querySelector(".modal-body")?.textContent,
+          "the message is not hidden behind the modal"
+        ).toContain("could not be queued");
       });
       expect(mutations).toHaveLength(0);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("surfaces a failed scan", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      answers.failQueries = true;
+      openDialog();
+      await waitFor(() => {
+        expect(document.querySelector(".modal-body")?.textContent).toContain(
+          "Could not count the galleries"
+        );
+      });
     } finally {
       spy.mockRestore();
     }
