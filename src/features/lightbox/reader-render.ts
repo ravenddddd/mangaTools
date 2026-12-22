@@ -2,6 +2,7 @@ import { getLocale } from "@/i18n";
 import { chapterAt } from "@/features/chapters/chapters";
 import { watchChapters } from "@/features/chapters/chapters-write";
 import { CLASS_CHROME, ensureChrome, removeChrome } from "./chrome/chrome";
+import { chapterNameIn } from "./chrome/chapter-name";
 import { syncFooter } from "./chrome/footer";
 import {
   CLASS_BAR,
@@ -387,7 +388,10 @@ export function progressState(
     // knowing where the chapters are.
     chapters: settings.showChapterMarks ? gallery.chapters : [],
     chapterNameAt: (page) =>
-      chapterAt(gallery.chapters, gallery.pages[page]?.id || "")?.title || "",
+      chapterNameIn(
+        gallery.chapters,
+        chapterAt(gallery.chapters, gallery.pages[page]?.id || "")
+      ),
     locale: getLocale(),
     handlers: {
       onSeek: (to: number) => seekTo(lightbox, to),

@@ -11,6 +11,7 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import { layOut, settle, startReader } from "../support/reader";
+import { t } from "../../src/i18n";
 
 const IDS = ["401", "402", "403", "404", "405", "406", "407", "408"];
 
@@ -82,6 +83,24 @@ describe("the header's two menus", () => {
     expect(
       menuIn(chrome, "settings").querySelector("#manga-reader-double-page")
     ).toBeTruthy();
+  });
+
+  it("shows the localized fallback name for an unnamed chapter in the header", async () => {
+    const world = await startReader({
+      galleryId: "33",
+      ids: IDS,
+      at: 2,
+      customFields: {
+        "plugin.mangaTools.chapters": JSON.stringify({
+          v: 1,
+          chapters: [{ title: "", files: ["402"], images: ["402"] }],
+        }),
+      },
+    });
+    await settle();
+    expect(
+      chromeOf(world).querySelector(".manga-reader-chapter")?.textContent
+    ).toBe(t("mangaTools.chapters.number", { n: 1 }));
   });
 
   it("closes an open menu when the page turns by click", async () => {

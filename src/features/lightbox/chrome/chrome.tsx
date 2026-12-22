@@ -8,7 +8,7 @@ import { cx, Icon, solidGlyph } from "@/native/stash";
 import { mountRoot, React } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
 import { inFullscreen } from "@/features/lightbox/stash/stash-lightbox";
-import { chapterName } from "./chapter-name";
+import { chapterName, chapterNameIn } from "./chapter-name";
 import { SettingsPanel } from "./settings-panel";
 import type { ChromeState } from "./types";
 
@@ -265,7 +265,7 @@ function Chrome(props: {
 
       <div className="Lightbox-header-indicator">
         <span className="manga-reader-chapter">
-          {state.chapter?.title || ""}
+          {chapterNameIn(state.placed, state.chapter)}
         </span>
         <b className="manga-reader-counter">
           {state.number + " / " + state.total}
