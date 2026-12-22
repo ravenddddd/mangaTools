@@ -1,8 +1,10 @@
+import { getLocale } from "@/i18n";
 import { chapterAt } from "@/features/chapters/chapters";
 import { watchChapters } from "@/features/chapters/chapters-write";
-import { ensureChrome, removeChrome } from "./chrome/chrome";
+import { CLASS_CHROME, ensureChrome, removeChrome } from "./chrome/chrome";
 import { syncFooter } from "./chrome/footer";
 import {
+  CLASS_BAR,
   barReserve,
   ensureProgress,
   placeVerticalBar,
@@ -123,6 +125,75 @@ function applySide(
   container.classList.toggle(CLASS_SIDE_RIGHT, side === "right");
 }
 
+interface SyncSnapshot {
+  lightbox: Element;
+  pages: MangaReaderGallery["pages"];
+  screens: MangaReaderGallery["screens"];
+  chapters: MangaReaderGallery["chapters"];
+  pairedWith: string;
+  place: number;
+  scrollTo: number | null;
+  at: number;
+  shownAt: number;
+  awaiting: number;
+  opening: boolean;
+  settings: MangaReaderSettings;
+  zoomed: boolean;
+  locale: string;
+  viewport: string;
+  fullscreen: boolean;
+  container: HTMLElement | null;
+  containerConnected: boolean;
+  containerChildren: number;
+  chromePresent: boolean;
+  progressPresent: boolean;
+  takeover: boolean;
+  active: boolean;
+}
+
+let lastSync: SyncSnapshot | null = null;
+let measureScheduled = false;
+
+function captureSync(
+  lightbox: Element,
+  gallery: MangaReaderGallery,
+  settings: MangaReaderSettings,
+  at: number
+): SyncSnapshot {
+  return {
+    lightbox,
+    pages: gallery.pages,
+    screens: gallery.screens,
+    chapters: gallery.chapters,
+    pairedWith: gallery.pairedWith,
+    place: reader.place,
+    scrollTo: reader.scrollTo,
+    at,
+    shownAt: reader.shownAt,
+    awaiting: reader.awaiting,
+    opening: reader.opening,
+    settings,
+    zoomed: zoomedNow(),
+    locale: getLocale(),
+    viewport: window.innerWidth + "x" + window.innerHeight,
+    fullscreen: document.fullscreenElement !== null,
+    container: reader.container,
+    containerConnected:
+      !!reader.container && lightbox.contains(reader.container),
+    containerChildren: reader.container?.childElementCount ?? -1,
+    chromePresent: lightbox.querySelector("." + CLASS_CHROME) !== null,
+    progressPresent: lightbox.querySelector("." + CLASS_BAR) !== null,
+    takeover: lightbox.classList.contains(CLASS_TAKEOVER),
+    active: lightbox.classList.contains(CLASS_ACTIVE),
+  };
+}
+
+function sameSync(a: SyncSnapshot, b: SyncSnapshot): boolean {
+  return (Object.keys(a) as Array<keyof SyncSnapshot>).every((key) =>
+    Object.is(a[key], b[key])
+  );
+}
+
 export function sync(lightbox: Element, silent = false): void {
   const gallery = current();
   if (!gallery) return;
@@ -165,9 +236,6 @@ export function sync(lightbox: Element, silent = false): void {
     }
   }
 
-  ensureChrome(lightbox, chromeState(gallery, lightbox));
-  lightbox.classList.add(CLASS_TAKEOVER);
-
   const at = screenNow(gallery);
 
   // The footer's own name for the page, which Stash cannot work out for itself: its
@@ -177,62 +245,75 @@ export function sync(lightbox: Element, silent = false): void {
   const page = reader.place;
   syncFooter(lightbox, page < 0 ? null : gallery.images[page] || null);
 
-  // The same position said as a fraction of the book, and the one gesture that
-  // crosses it. See progress.tsx. In the third mode the bar is a column too, and it is
-  // drawn in the picture area rather than in a row of its own.
-  //
-  // Whether there is a bar at all is the reader's setting, and a switch can be moved
-  // while the lightbox is open — so a bar that is no longer wanted is taken *down*
-  // rather than left where it was. That is also what gives the column its width back:
-  // the room the fit leaves for the bar is measured from the bar, and a removed element
-  // measures nothing. See refitIfReserveChanged, which is what notices.
   const settings = readSettings();
   const scrolling = settings.readingMode === "scroll";
+  const snapshot = captureSync(lightbox, gallery, settings, at);
+  if (lastSync && sameSync(snapshot, lastSync)) return;
 
-  if (scrolling) {
-    if (settings.showProgress) {
+  let record = true;
+  try {
+    ensureChrome(lightbox, chromeState(gallery, lightbox));
+    lightbox.classList.add(CLASS_TAKEOVER);
+
+    // The same position said as a fraction of the book, and the one gesture that
+    // crosses it. See progress.tsx. In the third mode the bar is a column too, and it is
+    // drawn in the picture area rather than in a row of its own.
+    //
+    // Whether there is a bar at all is the reader's setting, and a switch can be moved
+    // while the lightbox is open — so a bar that is no longer wanted is taken *down*
+    // rather than left where it was. That is also what gives the column its width back:
+    // the room the fit leaves for the bar is measured from the bar, and a removed element
+    // measures nothing. See refitIfReserveChanged, which is what notices.
+    if (scrolling) {
+      if (settings.showProgress) {
+        ensureProgress(lightbox, progressState(gallery, at, lightbox, relaid));
+      } else {
+        removeProgress(lightbox);
+      }
+      ensureColumn(lightbox, gallery);
+      return;
+    }
+
+    removeColumn();
+    if (reader.container) {
+      applyDirection(reader.container);
+      if (reader.awaiting < 0) {
+        applySide(reader.container, gallery, reader.shownAt);
+      }
+    }
+    if (at >= 0 && settings.showProgress) {
       ensureProgress(lightbox, progressState(gallery, at, lightbox, relaid));
     } else {
       removeProgress(lightbox);
     }
-    ensureColumn(lightbox, gallery);
-    return;
-  }
 
-  removeColumn();
-  if (reader.container) {
-    applyDirection(reader.container);
-    if (reader.awaiting < 0) {
-      applySide(reader.container, gallery, reader.shownAt);
+    if (at < 0) return;
+
+    if (
+      at === reader.shownAt &&
+      reader.container &&
+      lightbox.contains(reader.container) &&
+      (reader.container.childElementCount || reader.awaiting === at)
+    ) {
+      return;
     }
+
+    // Only now, with somewhere to draw: inserting the container is what hides the
+    // carousel, and a gallery with nothing to show must not be left with a hidden
+    // one and an empty screen of ours. A container React removed fails the
+    // containment check above and is put back here, even when the screen is unchanged.
+    ensureContainer(lightbox);
+    if (!reader.container) {
+      record = false;
+      return;
+    }
+
+    const animateQuietly = reader.opening || relaid || silent;
+    reader.opening = false;
+    draw(gallery.screens[at], at, animateQuietly);
+  } finally {
+    if (record) lastSync = captureSync(lightbox, gallery, settings, at);
   }
-  if (at >= 0 && settings.showProgress) {
-    ensureProgress(lightbox, progressState(gallery, at, lightbox, relaid));
-  } else {
-    removeProgress(lightbox);
-  }
-
-  if (at < 0) return;
-
-  if (
-    at === reader.shownAt &&
-    reader.container &&
-    lightbox.contains(reader.container) &&
-    (reader.container.childElementCount || reader.awaiting === at)
-  ) {
-    return;
-  }
-
-  // Only now, with somewhere to draw: inserting the container is what hides the
-  // carousel, and a gallery with nothing to show must not be left with a hidden
-  // one and an empty screen of ours. A container React removed fails the
-  // containment check above and is put back here, even when the screen is unchanged.
-  ensureContainer(lightbox);
-  if (!reader.container) return;
-
-  const animateQuietly = reader.opening || relaid || silent;
-  reader.opening = false;
-  draw(gallery.screens[at], at, animateQuietly);
 }
 
 /**
@@ -305,6 +386,7 @@ export function progressState(
     chapters: settings.showChapterMarks ? gallery.chapters : [],
     chapterNameAt: (page) =>
       chapterAt(gallery.chapters, gallery.pages[page]?.id || "")?.title || "",
+    locale: getLocale(),
     handlers: {
       onSeek: (to: number) => seekTo(lightbox, to),
     },
@@ -333,6 +415,7 @@ export function chromeState(
     placed: gallery.chapters,
     settings: readSettings(),
     zoomed: zoomedNow(),
+    locale: getLocale(),
     handlers: {
       onResetZoom: () => {
         // Which of the two zooms is in hand is the mode's business, and the button
@@ -448,7 +531,9 @@ export function ensureContainer(lightbox: Element): void {
     reader.container.addEventListener(
       "load",
       () => {
-        if (reader.root) sync(reader.root);
+        if (!reader.root) return;
+        lastSync = null;
+        sync(reader.root);
       },
       true
     );
@@ -1059,6 +1144,7 @@ export function screenNow(gallery: MangaReaderGallery): number {
  * lightbox may already be closing.
  */
 export function deactivate(): void {
+  lastSync = null;
   cancelGestures();
   clearRevealTimer();
   clearScreenAnimation();
@@ -1170,12 +1256,24 @@ export function refitIfReserveChanged(): void {
  * fullscreen change is not a change to the document for the observer to see.
  */
 export function measureAgain(): void {
-  // The column's fit is a measurement of the box rather than a share of it — a page is
-  // only ever as wide as one screenful is tall — so a window that changed size has
-  // changed it, and the rows are in pixels and would keep the old size without this.
-  // The other two modes measure themselves as they draw; this one has nothing to draw.
-  if (readSettings().readingMode === "scroll") refitColumn(columnZoom());
-  if (reader.root) sync(reader.root);
+  if (measureScheduled) return;
+  measureScheduled = true;
+  const run = (): void => {
+    measureScheduled = false;
+    // The column's fit is a measurement of the box rather than a share of it — a page is
+    // only ever as wide as one screenful is tall — so a window that changed size has
+    // changed it, and the rows are in pixels and would keep the old size without this.
+    // The other two modes measure themselves as they draw; this one has nothing to draw.
+    if (readSettings().readingMode === "scroll") refitColumn(columnZoom());
+    if (!reader.root) return;
+    lastSync = null;
+    sync(reader.root);
+  };
+  if (typeof window.requestAnimationFrame === "function") {
+    window.requestAnimationFrame(run);
+  } else {
+    window.setTimeout(run, 0);
+  }
 }
 
 /**

@@ -116,8 +116,8 @@ function onLocation(event: unknown): void {
  *
  * An observer on the whole document rather than a listener on the lightbox,
  * because the lightbox is created and destroyed by Stash and there is no moment to
- * attach to. `subtree` because everything interesting happens below the body, and
- * the handler is cheap enough to run on every batch — see `step`.
+ * attach to. `subtree` because everything interesting happens below the body; a
+ * batch only schedules the next frame's pass — see `step`.
  */
 export function install(): void {
   if (!document.body) {
@@ -125,7 +125,9 @@ export function install(): void {
     return;
   }
 
-  const observer = new MutationObserver(() => {
+  let passScheduled = false;
+  const runPass = (): void => {
+    passScheduled = false;
     try {
       step();
     } catch (e) {
@@ -138,8 +140,18 @@ export function install(): void {
       );
       deactivate();
     }
-  });
+  };
+  const schedulePass = (): void => {
+    if (passScheduled) return;
+    passScheduled = true;
+    if (typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(runPass);
+    } else {
+      window.setTimeout(runPass, 0);
+    }
+  };
 
+  const observer = new MutationObserver(schedulePass);
   observer.observe(document.body, { childList: true, subtree: true });
   window.addEventListener("keydown", onKeyDown, true);
   // In the capture phase: this only records where the click landed, and it must not

@@ -25,5 +25,7 @@ export interface ChromeState {
   settings: MangaReaderSettings;
   /** Whether the pages are zoomed, which is when there is a zoom to reset */
   zoomed: boolean;
+  /** Current interface locale, so a language change redraws the labels */
+  locale: string;
   handlers: ChromeHandlers;
 }

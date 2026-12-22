@@ -82,7 +82,7 @@ describe("a container React keeps removing", () => {
 
     for (let removed = 0; removed <= MAX_REINSERTS; removed++) {
       container()?.remove();
-      await settle(15);
+      await settle(25);
     }
 
     expect(
@@ -101,7 +101,7 @@ describe("a container React keeps removing", () => {
 
     const before = errors.length;
     document.body.appendChild(document.createElement("span"));
-    await settle(15);
+    await settle(25);
     expect(container()).toBeNull();
     expect(
       world.box.lightbox.classList.contains("manga-reader-takeover"),

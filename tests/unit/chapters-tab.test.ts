@@ -406,7 +406,7 @@ describe("the Chapters tab", () => {
 
     for (let pass = 0; pass < 3; pass++) {
       document.body.appendChild(document.createElement("span"));
-      await settle(10);
+      await settle(25);
     }
 
     expect(wrapper.querySelector("button.btn")).toBe(create);

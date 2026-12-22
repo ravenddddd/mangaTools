@@ -111,6 +111,8 @@ export interface ProgressState {
   width: number;
   /** The chapters, placed in the order being read — one tick each */
   chapters: MangaReaderPlacedChapter[];
+  /** Current interface locale, so a language change redraws chapter labels */
+  locale: string;
   /**
    * What the chapter a page is in is called, or "" for a page in none.
    *
@@ -206,7 +208,7 @@ export function progressNodes(
 }
 
 /** The bar's own classes, kept together: the stylesheet names the same strings */
-const CLASS_BAR = "manga-reader-progress";
+export const CLASS_BAR = "manga-reader-progress";
 const CLASS_TRACK = "manga-reader-progress-track";
 const CLASS_READ = "manga-reader-progress-read";
 const CLASS_THUMB = "manga-reader-progress-thumb";
@@ -255,6 +257,7 @@ let drawn: {
   fraction: number;
   idleMs: number;
 } | null = null;
+let lastView: ProgressView | null = null;
 let nodeList: ProgressNode[] = [];
 let widthStyle: string | undefined;
 
@@ -535,6 +538,7 @@ export function removeProgress(lightbox: Element): void {
   readFill = null;
   thumbEl = null;
   drawn = null;
+  lastView = null;
   nodeList = [];
   widthStyle = undefined;
   latest = null;
@@ -748,6 +752,8 @@ function update(state: ProgressState): void {
   const pageFraction = state.column?.pageFraction ?? pageFractions(state.total);
   const key =
     chaptersKey(state.chapters) +
+    ":" +
+    state.locale +
     (state.column ? ":" + state.column.layoutKey() : "");
   if (!drawn || drawn.nodes !== key || drawn.total !== state.total) {
     nodeList = progressNodes(state.chapters, state.total, pageFraction);
@@ -822,21 +828,28 @@ function update(state: ProgressState): void {
     wake();
   }
 
-  flushSyncWork(() => {
-    root?.render(
-      <ProgressBar
-        vertical={state.vertical}
-        verticalShift={verticalShift}
-        rtl={state.rtl}
-        trackWidth={widthStyle}
-        nodes={nodeList}
-        label={bubble}
-        asleep={asleep}
-        showing={showing}
-        scrubbing={pressed}
-      />
+  const view: ProgressView = {
+    vertical: state.vertical,
+    verticalShift,
+    rtl: state.rtl,
+    trackWidth: widthStyle,
+    nodes: nodeList,
+    label: bubble,
+    asleep,
+    showing,
+    scrubbing: pressed,
+  };
+  const sameView =
+    lastView !== null &&
+    (Object.keys(view) as Array<keyof ProgressView>).every((key) =>
+      Object.is(lastView?.[key], view[key])
     );
-  });
+  if (!sameView) {
+    lastView = view;
+    flushSyncWork(() => {
+      root?.render(<ProgressBar {...view} />);
+    });
+  }
   paintFraction(fraction);
 }
 

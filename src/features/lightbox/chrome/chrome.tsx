@@ -14,6 +14,7 @@ import type { ChromeState } from "./types";
 
 const MENU_MARGIN = 8;
 const MENU_MIN_HEIGHT = 180;
+export const CLASS_CHROME = "manga-reader-chrome";
 
 type Menu = "chapters" | "settings";
 
@@ -44,6 +45,18 @@ function cleanup(): void {
   active = null;
 }
 
+function sameChromeState(a: ChromeState, b: ChromeState): boolean {
+  return (
+    a.number === b.number &&
+    a.total === b.total &&
+    a.chapter === b.chapter &&
+    a.placed === b.placed &&
+    a.settings === b.settings &&
+    a.zoomed === b.zoomed &&
+    a.locale === b.locale
+  );
+}
+
 export function ensureChrome(
   lightbox: Element,
   state: ChromeState
@@ -54,6 +67,7 @@ export function ensureChrome(
     active.host.isConnected &&
     lightbox.contains(active.host)
   ) {
+    if (sameChromeState(active.state, state)) return active.host;
     active.state = state;
     renderActive();
     return active.host;
@@ -61,7 +75,7 @@ export function ensureChrome(
   cleanup();
 
   const host = document.createElement("div");
-  host.className = "Lightbox-header manga-reader-chrome";
+  host.className = `Lightbox-header ${CLASS_CHROME}`;
   const root = mountRoot(host);
 
   const stash = lightbox.querySelector(
