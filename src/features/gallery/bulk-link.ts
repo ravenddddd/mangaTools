@@ -2,7 +2,6 @@
 import { requirePluginApi } from "@/core/plugin-api";
 import {
   censorshipOf,
-  emit,
   isGalleryContext,
   pickLanguage,
   refreshAfterWrite,
@@ -27,7 +26,12 @@ import {
 import { isNoLanguage, normalize } from "@/core/languages";
 import { forgetPendingFields } from "@/core/pending-fields";
 import type { MangaToolsApolloOperation } from "@/core/plugin-api";
-import { bulkFieldsActive, bulkState, resetBulkPending } from "./bulk-state";
+import {
+  bulkFieldsActive,
+  bulkState,
+  notifyBulk,
+  resetBulkPending,
+} from "./bulk-state";
 
 const PluginApi = requirePluginApi();
 
@@ -352,7 +356,7 @@ export function installBulkLink(): void {
         }
 
         bulkState.applying = true;
-        emit();
+        notifyBulk();
 
         let settled = false;
         const settle = (succeeded: boolean) => {
@@ -366,7 +370,7 @@ export function installBulkLink(): void {
             refreshAfterWrite();
           }
           bulkState.applying = false;
-          emit();
+          notifyBulk();
           return true;
         };
         const succeed = (result: unknown) => {

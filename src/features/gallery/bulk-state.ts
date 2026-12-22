@@ -19,6 +19,29 @@ export const bulkState = {
   applying: false,
 };
 
+let revision = 0;
+const listeners = new Set<() => void>();
+
+/** Notifies only the bulk dialog's own rows of a local change. */
+export function notifyBulk(): void {
+  revision += 1;
+  listeners.forEach((listener) => {
+    listener();
+  });
+}
+
+/** Subscribes to pending bulk state changes; returns the undo. */
+export function subscribeBulk(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function bulkRevision(): number {
+  return revision;
+}
+
 /** Clears every pending bulk field change, leaving selection and link state. */
 export function resetBulkPending(): void {
   Object.assign(bulkState, EMPTY_PENDING);

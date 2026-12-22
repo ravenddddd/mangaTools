@@ -29,7 +29,6 @@ import { readNativeFieldClasses } from "./native-field";
 import { fieldLabel } from "@/features/filters/filter-labels";
 import { SteakIcon } from "@/features/icons/icons";
 import {
-  emit,
   isGalleryContext,
   knownTranslationGroups,
   store,
@@ -51,7 +50,14 @@ import {
   selectedOriginalAggregate,
 } from "./bulk-link";
 export { captureSelection } from "./bulk-link";
-import { bulkFieldsActive, bulkState, resetBulkPending } from "./bulk-state";
+import {
+  bulkFieldsActive,
+  bulkRevision,
+  bulkState,
+  notifyBulk,
+  resetBulkPending,
+  subscribeBulk,
+} from "./bulk-state";
 import { Icon, resolveSelect, solidGlyph, useIntl } from "@/native/stash";
 import { settings } from "@/core/settings";
 import { fieldShowing, groupKey, usualLanguagesOf } from "@/core/fields";
@@ -87,12 +93,13 @@ const isRemoveOption = (option: { remove?: boolean } | null): boolean =>
  */
 export function BulkFieldsRow() {
   useGlobalVersion();
+  React.useSyncExternalStore(subscribeBulk, bulkRevision, bulkRevision);
 
   const applying = bulkState.applying;
   const edit = (change: () => void) => {
     if (applying) return;
     change();
-    emit();
+    notifyBulk();
   };
   const intl = useIntl();
   const Select = resolveSelect();
