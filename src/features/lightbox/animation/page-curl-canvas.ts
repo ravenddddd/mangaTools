@@ -973,16 +973,16 @@ class MeshCurlRenderer {
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
 
-  public render(progress: number): void {
+  public render(progress: number): boolean {
     const gl = this.gl;
-    if (gl.isContextLost()) return;
+    if (gl.isContextLost()) return false;
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clearDepth(1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const t = clamp(progress, 0, 1);
-    if (t <= 0 || t >= 1 || !this.geom) return;
-    this.drawMesh(t);
+    if (t > 0 && t < 1 && this.geom) this.drawMesh(t);
+    return true;
   }
 
   private drawMesh(t: number): void {
@@ -1374,6 +1374,17 @@ function createCurlView(params: {
     dpr,
     originX: hostRect.left,
     originY: hostRect.top,
+  };
+}
+
+function watchContextLoss(
+  mesh: MeshCurlRenderer | null,
+  onLost: () => void
+): () => void {
+  if (!mesh) return () => undefined;
+  mesh.canvas.addEventListener("webglcontextlost", onLost);
+  return () => {
+    mesh.canvas.removeEventListener("webglcontextlost", onLost);
   };
 }
 
@@ -1779,8 +1790,7 @@ export function playCanvasCurl(
     });
     mesh.setPageTextures(frontTexture, backTexture);
     try {
-      mesh.render(0);
-      glActive = true;
+      glActive = mesh.render(0);
     } catch {
       glActive = false;
     }
@@ -1897,10 +1907,12 @@ export function playCanvasCurl(
       : (handle: number) => window.clearTimeout(handle);
 
   activeCurls += 1;
+  let stopContextLoss = (): void => undefined;
   const cleanup = (): void => {
     if (done) return;
     done = true;
     if (rafHandle) caf(rafHandle);
+    stopContextLoss();
     window.removeEventListener("resize", cleanup);
     document.removeEventListener("fullscreenchange", cleanup);
     staticClone?.remove();
@@ -1932,7 +1944,7 @@ export function playCanvasCurl(
           phi,
           hinge
         );
-        mesh.render(t);
+        if (!mesh.render(t)) return false;
       } else if (renderer) {
         renderer.render(t);
       }
@@ -1942,6 +1954,7 @@ export function playCanvasCurl(
     }
   };
 
+  stopContextLoss = watchContextLoss(glActive ? mesh : null, cleanup);
   window.addEventListener("resize", cleanup);
   document.addEventListener("fullscreenchange", cleanup);
 
@@ -2110,8 +2123,7 @@ export function playCanvasSingleCurl(
     });
     mesh.setPageTextures(frontTexture, null);
     try {
-      mesh.render(0);
-      glActive = true;
+      glActive = mesh.render(0);
     } catch {
       glActive = false;
     }
@@ -2203,10 +2215,12 @@ export function playCanvasSingleCurl(
       : (handle: number) => window.clearTimeout(handle);
 
   activeCurls += 1;
+  let stopContextLoss = (): void => undefined;
   const cleanup = (): void => {
     if (done) return;
     done = true;
     if (rafHandle) caf(rafHandle);
+    stopContextLoss();
     window.removeEventListener("resize", cleanup);
     document.removeEventListener("fullscreenchange", cleanup);
     oldClone.remove();
@@ -2236,7 +2250,7 @@ export function playCanvasSingleCurl(
           phi,
           hinge
         );
-        mesh.render(t);
+        if (!mesh.render(t)) return false;
       } else if (renderer) {
         renderer.render(t);
       }
@@ -2246,6 +2260,7 @@ export function playCanvasSingleCurl(
     }
   };
 
+  stopContextLoss = watchContextLoss(glActive ? mesh : null, cleanup);
   window.addEventListener("resize", cleanup);
   document.addEventListener("fullscreenchange", cleanup);
 

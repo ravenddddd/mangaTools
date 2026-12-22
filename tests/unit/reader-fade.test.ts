@@ -73,6 +73,7 @@ afterEach(() => {
   for (const restore of layoutRestores.splice(0)) restore();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   // The setup's own matchMedia, put back for the next file in this one.
   (window as { matchMedia?: unknown }).matchMedia = (query: string) => ({
     matches: false,
@@ -285,6 +286,79 @@ describe("screen arrival animations", () => {
     ]);
     expect(view.style.opacity).toBe("");
     expect(drawn()).toStrictEqual(["/image/404/image", "/image/405/image"]);
+  });
+
+  it("settles a flip at once when its WebGL context is lost", async () => {
+    let lost = false;
+    vi.stubGlobal("CanvasRenderingContext2D", class {});
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
+      1000
+    );
+    vi.spyOn(
+      HTMLImageElement.prototype,
+      "naturalHeight",
+      "get"
+    ).mockReturnValue(1500);
+    const fakeGl = (canvas: HTMLCanvasElement) => {
+      const base: Record<string, unknown> = {
+        canvas: { width: canvas.width || 1, height: canvas.height || 1 },
+        isContextLost: () => lost,
+        getShaderParameter: () => true,
+        getProgramParameter: () => true,
+        getAttribLocation: () => 0,
+        getUniformLocation: () => ({}),
+        createShader: () => ({}),
+        createProgram: () => ({}),
+        createTexture: () => ({}),
+        createBuffer: () => ({}),
+      };
+      return new Proxy(base, {
+        get(target, prop) {
+          if (prop in target) return target[prop as string];
+          if (typeof prop === "string" && prop === prop.toUpperCase()) return 1;
+          return () => undefined;
+        },
+      });
+    };
+    const fake2d = (canvas: HTMLCanvasElement) =>
+      new Proxy({ canvas, filter: "none" } as Record<string, unknown>, {
+        get(target, prop) {
+          if (prop in target) return target[prop as string];
+          if (prop === "createLinearGradient") {
+            return () => ({ addColorStop: () => undefined });
+          }
+          return () => undefined;
+        },
+      });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      function (this: HTMLCanvasElement, type: string) {
+        return type === "webgl" ? fakeGl(this) : fake2d(this);
+      } as unknown as HTMLCanvasElement["getContext"]
+    );
+
+    const world = await openUnanimated({
+      galleryId: "95",
+      ids: FLIP_IDS,
+      at: 2,
+      mode: "double",
+      profile: { animation: "flip" },
+    });
+    const view = world.container as HTMLElement;
+    layoutRestores.push(layOutFlip(view, [LEFT_BOX, RIGHT_BOX]));
+    press("ArrowRight");
+    const mesh = flipOverlay()?.querySelector(
+      ".manga-reader-flip-mesh"
+    ) as HTMLCanvasElement | null;
+    expect(mesh, "the flip is running on its mesh renderer").toBeTruthy();
+
+    lost = true;
+    mesh!.dispatchEvent(new Event("webglcontextlost"));
+
+    expect(flipOverlay(), "the failed flip is removed at once").toBeNull();
+    expect(
+      drawn(),
+      "and the screen it was turning to is on show"
+    ).toStrictEqual(["/image/404/image", "/image/405/image"]);
   });
 
   it("does not animate the first screen when opening with flip", async () => {
