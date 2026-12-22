@@ -16,7 +16,7 @@
 import type { ComponentType, ReactElement, ReactNode, RefObject } from "react";
 import { requirePluginApi } from "@/core/plugin-api";
 import { noteOnce } from "@/core/patches";
-import { getLocale, resolveLocale, t } from "@/i18n";
+import { getLocale, t } from "@/i18n";
 import { React } from "@/ui/react";
 import type { MangaToolsIntl } from "@/core/plugin-api";
 
@@ -196,9 +196,13 @@ export function useIntl(): MangaToolsIntl {
     },
     formatNumber(value: number): string {
       try {
-        return new Intl.NumberFormat(resolveLocale(locale)).format(value);
+        return new Intl.NumberFormat(locale).format(value);
       } catch {
-        return String(value);
+        try {
+          return new Intl.NumberFormat("en-GB").format(value);
+        } catch {
+          return String(value);
+        }
       }
     },
   };
