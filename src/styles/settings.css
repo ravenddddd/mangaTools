@@ -423,6 +423,10 @@
   .manga-tools-icon-lines {
     grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
   }
+
+  .manga-tools-icon-line input {
+    width: 100%;
+  }
 }
 
 .manga-tools-icon-line-wrap,
