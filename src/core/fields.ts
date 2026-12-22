@@ -352,6 +352,15 @@ export const fieldShowing = (field: MangaToolsFieldName): boolean => {
   return settings.fieldOriginal;
 };
 
+/** The settings whose changes can hide a sidebar filter */
+export const FIELD_VISIBILITY_KEYS = [
+  "fields",
+  "fieldLanguage",
+  "fieldCensorship",
+  "fieldTranslationGroup",
+  "fieldOriginal",
+] as const;
+
 /**
  * The four filters the sidebar's selection setting names, in the fields' own order.
  *
@@ -365,6 +374,15 @@ export const SIDEBAR_FILTERS = [
   "translationGroup",
   "original",
 ] as const;
+
+/** Filters currently hidden because their field, or the fields switch, is off */
+export const hiddenSidebarFilters = (): string[] =>
+  SIDEBAR_FILTERS.filter((name) => !fieldShowing(name));
+
+/** Selected filters with every currently hidden filter written back as checked */
+export const mergeHiddenSidebarFilters = (
+  selected: Iterable<string>
+): Set<string> => new Set([...selected, ...hiddenSidebarFilters()]);
 
 /**
  * The one stored value that is not a filter name: what "none of them" is written as.
@@ -423,10 +441,10 @@ export const serializeSidebarFilters = (names: Iterable<string>): string => {
  * drawn disabled, and the reader's own answer to "why is it missing" is one screen
  * away, in the settings, where both switches are visible at once.
  *
- * A filter whose field is off is **not remembered**: the setting only ever lists
- * filters that could be shown, so turning a field off and on again brings its
- * filter back at its default (on) rather than at whatever it was before. That is
- * the decision, not an oversight — a filter that cannot be seen cannot be chosen,
+ * A filter whose field is off is **not remembered**: turning a field off writes
+ * its filter back as checked, so turning the field on again brings the filter
+ * back at its default (on) rather than at whatever it was before. That is the
+ * decision, not an oversight — a filter that cannot be seen cannot be chosen,
  * and a hidden checkbox that silently keeps a state is worse than one that starts
  * from the default.
  */

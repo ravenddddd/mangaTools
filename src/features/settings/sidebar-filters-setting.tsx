@@ -13,6 +13,7 @@ import {
   SIDEBAR_FILTERS,
   anyFieldShowing,
   fieldShowing,
+  mergeHiddenSidebarFilters,
   parseSidebarFilters,
   serializeSidebarFilters,
 } from "@/core/fields";
@@ -61,12 +62,9 @@ export function SidebarFiltersSetting(props: {
       options={options}
       onChange={(selected) => {
         const ticked = (selected || []).map((o) => o.value);
-        const hidden = SIDEBAR_FILTERS.filter(
-          (name) => !available.includes(name)
-        );
         persist({
           sidebarFilters: parseSidebarFilters(
-            serializeSidebarFilters([...ticked, ...hidden])
+            serializeSidebarFilters(mergeHiddenSidebarFilters(ticked))
           ),
         });
       }}

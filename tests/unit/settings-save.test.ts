@@ -23,6 +23,7 @@ beforeEach(() => {
   settings.settingsLoaded = true;
   settings.uiLocale = "";
   settings.fields = true;
+  settings.sidebarFilters = null;
   settings.readerTakeover = true;
   settings.showFlags = true;
   settings.shops = builtinShops();
@@ -52,6 +53,30 @@ describe("saveSettings", () => {
       fields: false,
       foreign: "kept",
     });
+  });
+
+  it("restores a field's sidebar filter after the field was turned off and on", async () => {
+    settings.fieldLanguage = true;
+    settings.sidebarFilters = new Set([
+      "censorship",
+      "translationGroup",
+      "original",
+    ]);
+    answers.pluginConfig = {
+      mangaTools: {
+        fieldLanguage: "true",
+        sidebarFilters: "censorship,translationGroup,original",
+      },
+    };
+
+    await saveSettings({ fieldLanguage: false });
+    await saveSettings({ fieldLanguage: true });
+
+    expect(settings.sidebarFilters?.has("language")).toBe(true);
+    expect(
+      (answers.pluginConfig.mangaTools as { sidebarFilters?: string })
+        .sidebarFilters
+    ).toContain("language");
   });
 
   it("lets the latest click win when two writes overlap", async () => {

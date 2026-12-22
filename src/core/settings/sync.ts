@@ -14,7 +14,10 @@
  */
 import { parseEnabledLanguages, serializeEnabledLanguages } from "../languages";
 import {
+  FIELD_VISIBILITY_KEYS,
   SIDEBAR_FILTERS,
+  hiddenSidebarFilters,
+  mergeHiddenSidebarFilters,
   parseSidebarFilters,
   serializeSidebarFilters,
 } from "../fields";
@@ -189,6 +192,22 @@ export function saveSettings(patch: SettingsPatch): Promise<void> {
 
   Object.assign(settings, patch);
   if (keys.includes("uiLocale")) applyUiLocale();
+
+  if (
+    keys.some((key) =>
+      (FIELD_VISIBILITY_KEYS as readonly string[]).includes(key)
+    ) &&
+    settings.sidebarFilters !== null
+  ) {
+    const hidden = hiddenSidebarFilters();
+    if (hidden.some((name) => !settings.sidebarFilters!.has(name))) {
+      settings.sidebarFilters = mergeHiddenSidebarFilters(
+        settings.sidebarFilters
+      );
+      keys.push("sidebarFilters");
+    }
+  }
+
   const rawPatch: { [key: string]: unknown } = {};
   for (const key of keys) rawPatch[key] = rawValueOf(key);
 
