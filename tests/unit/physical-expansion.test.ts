@@ -509,17 +509,47 @@ describe("the expansion's memo", () => {
         { fileId: "f1", imageId: "2001", path: "/zip/001.jpg" },
       ],
     };
+    answers.imageCards = {
+      "2001": {
+        id: "2001",
+        title: "Fresh title",
+        paths: {
+          image: "/image/2001/image",
+          thumbnail: "/thumb/2001",
+          preview: "/preview/2001",
+        },
+        tags: [{ id: "t1" }],
+        performers: [],
+        galleries: [],
+        studio: null,
+        organized: false,
+        o_counter: 0,
+      },
+    };
     const list = renderList(listProps({ pageCount: 1 }));
 
     await waitFor(() => {
       expect(ids(list.last())).toStrictEqual(["2001::f1", "2001::f2"]);
+      expect(
+        (list.last().images?.[0] as { title?: string } | undefined)?.title
+      ).toBe("Fresh title");
     });
-    expect(queries.map((entry) => entry.text).join("\n")).toContain(
-      "MangaToolsGalleryScope"
+    const texts = queries.map((entry) => entry.text);
+    expect(texts.join("\n")).toContain("MangaToolsGalleryScope");
+    const filesQuery = queries.find((entry) =>
+      entry.text.includes("MangaToolsGalleryFiles")
     );
-    expect(queries.map((entry) => entry.text).join("\n")).toContain(
-      "MangaToolsGalleryFiles"
+    expect(
+      filesQuery?.text,
+      "the full list asks only for the light planning fields"
+    ).not.toContain("tags {");
+    const cardQuery = queries.find((entry) =>
+      entry.text.includes("MangaToolsImageCards")
     );
+    expect(
+      cardQuery?.variables,
+      "card metadata is fetched only for the current page's images"
+    ).toStrictEqual({ ids: ["2001"] });
   });
 
   it("forwards occurrence selection to the latest parent handler", () => {

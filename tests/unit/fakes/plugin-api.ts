@@ -303,6 +303,8 @@ export const answers: {
   pluginOperation: unknown;
   /** Which galleries each image belongs to, for the reader's image lookup */
   imageGalleries: { [imageId: string]: string[] };
+  /** Card metadata answered for MangaToolsImageCards, by image id */
+  imageCards: { [imageId: string]: Record<string, unknown> };
   /** Throw on a document the fake does not know, rather than answer `{}` */
   strict: boolean;
   /** Holds the reader's gallery query open while pending */
@@ -318,6 +320,7 @@ export const answers: {
   pageQuery: null,
   pluginOperation: null,
   imageGalleries: {},
+  imageCards: {},
   strict: true,
   holdReaderGallery: null,
 };
@@ -459,6 +462,30 @@ export const client = {
       return Promise.resolve({
         data: { findImages: { images: [...images.values()] } },
       });
+    }
+    if (text.includes("MangaToolsImageCards")) {
+      const ids = (options.variables as { ids?: string[] } | undefined)?.ids;
+      const images = (ids || []).map((id) => {
+        const known = answers.imageCards[id];
+        return (
+          known || {
+            id,
+            title: "Image " + id,
+            paths: {
+              image: "/image/" + id + "/image",
+              thumbnail: "/thumb/" + id,
+              preview: "/preview/" + id,
+            },
+            tags: [],
+            performers: [],
+            galleries: [],
+            studio: null,
+            organized: false,
+            o_counter: 0,
+          }
+        );
+      });
+      return Promise.resolve({ data: { findImages: { images } } });
     }
     if (text.includes("findGallery(")) {
       const gallery = answers.readerGallery;

@@ -74,6 +74,7 @@ export function resetClient(): void {
   answers.pageQuery = null;
   answers.pluginOperation = null;
   answers.imageGalleries = {};
+  answers.imageCards = {};
   answers.strict = true;
   queries.length = 0;
   mutations.length = 0;

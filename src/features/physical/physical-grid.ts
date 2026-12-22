@@ -41,6 +41,7 @@ import {
   type GalleryFileList,
   fetchGalleryFilesForGallery,
   fetchGalleryScope,
+  fetchImageCards,
   firstFileByImage,
 } from "@/core/gallery-files";
 import type { MangaToolsIntl } from "@/core/plugin-api";
@@ -57,6 +58,15 @@ import { physicalPageMode } from "@/core/fields";
 
 const cache = new Map<string, GalleryFileList>();
 const inFlight = new Map<string, Promise<GalleryFileList>>();
+const IMAGE_CARDS_CACHE_LIMIT = 16;
+const imageCardsCache = new Map<
+  string,
+  Record<string, Record<string, unknown>>
+>();
+const imageCardsInFlight = new Map<
+  string,
+  Promise<Record<string, Record<string, unknown>>>
+>();
 /** Whether the list patch is currently showing the physical expansion. */
 let physicalExpansionActive = false;
 /** Bumped by an invalidation, so a load that started before it cannot re-cache. */
@@ -104,6 +114,8 @@ export function forgetPhysicalGrids(): void {
   cacheGeneration += 1;
   cache.clear();
   inFlight.clear();
+  imageCardsCache.clear();
+  imageCardsInFlight.clear();
   listeners.forEach((fn) => {
     fn();
   });
@@ -125,10 +137,9 @@ export function watchPhysicalGrids(fn: () => void): () => void {
  * How many galleries' file lists are kept, matching the reader's gallery cache
  * (`CACHE_LIMIT` in reader-gallery.ts).
  *
- * Each entry holds one full image object per occurrence — details, urls, tags,
- * performers, galleries, three paths — so a session over a long series otherwise
- * keeps every one of them for the life of the page. Oldest insertion goes first;
- * a gallery read again after eviction costs one query and nothing else.
+ * Each entry is the light planning list only: ids, paths and file geometry. Card
+ * metadata comes from a separate bounded cache for the page on screen, so a
+ * session over a long series does not keep every image's full object alive.
  */
 const GRID_CACHE_LIMIT = 8;
 
@@ -188,7 +199,7 @@ function load(galleryId: string): Promise<GalleryFileList> {
   promise = fetchGalleryFilesForGallery(
     galleryId,
     fetchGalleryScope(galleryId),
-    true
+    false
   )
     .then((list) => {
       if (generation === cacheGeneration) {
@@ -212,6 +223,81 @@ function load(galleryId: string): Promise<GalleryFileList> {
 
   inFlight.set(galleryId, promise);
   return promise;
+}
+
+function imageCardsKey(ids: string[]): string {
+  return Array.from(new Set(ids)).sort().join(",");
+}
+
+function rememberImageCards(
+  key: string,
+  cards: Record<string, Record<string, unknown>>
+): void {
+  imageCardsCache.delete(key);
+  rememberPhysicalGrid(imageCardsCache, key, cards, IMAGE_CARDS_CACHE_LIMIT);
+}
+
+function loadImageCards(
+  key: string
+): Promise<Record<string, Record<string, unknown>>> {
+  const cached = imageCardsCache.get(key);
+  if (cached) {
+    imageCardsCache.delete(key);
+    imageCardsCache.set(key, cached);
+    return Promise.resolve(cached);
+  }
+  const pending = imageCardsInFlight.get(key);
+  if (pending) return pending;
+
+  const generation = cacheGeneration;
+  let request: Promise<Record<string, Record<string, unknown>>>;
+  request = fetchImageCards(key.split(",")).then(
+    (cards) => {
+      if (imageCardsInFlight.get(key) === request) {
+        imageCardsInFlight.delete(key);
+      }
+      if (generation === cacheGeneration && Object.keys(cards).length > 0) {
+        rememberImageCards(key, cards);
+      }
+      return cards;
+    },
+    (error: unknown) => {
+      if (imageCardsInFlight.get(key) === request) {
+        imageCardsInFlight.delete(key);
+      }
+      console.error(
+        "[mangaTools] could not read this page's image metadata:",
+        error
+      );
+      return {};
+    }
+  );
+  imageCardsInFlight.set(key, request);
+  return request;
+}
+
+const EMPTY_CARDS: Record<string, Record<string, unknown>> = {};
+
+/** Card metadata for the image ids on the current physical page. */
+function useImageCards(
+  ids: string[],
+  revision: number
+): Record<string, Record<string, unknown>> {
+  const key = React.useMemo(() => imageCardsKey(ids), [ids]);
+  const [, setTick] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!key || imageCardsCache.has(key)) return;
+    let alive = true;
+    void loadImageCards(key).then(() => {
+      if (alive) setTick((tick) => tick + 1);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key, revision]);
+
+  return imageCardsCache.get(key) ?? EMPTY_CARDS;
 }
 
 /**
@@ -530,6 +616,40 @@ export interface PhysicalPage {
   page: number;
 }
 
+function pageSizeOf(value: unknown): number {
+  return Math.max(1, Number(value) || 100);
+}
+
+function physicalPageParts(
+  filter: ImageListProps["filter"],
+  pageCount: ImageListProps["pageCount"],
+  grid: GalleryFileList
+): {
+  files: GalleryFileEntry[];
+  plan: { pages: number; perPage: number };
+  page: number;
+} | null {
+  if (!isPhysicalView(filter)) return null;
+  if (!grid || grid.files.length === 0) return null;
+
+  const userPerPage = pageSizeOf(filter?.itemsPerPage);
+  const imagePages = Number(pageCount) || 1;
+  const plan = physicalPagePlan(imagePages, userPerPage, grid.total);
+  const wanted = Number(filter?.currentPage) || 1;
+  const page = Math.min(Math.max(1, wanted), plan.pages);
+  const range = physicalIndexRange(page, plan.perPage, grid.total, plan.pages);
+  return { files: grid.files.slice(range.first - 1, range.last), plan, page };
+}
+
+function physicalPageImageIds(
+  filter: ImageListProps["filter"],
+  pageCount: ImageListProps["pageCount"],
+  grid: GalleryFileList
+): string[] {
+  const parts = physicalPageParts(filter, pageCount, grid);
+  return parts ? Array.from(firstFileByImage(parts.files).keys()) : [];
+}
+
 /**
  * The physical list for this render, or null to leave Stash's list alone.
  *
@@ -541,40 +661,27 @@ export interface PhysicalPage {
  * this, and a merged object would carry every other prop — including ones whose
  * identity changes every render — back into `ImageList`.
  */
-function pageSizeOf(value: unknown): number {
-  return Math.max(1, Number(value) || 100);
-}
-
 export function expandPhysicalPage(
   props: ImageListProps,
-  grid: GalleryFileList
+  grid: GalleryFileList,
+  cards?: Record<string, Record<string, unknown>>
 ): PhysicalPage | null {
-  const filter = props.filter;
-  if (!isPhysicalView(filter)) return null;
-  if (!grid || grid.files.length === 0) return null;
+  const parts = physicalPageParts(props.filter, props.pageCount, grid);
+  if (!parts) return null;
 
-  const userPerPage = pageSizeOf(filter?.itemsPerPage);
-
-  // Stash's page count as it passed it to the list.
-  const imagePages = Number(props.pageCount) || 1;
-
-  const plan = physicalPagePlan(imagePages, userPerPage, grid.total);
-  const wanted = Number(filter?.currentPage) || 1;
-  const page = Math.min(Math.max(1, wanted), plan.pages);
-
-  const range = physicalIndexRange(page, plan.perPage, grid.total, plan.pages);
-  const files = grid.files.slice(range.first - 1, range.last);
+  const { files, plan, page } = parts;
   const live = new Map<string, Record<string, unknown>>();
   for (const image of props.images || []) {
     const id = realImageId(image.id);
     if (id) live.set(id, image as Record<string, unknown>);
   }
+  const metadataOf = (imageId: string) => live.get(imageId) ?? cards?.[imageId];
   const images = files.map((file) =>
-    occurrenceOf(file, live.get(file.imageId))
+    occurrenceOf(file, metadataOf(file.imageId))
   );
 
   const realImages = Array.from(firstFileByImage(files).values(), (file) =>
-    realImageOf(file, live.get(file.imageId))
+    realImageOf(file, metadataOf(file.imageId))
   );
 
   // Selection is by image: keep Stash's selected image ids so selection mode
@@ -607,17 +714,22 @@ export function expandPhysicalPage(
   };
 }
 
-/**
- * Loads the gallery's physical list for a patched component, and re-renders
- * once it is in hand or invalidated.
- */
-function usePhysicalGrid(galleryId: string): GalleryFileList | undefined {
-  const revision = React.useSyncExternalStore(
+function useGridRevision(): number {
+  return React.useSyncExternalStore(
     subscribeGridRevision,
     gridRevisionSnapshot,
     gridRevisionSnapshot
   );
+}
 
+/**
+ * Loads the gallery's physical list for a patched component, and re-renders
+ * once it is in hand or invalidated.
+ */
+function usePhysicalGrid(
+  galleryId: string,
+  revision: number
+): GalleryFileList | undefined {
   React.useEffect(() => {
     if (!galleryId || cache.has(galleryId)) return;
     void load(galleryId);
@@ -647,7 +759,8 @@ function registerListPatch(): void {
     const routeGalleryId = currentGalleryImagesId();
     const mode = physicalPageMode();
     const galleryId = mode ? routeGalleryId : "";
-    const grid = usePhysicalGrid(galleryId);
+    const revision = useGridRevision();
+    const grid = usePhysicalGrid(galleryId, revision);
 
     // **Memoized, and this is not an optimisation.** `ImageList` hands its
     // `images` to `useLightbox`, whose effect calls `setLightboxState` whenever
@@ -697,17 +810,34 @@ function registerListPatch(): void {
     const sourceImages =
       saved && saved.source === props.images ? saved.items : props.images;
 
+    const pageImageIds = React.useMemo(
+      () => (mode && grid ? physicalPageImageIds(filter, pageCount, grid) : []),
+      [
+        mode,
+        grid,
+        sortBy,
+        sortDirection,
+        currentPage,
+        itemsPerPage,
+        searchTerm,
+        criteriaCount,
+        pageCount,
+      ]
+    );
+    const cardData = useImageCards(pageImageIds, revision);
     const expanded = React.useMemo(
       () =>
         mode && grid
           ? expandPhysicalPage(
               { ...props, images: sourceImages, onSelectChange: selectImage },
-              grid
+              grid,
+              cardData
             )
           : null,
       [
         mode,
         grid,
+        cardData,
         sourceImages,
         sortBy,
         sortDirection,
@@ -735,6 +865,7 @@ function registerListPatch(): void {
       [
         pageKey,
         grid,
+        cardData,
         mode,
         sortBy,
         sortDirection,
@@ -856,7 +987,8 @@ function PhysicalPagination(props: {
   galleryId: string;
 }): React.ReactNode {
   useGlobalVersion();
-  const grid = usePhysicalGrid(props.galleryId);
+  const revision = useGridRevision();
+  const grid = usePhysicalGrid(props.galleryId, revision);
   if (!physicalExpansionActive || !grid) {
     return props.next(props.props) as React.ReactNode;
   }

@@ -215,6 +215,17 @@ export const GALLERY_FILES_QUERY_TEXT = imagesQueryText(false);
 /** The same, with the grid's card fields on each image. */
 export const GALLERY_FILES_WITH_IMAGES_QUERY_TEXT = imagesQueryText(true);
 
+/** Card metadata for one physical page's images, fetched by their ids. */
+export const IMAGE_CARDS_QUERY_TEXT = [
+  "query MangaToolsImageCards($ids: [ID!]!) {",
+  "  findImages(ids: $ids, filter: { per_page: -1 }) {",
+  "    images {",
+  ...IMAGE_SLIM_FIELDS,
+  "    }",
+  "  }",
+  "}",
+].join("\n");
+
 export const GALLERY_FILE_COUNT_QUERY_TEXT = [
   "query MangaToolsGalleryFileCount($fileFilter: FileFilterType) {",
   "  findFiles(file_filter: $fileFilter, filter: { per_page: 1 }) {",
@@ -226,6 +237,7 @@ export const GALLERY_FILE_COUNT_QUERY_TEXT = [
 let scopeQuery: unknown = null;
 let filesQuery: unknown = null;
 let filesWithImagesQuery: unknown = null;
+let imageCardsQuery: unknown = null;
 let countQueryDoc: unknown = null;
 
 /** The folder or zip a gallery's physical membership is built from. */
@@ -395,6 +407,44 @@ export async function fetchGalleryEntries(
   }
 
   return entries;
+}
+
+/** Full card metadata for a small set of image ids, keyed by image id. */
+export async function fetchImageCards(
+  imageIds: string[]
+): Promise<Record<string, Record<string, unknown>>> {
+  const ids = Array.from(new Set(imageIds.filter((id) => id.length > 0)));
+  if (ids.length === 0) return {};
+  if (!imageCardsQuery) {
+    imageCardsQuery = gqlDoc(
+      IMAGE_CARDS_QUERY_TEXT,
+      "build the image cards query"
+    );
+  }
+  const query = imageCardsQuery;
+  if (!query) return {};
+
+  const data = (await requirePluginApi()
+    .utils.StashService.getClient()
+    .query({
+      query,
+      variables: { ids },
+      fetchPolicy: "no-cache",
+    })
+    .then((res) => res?.data)) as
+    | {
+        findImages?: {
+          images?: Array<Record<string, unknown> & { id?: string | number }>;
+        };
+      }
+    | undefined;
+
+  const cards: Record<string, Record<string, unknown>> = {};
+  for (const image of data?.findImages?.images || []) {
+    const id = image.id ? String(image.id) : "";
+    if (id) cards[id] = image;
+  }
+  return cards;
 }
 
 /**
