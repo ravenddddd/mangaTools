@@ -10,9 +10,11 @@
  * sit where Stash's rows draw nothing; the label is the inline truncated span
  * Stash draws, without its hover tooltip; the query field filters immediately,
  * with no 250ms debounce, because the plugin's candidates are already in
- * memory; and the outer `SidebarListFilter` component is not copied: the plugin
- * has its own section shell (the manga mark in the heading, open state written
- * to Stash's history state). The lists and the rows are Stash's.
+ * memory; the exclude button reads `actions.exclude_lowercase` through the
+ * bridge rather than Stash's literal; and the outer `SidebarListFilter`
+ * component is not copied: the plugin has its own section shell (the manga
+ * mark in the heading, open state written to Stash's history state). The lists
+ * and the rows are Stash's.
  */
 import type { ReactElement, ReactNode, RefObject } from "react";
 import {
@@ -84,6 +86,7 @@ function CandidateItem(props: {
   singleValue?: boolean;
   leading?: ReactNode;
 }): ReactElement {
+  const intl = useIntl();
   const singleValueClass = props.singleValue ? "single-value" : "";
   const includeIcon = (
     <Icon
@@ -124,7 +127,12 @@ function CandidateItem(props: {
               }
               className="minimal exclude-button"
             >
-              <span className="exclude-button-text">exclude</span>
+              <span className="exclude-button-text">
+                {intl.formatMessage({
+                  id: "actions.exclude_lowercase",
+                  defaultMessage: "exclude",
+                })}
+              </span>
               {excludeIcon}
             </Button>
           ) : null}

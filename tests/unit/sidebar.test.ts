@@ -30,6 +30,7 @@ import {
 import { openSidebarSection } from "./fakes/sidebar";
 import { settings } from "../../src/core/settings";
 import { FIELD_NAME, MANGA_FIELD_NAME } from "../../src/core/fields";
+import { setLocaleOverride, t } from "../../src/i18n";
 
 beforeEach(() => {
   cleanup();
@@ -149,6 +150,20 @@ describe("a click in the language section", () => {
     expect(writtenConditions()).toStrictEqual([
       { field: FIELD_NAME, modifier: "EQUALS", value: ["ko"] },
     ]);
+  });
+
+  it("labels the exclude button in the interface language", () => {
+    setLocaleOverride("zh-CN");
+    try {
+      const { container } = renderWith();
+      open(container);
+      expect(
+        container.querySelector(".unselected-object .exclude-button-text")
+          ?.textContent
+      ).toBe(t("native.actions.exclude_lowercase"));
+    } finally {
+      setLocaleOverride(null);
+    }
   });
 
   it("does not pick a row when the exclude button takes the keyboard press", () => {
