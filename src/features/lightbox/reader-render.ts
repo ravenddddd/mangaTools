@@ -173,7 +173,7 @@ export function sync(lightbox: Element, silent = false): void {
   // render is of the place it mounted at, and this half is the only thing that knows
   // where the reader is now. See footer.ts. Before the screen's own early return,
   // because a footer left stale is stale whatever the screen is doing.
-  const page = pageAt(gallery, at);
+  const page = reader.place;
   syncFooter(lightbox, page < 0 ? null : gallery.images[page] || null);
 
   // The same position said as a fraction of the book, and the one gesture that
@@ -266,7 +266,7 @@ export function progressState(
   const settings = readSettings();
   const scrolling = settings.readingMode === "scroll";
   return {
-    at: Math.max(pageAt(gallery, at), 0),
+    at: Math.max(reader.place, 0),
     total: gallery.pages.length,
     rtl: turnsLeft(settings),
     // The column's bar is a column too, and its extent is the picture area's rather
@@ -322,11 +322,11 @@ export function chromeState(
   gallery: MangaReaderGallery,
   lightbox: Element
 ): Parameters<typeof ensureChrome>[1] {
-  const at = screenNow(gallery);
-  const pageId = gallery.pages[pageAt(gallery, at)]?.id || "";
+  const place = Math.max(reader.place, 0);
+  const pageId = gallery.pages[place]?.id || "";
 
   return {
-    number: Math.max(reader.place, 0) + 1,
+    number: place + 1,
     total: gallery.pages.length,
     chapter: chapterAt(gallery.chapters, pageId),
     placed: gallery.chapters,
@@ -1036,23 +1036,6 @@ export function preload(at: number): void {
       });
     }
   }
-}
-
-/**
- * The page the reader is on, as the mode means it.
- *
- * The screen modes mean the page their *screen* begins with: a screen is what they
- * draw and what the counter counts, and a pair is one screen — so the header names the
- * chapter the reader came into the screen by, which is what it has always done. The
- * column has no screens: its pages are its own rows, and the page at the top *is* the
- * page the reader is on.
- *
- * One place, because three surfaces ask: the footer's name for the page, the bar's
- * position in the book, and the chapter the header shows.
- */
-export function pageAt(gallery: MangaReaderGallery, at: number): number {
-  if (readSettings().readingMode === "scroll") return Math.max(reader.place, 0);
-  return at < 0 ? -1 : gallery.screens[at].start;
 }
 
 /**

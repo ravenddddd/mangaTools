@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { galleryOf, settle, startReader, turn } from "../support/reader";
+import { drawn, galleryOf, settle, startReader, turn } from "../support/reader";
 import {
   fetchGallery,
   pathOrder,
@@ -41,6 +41,36 @@ describe("the footer's image link", () => {
 
     expect(link.textContent).toBe("402.jpg");
     expect(link.getAttribute("href")).toBe("/images/402");
+  });
+
+  it("names the second page of a pair in the footer, chapter and counter", async () => {
+    const world = await startReader({
+      galleryId: "88",
+      ids: IDS,
+      at: 3,
+      mode: "double",
+      customFields: {
+        "plugin.mangaTools.chapters": JSON.stringify({
+          v: 1,
+          chapters: [{ title: "Second", files: ["403"], images: ["403"] }],
+        }),
+      },
+    });
+    expect(drawn()).toStrictEqual(["/image/402/image", "/image/403/image"]);
+    expect(
+      world.box.lightbox.querySelector(".manga-reader-counter")?.textContent
+    ).toBe("3 / 5");
+
+    const link = footerLink(world);
+    expect(
+      link.textContent,
+      "the footer names the page the counter names"
+    ).toBe("403.jpg");
+    expect(link.getAttribute("href")).toBe("/images/403");
+    expect(
+      world.box.lightbox.querySelector(".manga-reader-chapter")?.textContent,
+      "and the chapter header follows the same page"
+    ).toBe("Second");
   });
 
   it("passes the gallery's files and folder so untitled galleries still get a name", async () => {
