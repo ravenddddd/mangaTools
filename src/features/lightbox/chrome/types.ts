@@ -8,8 +8,6 @@ export interface ChromeHandlers {
   onChapter(at: number): void;
   /** A setting changed — written by the caller, which owns them */
   onSetting(next: Partial<MangaReaderSettings>): void;
-  /** The pairing shift, which is a reading preference like the rest of them */
-  onOffset(next: boolean): void;
   /** Back to the fitted size, from whatever the pages have been zoomed to */
   onResetZoom(): void;
   /** Close, by Stash's own path */

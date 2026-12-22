@@ -328,12 +328,6 @@ export function SettingsPanel(props: {
                   handlers.onSetting({ detectSpreads })
                 }
               />
-              <SwitchRow
-                id="manga-reader-offset"
-                textId="mangaTools.reader.options.reading.double.offset"
-                checked={Boolean(settings.offset)}
-                onChange={(offset) => handlers.onOffset(offset)}
-              />
             </>
           ) : null}
         </div>

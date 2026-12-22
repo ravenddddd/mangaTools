@@ -42,7 +42,6 @@ import {
   applyView,
   refitColumn,
   screenNow,
-  setOffset,
   redrawChrome,
   sync,
 } from "./reader-render";
@@ -127,7 +126,7 @@ export function prefetchImage(event: Event): void {
 }
 
 /**
- * Handles the arrows while the spread view is up, and the offset key.
+ * Handles the arrows while the spread view is up.
  *
  * Listens on `window` **in the capture phase**, which is what puts it in front of
  * the lightbox's own handler on `document`: the event path runs window, then
@@ -151,19 +150,6 @@ export function onKeyDown(event: KeyboardEvent): void {
   // from everything else — but an input, select or contenteditable does.
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (keysBelongTo(event.target as HTMLElement | null)) return;
-
-  if (event.key === "o" || event.key === "O") {
-    if (event.repeat) return;
-    const settings = readSettings();
-    // The shift is a shift of the pairing, and the column has no pairing to shift.
-    if (settings.readingMode !== "double") return;
-
-    setOffset(gallery, !settings.offset);
-
-    event.preventDefault();
-    event.stopPropagation();
-    return;
-  }
 
   // **Stash 0.32 gives its lightbox a `d d` delete shortcut.** In takeover mode
   // Stash's carousel is not what is on screen: its index stays where the plugin

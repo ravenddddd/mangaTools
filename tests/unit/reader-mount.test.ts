@@ -42,7 +42,6 @@ describe("reader roots without ReactDOMClient", () => {
         handlers: {
           onChapter() {},
           onSetting() {},
-          onOffset() {},
           onResetZoom() {},
           onClose() {},
         },

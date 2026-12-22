@@ -177,12 +177,6 @@ export interface MangaReaderProfile {
   coverAlone?: boolean;
   /** Whether a page wider than it is tall is taken for a spread; double pages only. */
   detectSpreads?: boolean;
-  /**
-   * Whether the pairing starts one page over, for a gallery whose pages are grouped
-   * wrongly — the escape hatch for a page that was taken for a spread and was not
-   * one. It is a reading preference, not a property of the book; double pages only.
-   */
-  offset?: boolean;
 }
 
 /** A screen mode's profile: single pages and double pages share these */
@@ -196,7 +190,6 @@ export interface MangaReaderScreenProfile extends MangaReaderProfile {
 export interface MangaReaderDoubleProfile extends MangaReaderScreenProfile {
   coverAlone: boolean;
   detectSpreads: boolean;
-  offset: boolean;
 }
 
 /** The three sets, one per way of reading, each with only the fields it uses */
@@ -401,7 +394,6 @@ function readProfile(
   if (mode === "double") {
     profile.coverAlone = flag("coverAlone");
     profile.detectSpreads = flag("detectSpreads");
-    profile.offset = flag("offset");
   }
 
   return profile;

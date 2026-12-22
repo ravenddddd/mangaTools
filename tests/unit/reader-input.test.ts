@@ -11,7 +11,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { settings } from "../../src/core/settings";
 import {
   dispatchKey,
   drawn,
@@ -59,15 +58,6 @@ describe("the arrows", () => {
     expect(untrusted.defaultPrevented, "and it is left alone").toBe(false);
   });
 
-  it("leaves o to a focused text field", async () => {
-    await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
-    const before = settings.readerSettings;
-    press("o", true, document.createElement("input"));
-    expect(settings.readerSettings, "typing o does not shift the pairing").toBe(
-      before
-    );
-  });
-
   it("leaves the arrows to a focused select", async () => {
     await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
     const before = drawn();
@@ -78,9 +68,7 @@ describe("the arrows", () => {
 
   it("leaves modified shortcuts to the browser", async () => {
     await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
-    const before = settings.readerSettings;
-    const key = press("o", true, document.body, { ctrlKey: true });
-    expect(settings.readerSettings).toBe(before);
+    const key = press("ArrowRight", true, document.body, { ctrlKey: true });
     expect(key.defaultPrevented).toBe(false);
   });
 

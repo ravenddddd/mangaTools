@@ -365,9 +365,6 @@ export function chromeState(
         // looks like it did nothing.
         sync(lightbox);
       },
-      onOffset: (next) => {
-        setOffset(gallery, next);
-      },
       onClose: () => pressEscape(),
     },
   };
@@ -906,7 +903,7 @@ export function draw(screen: MangaReaderScreen, at: number): void {
     // Where the reader is looking, one screen on: the middle of it, at whatever
     // zoom they were reading at. Stash does the same on its own image change, and
     // resetting it here — with the screen rather than with the turn — covers the
-    // other ways a screen arrives: a chapter, a shift of the pairing, a re-lay.
+    // other ways a screen arrives: a chapter, a pairing change, a re-lay.
     reader.view = centred(reader.view);
     applyView();
     const previous =
@@ -956,17 +953,16 @@ export function draw(screen: MangaReaderScreen, at: number): void {
   const gallery = current();
   if (!reader.logged && gallery) {
     reader.logged = true;
-    // One line per read, on the first gallery of the session: what was paired, and
-    // where the switch that shifts it lives. The first thing to look at when the
-    // pairs look wrong.
+    // One line per read, on the first gallery of the session: what was paired, as
+    // the key the layout was cut by. The first thing to look at when the pairs look
+    // wrong.
     console.info(
       "[mangaReader] " +
         gallery.screens.length +
         " screen(s) from " +
         gallery.pages.length +
-        " page(s), offset " +
-        (readSettings().offset ? 1 : 0) +
-        " — the lightbox's options menu can shift the pairing, and O does the same"
+        " page(s), pairing " +
+        pairingKey()
     );
   }
 }
@@ -1222,25 +1218,6 @@ export function zoomedNow(): boolean {
  */
 export function redrawChrome(): void {
   if (reader.root) sync(reader.root);
-}
-
-/**
- * Shifts a gallery's pairing by one page, or puts it back, and remembers it.
- *
- * Two ways in — the key and the switch in the options menu — and both come through
- * here, so they cannot disagree about what the offset is.
- */
-export function setOffset(gallery: MangaReaderGallery, next: boolean): void {
-  saveReaderSettings({ offset: next });
-
-  // Laid out again here rather than left to the pass, because the turn that follows
-  // (the O key) is arithmetic on the screens: they have to be this gallery's own
-  // before it happens.
-  gallery.screens = laidOut(gallery.pages);
-  gallery.pairedWith = pairingKey();
-  reader.shownAt = -1;
-
-  step();
 }
 
 /** Stash's "stash:location" payload, which is `Event.dispatch("location", ...)` */

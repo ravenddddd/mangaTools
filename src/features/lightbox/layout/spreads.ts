@@ -78,11 +78,6 @@ export interface MangaReaderScreen {
 export interface MangaReaderSpreadOptions {
   /** The first page stands alone: a cover is not the left half of anything. */
   coverAlone: boolean;
-  /**
-   * Shift the pairing on by one page, for a gallery whose pages are grouped
-   * wrongly. See SPREAD_RATIO for the case that needs it.
-   */
-  offset: 0 | 1;
   /** Treat a page wider than it is tall as one image spanning two pages. */
   detectSpreads: boolean;
   /**
@@ -98,7 +93,6 @@ export interface MangaReaderSpreadOptions {
 
 export const DEFAULT_SPREAD_OPTIONS: MangaReaderSpreadOptions = {
   coverAlone: true,
-  offset: 0,
   detectSpreads: true,
   double: true,
 };
@@ -108,8 +102,6 @@ export const DEFAULT_SPREAD_OPTIONS: MangaReaderSpreadOptions = {
  *
  * A page scanned on its side is the case no ratio can settle: a rotated single
  * page is as wide as a spread is, and nothing in the numbers tells the two apart.
- * That is what the offset is for — when one is judged wrongly, every pair after it
- * is off by a page, and shifting the pairing by one puts them all back.
  */
 const SPREAD_RATIO = 1;
 
@@ -128,7 +120,7 @@ export function isWideSpreadPage(page: MangaReaderPage): boolean {
  * A single pass from the front, because the rule is about *pairs* and nothing
  * later can change whether an earlier page was pairable:
  *
- *   - the cover stands alone, unless the offset pairs it with the first page;
+ *   - the cover stands alone when coverAlone is on;
  *   - a page that is a spread stands alone;
  *   - two ordinary pages share a screen;
  *   - a page whose neighbour is a spread stands alone, which is the case that
@@ -153,9 +145,7 @@ export function layout(
     i += 1;
   };
 
-  // The offset shifts the pairing parity by one page: over a cover that is alone
-  // it pairs the cover with the first page instead of stranding both as singles.
-  if (opts.coverAlone !== (opts.offset === 1) && i < pages.length) {
+  if (opts.coverAlone && i < pages.length) {
     standAlone();
   }
 

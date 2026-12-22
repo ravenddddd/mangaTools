@@ -64,27 +64,6 @@ describe("the cover, and the pairs that follow it", () => {
     ).toStrictEqual(["a+b", "c+d", "e"]);
   });
 
-  it("shifts the pairing by one page, joining the cover to the first page", () => {
-    expect(
-      shape(
-        layout(pagesOf("a", "b", "c", "d", "e"), {
-          coverAlone: true,
-          offset: 1,
-        })
-      ),
-      "the offset is what fixes a wrongly-grouped gallery"
-    ).toStrictEqual(["a+b", "c+d", "e"]);
-    expect(
-      shape(
-        layout(pagesOf("a", "b", "c", "d", "e"), {
-          coverAlone: false,
-          offset: 1,
-        })
-      ),
-      "over a paired start it strands the first page instead"
-    ).toStrictEqual(["a", "b+c", "d+e"]);
-  });
-
   it("places a lone page on the side where the leaf turns or lands", () => {
     const cover = layout(pagesOf("a", "b", "c", "d"), {
       coverAlone: true,

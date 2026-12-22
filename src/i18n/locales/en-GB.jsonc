@@ -86,7 +86,6 @@
   "mangaTools.reader.options.reading.double": "Double page",
   "mangaTools.reader.options.reading.double.coverAlone": "Cover on a page of its own",
   "mangaTools.reader.options.reading.double.detectSpreads": "Detect spreads automatically",
-  "mangaTools.reader.options.reading.double.offset": "Shift the pairing by one page",
   "mangaTools.reader.options.reading.scroll": "Scroll",
   "mangaTools.reader.options.reading.single": "Single page",
   "mangaTools.reader.options.wheel": "Wheel",

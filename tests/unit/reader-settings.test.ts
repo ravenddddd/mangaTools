@@ -2,31 +2,35 @@
 /**
  * The reading settings, and what changing one does at once.
  *
- * Ported from `tests/reader/07-reader-settings.js`. The offset key and the switch
- * in the options menu are the same setting: both routes go through the one place
- * that sets it, which is why the switch says so after the key.
+ * Ported from `tests/reader/07-reader-settings.js`. The cover-alone switch rewrites
+ * the pairing at once, and the pairing rows only appear in double-page mode.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import { mutations } from "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { drawn, press, settle, startReader, turn } from "../support/reader";
+import { drawn, settle, startReader, turn } from "../support/reader";
 import { settings } from "../../src/core/settings";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
+const settingControl = (
+  world: Awaited<ReturnType<typeof startReader>>,
+  id: string
+) => world.box.lightbox.querySelector("#" + id) as HTMLElement;
+
 const clickSetting = (
   world: Awaited<ReturnType<typeof startReader>>,
   id: string
-) => (world.box.lightbox.querySelector("#" + id) as HTMLElement).click();
+) => settingControl(world, id).click();
 
 beforeEach(() => {
   resetClient();
 });
 
-describe("the pairing offset", () => {
-  it("is the offset key, and the menu's switch agrees", async () => {
+describe("the cover-alone switch", () => {
+  it("re-pairs the gallery when toggled", async () => {
     const world = await startReader({
       galleryId: "36",
       ids: IDS,
@@ -34,31 +38,27 @@ describe("the pairing offset", () => {
       mode: "double",
     });
 
-    // The second screen, where the two layouts differ: without the offset its
-    // screen is 2+3, and with it the cover pairs with page 1.
+    // The second screen, where the two layouts differ: with the cover alone its
+    // screen is 2+3, and paired it moves to 1+2.
     turn(world.box);
     await settle();
     const before = drawn();
     expect(before).toStrictEqual(["/image/402/image", "/image/403/image"]);
 
-    press("o");
+    clickSetting(world, "manga-reader-cover-alone");
     await settle();
+    expect(drawn(), "the cover joins the first page").toStrictEqual([
+      "/image/401/image",
+      "/image/402/image",
+    ]);
     expect(
-      drawn(),
-      "the escape hatch for a page taken for a spread that was not one"
-    ).toStrictEqual(["/image/401/image", "/image/402/image"]);
-    expect(
-      (
-        world.box.lightbox.querySelector(
-          "#manga-reader-offset"
-        ) as HTMLInputElement
-      ).checked,
-      "the switch says so, because both routes go through one place"
-    ).toBe(true);
+      (settingControl(world, "manga-reader-cover-alone") as HTMLInputElement)
+        .checked
+    ).toBe(false);
 
-    press("o");
+    clickSetting(world, "manga-reader-cover-alone");
     await settle();
-    expect(drawn(), "and shifts it back").toStrictEqual(before);
+    expect(drawn(), "and puts the cover back on its own").toStrictEqual(before);
   });
 });
 
@@ -153,7 +153,6 @@ describe("the pairing itself", () => {
     const pairingIds = [
       "manga-reader-cover-alone",
       "manga-reader-detect-spreads",
-      "manga-reader-offset",
     ];
     const present = () =>
       pairingIds.map(
@@ -163,12 +162,11 @@ describe("the pairing itself", () => {
     expect(
       present(),
       "single-page mode does not draw the pairing rows"
-    ).toStrictEqual([false, false, false]);
+    ).toStrictEqual([false, false]);
 
     clickSetting(world, "manga-reader-double-page");
     await settle();
     expect(present(), "double-page mode draws the pairing rows").toStrictEqual([
-      true,
       true,
       true,
     ]);
@@ -178,6 +176,6 @@ describe("the pairing itself", () => {
     expect(
       present(),
       "scroll mode does not draw the pairing rows"
-    ).toStrictEqual([false, false, false]);
+    ).toStrictEqual([false, false]);
   });
 });

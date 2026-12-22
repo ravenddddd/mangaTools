@@ -85,7 +85,6 @@
   "mangaTools.reader.options.reading.double": "双页",
   "mangaTools.reader.options.reading.double.coverAlone": "封面单独一页",
   "mangaTools.reader.options.reading.double.detectSpreads": "自动检测跨页",
-  "mangaTools.reader.options.reading.double.offset": "配对偏移一页",
   "mangaTools.reader.options.reading.scroll": "纵向",
   "mangaTools.reader.options.reading.single": "单页",
   "mangaTools.reader.options.wheel": "滚轮",

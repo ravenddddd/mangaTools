@@ -277,17 +277,13 @@ export function current(): MangaReaderGallery | null {
  *
  * One place rather than three. The call sites differ only in which gallery they are
  * laying out, and an option written in one of them and forgotten in another is a
- * gallery that reads differently depending on how it was opened — which is what the
- * offset did while it was a per-gallery value read at load: a gallery opened one way
- * was paired one way and opened another way was paired the other.
+ * gallery that reads differently depending on how it was opened.
  */
 export function laidOut(pages: MangaReaderPage[]): MangaReaderScreen[] {
   const settings = readSettings();
   return layout(pages, {
     coverAlone: settings.coverAlone,
     detectSpreads: settings.detectSpreads,
-    // The setting is a yes or no; the layout's own word for it is a page count.
-    offset: settings.offset ? 1 : 0,
     double: settings.readingMode === "double",
   });
 }
@@ -306,7 +302,6 @@ export function pairingKey(): string {
     settings.readingMode,
     settings.coverAlone,
     settings.detectSpreads,
-    settings.offset,
   ].join("|");
 }
 

@@ -55,7 +55,6 @@
             "direction": "ltr",
             "coverAlone": true,
             "detectSpreads": true,
-            "offset": false,
             "animation": "fade",
             "duration": { "fade": 200, "slide": 200, "flip": 1000 },
             "showProgress": true,
