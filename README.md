@@ -13,7 +13,7 @@ so Stash upgrades do not produce merge conflicts.
 - **Manga fields.** Mark galleries as manga and record their language,
   censorship, translation group and original-text (raw) state. The fields are
   available on the gallery edit page, the details panel and the bulk edit
-  dialog, with a language badge and censorship mark on gallery cards and a
+  dialog, with a language badge and manga mark on gallery cards and a
   language filter in the gallery-list sidebar.
 - **Shop links.** Recognise supported shop URLs on a gallery, show them as
   badges with their product code, and manage the recognised shop list.
@@ -94,7 +94,7 @@ Stash's catalogs with `pnpm i18n:native --stash <path>`, then run `pnpm format`.
 
 ## Known limitations
 
-- **Grid view only.** Language badges and censorship marks are drawn on gallery
+- **Grid view only.** Language badges and the manga mark are drawn on gallery
   cards, so Stash's List and Wall display modes do not show them.
 - **Marking from the toolbar leaves the edit form dirty.** The mark is written
   into the form's own copy of the custom fields as well as to the server, so
