@@ -118,6 +118,7 @@ export let galleryUrls: Map<string, string[]> | null = null;
 let inFlight: Promise<unknown> | null = null;
 export let started = false;
 let lastLoggedSize = -1;
+let storeGeneration = 0;
 const latestWrites = new Map<string, symbol>();
 const pendingChapters = new Map<
   string,
@@ -128,7 +129,8 @@ const pendingChapters = new Map<
  * Applies an optimistic store entry and returns the function that settles it.
  *
  * A failure restores the previous entry and only fires when this write is still
- * the latest for the gallery; a newer write owns the entry.
+ * the latest for the gallery; a newer write owns the entry. Every write also
+ * advances the generation so an older refresh cannot put the old answer back.
  */
 export function writeStoreOptimistically(
   galleryId: string,
@@ -136,6 +138,7 @@ export function writeStoreOptimistically(
 ): (succeeded: boolean) => void {
   const token = Symbol(galleryId);
   latestWrites.set(galleryId, token);
+  storeGeneration += 1;
   const previous = store?.get(galleryId);
   if (next !== undefined && store) {
     if (next === null) store.delete(galleryId);
@@ -145,6 +148,7 @@ export function writeStoreOptimistically(
     if (latestWrites.get(galleryId) !== token) return;
     latestWrites.delete(galleryId);
     if (succeeded || next === undefined || !store) return;
+    storeGeneration += 1;
     if (previous === undefined) store.delete(galleryId);
     else store.set(galleryId, previous);
     emit();
@@ -474,12 +478,14 @@ function refresh(): Promise<unknown> {
   // (enableReinitialize in GalleryEditPanel), so that write lands as "the reader's
   // unsaved typing is thrown away". The store here is this plugin's own, and
   // nothing else reads that copy.
+  const generation = storeGeneration;
   inFlight = Promise.all(
     queries.map((query) =>
       client.query({ query: query, fetchPolicy: "no-cache" })
     )
   )
     .then((results) => {
+      if (generation !== storeGeneration) return;
       const next: Map<string, CustomFieldsMap> = new Map();
       const urlsNext: Map<string, string[]> = new Map();
       results.forEach((res) => {

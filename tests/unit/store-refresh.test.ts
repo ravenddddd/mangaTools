@@ -10,7 +10,7 @@
  * The wrapper is installed by `start()`, once, so this file starts the tools half
  * for real — the same thing the entry does on a page.
  */
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers, mutations, queries } from "./fakes/plugin-api";
@@ -22,6 +22,7 @@ import {
   start,
   stashClient,
   store,
+  writeStoreOptimistically,
 } from "../../src/core/store";
 import { MANGA_FIELD_NAME } from "../../src/core/fields";
 import {
@@ -212,5 +213,52 @@ describe("a mutation Stash made itself", () => {
       before
     );
     expect(storeChanges, "the same galleries are not a change").toBe(0);
+  });
+
+  it("discards a refresh that started before an optimistic write", async () => {
+    const fields = {
+      "plugin.mangaTools.manga": "true",
+      "plugin.mangaTools.language": "ja",
+    };
+    await storeOf([{ id: "1", custom_fields: fields }]);
+    const client = stashClient() as {
+      query: (options: unknown) => Promise<unknown>;
+    };
+    const resolvers: Array<(value: unknown) => void> = [];
+    const spy = vi.spyOn(client, "query").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        })
+    );
+    try {
+      refreshAfterWrite();
+      expect(resolvers).toHaveLength(1);
+      const settleWrite = writeStoreOptimistically("1", {
+        ...fields,
+        "plugin.mangaTools.language": "fr",
+      });
+      resolvers[0]({
+        data: {
+          findGalleries: {
+            galleries: [
+              {
+                id: "1",
+                custom_fields: fields,
+                urls: [],
+              },
+            ],
+          },
+        },
+      });
+      await settle();
+      expect(
+        store?.get("1")?.["plugin.mangaTools.language"],
+        "the stale answer does not replace the optimistic value"
+      ).toBe("fr");
+      settleWrite(true);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
