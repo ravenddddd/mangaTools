@@ -24,37 +24,9 @@ import { React } from "@/ui/react";
 import { Badge } from "@/native/stash";
 import { assetBase } from "@/core/store";
 import { settings } from "@/core/settings";
-import {
-  BUILTIN_ICONS,
-  BUILTIN_SHOPS,
-  builtinShops,
-  codeOf,
-  compilePattern,
-  domainOwner,
-  isValidDomain,
-  moveItem,
-  nameTaken,
-  normalizeDomain,
-  patternsOf,
-  type Shop,
-  shopsFromJson,
-  shopsToJson,
-} from "./shop-model";
+import { BUILTIN_ICONS, codeOf, patternsOf, type Shop } from "./shop-model";
 
 export type { Shop };
-export {
-  BUILTIN_ICONS,
-  BUILTIN_SHOPS,
-  builtinShops,
-  compilePattern,
-  domainOwner,
-  isValidDomain,
-  moveItem,
-  nameTaken,
-  normalizeDomain,
-  shopsFromJson,
-  shopsToJson,
-};
 
 /** One recognised link: the shop, the code ("" when unparsed), and the URL. */
 export interface ShopLink {
@@ -249,5 +221,3 @@ export function ShopBadges(props: { links: ShopLink[] }) {
     </span>
   );
 }
-
-// Exported for the unit tests, which reach them directly.
