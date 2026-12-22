@@ -239,7 +239,7 @@ export function lightboxIsFiltered(search: string): boolean {
  * ask for an order the lightbox is not showing.
  */
 export const GALLERY_QUERY_TEXT = [
-  "query MangaReaderGallery($galleryId: ID!, $sort: String, $direction: SortDirectionEnum, $withPathIds: Boolean!) {",
+  "query MangaReaderGallery($galleryId: ID!, $sort: String, $direction: SortDirectionEnum) {",
   "  findGallery(id: $galleryId) {",
   "    id",
   "    files {",
@@ -280,14 +280,6 @@ export const GALLERY_QUERY_TEXT = [
   "          path",
   "        }",
   "      }",
-  "    }",
-  "  }",
-  "  byPath: findImages(",
-  "    image_filter: { galleries: { value: [$galleryId], modifier: INCLUDES } }",
-  '    filter: { per_page: -1, sort: "path", direction: ASC }',
-  "  ) @include(if: $withPathIds) {",
-  "    images {",
-  "      id",
   "    }",
   "  }",
   "}",
@@ -424,8 +416,6 @@ interface GalleryPayload {
       }>;
     }>;
   };
-  /** Only asked for when the order is not path — see fetchGallery */
-  byPath?: { images?: Array<{ id: string }> };
 }
 
 /**
@@ -767,10 +757,6 @@ async function fetchImageGallery(
   const query = galleryQuery;
   if (!query) throw new Error("[mangaReader] no gallery query document");
 
-  // The path-ordered ids are needed to translate Stash's chapter numbers, and are
-  // only worth asking for when the pages are not already in that order.
-  const pathIdsNeeded = order.sort !== "path";
-
   const data = await requirePluginApi()
     .utils.StashService.getClient()
     // no-cache: this is read once per gallery opened and nothing else in the page
@@ -783,7 +769,6 @@ async function fetchImageGallery(
         galleryId,
         sort: order.sort,
         direction: order.direction,
-        withPathIds: pathIdsNeeded,
       },
       fetchPolicy: "no-cache",
     })
@@ -853,9 +838,7 @@ async function fetchImageGallery(
     physical: false,
     canonical,
     stashChapters: data?.findGallery?.chapters || [],
-    pathIds: pathIdsNeeded
-      ? (data?.byPath?.images || []).map((image) => String(image.id))
-      : null,
+    pathIds: null,
   };
 }
 
