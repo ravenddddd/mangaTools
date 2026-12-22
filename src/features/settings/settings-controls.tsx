@@ -271,7 +271,6 @@ export function MultiSelectSetting(props: {
   onChange: (selected: MangaToolsOption[] | null) => void;
 }) {
   const Select = resolveSelect();
-  if (!Select) return null;
 
   return (
     <div className="setting manga-tools-settings">

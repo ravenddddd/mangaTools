@@ -15,7 +15,6 @@
  */
 import type { ComponentType, ReactElement, ReactNode, RefObject } from "react";
 import { requirePluginApi } from "@/core/plugin-api";
-import { noteOnce } from "@/core/patches";
 import { getLocale, t } from "@/i18n";
 import { React } from "@/ui/react";
 import type { MangaToolsIntl } from "@/core/plugin-api";
@@ -88,20 +87,9 @@ export function Icon(props: AnyProps): ReactElement | null {
     : null;
 }
 
-/**
- * Stash's `react-select`, from its namespace import.
- *
- * Looked up live like the other libraries; a missing one is reported once.
- */
-export function resolveSelect(): ComponentType<Record<string, unknown>> | null {
-  const namespace = requirePluginApi().libraries?.ReactSelect;
-  const Component = namespace?.default || namespace?.Select || namespace;
-  if (!Component) {
-    noteOnce("react-select-missing", "react-select not available");
-    return null;
-  }
-
-  return Component as ComponentType<Record<string, unknown>>;
+/** Stash's `react-select`, from its namespace import. */
+export function resolveSelect(): ComponentType<Record<string, unknown>> {
+  return requirePluginApi().libraries.ReactSelect.default;
 }
 
 /** react-bootstrap's `Button`. */

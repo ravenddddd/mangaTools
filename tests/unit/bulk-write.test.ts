@@ -119,15 +119,27 @@ function deferredRequest(): {
   };
 }
 
+/** Subscribes to a link result while discarding its values */
+const subscribe = (result: unknown) =>
+  (result as { subscribe(observer: object): void }).subscribe({});
+
+/** A synchronous downstream observable, as Apollo's forward returns */
+const syncObservable = () =>
+  new FakeObservable((observer) => {
+    observer.next({ data: {} });
+    observer.complete();
+    return { unsubscribe() {} };
+  });
+
 /** Runs the dialog's own Apply through the chain the plugin installed, and
  * returns what it merged into the operation's custom fields */
 function applyCustomFields(op: unknown = operation()): unknown {
   let forwarded: unknown = null;
   const forward = (current: unknown) => {
     forwarded = current;
-    return { map: (fn: (value: unknown) => unknown) => fn({ data: {} }) };
+    return syncObservable();
   };
-  linkRequest().request(op, forward);
+  subscribe(linkRequest().request(op, forward));
   return (
     forwarded as {
       variables?: { input?: { custom_fields?: unknown } };
@@ -171,20 +183,17 @@ describe("the bulk write", () => {
     fireEvent.change(select, { target: { value: "ja" } });
 
     // The link the row installed on the client, in front of the chain it replaced.
-    const chain = client.link as { __chain: unknown[] };
-    const link = chain.__chain[0] as {
-      request: (op: unknown, forward: unknown) => unknown;
-    };
+    const link = linkRequest();
 
     let forwarded: {
       variables: { input: { custom_fields?: unknown } };
     } | null = null;
-    const forward = (op: typeof forwarded) => {
-      forwarded = op;
-      return { map: (fn: (value: unknown) => unknown) => fn({ data: {} }) };
+    const forward = (op: unknown) => {
+      forwarded = op as typeof forwarded;
+      return syncObservable();
     };
 
-    link.request(operation(), forward);
+    subscribe(link.request(operation(), forward));
 
     const sent = forwarded as unknown as {
       variables: { input: { custom_fields?: unknown } };
@@ -217,18 +226,15 @@ describe("the bulk write", () => {
     dialog();
     render(React.createElement(BulkFieldsRow));
 
-    const chain = client.link as { __chain: unknown[] };
-    const link = chain.__chain[0] as {
-      request: (op: unknown, forward: unknown) => unknown;
-    };
+    const link = linkRequest();
     let forwarded: unknown = null;
     const forward = (op: unknown) => {
       forwarded = op;
-      return { map: (fn: (value: unknown) => unknown) => fn({ data: {} }) };
+      return syncObservable();
     };
 
     const sent = operation();
-    link.request(sent, forward);
+    subscribe(link.request(sent, forward));
 
     expect(
       forwarded,

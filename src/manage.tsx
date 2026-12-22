@@ -93,7 +93,7 @@ import { MangaFieldBlock } from "./features/gallery/edit-page";
 import { MangaDetailsPanel } from "./features/gallery/details";
 import { guardedBlock } from "./ui/guarded-block";
 import { LanguageBadge, withMangaPopoverMark } from "./features/gallery/cards";
-import { CAN_WRITE, GalleryToolbar } from "./features/gallery/toolbar";
+import { GalleryToolbar } from "./features/gallery/toolbar";
 import { noteFired, registerPatch, resultFrom } from "./core/patches";
 import { BulkFieldsRow, captureSelection } from "./features/gallery/bulk";
 import { isMarkedNow, setEditForm } from "./core/mark";
@@ -404,7 +404,7 @@ registerPatch("instead", "CustomFields", (...args: unknown[]) => {
         unmarked. An absent key is simply the "not marked" state, and the first
         click writes the canonical spelling.
       */}
-      {galleryId && CAN_WRITE ? (
+      {galleryId ? (
         <GalleryToolbar galleryId={galleryId} values={values} />
       ) : null}
     </>

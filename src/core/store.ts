@@ -382,8 +382,7 @@ function mapQueryDoc(): unknown {
         "    }",
         "  }",
         "}",
-      ].join("\n"),
-      "build the query"
+      ].join("\n")
     );
   }
   return mapQuery;

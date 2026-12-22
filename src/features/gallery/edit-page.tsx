@@ -141,7 +141,7 @@ export function MangaFieldBlock(props: {
   // No fields drawn means no block. An empty fold whose heading opens onto nothing
   // is worse than no fold at all, and the edit page is then Stash's own — which is
   // exactly what a reader who turned all four off asked for.
-  if (!galleryPage || !Select || !host || !fieldsShowing) {
+  if (!galleryPage || !host || !fieldsShowing) {
     return null;
   }
 

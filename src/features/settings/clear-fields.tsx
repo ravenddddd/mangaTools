@@ -85,7 +85,7 @@ function queueClearTask(
   if (!client) return Promise.resolve(false);
 
   if (!runTaskDocument) {
-    runTaskDocument = gqlDoc(RUN_TASK_MUTATION, "build the run-task mutation");
+    runTaskDocument = gqlDoc(RUN_TASK_MUTATION);
   }
   if (!runTaskDocument) return Promise.resolve(false);
 
@@ -158,7 +158,7 @@ function loadClearFieldTotals(): Promise<ClearFieldTotals | null> {
   const client = stashClient();
   if (!client) return Promise.resolve(null);
 
-  const query = gqlDoc(scanQuery(), "build the clear-fields scan query");
+  const query = gqlDoc(scanQuery());
   if (!query) return Promise.resolve(null);
 
   return client

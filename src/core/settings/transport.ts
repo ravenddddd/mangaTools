@@ -48,10 +48,10 @@ function publish(next: PluginConfig): void {
 }
 
 /** One GraphQL document, built the first time it is asked for. */
-function lazyDoc(text: string, what: string): () => unknown {
+function lazyDoc(text: string): () => unknown {
   let document: unknown = null;
   return () => {
-    if (!document) document = gqlDoc(text, what);
+    if (!document) document = gqlDoc(text);
     return document;
   };
 }
@@ -63,8 +63,7 @@ const settingsQuery = lazyDoc(
     "    plugins",
     "  }",
     "}",
-  ].join("\n"),
-  "read settings"
+  ].join("\n")
 );
 
 const settingsMutation = lazyDoc(
@@ -72,8 +71,7 @@ const settingsMutation = lazyDoc(
     "mutation MangaToolsSettings($plugin_id: ID!, $input: Map!) {",
     "  configurePlugin(plugin_id: $plugin_id, input: $input)",
     "}",
-  ].join("\n"),
-  "write settings"
+  ].join("\n")
 );
 
 type PluginsResponse = {

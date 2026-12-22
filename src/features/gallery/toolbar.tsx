@@ -41,20 +41,6 @@ import {
 
 const PluginApi = requirePluginApi();
 
-/**
- * Whether this Stash has the client the switch writes through. Evaluated at
- * bundle load, so it reads defensively and logs instead of throwing.
- */
-export const CAN_WRITE =
-  typeof PluginApi.utils?.StashService?.getClient === "function";
-
-if (!CAN_WRITE) {
-  console.error(
-    "[mangaTools] this Stash has no Apollo client, so the toolbar switch " +
-      "cannot be shown. The rest of the plugin is unaffected."
-  );
-}
-
 /** A Bootstrap confirmation modal used for the unmark question. */
 function ConfirmDialog(props: {
   children: ReactNode;
@@ -65,10 +51,7 @@ function ConfirmDialog(props: {
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const Bootstrap = PluginApi.libraries.Bootstrap;
-  const Modal = Bootstrap?.Modal;
-  const Button = Bootstrap?.Button;
-  if (!Modal || !Button || !Modal.Body || !Modal.Footer) return null;
+  const { Modal, Button } = PluginApi.libraries.Bootstrap;
 
   return (
     <Modal show size="sm" onHide={props.onCancel}>

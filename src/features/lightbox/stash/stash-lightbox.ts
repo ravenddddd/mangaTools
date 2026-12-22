@@ -94,10 +94,7 @@ export async function imageGalleryIds(
   imageId: string
 ): Promise<string[] | null> {
   if (!imageGalleriesQuery) {
-    imageGalleriesQuery = gqlDoc(
-      IMAGE_GALLERIES_QUERY_TEXT,
-      "build the image's galleries query"
-    );
+    imageGalleriesQuery = gqlDoc(IMAGE_GALLERIES_QUERY_TEXT);
   }
   const query = imageGalleriesQuery;
   if (!query) return null;
@@ -545,10 +542,7 @@ export async function fetchImageCount(
   galleryId: string
 ): Promise<number | null> {
   if (!galleryImageCountQuery) {
-    galleryImageCountQuery = gqlDoc(
-      GALLERY_IMAGE_COUNT_QUERY_TEXT,
-      "build the gallery's image count query"
-    );
+    galleryImageCountQuery = gqlDoc(GALLERY_IMAGE_COUNT_QUERY_TEXT);
   }
   const query = galleryImageCountQuery;
   if (!query) return null;
@@ -631,10 +625,7 @@ async function fetchPhysicalGallery(
   galleryId: string
 ): Promise<GalleryAnswer | null> {
   if (!physicalGalleryQuery) {
-    physicalGalleryQuery = gqlDoc(
-      PHYSICAL_GALLERY_QUERY_TEXT,
-      "build the physical gallery query"
-    );
+    physicalGalleryQuery = gqlDoc(PHYSICAL_GALLERY_QUERY_TEXT);
   }
   const query = physicalGalleryQuery;
   if (!query) throw new Error("[mangaReader] no physical gallery query");
@@ -752,7 +743,7 @@ async function fetchImageGallery(
   canonical: boolean
 ): Promise<GalleryAnswer> {
   if (!galleryQuery) {
-    galleryQuery = gqlDoc(GALLERY_QUERY_TEXT, "build the gallery query");
+    galleryQuery = gqlDoc(GALLERY_QUERY_TEXT);
   }
   const query = galleryQuery;
   if (!query) throw new Error("[mangaReader] no gallery query document");

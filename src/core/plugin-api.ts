@@ -166,9 +166,9 @@ export interface MangaToolsApolloClient {
   }): Promise<{ data?: { [key: string]: unknown } }>;
 
   /** The current link chain — read before replacing it (see setLink below) */
-  link?: unknown;
+  link: unknown;
   /** Apollo's own API for replacing the link chain after the client exists */
-  setLink?(link: unknown): void;
+  setLink(link: unknown): void;
 }
 
 /** Minimal shape of an operation as it passes through an Apollo link */
@@ -177,10 +177,9 @@ export interface MangaToolsApolloOperation {
   variables: Record<string, unknown>;
 }
 
-/** What forwarding an operation returns; a link may map or subscribe to it */
+/** What forwarding an operation returns; a link can subscribe to it */
 export interface MangaToolsApolloObservable {
-  map(fn: (result: unknown) => unknown): MangaToolsApolloObservable;
-  subscribe?(observer: {
+  subscribe(observer: {
     next?(value: unknown): void;
     error?(error: unknown): void;
     complete?(): void;
@@ -404,10 +403,10 @@ export interface IPluginApi {
   };
 
   libraries: {
-    Apollo?: {
-      gql?: MangaToolsGql;
-      ApolloLink?: MangaToolsApolloLinkClass;
-      Observable?: MangaToolsApolloObservableClass;
+    Apollo: {
+      gql: MangaToolsGql;
+      ApolloLink: MangaToolsApolloLinkClass;
+      Observable: MangaToolsApolloObservableClass;
     };
     /** react-bootstrap: settings switches, the sidebar's button/collapse, the modal */
     Bootstrap: {
@@ -447,14 +446,10 @@ export interface IPluginApi {
       /** Grid columns, for the same rows. */
       Row?: ComponentType<Record<string, unknown>>;
       Col?: ComponentType<Record<string, unknown>>;
-      /**
-       * The dialog, for the one thing this plugin asks before doing. `Body` and
-       * `Footer` are react-bootstrap's static sub-components, so they are declared
-       * as optional properties of the component rather than as a namespace.
-       */
-      Modal?: ComponentType<Record<string, unknown>> & {
-        Body?: ComponentType<Record<string, unknown>>;
-        Footer?: ComponentType<Record<string, unknown>>;
+      /** The dialog, with react-bootstrap's static sub-components as properties */
+      Modal: ComponentType<Record<string, unknown>> & {
+        Body: ComponentType<Record<string, unknown>>;
+        Footer: ComponentType<Record<string, unknown>>;
       };
     };
     Intl: { useIntl(): MangaToolsIntl };
@@ -468,7 +463,7 @@ export interface IPluginApi {
       NavLink?: ComponentType<Record<string, unknown>>;
     };
     /** react-select as a namespace import: the component is its default export */
-    ReactSelect: { default?: unknown; Select?: unknown };
+    ReactSelect: { default: ComponentType<Record<string, unknown>> };
   };
 
   utils: {
@@ -560,13 +555,6 @@ export function requirePluginApi(): IPluginApi {
  * gallery queries and its mark mutation with it, the reader half its one gallery
  * query. It was the tools half's until the two were bundled.
  */
-export function gqlDoc(text: string, what: string): unknown {
-  const api = requirePluginApi();
-  const gql = api.libraries.Apollo?.gql;
-  if (!gql) {
-    console.error("[mangaTools] gql not available, cannot " + what);
-    return null;
-  }
-
-  return gql(text);
+export function gqlDoc(text: string): unknown {
+  return requirePluginApi().libraries.Apollo.gql(text);
 }

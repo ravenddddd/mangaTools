@@ -72,8 +72,7 @@ function getCandidateQuery(): unknown {
       "    galleries { custom_fields }",
       "  }",
       "}",
-    ].join("\n"),
-    "build the filter candidates query"
+    ].join("\n")
   );
   return candidateQuery;
 }

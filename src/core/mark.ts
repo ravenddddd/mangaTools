@@ -213,7 +213,7 @@ let markUpdate: unknown = null;
 export function getMarkUpdate(): unknown {
   if (markUpdate) return markUpdate;
 
-  markUpdate = gqlDoc(MARK_QUERY_TEXT, "build the mutation");
+  markUpdate = gqlDoc(MARK_QUERY_TEXT);
   return markUpdate;
 }
 

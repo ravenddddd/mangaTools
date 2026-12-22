@@ -264,10 +264,7 @@ export async function fetchGalleryScope(
   galleryId: string
 ): Promise<GalleryFileScope | null> {
   if (!scopeQuery) {
-    scopeQuery = gqlDoc(
-      GALLERY_SCOPE_QUERY_TEXT,
-      "build the gallery scope query"
-    );
+    scopeQuery = gqlDoc(GALLERY_SCOPE_QUERY_TEXT);
   }
   const query = scopeQuery;
   if (!query) return null;
@@ -327,16 +324,10 @@ export async function fetchGalleryEntries(
   withImages = false
 ): Promise<GalleryFileEntry[]> {
   if (withImages && !filesWithImagesQuery) {
-    filesWithImagesQuery = gqlDoc(
-      GALLERY_FILES_WITH_IMAGES_QUERY_TEXT,
-      "build the gallery files with images query"
-    );
+    filesWithImagesQuery = gqlDoc(GALLERY_FILES_WITH_IMAGES_QUERY_TEXT);
   }
   if (!withImages && !filesQuery) {
-    filesQuery = gqlDoc(
-      GALLERY_FILES_QUERY_TEXT,
-      "build the gallery files query"
-    );
+    filesQuery = gqlDoc(GALLERY_FILES_QUERY_TEXT);
   }
   const query = withImages ? filesWithImagesQuery : filesQuery;
   if (!query) return [];
@@ -416,10 +407,7 @@ export async function fetchImageCards(
   const ids = Array.from(new Set(imageIds.filter((id) => id.length > 0)));
   if (ids.length === 0) return {};
   if (!imageCardsQuery) {
-    imageCardsQuery = gqlDoc(
-      IMAGE_CARDS_QUERY_TEXT,
-      "build the image cards query"
-    );
+    imageCardsQuery = gqlDoc(IMAGE_CARDS_QUERY_TEXT);
   }
   const query = imageCardsQuery;
   if (!query) return {};
@@ -515,10 +503,7 @@ export async function fetchGalleryFileCount(
   if (!scope.folderId && !scope.zipFileId) return 0;
 
   if (!countQueryDoc) {
-    countQueryDoc = gqlDoc(
-      GALLERY_FILE_COUNT_QUERY_TEXT,
-      "build the gallery file count query"
-    );
+    countQueryDoc = gqlDoc(GALLERY_FILE_COUNT_QUERY_TEXT);
   }
   const query = countQueryDoc;
   if (!query) return null;

@@ -326,17 +326,6 @@ export function installBulkLink(): void {
   const client = stashClient();
   if (!client) return;
 
-  if (
-    !Apollo?.ApolloLink ||
-    typeof client.setLink !== "function" ||
-    !client.link
-  ) {
-    console.error(
-      "[mangaTools] ApolloLink/setLink unavailable — the manga fields cannot be set from the bulk edit dialog"
-    );
-    return;
-  }
-
   // Replace the chain with ours in front of the existing one. setLink replaces
   // the whole chain, so the current link must be passed through explicitly.
   const previous = client.link;
@@ -380,14 +369,8 @@ export function installBulkLink(): void {
         };
 
         const stream = forward(operation);
-        const Observable = Apollo.Observable;
-        const subscribe = stream.subscribe?.bind(stream);
-        if (!Observable || !subscribe) {
-          return stream.map((result) => succeed(result));
-        }
-
-        return new Observable((observer) => {
-          const subscription = subscribe({
+        return new Apollo.Observable((observer) => {
+          const subscription = stream.subscribe({
             next(result) {
               observer.next(succeed(result));
             },

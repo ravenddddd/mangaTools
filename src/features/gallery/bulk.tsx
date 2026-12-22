@@ -138,7 +138,7 @@ export function BulkFieldsRow() {
 
   // Silent guard: non-gallery routes are ordinary, and a missing host is
   // reported once from the committed host effect above.
-  if (!galleryPage || !Select || !host) {
+  if (!galleryPage || !host) {
     return null;
   }
 
