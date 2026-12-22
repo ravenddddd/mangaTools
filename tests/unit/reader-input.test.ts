@@ -73,7 +73,7 @@ describe("the arrows", () => {
     expect(key.defaultPrevented).toBe(false);
   });
 
-  it("are not consumed at the end of the book", async () => {
+  it("are consumed at the end of the book", async () => {
     const world = await startReader({
       galleryId: "8",
       ids: IDS,
@@ -87,9 +87,30 @@ describe("the arrows", () => {
     const sent: string[] = [];
     document.addEventListener("keydown", (event) => sent.push(event.key));
     const pastTheEnd = press("ArrowRight");
-    // Consuming the press would only be a lie about having moved.
-    expect(pastTheEnd.defaultPrevented).toBe(false);
+    // Stash's own handler would still move its hidden carousel at the edge.
+    expect(pastTheEnd.defaultPrevented).toBe(true);
+    expect(pastTheEnd.cancelBubble).toBe(true);
     expect(sent, "and nothing is sent").toStrictEqual([]);
+  });
+
+  it("consume repeats without turning again", async () => {
+    await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
+    const before = drawn();
+    const repeated = press("ArrowRight", true, document.body, { repeat: true });
+    expect(repeated.defaultPrevented, "Stash does not get the repeat").toBe(
+      true
+    );
+    expect(repeated.cancelBubble).toBe(true);
+    expect(drawn(), "and the reader does not turn again").toStrictEqual(before);
+  });
+
+  it("are handed back when the reader deactivates", async () => {
+    await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
+    deactivate();
+    const before = drawn();
+    const key = press("ArrowRight");
+    expect(key.defaultPrevented, "Stash owns the arrows again").toBe(false);
+    expect(drawn()).toStrictEqual(before);
   });
 });
 

@@ -113,8 +113,13 @@ export function prefetchImage(event: Event): void {
  * press is not the reader's, and handling one would be acting on a press that
  * never happened.
  */
+/** Whether the reader is currently drawing over the lightbox and owns its input. */
+function ownsInput(): boolean {
+  return wanted() && !!reader.root?.classList.contains(CLASS_TAKEOVER);
+}
+
 export function onKeyDown(event: KeyboardEvent): void {
-  if (!event.isTrusted || !wanted() || !reader.root) return;
+  if (!event.isTrusted || !ownsInput() || !reader.root) return;
 
   // Modifier chords belong to the browser and to focused controls. A checkbox
   // does not own the arrows — Stash leaves arrows for text fields and takes them
@@ -125,10 +130,7 @@ export function onKeyDown(event: KeyboardEvent): void {
   // While Stash's chrome is hidden its carousel stays parked on the opening
   // image. Swallow Stash's delete and rating shortcuts so they cannot target
   // that image; canceling keydown also suppresses Mousetrap's keypress bindings.
-  if (
-    reader.root.classList.contains(CLASS_TAKEOVER) &&
-    isStashShortcutKey(event.key)
-  ) {
+  if (isStashShortcutKey(event.key)) {
     event.preventDefault();
     event.stopPropagation();
     return;
@@ -136,21 +138,18 @@ export function onKeyDown(event: KeyboardEvent): void {
 
   if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
 
-  const lightbox = reader.root;
-  const gallery = current();
-  if (!gallery) return;
+  // Stash's document handler still moves its hidden carousel on repeats and at
+  // the book's edges, so consume every arrow the reader owns whether or not it
+  // turns.
+  event.preventDefault();
+  event.stopPropagation();
 
   // Holding an arrow down repeats, and Stash's own handler ignores repeats for the
   // arrows: paging twice as fast while a key is held is not what it does, and this
   // plugin is not going to start.
   if (event.repeat) return;
 
-  // Nothing that way: leave the event to Stash, which will do exactly as much,
-  // which is nothing. Consuming it here would only be a lie about having moved.
-  if (!turnBy(lightbox, turnSign(event.key === "ArrowRight"))) return;
-
-  event.preventDefault();
-  event.stopPropagation();
+  turnBy(reader.root, turnSign(event.key === "ArrowRight"));
 }
 
 /**

@@ -383,12 +383,13 @@ export function press(
     ctrlKey?: boolean;
     metaKey?: boolean;
     altKey?: boolean;
+    repeat?: boolean;
   } = {}
 ): FakeKeyEvent {
   const fake: FakeKeyEvent = {
     key,
     isTrusted: trusted,
-    repeat: false,
+    repeat: modifiers.repeat ?? false,
     target,
     ctrlKey: modifiers.ctrlKey ?? false,
     metaKey: modifiers.metaKey ?? false,
