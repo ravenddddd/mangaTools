@@ -307,6 +307,7 @@ class CurlCanvasRenderer {
   private readonly headroom: number;
   private readonly scaleX: number;
   private readonly scaleY: number;
+  private readonly pageSpan: CurlBox;
   private readonly geom: CurlGeom;
   private readonly frontTexture: HTMLCanvasElement;
   private readonly backTexture: HTMLCanvasElement;
@@ -323,6 +324,7 @@ class CurlCanvasRenderer {
     headroom: number;
     scaleX: number;
     scaleY: number;
+    pageSpan: CurlBox;
     geom: CurlGeom;
     frontTexture: HTMLCanvasElement;
     backTexture: HTMLCanvasElement;
@@ -335,6 +337,7 @@ class CurlCanvasRenderer {
     this.headroom = params.headroom;
     this.scaleX = params.scaleX;
     this.scaleY = params.scaleY;
+    this.pageSpan = params.pageSpan;
     this.geom = params.geom;
     this.frontTexture = params.frontTexture;
     this.backTexture = params.backTexture;
@@ -609,12 +612,7 @@ class CurlCanvasRenderer {
       ctx,
       {
         geom,
-        pageSpan: {
-          x: 0,
-          y: 0,
-          w: Math.max(geom.WFrom, geom.WTo),
-          h: Math.max(geom.HFrom, geom.HTo),
-        },
+        pageSpan: this.pageSpan,
         clipRects: this.clipRects,
         tuning: this.tuning,
         supportsBlur: this.supportsBlur,
@@ -1867,6 +1865,7 @@ export function playCanvasCurl(
       headroom,
       scaleX: canvas.width / viewWidth,
       scaleY: canvas.height / (viewHeight + headroom),
+      pageSpan,
       geom,
       frontTexture,
       backTexture,
@@ -2201,6 +2200,7 @@ export function playCanvasSingleCurl(
       headroom,
       scaleX: canvas.width / viewWidth,
       scaleY: canvas.height / (viewHeight + headroom),
+      pageSpan,
       geom,
       frontTexture,
       backTexture: frontTexture,
