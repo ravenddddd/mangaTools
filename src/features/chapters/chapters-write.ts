@@ -47,5 +47,11 @@ export function watchChapters(
 
 /** Tells everyone, over a copy of the listeners: one may unsubscribe as it runs */
 function announce(galleryId: string, chapters: MangaReaderChapter[]): void {
-  for (const fn of [...listeners]) fn(galleryId, chapters);
+  for (const fn of [...listeners]) {
+    try {
+      fn(galleryId, chapters);
+    } catch (error) {
+      console.error("[mangaTools] a chapter change listener failed:", error);
+    }
+  }
 }

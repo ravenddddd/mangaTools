@@ -33,13 +33,18 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
+function captureErrors(): string[] {
+  const errors: string[] = [];
+  vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+    errors.push(args.map(String).join(" "));
+  });
+  return errors;
+}
+
 describe("a refused chapter write", () => {
   it("reaches the caller, and says which write it was", async () => {
     answers.failMutations = true;
-    const errors: string[] = [];
-    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
-      errors.push(args.map(String).join(" "));
-    });
+    const errors = captureErrors();
 
     await expect(writeChapters("1", LIST)).rejects.toThrow(
       "the write was refused"
@@ -50,6 +55,30 @@ describe("a refused chapter write", () => {
       ),
       "and the console says which write it was"
     ).toBe(true);
+  });
+
+  it("keeps announcing after a listener throws", async () => {
+    const errors = captureErrors();
+    const heard: string[] = [];
+    const stopBad = watchChapters(() => {
+      throw new Error("listener failed");
+    });
+    const stopGood = watchChapters((galleryId: string) =>
+      heard.push(galleryId)
+    );
+
+    await writeReaderChapters(
+      "1",
+      [{ title: "A", pages: ["1"] }],
+      [{ id: "1", width: 1000, height: 1500 }]
+    );
+
+    expect(heard, "later listeners still hear the change").toStrictEqual(["1"]);
+    expect(
+      errors.some((line) => /chapter change listener failed/.test(line))
+    ).toBe(true);
+    stopBad();
+    stopGood();
   });
 
   it("is not announced to the surfaces that draw chapters", async () => {
