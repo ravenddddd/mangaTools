@@ -16,6 +16,10 @@ import { MangaFieldBlock } from "../../src/features/gallery/edit-page";
 import type { MangaToolsCustomFields } from "../../src/core/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
 import { settings } from "../../src/core/settings";
+import {
+  pendingFieldsFor,
+  recordPendingFields,
+} from "../../src/core/pending-fields";
 
 const MANGA = "plugin.mangaTools.manga";
 
@@ -259,6 +263,20 @@ describe("the translation group's row", () => {
     // Choosing from the list is how a name typed in another case is put right.
     fireEvent.change(groupSelect(host), { target: { value: "Aozora" } });
     expect(edits[1][TG]).toBe("Aozora");
+  });
+
+  it("lets a manual edit supersede a pending quiet write", async () => {
+    await library();
+    editForm();
+    recordPendingFields("1", { [TG]: "" });
+    const host = block({ [TG]: "Lily Manga" }, () => undefined) as HTMLElement;
+
+    groupSelect(host).mangaInputChange("Aozora");
+
+    expect(
+      pendingFieldsFor("1"),
+      "typing a group means the quiet clear is no longer replayed"
+    ).toBeNull();
   });
 
   it("takes the group with the raw mark, and puts it back once", async () => {

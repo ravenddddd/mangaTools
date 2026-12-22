@@ -61,8 +61,10 @@ import { MangaPanelHeader } from "./panel-header";
 import type { CustomFieldsMap } from "@/core/store";
 import type { MangaToolsOption } from "@/core/plugin-api";
 import { settings } from "@/core/settings";
+import { forgetPendingFields } from "@/core/pending-fields";
 import {
   ORIGINAL_VALUE,
+  OWN_FIELD_NAMES,
   anyFieldShowing,
   fieldShowing,
   groupKey,
@@ -143,13 +145,21 @@ export function MangaFieldBlock(props: {
     return null;
   }
 
+  // Every write ends here: a manual edit is newer than any quiet write still
+  // waiting to be replayed, so the changed fields leave the pending record.
+  const commit = (next: CustomFieldsMap) => {
+    const names = OWN_FIELD_NAMES.filter(
+      (name) => pickField(props.values, name) !== pickField(next, name)
+    );
+    if (names.length) forgetPendingFields(currentGalleryId(), names);
+    if (props.onChange) props.onChange(next);
+  };
+
   // One writer for both rows: Stash's form owns the values map, so each row
   // hands it a new map rather than writing anything itself. That is what makes
   // Save persist the language and the mark together, and Cancel discard both.
   const write = (name: string, value: string) => {
-    if (props.onChange) {
-      props.onChange(setField(props.values, name, value));
-    }
+    commit(setField(props.values, name, value));
   };
 
   // Writing a group is two edits in one, and they have to leave in one onChange:
@@ -159,7 +169,7 @@ export function MangaFieldBlock(props: {
   const writeGroup = (value: string) => {
     let next = setField(props.values, TRANSLATION_GROUP_FIELD_NAME, value);
     if (value) next = setField(next, ORIGINAL_FIELD_NAME, "");
-    if (props.onChange) props.onChange(next);
+    commit(next);
   };
 
   // Read from the form's values so the rows react to the dropdown immediately.
@@ -194,7 +204,7 @@ export function MangaFieldBlock(props: {
       next = setField(next, TRANSLATION_GROUP_FIELD_NAME, "");
     }
 
-    if (props.onChange) props.onChange(next);
+    commit(next);
   };
 
   // No language also means original and clears any group, in one onChange.
@@ -204,7 +214,7 @@ export function MangaFieldBlock(props: {
       next = setField(next, ORIGINAL_FIELD_NAME, ORIGINAL_VALUE);
       next = setField(next, TRANSLATION_GROUP_FIELD_NAME, "");
     }
-    if (props.onChange) props.onChange(next);
+    commit(next);
   };
 
   // Whether this click would put a name back, which the tooltip says — the undo is

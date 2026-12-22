@@ -96,16 +96,12 @@ import { LanguageBadge, withMangaPopoverMark } from "./features/gallery/cards";
 import { CAN_WRITE, GalleryToolbar } from "./features/gallery/toolbar";
 import { noteFired, registerPatch, resultFrom } from "./core/patches";
 import { BulkFieldsRow, captureSelection } from "./features/gallery/bulk";
-import { isMarkedNow, setEditForm, takePendingFields } from "./core/mark";
+import { isMarkedNow, setEditForm } from "./core/mark";
+import { applyPendingFields, settlePendingFields } from "./core/pending-fields";
 import { registerPhysicalPagePatches } from "./features/physical/physical-grid";
 import { ShopUrlHeads } from "./features/shops/shop-urls";
 import { settings } from "./core/settings";
-import {
-  fieldShowing,
-  filterShowing,
-  isOwnField,
-  setField,
-} from "./core/fields";
+import { fieldShowing, filterShowing, isOwnField } from "./core/fields";
 
 /**
  * Pulls the original component out of a patch.instead callback's arguments.
@@ -243,6 +239,10 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
   // renders it — a scene's, a performer's, a studio's. `galleryId` is what tells
   // this one apart, and it is read once here for everything below.
   const galleryId = currentGalleryId();
+  // Each mounted form gets the pending values once. The record stays until a
+  // GalleryUpdate saves it or Stash's cache already holds it, so a discarded form
+  // does not lose a quiet write for the next one.
+  const pendingOffered = React.useRef<string | null>(null);
   // Two questions with one answer, for the shop heads: the route says this is a
   // gallery's form, the store says the gallery is manga. The block below asks its
   // own route question inside (`MangaFieldBlock` returns null off a gallery page),
@@ -259,23 +259,14 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
         onChange: props.onChange,
       });
 
-      // What a quiet write did while this form was closed — a mark from the
-      // toolbar — is missing from the map the form was built from, because that
-      // write leaves Apollo's cache alone (see MARK_QUERY_TEXT). Hand the form
-      // those fields now, before it can be saved: its Save sends the whole map,
-      // and a copy without them drops what the other surface just wrote. Chapter
-      // writes are handled separately when GalleryUpdate is sent.
-      //
-      // Taken rather than read, and this effect runs on every render: the record
-      // is spent on this one merge, so a re-render cannot overwrite whatever the
-      // reader types next.
-      const pending = takePendingFields(galleryId);
-      if (pending) {
-        let next = props.values ?? {};
-        Object.keys(pending).forEach((name) => {
-          next = setField(next, name, pending[name]);
-        });
-        props.onChange(next);
+      if (pendingOffered.current !== galleryId) {
+        pendingOffered.current = galleryId;
+        const current = props.values ?? {};
+        // Values already in the cache need no replay; the rest go into the form
+        // now, so its Save sends them in the whole-map update.
+        settlePendingFields(galleryId, current);
+        const applied = applyPendingFields(galleryId, current);
+        if (applied.changed) props.onChange(applied.values);
       }
     }
     return () => {

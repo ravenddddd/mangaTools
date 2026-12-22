@@ -30,10 +30,10 @@ import {
   ORIGINAL_FIELD_NAME,
   TRANSLATION_GROUP_FIELD_NAME,
   pickField,
-  setField,
   translationGroupOf,
 } from "./fields";
 import { normalizeCensorship } from "./censorship";
+import { applyPendingFields, settlePendingFields } from "./pending-fields";
 import { setMarkedLookup } from "./store-bridge";
 import { gqlDoc, requirePluginApi } from "./plugin-api";
 import { emit, emitRoute } from "./events";
@@ -155,10 +155,10 @@ let watchedClient: MangaToolsApolloClient | null = null;
  * The client's `mutate` is wrapped once. The mutation is recognised by its
  * **operation name** (`GalleryUpdate`), which is the generated document's own
  * name, not text Stash has to keep stable. The wrapper refreshes the store after
- * such a save, and first merges the latest chapter field into its whole-map
- * custom_fields payload (see `withLatestChapters`). The plugin's own writes go
- * through the same wrapper and refresh through `refreshAfterWrite` as before; a
- * refresh they already asked for coalesces onto the same request.
+ * such a save, and first merges pending quiet fields and the latest chapters into
+ * its whole-map custom_fields payload (see `withLatestQuietFields`). The plugin's
+ * own writes go through the same wrapper and refresh through `refreshAfterWrite`
+ * as before; a refresh they already asked for coalesces onto the same request.
  */
 let forgetPhysicalGridsForImages: (() => void) | null = null;
 
@@ -167,21 +167,19 @@ export function setPhysicalGridForgetter(next: () => void): void {
   forgetPhysicalGridsForImages = next;
 }
 
-/**
- * Replaces the chapter field in a `GalleryUpdate` full map with the store's latest
- * value.
- *
- * Chapter edits are written quietly and never touch Stash's edit form, because
- * Formik's setter would mark the form dirty and show its unsaved prompt. A form
- * Save sends the whole `custom_fields` map back, so its stale chapter value is
- * merged with the latest one here, just before the mutation leaves.
- */
-function withLatestChapters(
-  options: Parameters<MangaToolsApolloClient["mutate"]>[0]
-): Parameters<MangaToolsApolloClient["mutate"]>[0] {
-  if (!options.variables) return options;
+type GalleryUpdateOptions = Parameters<MangaToolsApolloClient["mutate"]>[0];
 
-  const input = options.variables.input as
+interface GalleryUpdateParts {
+  galleryId: string;
+  full: unknown;
+  input: Record<string, unknown>;
+  customFields: Record<string, unknown>;
+}
+
+function galleryUpdateParts(
+  options: GalleryUpdateOptions
+): GalleryUpdateParts | null {
+  const input = options.variables?.input as
     | { id?: unknown; custom_fields?: { full?: unknown } }
     | undefined;
   const id = input?.id;
@@ -191,26 +189,54 @@ function withLatestChapters(
     !full ||
     typeof full !== "object"
   ) {
-    return options;
+    return null;
   }
-
-  const held = store?.get(String(id));
-  if (!held) return options;
-  const latest = pickField(held, CHAPTER_FIELD_NAME);
-  if (pickField(full, CHAPTER_FIELD_NAME) === latest) return options;
-
   return {
-    ...options,
-    variables: {
-      ...options.variables,
-      input: {
-        ...input,
-        custom_fields: {
-          ...input.custom_fields,
-          full: setField(full, CHAPTER_FIELD_NAME, latest),
+    galleryId: String(id),
+    full,
+    input: input as Record<string, unknown>,
+    customFields: input?.custom_fields as Record<string, unknown>,
+  };
+}
+
+/**
+ * Replaces fields in a `GalleryUpdate` full map with the latest quiet writes:
+ * pending plugin fields from the toolbar and the store's latest chapters.
+ *
+ * Quiet writes leave Stash's cached gallery alone so an open edit form is not
+ * reinitialised. Its Save still sends the whole `custom_fields` map back, so the
+ * stale values must be corrected here before the mutation leaves.
+ */
+function withLatestQuietFields(options: GalleryUpdateOptions): {
+  options: GalleryUpdateOptions;
+  settled: { galleryId: string; full: unknown } | null;
+} {
+  const parts = galleryUpdateParts(options);
+  if (!parts) return { options, settled: null };
+
+  const held = store?.get(parts.galleryId);
+  const chapter: Record<string, string> = {};
+  if (held) chapter[CHAPTER_FIELD_NAME] = pickField(held, CHAPTER_FIELD_NAME);
+  const applied = applyPendingFields(parts.galleryId, parts.full, chapter);
+  const settled = { galleryId: parts.galleryId, full: applied.values };
+  if (!applied.changed) return { options, settled };
+
+  const variables = options.variables as Record<string, unknown>;
+  return {
+    options: {
+      ...options,
+      variables: {
+        ...variables,
+        input: {
+          ...parts.input,
+          custom_fields: {
+            ...parts.customFields,
+            full: applied.values,
+          },
         },
       },
     },
+    settled,
   };
 }
 
@@ -222,9 +248,18 @@ function installStoreRefresh(): void {
   const mutate = client.mutate.bind(client);
   client.mutate = (options) => {
     const name = operationName(options?.mutation);
-    const result = mutate(
-      name === "GalleryUpdate" ? withLatestChapters(options) : options
-    );
+    const prepared =
+      name === "GalleryUpdate"
+        ? withLatestQuietFields(options)
+        : { options, settled: null };
+    const result = mutate(prepared.options);
+    if (prepared.settled) {
+      const settled = prepared.settled;
+      result.then(
+        () => settlePendingFields(settled.galleryId, settled.full),
+        () => {}
+      );
+    }
     if (refreshesStoreAfter(name)) {
       result.then(
         () => refreshAfterWrite(),

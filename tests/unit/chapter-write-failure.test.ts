@@ -16,7 +16,8 @@ import {
   watchChapters,
   writeChapters as writeReaderChapters,
 } from "../../src/features/chapters/chapters-write";
-import { setEditForm, takePendingFields } from "../../src/core/mark";
+import { pendingFieldsFor } from "../../src/core/pending-fields";
+import { setEditForm } from "../../src/core/mark";
 import { writeChapters } from "../../src/core/mark";
 
 const LIST = JSON.stringify({
@@ -80,7 +81,7 @@ describe("what a chapter write leaves for a form", () => {
     await writeChapters("1", LIST);
 
     expect(
-      takePendingFields("1"),
+      pendingFieldsFor("1"),
       "chapter fields are merged on Save, not pushed into the form"
     ).toBeNull();
   });
@@ -97,7 +98,7 @@ describe("what a chapter write leaves for a form", () => {
     await writeChapters("1", LIST);
 
     expect(written, "the open form is left untouched").toStrictEqual([]);
-    expect(takePendingFields("1")).toBeNull();
+    expect(pendingFieldsFor("1")).toBeNull();
   });
 
   it("leaves nothing behind when the write is refused", async () => {
@@ -107,7 +108,7 @@ describe("what a chapter write leaves for a form", () => {
     await expect(writeChapters("1", LIST)).rejects.toThrow();
 
     // The server never heard it, so a form opened later must not carry it.
-    expect(takePendingFields("1")).toBeNull();
+    expect(pendingFieldsFor("1")).toBeNull();
   });
 });
 

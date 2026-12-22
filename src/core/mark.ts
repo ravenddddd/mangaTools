@@ -29,6 +29,7 @@ import {
   storedIsManga,
 } from "./store";
 import { gqlDoc, requirePluginApi } from "./plugin-api";
+import { forgetPendingValues, recordPendingFields } from "./pending-fields";
 import type { CustomFieldsMap } from "./store";
 
 const _PluginApi = requirePluginApi();
@@ -56,41 +57,15 @@ export function editFormFor(galleryId: string): typeof editForm {
 }
 
 /**
- * Fields written quietly while no edit form was open, by gallery.
- *
- * The quiet mutation asks for nothing but the id (see MARK_QUERY_TEXT), so it
- * leaves Apollo's cached gallery alone — deliberately, because writing that cache
- * reinitialises Stash's edit form and throws away whatever is typed in it. The
- * form, however, is *built* from that same cache: a mark written while it was
- * closed is therefore missing from the map its Save sends back in full, and
- * saving the form silently drops what the toolbar just wrote.
- *
- * What this holds is merged into the form's own map once, when the form is
- * published — the one moment the form has no unsaved typing to lose. A quiet
- * write made while the form *is* open still goes to the form directly, so
- * nothing is recorded for it. Chapter writes never use this path; they are merged
- * into `GalleryUpdate` on save instead (see `withLatestChapters` in store.ts).
- *
- * Values use the same convention as the form's map: a key with "" is one to
- * remove.
- */
-type PendingFields = Record<string, string>;
-
-const pendingFields = new Map<string, PendingFields>();
-
-/**
- * Calls `fn` for each of this plugin's fields named in a quiet mutation's
- * `custom_fields` input.
+ * This plugin's own fields named in a quiet mutation's `custom_fields` input.
  *
  * `partial` and `remove` are what every caller uses. `full` is read key by key
  * rather than as a replacement: nothing writes it quietly today, and treating a
  * whole-map write as a merge would be wrong for a key the map left out. If one
  * ever appears, this is the place to give it replacement semantics.
  */
-function eachQuietField(
-  fields: unknown,
-  fn: (name: string, value: string) => void
-): void {
+function quietFieldsOf(fields: unknown): Record<string, string> {
+  const result: Record<string, string> = {};
   const input = (fields || {}) as {
     partial?: Record<string, unknown>;
     full?: Record<string, unknown>;
@@ -99,7 +74,7 @@ function eachQuietField(
   const visit = (name: string, value: unknown) => {
     const key = ownField(name);
     if (key)
-      fn(key, value === null || value === undefined ? "" : String(value));
+      result[key] = value === null || value === undefined ? "" : String(value);
   };
 
   if (input.partial && typeof input.partial === "object") {
@@ -117,23 +92,16 @@ function eachQuietField(
       visit(String(name), "");
     });
   }
+  return result;
 }
 
-/** Records a quiet write the open form will not see, for the form it later gets. */
+/**
+ * Records a quiet write until a form Save sends it or Stash's cache already has
+ * it. Recorded even while a form is open: that form is told directly, but a
+ * discarded form would otherwise lose the only record of the write.
+ */
 function rememberQuietly(galleryId: string, fields: unknown): void {
-  // The form is told directly by the caller in this case (the mark and unmark
-  // buttons), so recording it again would apply it twice.
-  if (editFormFor(galleryId)) return;
-
-  // Plain assignment, not setField: "" is a removal to *remember*, and
-  // setField would delete the key from this record instead of recording that the
-  // form must delete it. The names are already canonical — eachQuietField asks
-  // ownField — so a later write replaces the entry rather than adding a variant.
-  const next = { ...(pendingFields.get(galleryId) ?? {}) };
-  eachQuietField(fields, (name, value) => {
-    next[name] = value;
-  });
-  pendingFields.set(galleryId, next);
+  recordPendingFields(galleryId, quietFieldsOf(fields));
 }
 
 /**
@@ -143,29 +111,7 @@ function rememberQuietly(galleryId: string, fields: unknown): void {
  * that failed does not take a later successful one with it.
  */
 function forgetQuietly(galleryId: string, fields: unknown): void {
-  const pending = pendingFields.get(galleryId);
-  if (!pending) return;
-
-  const next = { ...pending };
-  eachQuietField(fields, (name, value) => {
-    if (next[name] === value) delete next[name];
-  });
-  if (Object.keys(next).length) pendingFields.set(galleryId, next);
-  else pendingFields.delete(galleryId);
-}
-
-/**
- * Takes the fields a closed form missed, for the form being published now.
- *
- * Taking rather than reading is what makes this once-only: the effect that
- * publishes the form runs on every render, and a merge that still had the record
- * after the first one would keep replacing whatever the reader typed next.
- */
-export function takePendingFields(galleryId: string): PendingFields | null {
-  const pending = pendingFields.get(galleryId);
-  if (!pending) return null;
-  pendingFields.delete(galleryId);
-  return pending;
+  forgetPendingValues(galleryId, quietFieldsOf(fields));
 }
 
 /**
@@ -292,7 +238,10 @@ function sendQuietly(
   });
 }
 
-/** Writes fields quietly and records them for an edit form that did not see them */
+/**
+ * Writes fields quietly and records them until a GalleryUpdate save carries
+ * them or Stash's cache already has them.
+ */
 export function writeQuietly(
   galleryId: string,
   fields: Record<string, unknown>
@@ -330,7 +279,7 @@ export function writeQuietly(
  * Formik's setFieldValue, which marks the form dirty and shows the unsaved prompt
  * even though this write has already been saved. The form's Save sends the whole
  * map back, so the latest chapter value is merged into `GalleryUpdate` when that
- * save is sent (see `withLatestChapters` in store.ts).
+ * save is sent (see `withLatestQuietFields` in store.ts).
  *
  * Rejects when nothing could be sent, and passes that on: the batch importer counts
  * a gallery it could not write and carries on with the rest.

@@ -23,6 +23,11 @@ import {
   stashClient,
   store,
 } from "../../src/core/store";
+import { MANGA_FIELD_NAME } from "../../src/core/fields";
+import {
+  pendingFieldsFor,
+  recordPendingFields,
+} from "../../src/core/pending-fields";
 
 const reads = () =>
   queries.filter((query) => query.text.includes("findGalleries")).length;
@@ -134,6 +139,27 @@ describe("a mutation Stash made itself", () => {
       "plugin.mangaTools.chapters": chapters,
       "something.else": "keep",
     });
+  });
+
+  it("merges pending quiet fields into a GalleryUpdate full save and settles them", async () => {
+    recordPendingFields("98", { [MANGA_FIELD_NAME]: "true" });
+    mutations.length = 0;
+
+    await mutate("GalleryUpdate", {
+      id: "98",
+      custom_fields: {
+        full: { "something.else": "keep" },
+      },
+    });
+
+    expect(sentFull()).toStrictEqual({
+      [MANGA_FIELD_NAME]: "true",
+      "something.else": "keep",
+    });
+    expect(
+      pendingFieldsFor("98"),
+      "a successful save settles the quiet write"
+    ).toBeNull();
   });
 
   it("does not reintroduce a chapter field the store no longer has", async () => {

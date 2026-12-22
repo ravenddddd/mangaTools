@@ -21,6 +21,7 @@ import {
   toasts,
 } from "./plugin-api";
 import { refreshAfterWrite, store } from "../../../src/core/store";
+import { resetPendingFields } from "../../../src/core/pending-fields";
 import { resetPluginSettingsCache } from "../../../src/core/settings/transport";
 
 export interface StoreGallery {
@@ -61,6 +62,7 @@ export async function storeOf(galleries: StoreGallery[]): Promise<void> {
  */
 export function resetClient(): void {
   resetPluginSettingsCache();
+  resetPendingFields();
   answers.galleries = [];
   answers.pluginConfig = {};
   answers.readerGallery = null;
