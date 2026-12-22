@@ -419,9 +419,6 @@ export interface IPluginApi {
     };
   };
 
-  /** Used as a fallback source for `gql` if libraries.Apollo has none */
-  GQL?: { gql?: MangaToolsGql };
-
   libraries: {
     Apollo?: {
       gql?: MangaToolsGql;
@@ -600,7 +597,7 @@ export function requirePluginApi(): IPluginApi {
  */
 export function gqlDoc(text: string, what: string): unknown {
   const api = requirePluginApi();
-  const gql = api.libraries.Apollo?.gql || api.GQL?.gql;
+  const gql = api.libraries.Apollo?.gql;
   if (!gql) {
     console.error("[mangaTools] gql not available, cannot " + what);
     return null;
