@@ -971,6 +971,9 @@ function registerListPatch(): void {
         filter: props.filter,
         files: grid?.files,
         visible: mode && routeGalleryId !== "",
+        onRetry: () => {
+          if (galleryId) void load(galleryId);
+        },
       })
     );
   });

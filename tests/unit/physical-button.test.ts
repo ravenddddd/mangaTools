@@ -134,6 +134,25 @@ describe("the button", () => {
     );
   });
 
+  it("asks for a retry when pressed after a load failure", () => {
+    toolbar();
+    let retries = 0;
+    render(
+      React.createElement(PhysicalPagesButton, {
+        filter: null,
+        files: null,
+        visible: true,
+        onRetry: () => {
+          retries += 1;
+        },
+      })
+    );
+    fireEvent.click(
+      document.querySelector(".manga-tools-physical-button") as HTMLElement
+    );
+    expect(retries).toBe(1);
+  });
+
   it("is not drawn when the list does not own it", () => {
     toolbar();
     render(

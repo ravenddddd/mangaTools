@@ -153,6 +153,8 @@ export function PhysicalPagesButton(props: {
   files?: { imageId: string }[] | null;
   /** Whether this list is the gallery's Images tab with the mode enabled */
   visible: boolean;
+  /** Called on press to retry a failed physical list load */
+  onRetry?: () => void;
 }) {
   useLocale();
   const history = requirePluginApi().libraries.ReactRouterDOM.useHistory();
@@ -174,6 +176,7 @@ export function PhysicalPagesButton(props: {
       aria-pressed={pressed}
       className="manga-tools-physical-button"
       onClick={() => {
+        props.onRetry?.();
         replaceSearch(history, physicalQuery(history.location.search));
       }}
     >

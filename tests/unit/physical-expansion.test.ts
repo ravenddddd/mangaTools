@@ -15,7 +15,7 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers, client, patches, queries } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import * as React from "react";
 import {
   expandPhysicalPage,
@@ -550,6 +550,54 @@ describe("the expansion's memo", () => {
       cardQuery?.variables,
       "card metadata is fetched only for the current page's images"
     ).toStrictEqual({ ids: ["2001"] });
+  });
+
+  it("retries loading the files when the physical button is pressed after a failure", async () => {
+    document.body.innerHTML =
+      '<div class="filtered-list-toolbar"><div class="zoom-slider-container"></div></div>';
+    window.history.replaceState({}, "", "/galleries/804");
+    answers.physicalGallery = {
+      id: "804",
+      folderId: "0",
+      zipId: "9001",
+      files: [{ fileId: "f1", imageId: "3001", path: "/zip/001.jpg" }],
+    };
+    let failOnce = true;
+    const original = client.query.bind(client);
+    const spy = vi.spyOn(client, "query").mockImplementation((options) => {
+      const text = String(options.query);
+      if (
+        failOnce &&
+        (text.includes("MangaToolsGalleryScope") ||
+          text.includes("MangaToolsGalleryFiles"))
+      ) {
+        failOnce = false;
+        return Promise.reject(new Error("offline"));
+      }
+      return original(options);
+    });
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      const list = renderList(listProps({ pageCount: 1 }));
+      await waitFor(() => expect(failOnce).toBe(false));
+      expect(
+        ids(list.last()),
+        "the failed load keeps Stash's list"
+      ).not.toContain("3001::f1");
+
+      fireEvent.click(
+        document.querySelector(".manga-tools-physical-button") as HTMLElement
+      );
+      await waitFor(() => {
+        expect(ids(list.last())).toStrictEqual(["3001::f1"]);
+      });
+    } finally {
+      spy.mockRestore();
+      error.mockRestore();
+      forgetPhysicalGrids();
+    }
   });
 
   it("forwards occurrence selection to the latest parent handler", () => {
