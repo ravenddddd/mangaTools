@@ -1822,8 +1822,6 @@ export function playCanvasCurl(
     cachedBackTexture
   );
   if (!frontTexture || !backTexture) return null;
-  cachedFrontTexture = frontTexture;
-  cachedBackTexture = backTexture;
 
   const mesh = MeshCurlRenderer.acquire();
   let glActive = false;
@@ -1961,6 +1959,8 @@ export function playCanvasCurl(
       ? window.cancelAnimationFrame.bind(window)
       : (handle: number) => window.clearTimeout(handle);
 
+  cachedFrontTexture = frontTexture;
+  cachedBackTexture = backTexture;
   beginCurl();
   let stopContextLoss = (): void => undefined;
   const cleanup = (): void => {
@@ -2158,7 +2158,6 @@ export function playCanvasSingleCurl(
     cachedFrontTexture
   );
   if (!frontTexture) return null;
-  cachedFrontTexture = frontTexture;
 
   const mesh = MeshCurlRenderer.acquire();
   let glActive = false;
@@ -2271,6 +2270,7 @@ export function playCanvasSingleCurl(
       ? window.cancelAnimationFrame.bind(window)
       : (handle: number) => window.clearTimeout(handle);
 
+  cachedFrontTexture = frontTexture;
   beginCurl();
   let stopContextLoss = (): void => undefined;
   const cleanup = (): void => {
