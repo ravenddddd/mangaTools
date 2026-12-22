@@ -51,8 +51,6 @@
     // then shadow the sources.
     "noEmit": true
   },
-  // `tests` is here for the vitest suite only: these are TypeScript files, so
-  // tsc type-checks them, while the old .js sections are ignored (allowJs is
-  // off) and stay with their own runners until they are ported.
+  // `tests` is here so tsc type-checks the TypeScript test sources alongside src.
   "include": ["src", "tests", "vitest.config.mts", "playwright.config.ts"]
 }
