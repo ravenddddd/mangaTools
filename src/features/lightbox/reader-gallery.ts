@@ -36,6 +36,24 @@ import { CLASS_ACTIVE, CLASS_TAKEOVER } from "./reader";
 import { closeLightbox, deactivate, sync } from "./reader-render";
 
 const CACHE_LIMIT = 8;
+const IMAGE_GALLERY_LIMIT = 128;
+
+function touchImageGallery(imageId: string): void {
+  const found = reader.galleriesOfImage.get(imageId);
+  if (found === undefined) return;
+  reader.galleriesOfImage.delete(imageId);
+  reader.galleriesOfImage.set(imageId, found);
+}
+
+function rememberImageGallery(imageId: string, galleryIds: string[]): void {
+  reader.galleriesOfImage.delete(imageId);
+  reader.galleriesOfImage.set(imageId, galleryIds);
+  while (reader.galleriesOfImage.size > IMAGE_GALLERY_LIMIT) {
+    const oldest = reader.galleriesOfImage.keys().next();
+    if (oldest.done) break;
+    reader.galleriesOfImage.delete(oldest.value);
+  }
+}
 
 /**
  * The gallery a lightbox belongs to, or null when nothing says yet.
@@ -95,8 +113,11 @@ export function galleryOf(lightbox: Element): string | null {
 
   // The server's gallery list is cached; the marked one is chosen against the
   // current store, so a store that answers later settles it without a new query.
-  if (image.id in reader.galleriesOfImage) {
-    const galleryId = markedGalleryOf(reader.galleriesOfImage[image.id]);
+  if (reader.galleriesOfImage.has(image.id)) {
+    touchImageGallery(image.id);
+    const galleryId = markedGalleryOf(
+      reader.galleriesOfImage.get(image.id) || []
+    );
     if (!galleryId) return null;
     reader.pageGalleryId = galleryId;
     reader.gallerySource = "image";
@@ -782,7 +803,8 @@ export function askAboutImage(
   imageId: string,
   whenAnswered?: () => void
 ): void {
-  if (imageId in reader.galleriesOfImage) {
+  if (reader.galleriesOfImage.has(imageId)) {
+    touchImageGallery(imageId);
     whenAnswered?.();
     return;
   }
@@ -798,7 +820,7 @@ export function askAboutImage(
   reader.imageWaiters[imageId] = whenAnswered ? [whenAnswered] : [];
   imageGalleryIds(imageId).then(
     (galleryIds) => {
-      reader.galleriesOfImage[imageId] = galleryIds ?? [];
+      rememberImageGallery(imageId, galleryIds ?? []);
 
       const waiting = reader.imageWaiters[imageId];
       delete reader.imageWaiters[imageId];

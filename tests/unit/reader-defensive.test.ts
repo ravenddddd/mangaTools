@@ -22,6 +22,7 @@ import {
 import { MAX_REINSERTS } from "../../src/features/lightbox/reader";
 import { reader } from "../../src/features/lightbox/reader-state";
 import { askAboutImage } from "../../src/features/lightbox/reader-gallery";
+import { prefetchImage } from "../../src/features/lightbox/reader-input";
 
 const IDS = ["301", "302", "303"];
 
@@ -158,10 +159,10 @@ describe("requests for an image's gallery", () => {
       expect(queries.length - before, "one question").toBe(1);
       await settle(20);
       expect(seen).toStrictEqual([1, 2, 3]);
-      expect(reader.galleriesOfImage[imageId]).toStrictEqual([]);
+      expect(reader.galleriesOfImage.get(imageId)).toStrictEqual([]);
       expect(reader.imageWaiters[imageId]).toBeUndefined();
     } finally {
-      delete reader.galleriesOfImage[imageId];
+      reader.galleriesOfImage.delete(imageId);
       delete reader.imageWaiters[imageId];
     }
   });
@@ -180,5 +181,57 @@ describe("a header this plugin cannot read", () => {
     expect(world.drawn, "the pages are drawn all the same").toStrictEqual([
       "/image/301/image",
     ]);
+  });
+});
+
+describe("prefetching the image under the pointer", () => {
+  const lookups = () =>
+    queries.filter((query) => query.text.includes("MangaReaderImageGalleries"))
+      .length;
+
+  it("asks only for a primary press on a bare image", async () => {
+    window.history.replaceState({}, "", "/scenes/1");
+    const card = document.createElement("div");
+    card.className = "gallery-card";
+    const cover = document.createElement("img");
+    cover.src = "/image/401/image";
+    card.appendChild(cover);
+    const bare = document.createElement("img");
+    bare.src = "/image/402/image";
+    document.body.append(card, bare);
+    const before = lookups();
+
+    const press = (target: Element, button: number) => {
+      prefetchImage({ target, button } as unknown as Event);
+    };
+    press(cover, 2);
+    press(cover, 0);
+    await settle(20);
+    expect(lookups() - before, "right clicks and card covers ask nothing").toBe(
+      0
+    );
+
+    press(bare, 0);
+    await settle(20);
+    expect(lookups() - before, "a primary press on a bare image asks").toBe(1);
+    reader.galleriesOfImage.delete("402");
+  });
+
+  it("bounds the cached gallery answers", async () => {
+    const ids = Array.from({ length: 129 }, (_, index) => "lru-" + index);
+    try {
+      for (const id of ids) askAboutImage(id);
+      await settle(20);
+
+      expect(
+        reader.galleriesOfImage.size,
+        "the cache keeps only its most recent answers"
+      ).toBeLessThanOrEqual(128);
+      expect(reader.galleriesOfImage.get(ids[0])).toBeUndefined();
+      expect(reader.galleriesOfImage.get(ids[128])).toStrictEqual([]);
+    } finally {
+      reader.galleriesOfImage = new Map();
+      reader.imageWaiters = {};
+    }
   });
 });

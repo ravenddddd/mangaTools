@@ -68,13 +68,19 @@ function turnSign(forward: boolean): 1 | -1 {
  * clicks is how a lightbox opened from a bare image got pinned to it — see
  * galleryOf, which also spends the answer on the lightbox it does open.
  */
+function closestGalleryCard(target: Element): Element | null {
+  return typeof target.closest === "function"
+    ? target.closest(".gallery-card")
+    : null;
+}
+
 export function noteClickedCard(event: Event): void {
   const target = event.target as Element | null;
   if (!target || typeof target.closest !== "function") return;
 
-  const link = target
-    .closest(".gallery-card")
-    ?.querySelector('a[href^="/galleries/"]');
+  const link = closestGalleryCard(target)?.querySelector(
+    'a[href^="/galleries/"]'
+  );
   const id = galleryIdFromPath(link?.getAttribute("href") || "");
   reader.clickedCard = id
     ? { id, preview: target.closest(".preview-button") !== null }
@@ -95,9 +101,13 @@ export function noteClickedCard(event: Event): void {
  */
 export function prefetchImage(event: Event): void {
   if (galleryIdFromPath(window.location.pathname)) return;
+  if ((event as MouseEvent).button !== 0) return;
 
-  const target = event.target as HTMLImageElement | null;
-  const imageId = imageIdFromSrc(target?.src || "");
+  const target = event.target as Element | null;
+  if (target?.tagName !== "IMG") return;
+  if (closestGalleryCard(target)) return;
+
+  const imageId = imageIdFromSrc((target as HTMLImageElement).src || "");
   if (imageId) askAboutImage(imageId);
 }
 

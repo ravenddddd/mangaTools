@@ -25,7 +25,7 @@ beforeEach(() => {
   document.body.innerHTML = "";
   resetClient();
   vi.restoreAllMocks();
-  reader.galleriesOfImage = {};
+  reader.galleriesOfImage = new Map();
   reader.imageWaiters = {};
 });
 
@@ -44,7 +44,7 @@ describe("an image lookup while the store is not up to date", () => {
       world.container,
       "nothing is drawn while the store has no answer"
     ).toBeNull();
-    expect(reader.galleriesOfImage["301"]).toStrictEqual(["55"]);
+    expect(reader.galleriesOfImage.get("301")).toStrictEqual(["55"]);
     expect(lookups() - before).toBe(1);
 
     await storeOf([{ id: "55", custom_fields: MANGA }]);
@@ -73,7 +73,7 @@ describe("an image lookup while the store is not up to date", () => {
     });
 
     expect(world.container).toBeNull();
-    expect(reader.galleriesOfImage["302"]).toStrictEqual(["56"]);
+    expect(reader.galleriesOfImage.get("302")).toStrictEqual(["56"]);
     expect(lookups() - before).toBe(1);
 
     await storeOf([{ id: "56", custom_fields: MANGA }]);
