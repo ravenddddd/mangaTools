@@ -149,8 +149,27 @@ describe("one physical page", () => {
     expect(
       [...(page?.selectedIds || [])],
       "selecting the image selects its occurrence on this page"
-    ).toStrictEqual(["1001::p1"]);
+    ).toStrictEqual(["1001", "1001::p1"]);
     expect(page?.total).toBe(4);
+  });
+
+  it("keeps selection mode on a page with no occurrence of the selected image", () => {
+    const page = expandPhysicalPage(
+      listProps({
+        selectedIds: new Set(["1002"]),
+        filter: {
+          sortBy: "path",
+          sortDirection: "ASC",
+          currentPage: 2,
+          itemsPerPage: 2,
+        },
+      }),
+      GRID
+    );
+    expect(
+      [...(page?.selectedIds || [])],
+      "Stash's selected image id stays in the set, so selecting remains true"
+    ).toStrictEqual(["1002"]);
   });
 
   it("uses live image metadata when the list has the image", () => {

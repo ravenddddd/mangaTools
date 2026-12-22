@@ -529,10 +529,11 @@ export function expandPhysicalPage(
     realImageOf(file, live.get(file.imageId))
   );
 
-  // Selection is by image: every occurrence of a selected image is selected, and
-  // a click on any of them selects the image Stash knows.
-  const selected = new Set<string>();
+  // Selection is by image: keep Stash's selected image ids so selection mode
+  // survives a page with no occurrence of them, and add this page's occurrences
+  // so their cards show as selected.
   const selectedIds = props.selectedIds;
+  const selected = new Set<string>(selectedIds || []);
   if (selectedIds) {
     files.forEach((file, index) => {
       if (selectedIds.has(file.imageId)) selected.add(images[index].id);
