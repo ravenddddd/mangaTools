@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers, mutations } from "./fakes/plugin-api";
-import { resetClient } from "./fakes/store";
+import { resetClient, storeOf } from "./fakes/store";
 import "../../src/core/mark";
 import {
   watchChapters,
@@ -19,6 +19,7 @@ import {
 import { pendingFieldsFor } from "../../src/core/pending-fields";
 import { setEditForm } from "../../src/core/mark";
 import { writeChapters } from "../../src/core/mark";
+import { store } from "../../src/core/store";
 
 const LIST = JSON.stringify({
   v: 1,
@@ -135,5 +136,32 @@ describe("the write itself", () => {
       "plugin.mangaTools.chapters":
         '{"v":1,"chapters":[{"title":"A","files":["1"],"images":["1"]}]}',
     });
+  });
+});
+
+describe("a failed chapter write's optimistic store entry", () => {
+  it("restores the previous chapters when the write is refused", async () => {
+    answers.failMutations = true;
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const previous = JSON.stringify({
+      v: 1,
+      chapters: [{ title: "Old", files: ["1"], images: ["1"] }],
+    });
+    await storeOf([
+      {
+        id: "1",
+        custom_fields: {
+          "plugin.mangaTools.manga": "true",
+          "plugin.mangaTools.chapters": previous,
+        },
+      },
+    ]);
+
+    await expect(writeChapters("1", LIST)).rejects.toThrow();
+
+    expect(
+      store?.get("1")?.["plugin.mangaTools.chapters"],
+      "the optimistic list is rolled back"
+    ).toBe(previous);
   });
 });

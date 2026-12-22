@@ -19,14 +19,17 @@
  * be the edit block. What reads it back is editFormFor, and what reads it to decide
  * whether a question is safe to ask is editFormIsDirty.
  */
-import { isManga, ownField, setField } from "./fields";
+import { isManga, ownField, pickField, setField } from "./fields";
 import {
   CHAPTER_FIELD_NAME,
+  clearPendingChapter,
   emit,
+  notePendingChapter,
   refreshAfterWrite,
   stashClient,
   store,
   storedIsManga,
+  writeStoreOptimistically,
 } from "./store";
 import { gqlDoc, requirePluginApi } from "./plugin-api";
 import { forgetPendingValues, recordPendingFields } from "./pending-fields";
@@ -292,9 +295,12 @@ export const writeChapters = (
   // is one this half is not managing, and inventing an entry for it would be the
   // store saying it is marked.
   const current = store?.get(galleryId);
-  if (current) {
-    store?.set(galleryId, setField(current, CHAPTER_FIELD_NAME, json));
-  }
+  const previous = current ? pickField(current, CHAPTER_FIELD_NAME) : undefined;
+  const settleWrite = writeStoreOptimistically(
+    galleryId,
+    current ? setField(current, CHAPTER_FIELD_NAME, json) : undefined
+  );
+  if (current) notePendingChapter(galleryId, json, previous);
 
   emit();
 
@@ -302,9 +308,13 @@ export const writeChapters = (
     partial: { [CHAPTER_FIELD_NAME]: json },
   }).then(
     () => {
+      settleWrite(true);
+      clearPendingChapter(galleryId, json);
       refreshAfterWrite();
     },
     (e: unknown) => {
+      clearPendingChapter(galleryId, json);
+      settleWrite(false);
       console.error("[mangaTools] could not write this gallery's chapters:", e);
       refreshAfterWrite();
       throw e;

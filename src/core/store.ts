@@ -118,6 +118,52 @@ export let galleryUrls: Map<string, string[]> | null = null;
 let inFlight: Promise<unknown> | null = null;
 export let started = false;
 let lastLoggedSize = -1;
+const latestWrites = new Map<string, symbol>();
+const pendingChapters = new Map<
+  string,
+  { previous: string | undefined; value: string }
+>();
+
+/**
+ * Applies an optimistic store entry and returns the function that settles it.
+ *
+ * A failure restores the previous entry and only fires when this write is still
+ * the latest for the gallery; a newer write owns the entry.
+ */
+export function writeStoreOptimistically(
+  galleryId: string,
+  next: CustomFieldsMap | null | undefined
+): (succeeded: boolean) => void {
+  const token = Symbol(galleryId);
+  latestWrites.set(galleryId, token);
+  const previous = store?.get(galleryId);
+  if (next !== undefined && store) {
+    if (next === null) store.delete(galleryId);
+    else store.set(galleryId, next);
+  }
+  return (succeeded: boolean) => {
+    if (latestWrites.get(galleryId) !== token) return;
+    latestWrites.delete(galleryId);
+    if (succeeded || next === undefined || !store) return;
+    if (previous === undefined) store.delete(galleryId);
+    else store.set(galleryId, previous);
+    emit();
+  };
+}
+
+/** Holds a chapter write's previous value until the server confirms or refuses it */
+export function notePendingChapter(
+  galleryId: string,
+  value: string,
+  previous: string | undefined
+): void {
+  pendingChapters.set(galleryId, { previous, value });
+}
+
+export function clearPendingChapter(galleryId: string, value: string): void {
+  const pending = pendingChapters.get(galleryId);
+  if (pending?.value === value) pendingChapters.delete(galleryId);
+}
 
 /**
  * Reads the language value out of custom_fields.
@@ -221,7 +267,13 @@ function withLatestQuietFields(options: GalleryUpdateOptions): {
 
   const held = store?.get(parts.galleryId);
   const chapter: Record<string, string> = {};
-  if (held) chapter[CHAPTER_FIELD_NAME] = pickField(held, CHAPTER_FIELD_NAME);
+  const pending = pendingChapters.get(parts.galleryId);
+  const chapters = pending
+    ? pending.previous
+    : held
+      ? pickField(held, CHAPTER_FIELD_NAME)
+      : undefined;
+  if (chapters !== undefined) chapter[CHAPTER_FIELD_NAME] = chapters;
   const applied = applyPendingFields(parts.galleryId, parts.full, chapter);
   const settled = { galleryId: parts.galleryId, full: applied.values };
   if (!applied.changed) return { options, settled };

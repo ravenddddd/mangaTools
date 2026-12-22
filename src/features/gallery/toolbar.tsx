@@ -18,6 +18,7 @@ import {
   refreshAfterWrite,
   store,
   useGlobalVersion,
+  writeStoreOptimistically,
 } from "@/core/store";
 import type { CustomFieldsMap } from "@/core/store";
 import {
@@ -178,7 +179,7 @@ export function GalleryToolbar(props: {
     // with it. The panels are gated on the store rather than on Stash's values
     // (see isMarkedNow), which is what makes it safe to write this quietly: the
     // cache goes on holding fields that nothing on screen asks it for.
-    store?.delete(props.galleryId);
+    const settleWrite = writeStoreOptimistically(props.galleryId, null);
 
     // Looked up now rather than captured on the render that drew the switch: the
     // click is what the form has to agree with, and the published form can have
@@ -214,6 +215,7 @@ export function GalleryToolbar(props: {
       () => {
         setBusy(false);
         setConfirming(false);
+        settleWrite(true);
         // The store is put right by the refresh, which drops a gallery the server
         // no longer answers with. Deferred, or a fetch built before the write
         // would land after it and put the gallery back.
@@ -222,6 +224,7 @@ export function GalleryToolbar(props: {
       (e: unknown) => {
         setBusy(false);
         setConfirming(false);
+        settleWrite(false);
         if (previous) restoreFormFields(props.galleryId, previous);
         console.error("[mangaTools] could not write the manga mark:", e);
         // The store has been emptied and the page has been told, but the server
@@ -285,7 +288,7 @@ export function GalleryToolbar(props: {
     // all of which ask isMarkedNow — follow the click rather than waiting for a
     // server round trip that may yet fail. The write below either confirms this or,
     // on failure, is put right by the refresh that follows it.
-    store?.set(
+    const settleWrite = writeStoreOptimistically(
       props.galleryId,
       setField(
         store?.get(props.galleryId) ?? props.values,
@@ -302,10 +305,12 @@ export function GalleryToolbar(props: {
     }).then(
       () => {
         setBusy(false);
+        settleWrite(true);
         refreshAfterWrite();
       },
       (e: unknown) => {
         setBusy(false);
+        settleWrite(false);
         if (previous) restoreFormFields(props.galleryId, previous);
         console.error("[mangaTools] could not write the manga mark:", e);
         // The server never heard about it, so what is on screen is wrong: ask the
