@@ -84,6 +84,27 @@ describe("the header's two menus", () => {
     ).toBeTruthy();
   });
 
+  it("closes an open menu when the page turns by click", async () => {
+    const world = await startReader({
+      galleryId: "32",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    await settle();
+    const chrome = chromeOf(world);
+    toggleIn(chrome, "settings").click();
+    await settle();
+    expect(menuIn(chrome, "settings").classList.contains("show")).toBe(true);
+
+    world.box.navRight.click();
+    await settle();
+    expect(
+      menuIn(chrome, "settings").classList.contains("show"),
+      "the menu closes when a nav click turns the page"
+    ).toBe(false);
+  });
+
   it("keeps the settings menu inside the viewport and draws its icons", async () => {
     const world = await startReader({
       galleryId: "8",

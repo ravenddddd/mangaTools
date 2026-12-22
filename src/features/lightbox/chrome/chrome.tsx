@@ -142,8 +142,8 @@ function ChromeRoot(props: {
     const onClick = (event: Event) => {
       if (!props.host.contains(event.target as Node)) setOpen(null);
     };
-    props.lightbox.addEventListener("click", onClick);
-    return () => props.lightbox.removeEventListener("click", onClick);
+    props.lightbox.addEventListener("click", onClick, true);
+    return () => props.lightbox.removeEventListener("click", onClick, true);
   }, [props.host, props.lightbox]);
 
   return (
