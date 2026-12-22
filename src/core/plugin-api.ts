@@ -303,16 +303,6 @@ export interface MangaToolsHistory {
   }): void;
 }
 
-/** The mutation StashService.useGalleryUpdate() returns */
-export type MangaToolsGalleryUpdateFn = (options: {
-  variables: { input: Record<string, unknown> };
-}) => Promise<unknown>;
-
-/** The mutation StashService.useConfigurePlugin() returns */
-export type MangaToolsConfigurePluginFn = (options: {
-  variables: { plugin_id: string; input: Record<string, unknown> };
-}) => Promise<unknown>;
-
 export type MangaToolsGql = (source: string) => unknown;
 
 /**
@@ -492,14 +482,6 @@ export interface IPluginApi {
     loadComponents(components: Array<() => Promise<unknown>>): Promise<void>;
     StashService: {
       getClient(): MangaToolsApolloClient;
-      useConfigurePlugin(): [MangaToolsConfigurePluginFn];
-      /**
-       * Stash's own gallery-update mutation, cache eviction included. The same
-       * one its organized button uses, which is what a single click on a gallery
-       * needs — the edit form's Save is no use for a switch meant to be flipped
-       * from the toolbar without opening anything.
-       */
-      useGalleryUpdate(): [MangaToolsGalleryUpdateFn];
     };
   };
 

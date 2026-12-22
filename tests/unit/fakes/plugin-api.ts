@@ -732,15 +732,6 @@ api.utils = {
   ...(api.utils as Record<string, unknown>),
   StashService: {
     getClient: () => client,
-    useConfigurePlugin: () => [
-      (options: { variables?: unknown }) => {
-        mutations.push({
-          text: "ConfigurePlugin",
-          variables: options.variables,
-        });
-        return Promise.resolve({});
-      },
-    ],
   },
 };
 
