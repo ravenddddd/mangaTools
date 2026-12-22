@@ -1177,6 +1177,11 @@ export function deactivate(): void {
     removeChrome(reader.root);
     removeProgress(reader.root);
   }
+  const gallery = current();
+  const page = gallery?.pages[reader.place];
+  if (gallery && page) {
+    reader.lastPage = { galleryId: gallery.id, pageId: page.id };
+  }
   reader.place = -1;
 
   if (reader.root) {
@@ -1193,7 +1198,6 @@ export function deactivate(): void {
 export function closeLightbox(): void {
   reader.abandoned = false;
   reader.handedFor = null;
-  reader.place = -1;
   reader.startPlace = -1;
   reader.opening = false;
   // Any read in flight belongs to the element being closed; a reopen starts its

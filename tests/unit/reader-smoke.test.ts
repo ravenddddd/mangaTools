@@ -13,6 +13,7 @@ import "./fakes/intl";
 import { resetClient, storeOf } from "./fakes/store";
 import { buildLightbox, drawn, galleryOf, settle } from "../support/reader";
 import { install } from "../../src/features/lightbox/reader";
+import { readingPageIdNow } from "../../src/features/lightbox/reader-state";
 
 const IDS = ["701", "702", "703", "704", "705"];
 
@@ -29,7 +30,7 @@ describe("the reader in jsdom", () => {
       { id: "7", custom_fields: { "plugin.mangaTools.manga": "true" } },
     ]);
 
-    buildLightbox(1, 5, IDS);
+    buildLightbox(3, 5, IDS);
     install();
     // The observer only sees what happens after it is watching.
     document.body.appendChild(document.createElement("span"));
@@ -40,5 +41,14 @@ describe("the reader in jsdom", () => {
       "the takeover marks the lightbox as its own"
     ).toBeTruthy();
     expect(drawn().length).toBeGreaterThan(0);
+    expect(readingPageIdNow("7")).toBe("703");
+
+    document.querySelector(".Lightbox")?.remove();
+    document.body.appendChild(document.createElement("span"));
+    await settle();
+    expect(
+      readingPageIdNow("7"),
+      "the last page stays available for the Chapters tab after closing"
+    ).toBe("703");
   });
 });

@@ -192,6 +192,8 @@ export const reader = {
    * the first report.
    */
   seenPath: null as string | null,
+  /** Last page read, kept after close so the Chapters tab opens on that page */
+  lastPage: null as { galleryId: string; pageId: string } | null,
 };
 
 /**
@@ -201,7 +203,11 @@ export const reader = {
  */
 export const readingPageIdNow = (galleryKey: string): string | null => {
   const gallery = reader.loaded.get(galleryKey);
-  if (!gallery || reader.place < 0) return null;
-
-  return gallery.pages[reader.place]?.id ?? null;
+  if (gallery && reader.place >= 0) {
+    return gallery.pages[reader.place]?.id ?? null;
+  }
+  if (reader.lastPage?.galleryId === galleryKey) {
+    return reader.lastPage.pageId;
+  }
+  return null;
 };
