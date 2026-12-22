@@ -414,6 +414,17 @@
   justify-content: end;
 }
 
+@media (max-width: 720px) {
+  .manga-tools-icon-block {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .manga-tools-icon-lines {
+    grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
+  }
+}
+
 .manga-tools-icon-line-wrap,
 .manga-tools-icon-line {
   display: contents;
