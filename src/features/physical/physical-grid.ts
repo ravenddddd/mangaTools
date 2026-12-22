@@ -39,7 +39,7 @@ import { React } from "@/ui/react";
 import {
   type GalleryFileEntry,
   type GalleryFileList,
-  fetchGalleryFiles,
+  fetchGalleryFilesForGallery,
   fetchGalleryScope,
   firstFileByImage,
 } from "@/core/gallery-files";
@@ -185,12 +185,11 @@ function load(galleryId: string): Promise<GalleryFileList> {
 
   const generation = cacheGeneration;
   let promise: Promise<GalleryFileList>;
-  promise = fetchGalleryScope(galleryId)
-    .then((scope) =>
-      scope
-        ? fetchGalleryFiles(galleryId, scope, true)
-        : { files: [], total: 0 }
-    )
+  promise = fetchGalleryFilesForGallery(
+    galleryId,
+    fetchGalleryScope(galleryId),
+    true
+  )
     .then((list) => {
       if (generation === cacheGeneration) {
         rememberPhysicalGrid(cache, galleryId, list);

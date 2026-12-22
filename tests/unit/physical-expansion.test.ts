@@ -10,10 +10,10 @@
  * dependencies are the filter's values, and a missing one is a list frozen at the
  * state it first saw.
  */
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { answers, patches, queries } from "./fakes/plugin-api";
+import { answers, client, patches, queries } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import * as React from "react";
@@ -32,6 +32,8 @@ import { settings } from "../../src/core/settings";
 import {
   type GalleryFileList,
   fetchGalleryFileCount,
+  fetchGalleryFilesForGallery,
+  fetchGalleryScope,
   GALLERY_FILES_QUERY_TEXT,
   GALLERY_FILES_WITH_IMAGES_QUERY_TEXT,
   GALLERY_FILE_COUNT_QUERY_TEXT,
@@ -698,6 +700,51 @@ describe("the physical queries", () => {
       ) && GALLERY_FILE_COUNT_QUERY_TEXT.includes("count"),
       "the count query names Stash's file filter and asks only for the count"
     ).toBe(true);
+  });
+
+  it("starts the gallery scope and file queries together", async () => {
+    answers.physicalGallery = {
+      id: "803",
+      folderId: "0",
+      zipId: "9001",
+      files: [{ fileId: "f1", imageId: "2001", path: "/zip/001.jpg" }],
+    };
+    const pending: Array<{ name: string; answer: () => void }> = [];
+    const original = client.query.bind(client);
+    const spy = vi.spyOn(client, "query").mockImplementation((options) => {
+      const text = String(options.query);
+      if (
+        text.includes("MangaToolsGalleryScope") ||
+        text.includes("MangaToolsGalleryFiles")
+      ) {
+        const request = original(options);
+        return new Promise((resolve, reject) => {
+          const match = /query\s+(\w+)/.exec(text);
+          pending.push({
+            name: match?.[1] || "",
+            answer: () => request.then(resolve, reject),
+          });
+        });
+      }
+      return original(options);
+    });
+    try {
+      const loading = fetchGalleryFilesForGallery(
+        "803",
+        fetchGalleryScope("803"),
+        true
+      );
+      expect(
+        pending.map((entry) => entry.name),
+        "both independent queries are in flight before either answers"
+      ).toStrictEqual(["MangaToolsGalleryScope", "MangaToolsGalleryFiles"]);
+
+      for (const entry of pending) entry.answer();
+      const list = await loading;
+      expect(list.files.map((entry) => entry.fileId)).toStrictEqual(["f1"]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("counts only the gallery's image files, matching the list query", async () => {

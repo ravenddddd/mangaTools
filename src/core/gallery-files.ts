@@ -228,6 +228,22 @@ let filesQuery: unknown = null;
 let filesWithImagesQuery: unknown = null;
 let countQueryDoc: unknown = null;
 
+/** The folder or zip a gallery's physical membership is built from. */
+export function galleryScopeOf(
+  gallery:
+    | {
+        folder?: { id?: string | number } | null;
+        files?: { id?: string | number }[] | null;
+      }
+    | null
+    | undefined
+): GalleryFileScope {
+  return {
+    folderId: gallery?.folder?.id ? String(gallery.folder.id) : null,
+    zipFileId: gallery?.files?.[0]?.id ? String(gallery.files[0].id) : null,
+  };
+}
+
 /**
  * The folder or zip file a gallery's membership is built from, or null when it has
  * neither (and so no physical list).
@@ -263,12 +279,7 @@ export async function fetchGalleryScope(
     | undefined;
 
   const gallery = data?.findGallery;
-  if (!gallery) return null;
-
-  return {
-    folderId: gallery.folder?.id ? String(gallery.folder.id) : null,
-    zipFileId: gallery.files?.[0]?.id ? String(gallery.files[0].id) : null,
-  };
+  return gallery ? galleryScopeOf(gallery) : null;
 }
 
 /** The files of a gallery, in the gallery's own path order. */
@@ -285,7 +296,7 @@ export interface GalleryFileList {
 }
 
 /**
- * A gallery's files, in the order Stash's own path sort would put them.
+ * A gallery's image-file occurrences, in Stash's own path order.
  *
  * **Reads the images and expands `visual_files`.** The first version asked
  * `findFiles` and read `ImageFile.images` — a field this plugin's Stash does not
@@ -293,22 +304,16 @@ export interface GalleryFileList {
  * list. `Image.visual_files` is the direction the schema does support, and each
  * file carries its parent folder and zip file, which is all the scope test needs.
  *
- * A file belongs to the gallery when its parent folder is the gallery's folder, or
- * its zip file is the gallery's zip file — the scanner's own association rule.
- *
  * **The order is the basenames.** Every file in one gallery shares its folder or
  * its zip, so Stash's `COLLATE NATURAL_CI` on `folder || basename` reduces to the
  * basename; `Intl.Collator` with `numeric` compares the digit runs (`001`, `002`,
  * `040`, `229`) the same way. Rebuilding SQLite's collation for arbitrary text
  * would be a second, approximate implementation of it.
  */
-export async function fetchGalleryFiles(
+export async function fetchGalleryEntries(
   galleryId: string,
-  scope: GalleryFileScope,
   withImages = false
-): Promise<GalleryFileList> {
-  if (!scope.folderId && !scope.zipFileId) return { files: [], total: 0 };
-
+): Promise<GalleryFileEntry[]> {
   if (withImages && !filesWithImagesQuery) {
     filesWithImagesQuery = gqlDoc(
       GALLERY_FILES_WITH_IMAGES_QUERY_TEXT,
@@ -322,7 +327,7 @@ export async function fetchGalleryFiles(
     );
   }
   const query = withImages ? filesWithImagesQuery : filesQuery;
-  if (!query) return { files: [], total: 0 };
+  if (!query) return [];
 
   const data = (await requirePluginApi()
     .utils.StashService.getClient()
@@ -369,10 +374,6 @@ export async function fetchGalleryFiles(
         ? String(file.parent_folder.id)
         : null;
       const zipFileId = file.zip_file?.id ? String(file.zip_file.id) : null;
-
-      if (scope.zipFileId && zipFileId !== scope.zipFileId) continue;
-      if (scope.folderId && parentFolderId !== scope.folderId) continue;
-
       const path = String(file.path || "");
 
       entries.push({
@@ -393,9 +394,47 @@ export async function fetchGalleryFiles(
     }
   }
 
-  entries.sort(byPath);
+  return entries;
+}
 
-  return { files: entries, total: entries.length };
+/**
+ * The occurrences in a gallery's folder or zip scope, in path order.
+ *
+ * A file belongs to the gallery when its parent folder is the gallery's folder, or
+ * its zip file is the gallery's zip file — the scanner's own association rule.
+ */
+export function filesInScope(
+  entries: GalleryFileEntry[],
+  scope: GalleryFileScope | null
+): GalleryFileList {
+  if (!scope || (!scope.folderId && !scope.zipFileId)) {
+    return { files: [], total: 0 };
+  }
+
+  const files = entries.filter((entry) => {
+    if (scope.zipFileId && entry.zipFileId !== scope.zipFileId) return false;
+    if (scope.folderId && entry.parentFolderId !== scope.folderId) return false;
+    return true;
+  });
+  files.sort(byPath);
+  return { files, total: files.length };
+}
+
+/**
+ * A gallery's files in a scope, fetching the files alongside whatever is still
+ * resolving the scope. The two queries are independent, so starting the file query
+ * immediately saves one round trip on every physical load.
+ */
+export async function fetchGalleryFilesForGallery(
+  galleryId: string,
+  scope: Promise<GalleryFileScope | null> | GalleryFileScope | null,
+  withImages = false
+): Promise<GalleryFileList> {
+  const [resolvedScope, entries] = await Promise.all([
+    scope,
+    fetchGalleryEntries(galleryId, withImages),
+  ]);
+  return filesInScope(entries, resolvedScope);
 }
 
 /** Case-insensitive, digit-run aware: the part of `NATURAL_CI` that matters. */

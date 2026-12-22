@@ -13,7 +13,11 @@
  * reads the lightbox returns null rather than guessing, and the caller turns the
  * mode off. A reader that cannot tell where it is must not draw anything.
  */
-import { fetchGalleryFiles, type GalleryFileScope } from "@/core/gallery-files";
+import {
+  fetchGalleryFilesForGallery,
+  galleryScopeOf,
+  type GalleryFileScope,
+} from "@/core/gallery-files";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import type { MangaReaderOrder } from "@/features/lightbox/types";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
@@ -645,21 +649,27 @@ async function fetchPhysicalGallery(
   const query = physicalGalleryQuery;
   if (!query) throw new Error("[mangaReader] no physical gallery query");
 
-  const data = (await requirePluginApi()
+  const galleryRequest = requirePluginApi()
     .utils.StashService.getClient()
     .query({
       query,
       variables: { galleryId, byPath: true },
       fetchPolicy: "no-cache",
     })
-    .then((res) => res?.data)) as PhysicalGalleryPayload | undefined;
+    .then((res) => res?.data as PhysicalGalleryPayload | undefined);
+
+  const [data, list] = await Promise.all([
+    galleryRequest,
+    fetchGalleryFilesForGallery(
+      galleryId,
+      galleryRequest.then((payload) =>
+        payload?.findGallery ? galleryScopeOf(payload.findGallery) : null
+      )
+    ),
+  ]);
 
   const gallery = data?.findGallery;
-  const scope: GalleryFileScope = {
-    folderId: gallery?.folder?.id ? String(gallery.folder.id) : null,
-    zipFileId: gallery?.files?.[0]?.id ? String(gallery.files[0].id) : null,
-  };
-  const list = await fetchGalleryFiles(galleryId, scope);
+  const scope: GalleryFileScope = galleryScopeOf(gallery);
 
   // A gallery with no physical file scope (or no file list to read) keeps its
   // deduplicated images as canonical pages.
