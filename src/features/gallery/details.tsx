@@ -57,7 +57,7 @@ export function MangaDetailsPanel(props: {
   const original = fieldShowing("original") && isRaw(props.values);
   // Read from Stash's own links through the store — nothing of the plugin's is
   // stored for this, so a link added or removed on the edit form shows up at the
-  // store's next refresh (the same poll the mark and the fields ride on).
+  // store's next refresh, which also updates the mark and the fields.
   const shops = settings.shopLinks ? shopsIn(storedUrls(props.galleryId)) : [];
 
   // Nothing set means nothing to say: with none of the four set the whole panel

@@ -1,12 +1,12 @@
 /**
  * The tools half's own state — the spine the surfaces hang off.
  *
- * What lives here is the gallery store and the poll behind it, the field
- * values lifted out of a custom_fields map, and the translation-group readers.
- * The change signal lives in events.ts, the Apollo client in client.ts, the
- * settings round trip in settings/sync.ts, and the URL questions in location.ts;
- * their public names are re-exported below so callers still import one module.
- * Nothing here renders a single element.
+ * What lives here is the gallery store, the field values lifted out of a
+ * custom_fields map, and the translation-group readers. The change signal lives
+ * in events.ts, the Apollo client in client.ts, the settings round trip in
+ * settings/sync.ts, and the URL questions in location.ts; their public names are
+ * re-exported below so callers still import one module. Nothing here renders a
+ * single element.
  *
  * **The rule this module exists to keep**: a surface imports from here, never from
  * another surface. manage.tsx holds the patches and draws the rows; the sidebar,
@@ -16,10 +16,10 @@
  * the reason the split could not start with a screen: every screen already
  * reached into this state, so this had to come out first.
  *
- * The plugin's own facts live here too — the six field names, the plugin id, the
- * poll interval, and the map type the GraphQL answers come back as — because both
- * this file and every surface name them, and one declaration is what keeps two
- * spellings from drifting apart.
+ * The plugin's own facts live here too — the six field names, the plugin id, and
+ * the map type the GraphQL answers come back as — because both this file and
+ * every surface name them, and one declaration is what keeps two spellings from
+ * drifting apart.
  */
 import { FALLBACK_LOCALE, collatorFor } from "./languages";
 import {
@@ -74,8 +74,6 @@ export {
 };
 
 export { PLUGIN_ID } from "./plugin-id";
-
-const REFRESH_MS = 60000;
 
 /** The Gallery custom_fields map as it comes back from GraphQL */
 export type CustomFieldsMap = MangaToolsCustomFields;
@@ -147,11 +145,11 @@ let watchedClient: MangaToolsApolloClient | null = null;
 /**
  * Refetches the store after **Stash saves a gallery**.
  *
- * The store has three refresh paths already — startup, navigation, and a minute's
- * poll — plus one after this plugin's own writes. A save from Stash's edit form is
- * none of those: the route does not change and no plugin write happens. That is
- * visible on the manga block, whose shop row reads the gallery's `urls` from the
- * store: a URL added and saved would leave the badges one poll behind.
+ * The store refreshes at startup, on navigation, and after this plugin's own
+ * writes. A save from Stash's edit form is none of those: the route does not
+ * change and no plugin write happens. That is visible on the manga block, whose
+ * shop row reads the gallery's `urls` from the store: a URL added and saved
+ * would leave the badges stale until the next navigation.
  *
  * The client's `mutate` is wrapped once. The mutation is recognised by its
  * **operation name** (`GalleryUpdate`), which is the generated document's own
@@ -263,9 +261,9 @@ type GalleriesPayload = {
 /**
  * Whether a fresh answer says anything different from the store already held.
  *
- * A refresh runs on every route change and on a timer, so most answers are the
- * same galleries again. Announcing one of those as a store change would clear
- * every derived cache, including the sidebar's candidate lists, for nothing.
+ * A refresh runs on every route change, so most answers are the same galleries
+ * again. Announcing one of those as a store change would clear every derived
+ * cache, including the sidebar's candidate lists, for nothing.
  */
 function storeDiffers(
   next: Map<string, CustomFieldsMap>,
@@ -355,10 +353,10 @@ function refresh(): Promise<unknown> {
         emit();
       }
 
-      // Only log when the count changes, so it does not spam every minute.
-      // This line is the first thing to check when a badge does not show up: if it
-      // says 0, the query worked but no gallery is marked as manga, so the problem
-      // is the data rather than the plugin.
+      // Only log when the count changes, so repeated refreshes do not spam the
+      // console. This line is the first thing to check when a badge does not show
+      // up: if it says 0, the query worked but no gallery is marked as manga, so
+      // the problem is the data rather than the plugin.
       if (next.size !== lastLoggedSize) {
         lastLoggedSize = next.size;
         console.info(
@@ -479,12 +477,6 @@ export function start(): void {
   refreshSettings();
   // The store follows Stash's own gallery saves — see installStoreRefresh.
   installStoreRefresh();
-
-  // Saving an edit does not change the route, so a slow poll acts as a
-  // backstop. The query only pulls id + custom_fields, so it is small.
-  window.setInterval(() => {
-    if (document.visibilityState === "visible") refresh();
-  }, REFRESH_MS);
 }
 
 /**
@@ -493,7 +485,7 @@ export function start(): void {
  * Used after a write, and by the translation group's menu. Both halves matter:
  *   - calling refresh() directly would usually be **skipped**, because refresh()
  *     shares one in-flight request — so the badges would keep the old flag until
- *     the next poll or navigation.
+ *     the next navigation or reload.
  *   - simply clearing inFlight and starting a new fetch would let the older
  *     response land afterwards and put the previous language back, since that
  *     request was built before the write.
@@ -517,15 +509,15 @@ export function refreshAfterWrite(): void {
  *
  * The one thing a list of this Stash's groups has to be is *current*, and the
  * moment it changes is the moment somebody saves a gallery that used a new name:
- * the store is otherwise refetched on a minute's timer, so without this the menu
- * goes on offering to create the very name the gallery in front of it carries —
- * and offering a group that only this gallery ever used, now that it no longer
- * does.
+ * the store is otherwise only refreshed at startup, on navigation and after
+ * writes, so without this the menu goes on offering to create the very name the
+ * gallery in front of it carries — and offering a group that only this gallery
+ * ever used, now that it no longer does.
  *
- * Once per opening of the menu, which is the same query the plugin already runs
- * on a timer and after every write. Nothing waits on it: the menu opens with what
- * is in hand and is redrawn when the answer lands. Two openings in the same moment
- * share the one request, since refresh() coalesces onto a fetch in flight.
+ * Once per opening of the menu, running the same query as refresh(). A fetch
+ * already in flight is waited on before this one starts: it may have been built
+ * before the save whose name the menu should list. Nothing waits on the answer:
+ * the menu opens with what is in hand and is redrawn when the fetch lands.
  */
 export function refreshForSuggestions(): void {
   refreshAfterWrite();

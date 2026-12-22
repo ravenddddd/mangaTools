@@ -227,7 +227,7 @@ export function GalleryToolbar(props: {
         // The store has been emptied and the page has been told, but the server
         // never heard: ask it what the truth is, exactly as marking does. Without
         // this the gallery stays missing from the map — so unmarked on screen —
-        // until the next poll or navigation, while the server still holds it.
+        // until the next navigation or reload, while the server still holds it.
         refreshAfterWrite();
       }
     );

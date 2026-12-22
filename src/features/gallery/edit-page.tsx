@@ -445,7 +445,7 @@ export function MangaFieldBlock(props: {
           formatOptionLabel={formatGroupOption}
           components={{ IndicatorSeparator: () => null }}
           // Refresh suggestions when the menu opens so names from the latest save
-          // are included rather than waiting for the minute poll.
+          // are included without waiting for the next navigation.
           onMenuOpen={() => refreshForSuggestions()}
           onInputChange={(text: string, meta: { action?: string }) => {
             if (meta?.action !== "input-change") return;

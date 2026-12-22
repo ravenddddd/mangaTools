@@ -132,9 +132,10 @@ instead:
   be retried with the row still filled in, and a cancelled dialog leaves nothing
   behind.
 - a successful update also **refetches the gallery map**, so the flag badges on
-  the cards update instead of waiting up to a minute for the next poll. That
-  refetch waits for any fetch already in flight: one started before the write
-  carries pre-write data and would otherwise land afterwards and undo it.
+  the cards update immediately instead of staying stale until the next
+  navigation. That refetch waits for any fetch already in flight: one started
+  before the write carries pre-write data and would otherwise land afterwards
+  and undo it.
 
 `partial` is what makes this safe rather than a blind overwrite: `CustomFieldsInput`
 updates just the named keys, so nothing else in a gallery's custom fields is
@@ -620,11 +621,12 @@ galleries happened to be open.
 
 **Opening the menu refetches that store**, because the one thing a list of this
 Stash's groups has to be is current, and it changes at the moment somebody saves a
-gallery that used a new name. The store is otherwise on a minute's timer, so
-without this the menu goes on offering to create the very name the gallery in
-front of it carries — and offering a group that only that gallery ever used, now
-that it no longer does. Nothing waits on the answer: the menu opens with what is
-in hand and is redrawn when the fetch lands.
+gallery that used a new name. The store is otherwise only refreshed at startup,
+on navigation and after writes, so without this the menu goes on offering to
+create the very name the gallery in front of it carries — and offering a group
+that only that gallery ever used, now that it no longer does. Nothing waits on
+the answer: the menu opens with what is in hand and is redrawn when the fetch
+lands.
 
 **The order is a collation, not a code-unit sort** (0.9.133). A group is a name in
 whatever the translator wrote, and the default `Array.sort()` puts `Zebra` before
@@ -712,9 +714,10 @@ two things:
 
 **Nothing is stored or written.** The code and the shop are derived from the URL on
 every render of the block, so a link changed on the edit form shows up at the
-store's next refresh (the same poll the mark rides on) with no migration and no
-second copy to go stale. A URL on a recognised host whose shape the list does not
-know keeps the icon and shows no code — guessing a code is worse than showing none.
+store's next refresh, which also updates the mark, with no migration and no
+second copy to go stale. A URL on a recognised host whose shape the list does
+not know keeps the icon and shows no code — guessing a code is worse than
+showing none.
 
 #### The shop list
 
@@ -2321,9 +2324,10 @@ canonical spelling.
   type the value yourself; with the dropdown there is no field to create — picking
   a value writes it. The censorship field has no such problem, since its button
   is always there and its first click creates the field.
-- **Changes can take up to 60 seconds to appear.** After saving, badges refresh
-  from a poll rather than instantly. Changing route (navigating) refreshes
-  immediately, and a write from the censorship button updates the store directly.
+- **Changes made elsewhere wait for a navigation or reload.** There is no
+  periodic poll, so a change made in another tab or outside the browser appears
+  on the next route change or page reload. This page's own writes and gallery
+  saves refresh the store immediately.
 - **Grid view only.** Of the gallery list's three display modes, only Grid goes
   through `GalleryCard`. List is a table, and Wall uses a different component, so
   neither shows a badge or a censorship mark.

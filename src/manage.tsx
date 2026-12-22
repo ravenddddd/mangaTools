@@ -37,8 +37,8 @@
  * `languages.ts` holds the language codes and flags, `censorship.ts` the
  * censorship vocabulary, `fields.ts` the field names and the generic read/write
  * helpers, and `store.ts` the state every other module reads — the store, the
- * fetch and the poll behind it, the settings, and the subscription a surface
- * redraws off. Filtering is spread across modules — `filter-query.ts` the
+ * fetch behind it, the settings, and the subscription a surface redraws off.
+ * Filtering is spread across modules — `filter-query.ts` the
  * criterion read/write logic, `filter-registration.ts` the dialog's card
  * options, `filter-ui.tsx` the rows both surfaces share, `filter-tags.ts` the
  * list's tag row, `sidebar-filter.tsx` the five sidebar sections, and
@@ -609,8 +609,8 @@ registerPatch("after", "RatingSystem", (...args: unknown[]) => {
 registerPhysicalPagePatches();
 
 /**
- * Brings the tools half up: the settings refresh, the store's first fetch, the
- * poll behind it, and the location listener.
+ * Brings the tools half up: the settings refresh, the store's first fetch, and
+ * the location listener.
  *
  * The patches above had no part in this — they registered themselves as the file
  * loaded, and each one is guarded on its own (see registerPatch), so none of them
