@@ -45,7 +45,7 @@ import {
 import type { MangaToolsIntl } from "@/core/plugin-api";
 import { useIntl } from "@/native/stash";
 import { currentGalleryImagesId } from "@/core/location";
-import { setPhysicalGridForgetter, useGlobalVersion } from "@/core/store";
+import { useGlobalVersion, watchImageLists } from "@/core/store";
 import { noteFired, noteOnce, registerPatch } from "@/core/patches";
 import {
   PhysicalPagesButton,
@@ -80,7 +80,7 @@ export function forgetPhysicalGrids(): void {
   });
 }
 
-setPhysicalGridForgetter(forgetPhysicalGrids);
+watchImageLists(forgetPhysicalGrids);
 
 /** Runs `fn` whenever the file lists are forgotten; returns the way to stop. */
 export function watchPhysicalGrids(fn: () => void): () => void {

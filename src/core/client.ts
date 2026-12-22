@@ -72,3 +72,24 @@ const GRID_INVALIDATING = new Set([
 export function forgetsGridAfter(name: string | null): boolean {
   return name !== null && GRID_INVALIDATING.has(name);
 }
+
+const GALLERY_MEMBERSHIP_MUTATIONS = new Set([
+  "ImageDestroy",
+  "ImagesDestroy",
+  "AddGalleryImages",
+  "RemoveGalleryImages",
+  "DeleteFiles",
+]);
+
+/** Whether a mutation can change the images in a gallery, not just their metadata */
+export function changesGalleryImages(
+  name: string | null,
+  input?: unknown
+): boolean {
+  if (name === null) return false;
+  if (GALLERY_MEMBERSHIP_MUTATIONS.has(name)) return true;
+  if (name !== "ImageUpdate" && name !== "BulkImageUpdate") return false;
+  if (!input || typeof input !== "object") return false;
+  const galleries = (input as { gallery_ids?: unknown }).gallery_ids;
+  return galleries !== undefined && galleries !== null;
+}

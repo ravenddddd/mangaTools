@@ -28,6 +28,8 @@ import { placeChapters } from "./chapters";
 import { chaptersOf } from "./chapters-source";
 import { watchChapters } from "./chapters-write";
 import { settings } from "@/core/settings";
+import { changesGalleryImages } from "@/core/client";
+import { watchImageLists } from "@/core/store";
 import { markedInStore } from "@/core/store-bridge";
 import {
   fetchGallery,
@@ -55,7 +57,7 @@ let bulkClassName: string | null = null;
 let bulkOwnerClass: string | null = null;
 let panelInHand: HTMLElement | null = null;
 let renderedGalleryId: string | null = null;
-let pendingLoad: { id: string } | null = null;
+let pendingLoad: { id: string; refresh: boolean } | null = null;
 let createButton: {
   button: HTMLElement;
   listener: (event: Event) => void;
@@ -132,7 +134,12 @@ export function syncChaptersTab(): void {
 
   useChaptersTab.getState().reset();
   renderedGalleryId = null;
-  const load = { id };
+  loadChapters(id, false);
+}
+
+function loadChapters(id: string, refresh: boolean): void {
+  if (pendingLoad?.id === id) return;
+  const load = { id, refresh };
   pendingLoad = load;
   fetchGallery(id, pathOrder(), true)
     .then((answer) => {
@@ -141,16 +148,18 @@ export function syncChaptersTab(): void {
       // Another gallery, or another page, while that was in flight.
       if (galleryIdFromPath(window.location.pathname) !== id) return;
 
-      const chapters = chaptersOf(answer);
+      const state = useChaptersTab.getState();
+      if (refresh && state.inHand?.id !== id) return;
 
-      useChaptersTab.getState().setGallery({
+      const chapters = chaptersOf(answer);
+      state.setGallery({
         id,
         images: answer.images,
         pages: answer.pages,
         baseChapters: chapters,
         chapters: placeChapters(chapters, answer.pages),
       });
-      syncChaptersTab();
+      if (!refresh) syncChaptersTab();
     })
     .catch((e) => {
       if (pendingLoad !== load) return;
@@ -337,6 +346,14 @@ useChaptersTab.subscribe((state) => {
   const panel = panelInHand;
   if (!panel) return;
   toggleCreate(stashButtonBefore(panel), !editorsOpen(state));
+});
+
+watchImageLists(({ name, variables }) => {
+  if (!changesGalleryImages(name, variables?.input)) return;
+  const inHand = useChaptersTab.getState().inHand;
+  if (!inHand) return;
+  if (galleryIdFromPath(window.location.pathname) !== inHand.id) return;
+  loadChapters(inHand.id, true);
 });
 
 /** Updates the copy in hand from the list that was just written. */

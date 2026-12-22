@@ -26,6 +26,7 @@ import {
   watchPhysicalGrids,
 } from "../../src/features/physical/physical-grid";
 import { forgetsGridAfter } from "../../src/core/store";
+import { changesGalleryImages } from "../../src/core/client";
 import { settings } from "../../src/core/settings";
 import {
   type GalleryFileList,
@@ -642,6 +643,27 @@ describe("grid invalidation", () => {
       "a gallery save does not change membership"
     ).toBe(false);
     expect(forgetsGridAfter("TagUpdate"), "nor does a tag edit").toBe(false);
+    expect(changesGalleryImages("AddGalleryImages")).toBe(true);
+    expect(changesGalleryImages("RemoveGalleryImages")).toBe(true);
+    expect(changesGalleryImages("ImageDestroy")).toBe(true);
+    expect(
+      changesGalleryImages("ImageUpdate", { id: "1", title: "new" }),
+      "a metadata edit does not change membership"
+    ).toBe(false);
+    expect(
+      changesGalleryImages("ImageUpdate", { id: "1", gallery_ids: ["2"] }),
+      "assigning an image to galleries does"
+    ).toBe(true);
+    expect(
+      changesGalleryImages("BulkImageUpdate", {
+        ids: ["1"],
+        gallery_ids: { mode: "ADD", ids: ["2"] },
+      })
+    ).toBe(true);
+    expect(changesGalleryImages("BulkImageUpdate", { rating100: 50 })).toBe(
+      false
+    );
+    expect(changesGalleryImages("GalleryUpdate")).toBe(false);
   });
 
   it("tells every watcher, and a stopped one hears nothing", () => {

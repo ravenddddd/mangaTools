@@ -160,11 +160,16 @@ let watchedClient: MangaToolsApolloClient | null = null;
  * own writes go through the same wrapper and refresh through `refreshAfterWrite`
  * as before; a refresh they already asked for coalesces onto the same request.
  */
-let forgetPhysicalGridsForImages: (() => void) | null = null;
+export interface ImageListChange {
+  name: string;
+  variables: Record<string, unknown> | undefined;
+}
 
-/** Registered by the physical grid when it loads; called after an image delete */
-export function setPhysicalGridForgetter(next: () => void): void {
-  forgetPhysicalGridsForImages = next;
+const imageListWatchers = new Set<(change: ImageListChange) => void>();
+
+/** Runs `fn` after a mutation that changes image files or gallery membership succeeds */
+export function watchImageLists(fn: (change: ImageListChange) => void): void {
+  imageListWatchers.add(fn);
 }
 
 type GalleryUpdateOptions = Parameters<MangaToolsApolloClient["mutate"]>[0];
@@ -268,12 +273,19 @@ function installStoreRefresh(): void {
         () => {}
       );
     }
-    // An image deletion changes the gallery's files, which the physical grid
-    // cached: the list refetches without the images, but the grid would keep
-    // expanding the old file list until a full page reload.
+    // Image/membership changes invalidate caches built from the gallery's files:
+    // the physical grid's file list and the Chapters tab's page list.
     if (forgetsGridAfter(name)) {
       result.then(
-        () => forgetPhysicalGridsForImages?.(),
+        () => {
+          const change: ImageListChange = {
+            name: name || "",
+            variables: options.variables as Record<string, unknown> | undefined,
+          };
+          imageListWatchers.forEach((fn) => {
+            fn(change);
+          });
+        },
         () => {}
       );
     }

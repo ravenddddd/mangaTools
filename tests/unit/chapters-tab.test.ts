@@ -14,6 +14,7 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import {
   answers,
+  client,
   mutations,
   patches,
   queries,
@@ -26,6 +27,7 @@ import {
   forgetChaptersTab,
   syncChaptersTab,
 } from "../../src/features/chapters/chapters-tab";
+import { start } from "../../src/core/store";
 import { installToastBridge } from "../../src/ui/toast";
 import { settle, startReader } from "../support/reader";
 
@@ -436,6 +438,35 @@ describe("the Chapters tab", () => {
       '{"v":1,"chapters":[{"title":"A","files":["f1"],"images":["901"]},' +
         '{"title":"Beta","files":["f3","f4"],"images":["901","903"]}]}'
     );
+  });
+
+  it("reloads page numbers after images are added to the gallery", async () => {
+    start();
+    const wrapper = await openTab({
+      customFields: {
+        "plugin.mangaTools.chapters": JSON.stringify({
+          v: 1,
+          chapters: [{ title: "A", files: ["402"], images: ["402"] }],
+        }),
+      },
+    });
+    expect(rowTexts(wrapper).join(" ")).toContain("#2");
+
+    answers.readerGallery!.pages = [
+      { id: "401" },
+      { id: "inserted" },
+      ...IDS.slice(1).map((id) => ({ id })),
+    ];
+    await client.mutate({
+      mutation: { definitions: [{ name: { value: "AddGalleryImages" } }] },
+      variables: { input: {} },
+    });
+    await settle();
+
+    expect(
+      rowTexts(wrapper).join(" "),
+      "the chapter now starts at the third page"
+    ).toContain("#3");
   });
 
   it("keeps Stash's own rows mounted underneath and shows them after release", async () => {
