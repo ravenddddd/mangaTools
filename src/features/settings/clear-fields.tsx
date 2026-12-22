@@ -102,12 +102,22 @@ function queueClearTask(
     .then(() => true);
 }
 
-/** What the dialog shows once the count is in: per field, and the union */
+/** What the dialog shows once the count is in: gallery ids per field */
 export interface ClearFieldTotals {
-  /** Galleries carrying each field, by key */
-  counts: Record<string, number>;
-  /** Galleries carrying at least one of them — what a run would touch */
-  total: number;
+  /** Gallery ids carrying each field, by key */
+  ids: Record<string, string[]>;
+}
+
+/** Galleries carrying at least one of the chosen fields */
+export function clearFieldsTotal(
+  totals: ClearFieldTotals,
+  fields: string[]
+): number {
+  const galleries = new Set<string>();
+  for (const field of fields) {
+    for (const id of totals.ids[field] || []) galleries.add(id);
+  }
+  return galleries.size;
 }
 
 /**
@@ -125,24 +135,22 @@ export function scanQuery(): string {
   return "query { " + parts.join(" ") + " }";
 }
 
-/** Counts per field and their union; a missing field reads 0. */
+/** Gallery ids per field; a missing field is empty. */
 export function scanFrom(data: unknown): ClearFieldTotals {
   const answer = (data || {}) as Record<
     string,
     { galleries?: Array<{ id?: string | number }> } | undefined
   >;
-  const counts: Record<string, number> = {};
-  const union = new Set<string>();
+  const ids: Record<string, string[]> = {};
 
   CLEARABLE_FIELDS.forEach((field, index) => {
     const found = answer["f" + index]?.galleries || [];
-    counts[field] = found.length;
-    for (const gallery of found) {
-      if (gallery?.id !== undefined) union.add(String(gallery.id));
-    }
+    ids[field] = found
+      .filter((gallery) => gallery?.id !== undefined)
+      .map((gallery) => String(gallery.id));
   });
 
-  return { counts, total: union.size };
+  return { ids };
 }
 
 /** Loads the scan totals; null on failure. */
@@ -310,7 +318,7 @@ export function ClearFieldsSetting() {
             <p>
               <b>
                 {t("mangaTools.settings.maintenance.clearFields.total", {
-                  n: totals.total,
+                  n: clearFieldsTotal(totals, chosen),
                 })}
               </b>
             </p>
@@ -324,7 +332,9 @@ export function ClearFieldsSetting() {
                     id={"mangaTools-clear-" + field.split(".").pop()}
                     label={
                       fieldNameLabel(field) +
-                      (totals ? " (" + totals.counts[field] + ")" : "")
+                      (totals
+                        ? " (" + (totals.ids[field]?.length ?? 0) + ")"
+                        : "")
                     }
                     checked={chosen.indexOf(field) !== -1}
                     onChange={(next) => toggle(field, next)}

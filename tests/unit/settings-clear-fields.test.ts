@@ -14,6 +14,7 @@ import {
   CLEARABLE_FIELDS,
   CLEAR_FIELDS_TASK,
   ClearFieldsSetting,
+  clearFieldsTotal,
   clearTaskArgs,
   scanFrom,
   scanQuery,
@@ -77,10 +78,18 @@ describe("scanQuery and scanFrom", () => {
       f1: { galleries: [{ id: "2" }, { id: "3" }] },
       f2: { galleries: [] },
     });
-    expect(totals.counts[CLEARABLE_FIELDS[0]]).toBe(2);
-    expect(totals.counts[CLEARABLE_FIELDS[1]]).toBe(2);
-    expect(totals.counts[CLEARABLE_FIELDS[2]]).toBe(0);
-    expect(totals.total).toBe(3);
+    expect(totals.ids[CLEARABLE_FIELDS[0]]).toStrictEqual(["1", "2"]);
+    expect(totals.ids[CLEARABLE_FIELDS[1]]).toStrictEqual(["2", "3"]);
+    expect(totals.ids[CLEARABLE_FIELDS[2]]).toStrictEqual([]);
+    expect(
+      clearFieldsTotal(totals, [CLEARABLE_FIELDS[0]]),
+      "choosing one field counts only its galleries"
+    ).toBe(2);
+    expect(clearFieldsTotal(totals, [CLEARABLE_FIELDS[1]])).toBe(2);
+    expect(clearFieldsTotal(totals, [CLEARABLE_FIELDS[2]])).toBe(0);
+    expect(
+      clearFieldsTotal(totals, [CLEARABLE_FIELDS[0], CLEARABLE_FIELDS[1]])
+    ).toBe(3);
   });
 });
 
