@@ -4,11 +4,16 @@ import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
 import { Button, FormControl, Icon, cx, solidGlyph } from "@/native/stash";
-import { BUILTIN_SHOPS, type Shop } from "./shop-model";
+import { BUILTIN_SHOPS, canonicalDomains, type Shop } from "./shop-model";
 import { shopIconUrl, ShopIcon } from "./shops";
 import { ListInput } from "./shop-list-input";
 import { Tip } from "@/ui/tip";
-import { iconFromFile, type IconFailure, type IconRead } from "./shop-icons";
+import {
+  iconFromFile,
+  iconFromSite,
+  type IconFailure,
+  type IconRead,
+} from "./shop-icons";
 import type { RowIssues } from "./shop-draft";
 
 /**
@@ -102,6 +107,7 @@ export function AddShopMenu(props: {
 
 /** The message for each way reading or saving an icon can fail. */
 const ICON_ERROR_KEY: { [failure in IconFailure]: string } = {
+  fetch: "mangaTools.shopLinks.icon.fetchFailed",
   read: "mangaTools.shopLinks.icon.failed",
   upload: "mangaTools.shopLinks.icon.uploadFailed",
 };
@@ -124,6 +130,26 @@ export function ShopForm(props: {
   };
 
   React.useEffect(() => cancelUpload, []);
+
+  const startRead = (current: IconRead) => {
+    cancelUpload();
+    setIconError(null);
+    upload.current = current;
+    props.onIconPending?.(true);
+    current.promise.then((result) => {
+      if (upload.current !== current) return;
+      upload.current = null;
+      props.onIconPending?.(false);
+      if (!result) return;
+      if ("failure" in result) {
+        setIconError(result.failure);
+        return;
+      }
+      props.onChange((shop) => ({ ...shop, icon: result.icon }));
+    });
+  };
+
+  const domains = canonicalDomains(props.shop.domains);
 
   const Bootstrap = requirePluginApi().libraries.Bootstrap;
   const Form = Bootstrap?.Form;
@@ -248,6 +274,14 @@ export function ShopForm(props: {
           >
             {t("mangaTools.shopLinks.icon.pick")}
           </Button>
+          <Button
+            className="manga-tools-shop-icon-fetch"
+            variant="secondary"
+            disabled={domains.length === 0}
+            onClick={() => startRead(iconFromSite(domains))}
+          >
+            {t("mangaTools.shopLinks.icon.fetch")}
+          </Button>
           <input
             ref={fileInput}
             type="file"
@@ -258,22 +292,7 @@ export function ShopForm(props: {
               const file = input.files?.[0];
               input.value = "";
               if (!file) return;
-              cancelUpload();
-              setIconError(null);
-              const current = iconFromFile(file);
-              upload.current = current;
-              props.onIconPending?.(true);
-              current.promise.then((result) => {
-                if (upload.current !== current) return;
-                upload.current = null;
-                props.onIconPending?.(false);
-                if (!result) return;
-                if ("failure" in result) {
-                  setIconError(result.failure);
-                  return;
-                }
-                props.onChange((shop) => ({ ...shop, icon: result.icon }));
-              });
+              startRead(iconFromFile(file));
             }}
           />
           {src ? (

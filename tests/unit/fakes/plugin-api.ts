@@ -306,8 +306,13 @@ export const answers: {
   strict: boolean;
   /** Holds the reader's gallery query open while pending */
   holdReaderGallery: Promise<void> | null;
-  /** The output a `runPluginOperation` mutation answers with */
-  pluginOperation: unknown;
+  /**
+   * The output a `runPluginOperation` mutation answers with, or a function
+   * choosing it from the operation arguments.
+   */
+  pluginOperation:
+    | unknown
+    | ((args: { mode?: string; [key: string]: unknown }) => unknown);
 } = {
   galleries: [],
   pluginConfig: {},
@@ -578,8 +583,19 @@ export const client = {
     const text = textOf(options.mutation);
     mutations.push({ text, variables: options.variables });
     if (text.includes("runPluginOperation")) {
+      const args =
+        (
+          options.variables as
+            | { args?: { mode?: string; [key: string]: unknown } }
+            | undefined
+        )?.args ?? {};
       return Promise.resolve({
-        data: { runPluginOperation: answers.pluginOperation },
+        data: {
+          runPluginOperation:
+            typeof answers.pluginOperation === "function"
+              ? answers.pluginOperation(args)
+              : answers.pluginOperation,
+        },
       });
     }
     if (text.includes("configurePlugin")) {

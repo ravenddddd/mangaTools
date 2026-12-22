@@ -239,6 +239,21 @@ export function isValidDomain(raw: string): boolean {
 }
 
 /**
+ * Normalizes a shop's domain list to distinct usable hosts.
+ *
+ * @param domains - Raw domain strings from the editor
+ * @returns Normalized valid hosts, in order
+ */
+export function canonicalDomains(domains: string[]): string[] {
+  const out: string[] = [];
+  for (const raw of domains) {
+    const host = normalizeDomain(raw);
+    if (host && isValidHost(host) && !out.includes(host)) out.push(host);
+  }
+  return out;
+}
+
+/**
  * A pattern as a regular expression, or null when it does not compile.
  *
  * Both spellings are accepted: a bare source (`product_id[=/](…)`, which is what

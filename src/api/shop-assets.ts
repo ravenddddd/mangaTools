@@ -1,6 +1,6 @@
 /**
- * Shop icon files: uploading them through the Python backend and asking it to
- * prune files the saved shop list no longer references.
+ * Shop icon files: fetching a site icon, uploading it through the Python backend
+ * and asking it to prune files the saved shop list no longer references.
  *
  * The backend serves the plugin's `assets` directory and writes each upload under
  * `assets/shops/`, so the settings carry only an `asset:` path rather than the
@@ -13,6 +13,24 @@ import {
   shopAssetPathOf,
   type Shop,
 } from "@/features/shops/shop-model";
+
+/**
+ * Fetches a shop's site icon through the backend.
+ *
+ * @param domains - Normalized shop hostnames, tried in order
+ * @returns The fetched icon as a data URI
+ */
+export async function fetchShopIcon(domains: string[]): Promise<string> {
+  const result = await runPluginOp<{ dataUrl?: unknown } | null>({
+    mode: "icon.fetch",
+    domains,
+  });
+  const dataUrl = result?.dataUrl;
+  if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
+    throw new Error("the backend did not answer with an icon data URI");
+  }
+  return dataUrl;
+}
 
 /**
  * Uploads a data URI as a shop icon.

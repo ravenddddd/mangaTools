@@ -29,10 +29,10 @@ import { AddShopMenu, ShopForm } from "./shop-form";
 import { Button, Icon, cx, solidGlyph } from "@/native/stash";
 import { settings, type SettingsPatch } from "@/core/settings";
 import {
+  canonicalDomains,
   domainOwner,
   moveItem,
   nameTaken,
-  normalizeDomain,
   type Shop,
 } from "./shop-model";
 import { useSortable } from "@/ui/use-sortable";
@@ -222,9 +222,7 @@ export function ShopDialog(props: {
                 draftShops.map((shop) => ({
                   name: shop.name.trim(),
                   icon: shop.icon,
-                  domains: shop.domains
-                    .map(normalizeDomain)
-                    .filter((domain) => domain !== ""),
+                  domains: canonicalDomains(shop.domains),
                   regexes: shop.regexes.map((source) => source.trim()),
                 }))
               );

@@ -12,6 +12,7 @@ import { saveSettings } from "../../src/core/settings/sync";
 import { ShopsSetting } from "../../src/features/shops/shop-editor";
 import { builtinShops, type Shop } from "../../src/features/shops/shop-model";
 import {
+  fetchShopIcon,
   pruneShopIcons,
   shopIconPaths,
   uploadShopIcon,
@@ -51,6 +52,31 @@ describe("shop icon URLs", () => {
     ).toBe("");
     expect(shopIconUrl(shop("Example", "asset:shops/uploaded-a.png"), "")).toBe(
       ""
+    );
+  });
+});
+
+describe("fetching a shop icon", () => {
+  it("runs the backend operation with the shop domains", async () => {
+    answers.pluginOperation = {
+      dataUrl: "data:image/png;base64,FETCHED",
+    };
+    await expect(fetchShopIcon(["dlsite.com", "www.dlsite.com"])).resolves.toBe(
+      "data:image/png;base64,FETCHED"
+    );
+    expect(mutations[0].variables).toStrictEqual({
+      plugin_id: "mangaTools",
+      args: {
+        mode: "icon.fetch",
+        domains: ["dlsite.com", "www.dlsite.com"],
+      },
+    });
+  });
+
+  it("rejects an answer that is not an image data URI", async () => {
+    answers.pluginOperation = { dataUrl: "https://example.test/icon.png" };
+    await expect(fetchShopIcon(["dlsite.com"])).rejects.toThrow(
+      /icon data URI/
     );
   });
 });

@@ -21,6 +21,7 @@ MODES: dict[str, tuple[str, str]] = {
     "task": ("backend.ops.tasks", "run"),
     "asset.upload": ("backend.ops.assets", "upload"),
     "asset.prune": ("backend.ops.assets", "prune"),
+    "icon.fetch": ("backend.ops.site_icon", "fetch"),
 }
 
 

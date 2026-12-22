@@ -89,6 +89,9 @@ function pendingIconUpload() {
       reader.onload?.();
       image?.onerror?.();
     },
+    finishImage() {
+      image?.onload?.();
+    },
   };
 }
 
@@ -237,6 +240,74 @@ describe("a shop icon being read", () => {
       mutations,
       "a cancelled upload never reaches the backend"
     ).toHaveLength(0);
+  });
+
+  it("fetches the site icon and stores it as an asset", async () => {
+    answers.pluginOperation = (args: { mode?: string }) =>
+      args.mode === "icon.fetch"
+        ? { dataUrl: "data:image/png;base64,FETCHED" }
+        : { path: "shops/uploaded-icon.png" };
+    const upload = pendingIconUpload();
+    const saved: Shop[][] = [];
+    const container = openEditor((shops) => saved.push(shops));
+    fireEvent.click(
+      container.querySelector(".manga-tools-shop-icon-fetch") as HTMLElement
+    );
+    await act(async () => {
+      await settle();
+    });
+    await act(async () => {
+      upload.finishImage();
+      await settle();
+    });
+    fireEvent.click(
+      container.querySelector(".modal-footer .btn-primary") as HTMLElement
+    );
+    expect(saved).toHaveLength(1);
+    expect(saved[0][0].icon).toBe("asset:shops/uploaded-icon.png");
+    expect(mutations.map((entry) => entry.variables as unknown)).toStrictEqual([
+      {
+        plugin_id: "mangaTools",
+        args: { mode: "icon.fetch", domains: ["dlsite.com"] },
+      },
+      {
+        plugin_id: "mangaTools",
+        args: {
+          mode: "asset.upload",
+          kind: "shop",
+          data: "data:image/png;base64,ICON",
+        },
+      },
+    ]);
+  });
+
+  it("reports a site icon fetch failure and keeps the existing icon", async () => {
+    settings.shops = [
+      {
+        name: "Example",
+        icon: "asset:shops/uploaded-old.png",
+        domains: ["example.com"],
+        regexes: [],
+      },
+    ];
+    answers.failMutations = true;
+    pendingIconUpload();
+    const saved: Shop[][] = [];
+    const container = openEditor((shops) => saved.push(shops));
+    fireEvent.click(
+      container.querySelector(".manga-tools-shop-icon-fetch") as HTMLElement
+    );
+    await act(async () => {
+      await settle();
+    });
+
+    expect(container.textContent).toContain(
+      "Could not fetch an icon from that site"
+    );
+    fireEvent.click(
+      container.querySelector(".modal-footer .btn-primary") as HTMLElement
+    );
+    expect(saved[0][0].icon).toBe("asset:shops/uploaded-old.png");
   });
 
   it("disables Save until the icon is in the draft", async () => {
