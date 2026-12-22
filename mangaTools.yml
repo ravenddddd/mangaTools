@@ -6,12 +6,10 @@
 # the two halves of the plugin and the modules they share inlined into it by
 # esbuild (see build.mjs), so there is no load order to get wrong.
 #
-# Both halves' settings live here, in Stash's own configuration, and both are
-# written by the settings page this plugin draws for itself. What is *not* here is
-# how the reader is set up — one page or two, the fade, the cover on its own — which
-# belongs beside the lightbox options it sits with; that half's settings are stored
-# as one JSON string in `readerSettings` below, so that every browser reads the same
-# way. See src/core/settings/reader.ts.
+# Settings live in the plugin's own configuration record, not in this manifest:
+# defaults and keys are in src/core/settings/settings.json and the reader's
+# defaults in src/core/settings/reader.ts. The settings page this plugin draws
+# writes them for both halves, so every browser reads the same values.
 name: Manga Tools
 description: Manga library tools for Stash, with fields, shop links, chapters, physical-page reading and a configurable single, double or scroll reader.
 # Shown as the link button beside the plugin in Settings → Plugins.
