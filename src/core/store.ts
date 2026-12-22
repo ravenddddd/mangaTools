@@ -355,58 +355,38 @@ function installStoreRefresh(): void {
 }
 
 /**
- * A Gallery's custom_fields is the GraphQL Map scalar, and a single key cannot
- * be projected out of it. So we filter for galleries that have this plugin's
- * field and fetch the whole map, then keep it in memory.
- *
- * **One query per field, and only one field is asked for.** The gallery set that
- * matters is the marked one — that is the set the store is a gate for — and a
- * marked gallery's custom_fields carries its language and its censorship as well,
- * so the one query answers all three questions (see refresh). Filtering on the
- * other fields would add galleries that are not manga, which is exactly what the
- * store must not hold.
- *
- * Two of these could not be combined anyway: `OR` is singular in the schema
- * (`OR: GalleryFilterType`), not an array, and several criteria inside the
- * custom_fields array are ANDed, so listing two fields would mean "has both".
- * The map is keyed by field name so that a second one can be added as its own
- * query, merged by gallery id — nothing does that today.
- *
- * The query spells its field name exactly. Asking for the case variants in one
- * query is impossible for the same reason, so one spelling per field is a hard
- * constraint, guaranteed by the dropdown that writes it. Reads and writes remain
- * case-insensitive (pickField, setField), so a key that has drifted in
- * case is still found and corrected on the next write — but a gallery whose key
- * drifted is not matched by this query, and so is missing from the map until
- * something writes it once.
+ * The one query behind the store: every gallery carrying the manga mark, with its
+ * whole custom_fields map and urls. `custom_fields` is a GraphQL Map scalar, so a
+ * single key cannot be projected out; filtering by mark gives the rest as well.
  */
-const QUERIES: { [field: string]: unknown } = {};
+let mapQuery: unknown = null;
 
-function getQuery(field: string): unknown {
-  if (QUERIES[field]) return QUERIES[field];
-
-  QUERIES[field] = gqlDoc(
-    [
-      "query MangaToolsMap {",
-      "  findGalleries(",
-      "    gallery_filter: {",
-      '      custom_fields: [{ field: "' + field + '", modifier: NOT_NULL }]',
-      "    }",
-      "    filter: { per_page: -1 }",
-      "  ) {",
-      "    count",
-      "    galleries {",
-      "      id",
-      "      custom_fields",
-      "      urls",
-      "    }",
-      "  }",
-      "}",
-    ].join("\n"),
-    "build the query"
-  );
-
-  return QUERIES[field];
+function mapQueryDoc(): unknown {
+  if (!mapQuery) {
+    mapQuery = gqlDoc(
+      [
+        "query MangaToolsMap {",
+        "  findGalleries(",
+        "    gallery_filter: {",
+        '      custom_fields: [{ field: "' +
+          MANGA_FIELD_NAME +
+          '", modifier: NOT_NULL }]',
+        "    }",
+        "    filter: { per_page: -1 }",
+        "  ) {",
+        "    count",
+        "    galleries {",
+        "      id",
+        "      custom_fields",
+        "      urls",
+        "    }",
+        "  }",
+        "}",
+      ].join("\n"),
+      "build the query"
+    );
+  }
+  return mapQuery;
 }
 
 /** What one query above returns, as far as this plugin cares */
@@ -466,9 +446,8 @@ function refresh(): Promise<unknown> {
   // this plugin its language and its censorship value as well — and a gallery
   // without the mark is in nobody's answer, which is what makes the store itself
   // the gate: everything drawn from it appears only on galleries that are manga.
-  const fields = [MANGA_FIELD_NAME];
-  const queries = fields.map(getQuery);
-  if (queries.some((q) => !q)) return Promise.resolve();
+  const query = mapQueryDoc();
+  if (!query) return Promise.resolve();
 
   // No client, no answer — and the store stays null, which is the honest thing
   // for it to say. The next refresh tries again.
@@ -484,29 +463,24 @@ function refresh(): Promise<unknown> {
   // unsaved typing is thrown away". The store here is this plugin's own, and
   // nothing else reads that copy.
   const generation = storeGeneration;
-  inFlight = Promise.all(
-    queries.map((query) =>
-      client.query({ query: query, fetchPolicy: "no-cache" })
-    )
-  )
-    .then((results) => {
+  inFlight = client
+    .query({ query, fetchPolicy: "no-cache" })
+    .then((res) => {
       if (generation !== storeGeneration) return;
       const next: Map<string, CustomFieldsMap> = new Map();
       const urlsNext: Map<string, string[]> = new Map();
-      results.forEach((res) => {
-        const data = res?.data;
-        const result = data
-          ? (data.findGalleries as GalleriesPayload | undefined)
-          : undefined;
-        const galleries = result?.galleries || [];
+      const data = res?.data;
+      const result = data
+        ? (data.findGalleries as GalleriesPayload | undefined)
+        : undefined;
+      const galleries = result?.galleries || [];
 
-        galleries.forEach((g) => {
-          if (g.custom_fields) next.set(String(g.id), g.custom_fields);
-          urlsNext.set(
-            String(g.id),
-            (g.urls || []).map((url) => String(url))
-          );
-        });
+      galleries.forEach((g) => {
+        if (g.custom_fields) next.set(String(g.id), g.custom_fields);
+        urlsNext.set(
+          String(g.id),
+          (g.urls || []).map((url) => String(url))
+        );
       });
 
       if (storeDiffers(next, urlsNext)) {
