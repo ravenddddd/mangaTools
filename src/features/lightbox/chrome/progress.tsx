@@ -239,7 +239,6 @@ interface ProgressView {
   vertical: boolean;
   verticalShift: number;
   rtl: boolean;
-  fraction: number;
   trackWidth: string | undefined;
   nodes: ProgressNode[];
   label: Bubble | null;
@@ -265,11 +264,18 @@ const alongFraction = (
   fraction: number,
   rtl: boolean
 ): number => (!vertical && rtl ? 1 - fraction : fraction);
-const alongStyle = (vertical: boolean, fraction: number, rtl: boolean) =>
+const alongStyle = (
+  vertical: boolean,
+  fraction: number,
+  rtl: boolean
+): { top?: string; left?: string } =>
   vertical
     ? { top: pct(fraction) }
     : { left: pct(alongFraction(vertical, fraction, rtl)) };
-const lengthStyle = (vertical: boolean, fraction: number) =>
+const lengthStyle = (
+  vertical: boolean,
+  fraction: number
+): { height?: string; width?: string } =>
   vertical ? { height: pct(fraction) } : { width: pct(fraction) };
 
 const ProgressTicks = React.memo(function ProgressTicks(props: {
@@ -305,6 +311,14 @@ const ProgressBar = React.memo(function ProgressBar(props: ProgressView) {
   const setTrack = React.useCallback((node: HTMLDivElement | null) => {
     trackRef.current = node;
     track = node;
+  }, []);
+
+  const setReadFill = React.useCallback((node: HTMLDivElement | null) => {
+    readFill = node;
+  }, []);
+
+  const setThumb = React.useCallback((node: HTMLDivElement | null) => {
+    thumbEl = node;
   }, []);
 
   const label = props.label;
@@ -364,19 +378,13 @@ const ProgressBar = React.memo(function ProgressBar(props: ProgressView) {
         onPointerDown={onPointerDown}
         onPointerMove={onTouchOverBar}
       >
-        <div
-          className={CLASS_READ}
-          style={lengthStyle(props.vertical, props.fraction)}
-        />
+        <div ref={setReadFill} className={CLASS_READ} />
         <ProgressTicks
           vertical={props.vertical}
           rtl={props.rtl}
           nodes={props.nodes}
         />
-        <div
-          className={CLASS_THUMB}
-          style={alongStyle(props.vertical, props.fraction, props.rtl)}
-        />
+        <div ref={setThumb} className={CLASS_THUMB} />
         <div
           ref={labelRef}
           className={CLASS_LABEL}
@@ -438,6 +446,11 @@ let idle: number | null = null;
 let lastWidth = 0;
 let verticalShift = 0;
 let verticalGap: number | null = null;
+let readFill: HTMLElement | null = null;
+let thumbEl: HTMLElement | null = null;
+let cancelScrollFrame: (() => void) | null = null;
+let chapterKeySource: MangaReaderPlacedChapter[] | null = null;
+let chapterKey = "";
 
 /**
  * Whether the bar was asked for while there was nothing to draw it at.
@@ -519,6 +532,8 @@ export function removeProgress(lightbox: Element): void {
   owner = null;
   bar = null;
   track = null;
+  readFill = null;
+  thumbEl = null;
   drawn = null;
   nodeList = [];
   widthStyle = undefined;
@@ -544,6 +559,8 @@ export function removeProgress(lightbox: Element): void {
   owed = false;
   verticalShift = 0;
   verticalGap = null;
+  chapterKeySource = null;
+  chapterKey = "";
 }
 
 /**
@@ -598,12 +615,59 @@ export function progressScrubbing(): boolean {
   return pointer !== null;
 }
 
-/** Draws the vertical bar from the column's current scroll offset */
-export function refreshScrollProgress(): void {
-  if (!latest || !vertical() || progressScrubbing()) return;
+function cancelScheduledScroll(): void {
+  cancelScrollFrame?.();
+  cancelScrollFrame = null;
+}
+
+function paintFraction(fraction: number): void {
+  if (!latest) return;
+  const vertical = latest.vertical === true;
+  if (readFill) {
+    const length = lengthStyle(vertical, fraction);
+    readFill.style.width = length.width ?? "";
+    readFill.style.height = length.height ?? "";
+  }
+  if (thumbEl) {
+    const along = alongStyle(vertical, fraction, latest.rtl === true);
+    thumbEl.style.top = along.top ?? "";
+    thumbEl.style.left = along.left ?? "";
+  }
+  if (drawn) drawn.fraction = fraction;
+}
+
+function pendingScrollFraction(): number | undefined {
+  if (!latest || !vertical() || progressScrubbing()) return undefined;
   const fraction = latest.column?.fraction();
-  if (fraction === undefined || fraction === drawn?.fraction) return;
-  update(latest, fraction);
+  if (fraction === undefined || fraction === drawn?.fraction) return undefined;
+  return fraction;
+}
+
+/**
+ * Draws the vertical bar from the column's current scroll offset.
+ *
+ * Position updates go straight to the handle and read fill on the next frame,
+ * leaving React for discrete state such as waking the bar.
+ */
+export function refreshScrollProgress(): void {
+  if (cancelScrollFrame || pendingScrollFraction() === undefined) return;
+
+  const run = (): void => {
+    cancelScrollFrame = null;
+    const current = pendingScrollFraction();
+    if (current === undefined) return;
+    paintFraction(current);
+    const wasAsleep = asleep;
+    wake();
+    if (asleep !== wasAsleep) redraw();
+  };
+  if (typeof window.requestAnimationFrame === "function") {
+    const id = window.requestAnimationFrame(run);
+    cancelScrollFrame = () => window.cancelAnimationFrame(id);
+  } else {
+    const id = window.setTimeout(run, 16);
+    cancelScrollFrame = () => window.clearTimeout(id);
+  }
 }
 
 /**
@@ -668,13 +732,22 @@ function place(parent: Element): void {
   else parent.appendChild(host);
 }
 
+/** The chapter key for comparison, recomputed only when the list reference changes */
+function chaptersKey(chapters: MangaReaderPlacedChapter[]): string {
+  if (chapters.length === 0) return "";
+  if (chapters === chapterKeySource) return chapterKey;
+  chapterKeySource = chapters;
+  chapterKey = chapters.map((c) => c.at + ":" + c.title).join("|");
+  return chapterKey;
+}
+
 /** Derives the bar's view from a state and hands it to React */
-function update(state: ProgressState, scrollFraction?: number): void {
+function update(state: ProgressState): void {
   if (!root) return;
 
   const pageFraction = state.column?.pageFraction ?? pageFractions(state.total);
   const key =
-    state.chapters.map((c) => c.at + ":" + c.title).join("|") +
+    chaptersKey(state.chapters) +
     (state.column ? ":" + state.column.layoutKey() : "");
   if (!drawn || drawn.nodes !== key || drawn.total !== state.total) {
     nodeList = progressNodes(state.chapters, state.total, pageFraction);
@@ -702,9 +775,9 @@ function update(state: ProgressState, scrollFraction?: number): void {
     widthStyle = lastWidth > 0 ? Math.round(lastWidth) + "px" : undefined;
   }
 
-  const settled =
-    scrollFraction ??
-    (state.column ? state.column.fraction() : pageFraction(state.at));
+  const settled = state.column
+    ? state.column.fraction()
+    : pageFraction(state.at);
   const fraction = pointer === null ? settled : pointer;
 
   const moved =
@@ -755,7 +828,6 @@ function update(state: ProgressState, scrollFraction?: number): void {
         vertical={state.vertical}
         verticalShift={verticalShift}
         rtl={state.rtl}
-        fraction={fraction}
         trackWidth={widthStyle}
         nodes={nodeList}
         label={bubble}
@@ -765,6 +837,7 @@ function update(state: ProgressState, scrollFraction?: number): void {
       />
     );
   });
+  paintFraction(fraction);
 }
 
 /**
@@ -907,6 +980,7 @@ function stopTimers(): void {
   if (idle !== null) window.clearTimeout(idle);
   idle = null;
   cancelPending();
+  cancelScheduledScroll();
 }
 
 function sendSeek(page: number): void {
