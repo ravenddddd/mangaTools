@@ -179,6 +179,28 @@ describe("the gallery read", () => {
     ).toBe(1);
   });
 
+  it("cancels a pending screen reveal when switching to the column", async () => {
+    const world = await startReader({ galleryId: "88", ids: IDS, at: 1 });
+    const container = world.container as HTMLElement;
+    holdImages();
+    press("ArrowRight");
+    (
+      world.box.lightbox.querySelector("#manga-reader-scroll") as HTMLElement
+    ).click();
+    await settle();
+    releaseImages();
+    await settle(350);
+
+    expect(container.classList.contains("is-scroll")).toBe(true);
+    expect(
+      container.querySelector(".manga-reader-screen"),
+      "the pending screen does not replace the column rows"
+    ).toBeNull();
+    expect(
+      container.querySelectorAll(".manga-reader-scroll-page").length
+    ).toBeGreaterThan(0);
+  });
+
   it("matches a paged carousel in the full list's order", async () => {
     const world = await startReader({
       galleryId: "85",

@@ -567,7 +567,7 @@ export function ensureColumn(
   ensureContainer(lightbox);
   if (!reader.container) return;
   reader.opening = false;
-  clearScreenAnimation();
+  cancelPendingScreen();
 
   reader.container.classList.remove(CLASS_SIDE_LEFT, CLASS_SIDE_RIGHT);
   reader.container.classList.add(CLASS_SCROLL);
@@ -595,7 +595,6 @@ export function ensureColumn(
     built = true;
     // Nothing to wait for: every row's height comes from the page's own shape, so the
     // column is complete the moment it is built.
-    reader.awaiting = -1;
     // A fresh column at the size the pages fit at, like a fresh screen: the zoom is
     // this reader's for as long as they are reading, and coming back to the mode is
     // not asking for the last one. Here rather than above, because this runs on every
@@ -938,6 +937,13 @@ function clearRevealTimer(): void {
   revealTimer = null;
 }
 
+function cancelPendingScreen(): void {
+  reader.drawGeneration += 1;
+  clearRevealTimer();
+  reader.awaiting = -1;
+  clearScreenAnimation();
+}
+
 /**
  * Draws one screen, and warms the pages either side of it.
  *
@@ -964,9 +970,7 @@ export function draw(
 
   // A fresh draw supersedes any wait in flight: whatever was being waited for is
   // not what is being drawn now. See `awaiting` for what the wait is for.
-  reader.awaiting = -1;
-  clearRevealTimer();
-  clearScreenAnimation();
+  cancelPendingScreen();
 
   // In reading order: the earlier page first in the DOM. The stylesheet leaves it
   // in that order for `.is-ltr` and reverses the pair for right-to-left reading,
@@ -983,7 +987,7 @@ export function draw(
     return image;
   });
 
-  const mine = ++reader.drawGeneration;
+  const mine = reader.drawGeneration;
   let revealed = false;
   const reveal = (): void => {
     // Superseded by a later turn, or the mode went off while waiting.
@@ -1146,12 +1150,9 @@ export function screenNow(gallery: MangaReaderGallery): number {
 export function deactivate(): void {
   lastSync = null;
   cancelGestures();
-  clearRevealTimer();
-  clearScreenAnimation();
+  cancelPendingScreen();
   releasePageCurlResources();
   preloaded.clear();
-  reader.drawGeneration += 1;
-  reader.awaiting = -1;
   removeColumn();
 
   if (reader.clickRoot) {
