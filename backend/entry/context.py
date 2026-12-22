@@ -20,6 +20,3 @@ class Ctx:
 
     def arg(self, key: str, default: Any = "") -> Any:
         return self.input.arg(key, default)
-
-    def raw_arg(self, key: str, default: Any = None) -> Any:
-        return self.input.raw_arg(key, default)

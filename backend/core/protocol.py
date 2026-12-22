@@ -22,15 +22,7 @@ class PluginInput:
     def mode(self) -> str:
         return str(self._args.get("mode", "") or "")
 
-    @property
-    def server_connection(self) -> dict[str, Any]:
-        value = self._fragment.get("server_connection", {}) or {}
-        return value if isinstance(value, dict) else {}
-
     def arg(self, key: str, default: Any = "") -> Any:
-        return self._args.get(key, default)
-
-    def raw_arg(self, key: str, default: Any = None) -> Any:
         return self._args.get(key, default)
 
 
@@ -55,14 +47,3 @@ def emit_result(value: Any) -> None:
 
 def emit_error(message: str) -> None:
     emit({"error": message})
-
-
-def safe_text(value: Any) -> Any:
-    """Replace lone surrogates a code-page decode may have left in a string."""
-    if not isinstance(value, str):
-        return value
-    try:
-        value.encode("utf-8")
-        return value
-    except UnicodeEncodeError:
-        return value.encode("utf-8", "replace").decode("utf-8")
