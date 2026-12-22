@@ -117,7 +117,7 @@ export const useChaptersTab = create<ChaptersTabStore>((set, get) => ({
   },
 
   beginWrite() {
-    set({ busy: true });
+    set({ busy: true, validationError: "" });
   },
 
   finishWrite(galleryId) {

@@ -37,6 +37,11 @@ export function ChapterForm(props: {
   const dirty = title !== form.initialTitle || index !== form.initialIndex;
   const errorText = error ? t(error) : "";
 
+  const clearError = (): void => {
+    const state = useChaptersTab.getState();
+    if (state.validationError) state.setValidationError("");
+  };
+
   return (
     <form noValidate onSubmit={(event) => event.preventDefault()}>
       <div className="form-container px-3">
@@ -53,9 +58,10 @@ export function ChapterForm(props: {
               placeholder={t("native.title")}
               value={title}
               disabled={busy}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                setTitle(event.currentTarget.value)
-              }
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                setTitle(event.currentTarget.value);
+                clearError();
+              }}
             />
             <div className="invalid-feedback" />
           </div>
@@ -77,9 +83,10 @@ export function ChapterForm(props: {
               placeholder={t("native.image_index")}
               value={index}
               disabled={busy}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                setIndex(event.currentTarget.value)
-              }
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                setIndex(event.currentTarget.value);
+                clearError();
+              }}
             />
             <PagePreview gallery={gallery} value={index} />
             <div className="invalid-feedback">{errorText}</div>

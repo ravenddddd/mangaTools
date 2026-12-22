@@ -100,6 +100,11 @@ const rowTexts = (wrapper: HTMLElement) =>
 const galleryReads = () =>
   queries.filter((query) => query.text.includes("MangaReaderGallery")).length;
 
+const saveButton = () =>
+  [...document.querySelectorAll("form button")].find((button) =>
+    (button.textContent || "").includes("Save")
+  ) as HTMLElement;
+
 async function openTab(
   options: {
     customFields?: { [key: string]: string };
@@ -168,6 +173,26 @@ describe("the Chapters tab", () => {
     const rows = rowTexts(wrapper);
     expect(rows.length, "one row per chapter").toBe(2);
     expect(rows.join(" "), "named as the list names them").toContain("開幕");
+  });
+
+  it("clears validation errors when the form input is corrected", async () => {
+    const wrapper = await openTab({
+      customFields: {
+        "plugin.mangaTools.chapters": JSON.stringify({ v: 1, chapters: [] }),
+      },
+    });
+    fireEvent.click(wrapper.querySelector("button.btn") as HTMLElement);
+    const pageInput = document.querySelector("#image_index") as HTMLElement;
+    fireEvent.change(pageInput, { target: { value: "99" } });
+    fireEvent.click(saveButton());
+    const error = () =>
+      document.querySelector(
+        ".manga-reader-chapter-page .invalid-feedback"
+      ) as HTMLElement;
+    expect(error().textContent, "an invalid page shows an error").not.toBe("");
+
+    fireEvent.change(pageInput, { target: { value: "2" } });
+    expect(error().textContent, "correcting the page clears it").toBe("");
   });
 
   it("waits until the Chapters tab is shown before reading or taking over", async () => {
@@ -343,10 +368,7 @@ describe("the Chapters tab", () => {
         target: { value: "Stash edited" },
       }
     );
-    const save = [...document.querySelectorAll("form button")].find((button) =>
-      (button.textContent || "").includes("Save")
-    ) as HTMLElement;
-    fireEvent.click(save);
+    fireEvent.click(saveButton());
     await settle(20);
 
     const write = mutations.find((mutation) =>
@@ -461,10 +483,7 @@ describe("the Chapters tab", () => {
       'input[name="title"]'
     ) as HTMLInputElement;
     fireEvent.change(title, { target: { value: "Beta" } });
-    const save = [...document.querySelectorAll("form button")].find((button) =>
-      (button.textContent || "").includes("Save")
-    ) as HTMLElement;
-    fireEvent.click(save);
+    fireEvent.click(saveButton());
     await settle(20);
 
     const write = mutations.find((mutation) =>
