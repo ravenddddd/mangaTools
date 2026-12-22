@@ -19,6 +19,7 @@ import {
   settle,
   startReader,
 } from "../support/reader";
+import { MAX_REINSERTS } from "../../src/features/lightbox/reader";
 import { reader } from "../../src/features/lightbox/reader-state";
 import { askAboutImage } from "../../src/features/lightbox/reader-gallery";
 
@@ -67,6 +68,47 @@ describe("a container React removes", () => {
       "under the display"
     ).toBe(true);
     expect(drawn().length, "and the screen is still drawn").toBe(1);
+  });
+});
+
+describe("a container React keeps removing", () => {
+  it("turns the reader off once instead of recreating it forever", async () => {
+    const errors: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+      errors.push(args.map(String).join(" "));
+    });
+    const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
+
+    for (let removed = 0; removed <= MAX_REINSERTS; removed++) {
+      container()?.remove();
+      await settle(15);
+    }
+
+    expect(
+      container(),
+      "the reader stops putting its container back"
+    ).toBeNull();
+    expect(reader.reinserts, "the limit is not passed again").toBe(
+      MAX_REINSERTS + 1
+    );
+    expect(
+      world.box.lightbox.classList.contains("manga-reader-takeover"),
+      "the abandoned lightbox is left to Stash"
+    ).toBe(false);
+    const logged = errors.filter((line) => /keeps removing/.test(line));
+    expect(logged.length, "it says why once").toBe(1);
+
+    const before = errors.length;
+    document.body.appendChild(document.createElement("span"));
+    await settle(15);
+    expect(container()).toBeNull();
+    expect(
+      world.box.lightbox.classList.contains("manga-reader-takeover"),
+      "later DOM changes do not claim it again"
+    ).toBe(false);
+    expect(errors.length, "and stops reacting to further DOM changes").toBe(
+      before
+    );
   });
 });
 

@@ -142,10 +142,13 @@ export function step(silent = false): void {
     reader.shownAt = -1;
     reader.place = -1;
     reader.reinserts = 0;
+    reader.abandoned = false;
     reader.logged = false;
     reader.handedFor = null;
     reader.opening = true;
   }
+
+  if (reader.abandoned) return;
 
   const wantedId = galleryOf(lightbox);
   if (!wantedId) return;

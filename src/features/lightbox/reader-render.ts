@@ -125,6 +125,7 @@ function applySide(
 export function sync(lightbox: Element, silent = false): void {
   const gallery = current();
   if (!gallery) return;
+  if (reader.abandoned) return;
 
   // A lightbox that is fetching or swapping shows a spinner *instead of* its header
   // and its carousel, and that is not a lightbox this plugin cannot follow — it is one
@@ -420,6 +421,7 @@ export function ensureContainer(lightbox: Element): void {
         "[mangaReader] the lightbox keeps removing the reader's container — " +
           "turning the spread view off rather than fighting it"
       );
+      reader.abandoned = true;
       deactivate();
       return;
     }
@@ -1117,6 +1119,7 @@ export function deactivate(): void {
 }
 
 export function closeLightbox(): void {
+  reader.abandoned = false;
   reader.handedFor = null;
   reader.place = -1;
   reader.startPlace = -1;

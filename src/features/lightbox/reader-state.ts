@@ -85,6 +85,8 @@ export const reader = {
    */
   awaiting: -1,
   reinserts: 0,
+  /** This lightbox was given up on after repeated container removals */
+  abandoned: false,
   logged: false,
   /** The lightbox whose clicks this plugin is listening to, if any. See watchClicks. */
   clickRoot: null as Element | null,
