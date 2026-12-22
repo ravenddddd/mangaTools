@@ -410,7 +410,11 @@ describe("removing a value across a selection", () => {
     });
   });
 
-  it("clears raw when a translation group is typed", async () => {
+  it.each([
+    true,
+    false,
+  ])("clears raw when a translation group is typed (original shown: %s)", async (showOriginal) => {
+    settings.fieldOriginal = showOriginal;
     await openFor(
       ["1"],
       [

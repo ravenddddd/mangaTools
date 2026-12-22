@@ -408,7 +408,7 @@ export function BulkFieldsRow() {
   const updateGroup = (next: typeof bulkState.group) => {
     edit(() => {
       bulkState.group = next;
-      if (next?.kind === "set" && showOriginal) bulkState.original = "notRaw";
+      if (next?.kind === "set") bulkState.original = "notRaw";
     });
   };
 
