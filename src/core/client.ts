@@ -46,8 +46,16 @@ export function operationName(document: unknown): string {
  * own settings write — are the ones that must *not* refresh, and a test that can
  * only count live queries is too noisy to tell them apart.
  */
-export function refreshesStoreAfter(name: string | null): boolean {
-  return name === "GalleryUpdate" || name === "GalleriesUpdate";
+export function refreshesStoreAfter(
+  name: string | null,
+  variables?: Record<string, unknown>
+): boolean {
+  if (name === "GalleriesUpdate") return true;
+  if (name !== "GalleryUpdate") return false;
+  const input = variables?.input;
+  if (!input || typeof input !== "object") return false;
+  const fields = input as { custom_fields?: unknown; urls?: unknown };
+  return fields.custom_fields !== undefined || fields.urls !== undefined;
 }
 
 const GRID_INVALIDATING = new Set([

@@ -321,7 +321,12 @@ function installStoreRefresh(): void {
         () => {}
       );
     }
-    if (refreshesStoreAfter(name)) {
+    if (
+      refreshesStoreAfter(
+        name,
+        prepared.options.variables as Record<string, unknown> | undefined
+      )
+    ) {
       result.then(
         () => refreshAfterWrite(),
         // A rejected save heard nothing from the server; refreshing would ask

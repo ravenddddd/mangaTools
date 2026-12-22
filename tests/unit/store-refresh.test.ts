@@ -73,12 +73,31 @@ describe("a mutation Stash made itself", () => {
     await settle();
     const before = reads();
 
-    await mutate("GalleryUpdate");
+    await mutate("GalleryUpdate", { id: "1", custom_fields: { full: {} } });
 
     expect(
       reads(),
       "the badges, the details block and the shop row all read this store"
     ).toBeGreaterThan(before);
+  });
+
+  it("does not refetch for rating or organized edits that leave fields alone", async () => {
+    await settle();
+    const before = reads();
+
+    await mutate("GalleryUpdate", { id: "1", rating100: 80 });
+    await mutate("GalleryUpdate", { id: "1", organized: true });
+
+    expect(reads(), "neither field is stored by this plugin").toBe(before);
+  });
+
+  it("refetches when a GalleryUpdate changes urls", async () => {
+    await settle();
+    const before = reads();
+
+    await mutate("GalleryUpdate", { id: "1", urls: ["https://shop.test/1"] });
+
+    expect(reads()).toBeGreaterThan(before);
   });
 
   it("does not refetch for a write that cannot change the map", async () => {
