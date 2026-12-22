@@ -30,6 +30,7 @@ import {
   ORIGINAL_FIELD_NAME,
   TRANSLATION_GROUP_FIELD_NAME,
   pickField,
+  setField,
   translationGroupOf,
 } from "./fields";
 import { normalizeCensorship } from "./censorship";
@@ -153,15 +154,64 @@ let watchedClient: MangaToolsApolloClient | null = null;
  *
  * The client's `mutate` is wrapped once. The mutation is recognised by its
  * **operation name** (`GalleryUpdate`), which is the generated document's own
- * name, not text Stash has to keep stable. The plugin's own writes go through the
- * same wrapper and refresh through `refreshAfterWrite` as before; a refresh they
- * already asked for coalesces onto the same request.
+ * name, not text Stash has to keep stable. The wrapper refreshes the store after
+ * such a save, and first merges the latest chapter field into its whole-map
+ * custom_fields payload (see `withLatestChapters`). The plugin's own writes go
+ * through the same wrapper and refresh through `refreshAfterWrite` as before; a
+ * refresh they already asked for coalesces onto the same request.
  */
 let forgetPhysicalGridsForImages: (() => void) | null = null;
 
 /** Registered by the physical grid when it loads; called after an image delete */
 export function setPhysicalGridForgetter(next: () => void): void {
   forgetPhysicalGridsForImages = next;
+}
+
+/**
+ * Replaces the chapter field in a `GalleryUpdate` full map with the store's latest
+ * value.
+ *
+ * Chapter edits are written quietly and never touch Stash's edit form, because
+ * Formik's setter would mark the form dirty and show its unsaved prompt. A form
+ * Save sends the whole `custom_fields` map back, so its stale chapter value is
+ * merged with the latest one here, just before the mutation leaves.
+ */
+function withLatestChapters(
+  options: Parameters<MangaToolsApolloClient["mutate"]>[0]
+): Parameters<MangaToolsApolloClient["mutate"]>[0] {
+  if (!options.variables) return options;
+
+  const input = options.variables.input as
+    | { id?: unknown; custom_fields?: { full?: unknown } }
+    | undefined;
+  const id = input?.id;
+  const full = input?.custom_fields?.full;
+  if (
+    (typeof id !== "string" && typeof id !== "number") ||
+    !full ||
+    typeof full !== "object"
+  ) {
+    return options;
+  }
+
+  const held = store?.get(String(id));
+  if (!held) return options;
+  const latest = pickField(held, CHAPTER_FIELD_NAME);
+  if (pickField(full, CHAPTER_FIELD_NAME) === latest) return options;
+
+  return {
+    ...options,
+    variables: {
+      ...options.variables,
+      input: {
+        ...input,
+        custom_fields: {
+          ...input.custom_fields,
+          full: setField(full, CHAPTER_FIELD_NAME, latest),
+        },
+      },
+    },
+  };
 }
 
 function installStoreRefresh(): void {
@@ -171,8 +221,10 @@ function installStoreRefresh(): void {
 
   const mutate = client.mutate.bind(client);
   client.mutate = (options) => {
-    const result = mutate(options);
     const name = operationName(options?.mutation);
+    const result = mutate(
+      name === "GalleryUpdate" ? withLatestChapters(options) : options
+    );
     if (refreshesStoreAfter(name)) {
       result.then(
         () => refreshAfterWrite(),

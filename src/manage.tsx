@@ -260,11 +260,11 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
       });
 
       // What a quiet write did while this form was closed — a mark from the
-      // toolbar, a chapter list from the reader — is missing from the map the
-      // form was built from, because that write leaves Apollo's cache alone (see
-      // MARK_QUERY_TEXT). Hand the form those fields now, before it can be
-      // saved: its Save sends the whole map, and a copy without them drops what
-      // the other surface just wrote.
+      // toolbar — is missing from the map the form was built from, because that
+      // write leaves Apollo's cache alone (see MARK_QUERY_TEXT). Hand the form
+      // those fields now, before it can be saved: its Save sends the whole map,
+      // and a copy without them drops what the other surface just wrote. Chapter
+      // writes are handled separately when GalleryUpdate is sent.
       //
       // Taken rather than read, and this effect runs on every render: the record
       // is spent on this one merge, so a re-render cannot overwrite whatever the

@@ -61,14 +61,15 @@ export function editFormFor(galleryId: string): typeof editForm {
  * The quiet mutation asks for nothing but the id (see MARK_QUERY_TEXT), so it
  * leaves Apollo's cached gallery alone — deliberately, because writing that cache
  * reinitialises Stash's edit form and throws away whatever is typed in it. The
- * form, however, is *built* from that same cache: a mark or a chapter list
- * written while it was closed is therefore missing from the map its Save sends
- * back in full, and saving the form silently drops what the toolbar just wrote.
+ * form, however, is *built* from that same cache: a mark written while it was
+ * closed is therefore missing from the map its Save sends back in full, and
+ * saving the form silently drops what the toolbar just wrote.
  *
  * What this holds is merged into the form's own map once, when the form is
  * published — the one moment the form has no unsaved typing to lose. A quiet
- * write made while the form *is* open still goes to the form directly (see
- * mark, write and writeChapters), so nothing is recorded for it.
+ * write made while the form *is* open still goes to the form directly, so
+ * nothing is recorded for it. Chapter writes never use this path; they are merged
+ * into `GalleryUpdate` on save instead (see `withLatestChapters` in store.ts).
  *
  * Values use the same convention as the form's map: a key with "" is one to
  * remove.
@@ -120,8 +121,8 @@ function eachQuietField(
 
 /** Records a quiet write the open form will not see, for the form it later gets. */
 function rememberQuietly(galleryId: string, fields: unknown): void {
-  // The form is told directly by the caller in this case (mark, write,
-  // writeChapters), so recording it again would apply it twice.
+  // The form is told directly by the caller in this case (the mark and unmark
+  // buttons), so recording it again would apply it twice.
   if (editFormFor(galleryId)) return;
 
   // Plain assignment, not setField: "" is a removal to *remember*, and
@@ -265,9 +266,10 @@ export function getMarkUpdate(): unknown {
  * own reasons, so the callers already have that path — this only makes the two
  * failures this function can have take it too.
  */
-export function writeQuietly(
+function sendQuietly(
   galleryId: string,
-  fields: Record<string, unknown>
+  fields: Record<string, unknown>,
+  beforeSend?: () => void
 ): Promise<unknown> {
   const mutation = getMarkUpdate();
   if (!mutation) {
@@ -283,15 +285,24 @@ export function writeQuietly(
     );
   }
 
+  beforeSend?.();
+  return client.mutate({
+    mutation,
+    variables: { input: { id: galleryId, custom_fields: fields } },
+  });
+}
+
+/** Writes fields quietly and records them for an edit form that did not see them */
+export function writeQuietly(
+  galleryId: string,
+  fields: Record<string, unknown>
+): Promise<unknown> {
   // Recorded before the request, not after: the reader can open the edit tab
   // while it is still in flight, and a form published in that window would be
   // built from the cache this write leaves alone. A rejection takes the record
   // back — the server never heard the write, so the form must not be handed it.
-  rememberQuietly(galleryId, fields);
-
-  const result = client.mutate({
-    mutation,
-    variables: { input: { id: galleryId, custom_fields: fields } },
+  const result = sendQuietly(galleryId, fields, () => {
+    rememberQuietly(galleryId, fields);
   });
 
   // A side listener rather than a `catch` in the chain: the caller gets the
@@ -299,9 +310,7 @@ export function writeQuietly(
   // before — the deferred refetch that follows a failed write is counted by
   // tests downstream, and one extra microtask is enough to move it into their
   // window.
-  result.then(undefined, () => {
-    forgetQuietly(galleryId, fields);
-  });
+  result.then(undefined, () => forgetQuietly(galleryId, fields));
 
   return result;
 }
@@ -315,12 +324,13 @@ export function writeQuietly(
  * keeps the dependency between the halves pointing one way; nothing here has to
  * know what a chapter is.
  *
- * The same pairing the mark uses: the store and Stash's own form are told first, so
- * what is on screen follows the click rather than a round trip that may yet fail,
- * and the refresh either confirms it or puts it right. The form copy matters *more*
- * here than it does for the mark — this key is hidden from Stash's own custom-field
- * editor (it is one of ours, see ownField), so a Save that did not know about it is
- * the one way its value could vanish with nothing on screen to notice.
+ * The store is told first, so what is on screen follows the click rather than a
+ * round trip that may yet fail, and the refresh either confirms it or puts it
+ * right. Stash's edit form is deliberately not touched: its `onChange` is
+ * Formik's setFieldValue, which marks the form dirty and shows the unsaved prompt
+ * even though this write has already been saved. The form's Save sends the whole
+ * map back, so the latest chapter value is merged into `GalleryUpdate` when that
+ * save is sent (see `withLatestChapters` in store.ts).
  *
  * Rejects when nothing could be sent, and passes that on: the batch importer counts
  * a gallery it could not write and carries on with the rest.
@@ -337,14 +347,9 @@ export const writeChapters = (
     store?.set(galleryId, setField(current, CHAPTER_FIELD_NAME, json));
   }
 
-  const form = editFormFor(galleryId);
-  if (form) {
-    form.onChange(setField(form.values, CHAPTER_FIELD_NAME, json));
-  }
-
   emit();
 
-  return writeQuietly(galleryId, {
+  return sendQuietly(galleryId, {
     partial: { [CHAPTER_FIELD_NAME]: json },
   }).then(
     () => {

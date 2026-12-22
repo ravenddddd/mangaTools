@@ -75,22 +75,17 @@ describe("a refused chapter write", () => {
 });
 
 describe("what a chapter write leaves for a form", () => {
-  it("is remembered for a form opened after the write", async () => {
+  it("is not saved as a pending field for a form opened later", async () => {
     answers.failMutations = false;
     await writeChapters("1", LIST);
 
-    // A form opened later is built from the cache this write leaves alone, so the
-    // value it missed is handed to it — once.
-    expect(takePendingFields("1")).toStrictEqual({
-      "plugin.mangaTools.chapters": LIST,
-    });
     expect(
       takePendingFields("1"),
-      "taken rather than read: a second form must not get it again"
+      "chapter fields are merged on Save, not pushed into the form"
     ).toBeNull();
   });
 
-  it("is written straight into a form that is already open", async () => {
+  it("does not write into an edit form that is already open", async () => {
     answers.failMutations = false;
     const written: Record<string, unknown>[] = [];
     setEditForm({
@@ -101,12 +96,8 @@ describe("what a chapter write leaves for a form", () => {
 
     await writeChapters("1", LIST);
 
-    expect(written.length, "the open form is told").toBe(1);
-    expect(written[0]["plugin.mangaTools.chapters"]).toBe(LIST);
-    expect(
-      takePendingFields("1"),
-      "and nothing is left over for the next form"
-    ).toBeNull();
+    expect(written, "the open form is left untouched").toStrictEqual([]);
+    expect(takePendingFields("1")).toBeNull();
   });
 
   it("leaves nothing behind when the write is refused", async () => {

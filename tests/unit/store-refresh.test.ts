@@ -13,8 +13,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { answers, queries } from "./fakes/plugin-api";
-import { resetClient } from "./fakes/store";
+import { answers, mutations, queries } from "./fakes/plugin-api";
+import { resetClient, storeOf } from "./fakes/store";
 import { emitRoute, subscribe } from "../../src/core/events";
 import { watchStore } from "../../src/core/store-bridge";
 import {
@@ -31,17 +31,28 @@ const reads = () =>
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 
 /** Sends a mutation through the client the plugin wrapped */
-async function mutate(name: string): Promise<void> {
+async function mutate(
+  name: string,
+  input: Record<string, unknown> = { id: "1" }
+): Promise<void> {
   await (
     stashClient() as {
       mutate: (options: unknown) => Promise<unknown>;
     }
   ).mutate({
     mutation: { definitions: [{ name: { value: name } }] },
-    variables: { input: { id: "1" } },
+    variables: { input },
   });
   await settle();
 }
+
+/** The `custom_fields.full` map the last fake mutation was sent with */
+const sentFull = () =>
+  (
+    mutations[0]?.variables as {
+      input?: { custom_fields?: { full?: Record<string, string> } };
+    }
+  )?.input?.custom_fields?.full;
 
 beforeAll(() => {
   start();
@@ -91,6 +102,57 @@ describe("a mutation Stash made itself", () => {
 
     expect(redraws).toBe(1);
     expect(storeChanges, "a location update is not gallery data").toBe(0);
+  });
+
+  it("merges the latest chapter field into a GalleryUpdate full save", async () => {
+    const chapters = JSON.stringify({
+      v: 1,
+      chapters: [{ title: "New", files: ["1"], images: ["1"] }],
+    });
+    await storeOf([
+      {
+        id: "99",
+        custom_fields: {
+          "plugin.mangaTools.manga": "true",
+          "plugin.mangaTools.chapters": chapters,
+        },
+      },
+    ]);
+    mutations.length = 0;
+
+    await mutate("GalleryUpdate", {
+      id: "99",
+      custom_fields: {
+        full: {
+          "plugin.mangaTools.chapters": "old",
+          "something.else": "keep",
+        },
+      },
+    });
+
+    expect(sentFull()).toStrictEqual({
+      "plugin.mangaTools.chapters": chapters,
+      "something.else": "keep",
+    });
+  });
+
+  it("does not reintroduce a chapter field the store no longer has", async () => {
+    await storeOf([
+      { id: "99", custom_fields: { "plugin.mangaTools.manga": "true" } },
+    ]);
+    mutations.length = 0;
+
+    await mutate("GalleryUpdate", {
+      id: "99",
+      custom_fields: {
+        full: {
+          "plugin.mangaTools.chapters": "stale",
+          "something.else": "keep",
+        },
+      },
+    });
+
+    expect(sentFull()).toStrictEqual({ "something.else": "keep" });
   });
 
   it("does not announce the store when a refetch returns the same galleries", async () => {
