@@ -75,7 +75,7 @@ def galleries_with(stash: StashApi, field: str) -> list[str]:
 
 def run(ctx: Ctx) -> dict[str, Any]:
     fields = chosen_fields(ctx.arg("fields", "all"))
-    dry_run = arg_true(ctx.arg("dryRun", "false"))
+    dry_run = arg_true(ctx.arg("dryRun", "true"))
 
     if not fields:
         return {"error": "no fields selected: " + str(ctx.arg("fields", ""))}

@@ -32,6 +32,46 @@ class ArgTrueTest(unittest.TestCase):
         self.assertFalse(tasks.arg_true(""))
 
 
+class FakeStash:
+    def __init__(self, galleries: dict[str, list[str]] | None = None) -> None:
+        self.galleries = galleries or {}
+        self.mutations: list[tuple[str, dict[str, object]]] = []
+
+    def graphql(self, query: str, variables: dict[str, object]) -> dict[str, object]:
+        if "findGalleries" in query:
+            fields = variables["fields"]
+            field = fields[0]["field"]  # type: ignore[index]
+            return {
+                "findGalleries": {
+                    "galleries": [
+                        {"id": gallery_id}
+                        for gallery_id in self.galleries.get(field, [])
+                    ]
+                }
+            }
+        self.mutations.append((query, variables))
+        return {"bulkGalleryUpdate": []}
+
+
+class FakeCtx:
+    def __init__(self, args: dict[str, object], stash: FakeStash) -> None:
+        self.args = args
+        self.stash = stash
+
+    def arg(self, key: str, default: object = "") -> object:
+        return self.args.get(key, default)
+
+
+class RunTest(unittest.TestCase):
+    def test_missing_dry_run_defaults_to_no_writes(self) -> None:
+        stash = FakeStash({"plugin.mangaTools.manga": ["1"]})
+        result = tasks.run(
+            FakeCtx({"fields": "plugin.mangaTools.manga"}, stash)  # type: ignore[arg-type]
+        )
+        self.assertTrue(result.get("dryRun"))
+        self.assertEqual(stash.mutations, [])
+
+
 class EntryDispatchTest(unittest.TestCase):
     def test_the_task_mode_has_a_handler(self) -> None:
         from backend.entry.main import handler_for
