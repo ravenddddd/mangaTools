@@ -20,7 +20,9 @@ import {
   openReader,
 } from "../../src/features/lightbox/stash/bridge";
 import type { LightboxImage } from "../../src/features/lightbox/stash/stash-lightbox";
+import { handOverChapters } from "../../src/features/lightbox/reader-gallery";
 import { reader } from "../../src/features/lightbox/reader-state";
+import type { MangaReaderGallery } from "../../src/features/lightbox/types";
 
 const images = [
   { id: "801", paths: { image: "/image/801/image" } },
@@ -52,6 +54,8 @@ beforeEach(() => {
   lightboxShows.length = 0;
   patches.length = 0;
   reader.openingCanonical = null;
+  reader.handedFor = null;
+  reader.place = -1;
 });
 
 describe("handing the reader's list to Stash's lightbox", () => {
@@ -127,6 +131,36 @@ describe("handing the reader's list to Stash's lightbox", () => {
 
     openReader({ images, totalCount: 5 });
     expect(reader.openingCanonical).toBeNull();
+  });
+
+  it("aligns Stash's index and hands over again when the image list changes", () => {
+    mountBridge();
+    const lightbox = document.createElement("div");
+    const gallery = {
+      id: "99",
+      images,
+    } as unknown as MangaReaderGallery;
+    reader.place = 1;
+
+    handOverChapters(lightbox, gallery);
+    expect(last().initialIndex, "Stash's index follows the reader page").toBe(
+      1
+    );
+    expect(lightboxShows.length).toBe(1);
+
+    handOverChapters(lightbox, gallery);
+    expect(lightboxShows.length, "an unchanged list is not handed twice").toBe(
+      1
+    );
+
+    handOverChapters(lightbox, {
+      ...gallery,
+      images: [...images],
+    });
+    expect(lightboxShows.length, "a refreshed list is handed over again").toBe(
+      2
+    );
+    expect(last().initialIndex).toBe(1);
   });
 
   it("sends a still carousel, so Stash's timer cannot move it underneath", () => {

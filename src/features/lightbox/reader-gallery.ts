@@ -850,8 +850,8 @@ export function askAboutImage(
  * Hands the lightbox the list the reader is drawing from; how it is sent lives in
  * bridge.ts (`LightboxBridge.open`).
  *
- * **Only once per lightbox and gallery**, and only when a bridge is mounted to
- * receive it.
+ * **Only once per lightbox, gallery and image list**, and only when a bridge is
+ * mounted to receive it.
  */
 export function handOverChapters(
   lightbox: Element,
@@ -860,13 +860,19 @@ export function handOverChapters(
   if (!bridged()) return;
   if (
     reader.handedFor?.lightbox === lightbox &&
-    reader.handedFor.gallery === gallery.id
+    reader.handedFor.gallery === gallery.id &&
+    reader.handedFor.images === gallery.images
   )
     return;
 
-  reader.handedFor = { lightbox, gallery: gallery.id };
+  reader.handedFor = {
+    lightbox,
+    gallery: gallery.id,
+    images: gallery.images,
+  };
   openReader({
     images: gallery.images,
     totalCount: gallery.images.length,
+    at: Math.max(reader.place, 0),
   });
 }

@@ -104,10 +104,14 @@ export const reader = {
   /** Which re-read of a gallery's pages the answer belongs to. See refresh. */
   refreshing: 0,
   /**
-   * The lightbox the chapters were last handed to, and the gallery they were;
-   * prevents handing twice to the same one.
+   * The lightbox the chapters were last handed to, the gallery, and the image
+   * list; prevents handing unchanged lists twice and re-hands updated ones.
    */
-  handedFor: null as { lightbox: Element; gallery: string } | null,
+  handedFor: null as {
+    lightbox: Element;
+    gallery: string;
+    images: MangaReaderGallery["images"];
+  } | null,
   /**
    * Where the reader is, in the pages of the gallery it is reading. -1 until the
    * gallery is read and the lightbox says which image it is showing. A turn is
