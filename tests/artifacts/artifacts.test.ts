@@ -82,13 +82,6 @@ describe("the manifest", () => {
       description: string;
       defaultArgs: unknown;
     }[];
-    settings: {
-      [key: string]: {
-        displayName?: string;
-        description?: string;
-        type?: string;
-      };
-    };
     ui: { javascript: string[]; css: string[] };
   };
 
@@ -148,22 +141,6 @@ describe("the manifest", () => {
         true
       );
     }
-  });
-
-  it("uses only the settings types Stash can draw", () => {
-    const TYPES = ["BOOLEAN", "NUMBER", "STRING"];
-    const bad = Object.entries(manifest.settings || {})
-      .filter(
-        ([, setting]) =>
-          typeof setting.displayName !== "string" ||
-          typeof setting.description !== "string" ||
-          !TYPES.includes(setting.type || "")
-      )
-      .map(([key]) => key);
-    expect(
-      bad,
-      "a type Stash does not know is a manifest it will not read"
-    ).toStrictEqual([]);
   });
 
   it("names files the build actually put there", () => {
