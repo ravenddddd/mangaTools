@@ -66,6 +66,40 @@ describe("the shop list as a setting", () => {
     ]);
   });
 
+  it("drops unusable domains and duplicate names or domains", () => {
+    const parsed = shopsFromJson(
+      JSON.stringify([
+        {
+          name: "First",
+          icon: "",
+          domains: ["com", "*.dlsite.com", "first.test", "first.test"],
+          regexes: [],
+        },
+        {
+          name: "Second",
+          icon: "",
+          domains: ["sub.first.test"],
+          regexes: [],
+        },
+        {
+          name: "first",
+          icon: "",
+          domains: ["other.test"],
+          regexes: [],
+        },
+      ])
+    );
+
+    expect(parsed).toStrictEqual([
+      {
+        name: "First",
+        icon: "",
+        domains: ["first.test"],
+        regexes: [],
+      },
+    ]);
+  });
+
   it("round-trips through the settings string unchanged", () => {
     const parsed = shopsFromJson(
       JSON.stringify([

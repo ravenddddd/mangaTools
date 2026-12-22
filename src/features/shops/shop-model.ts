@@ -234,10 +234,17 @@ export function shopsFromJson(raw: unknown): Shop[] {
     if (!entry || typeof entry !== "object") continue;
     const record = entry as { [key: string]: unknown };
     const name = typeof record.name === "string" ? record.name.trim() : "";
-    const domains = (Array.isArray(record.domains) ? record.domains : [])
-      .map((domain) => normalizeDomain(String(domain || "")))
-      .filter((domain) => domain !== "");
-    if (!name || domains.length === 0) continue;
+    if (!name || nameTaken(shops, name, -1)) continue;
+    const domains = [
+      ...new Set(
+        (Array.isArray(record.domains) ? record.domains : []).map((domain) =>
+          normalizeDomain(String(domain || ""))
+        )
+      ),
+    ].filter(
+      (domain) => isValidHost(domain) && !domainOwner(shops, domain, -1)
+    );
+    if (domains.length === 0) continue;
 
     shops.push({
       name,
