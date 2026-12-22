@@ -8,7 +8,8 @@ behaviour is checked with a temporary Playwright script instead.
 ## The instance it needs
 
 A test instance (never the live library), with the plugin installed and the
-same build the unit suite checks — `pnpm dev:install` puts it on `:9997`:
+same build the unit suite checks — `pnpm dev:install` installs onto the
+instance named by `STASH_URL` (for example `:9997`):
 
 - **Gallery 1** exists (the smoke spec opens its page);
 - at least one of the plugin's fields is switched on (the default), so the
