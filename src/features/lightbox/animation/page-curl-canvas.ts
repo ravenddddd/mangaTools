@@ -133,7 +133,6 @@ interface Strip {
   destH: number;
   sa: number;
   sb: number;
-  theta: number;
   ov: number;
 }
 
@@ -316,7 +315,6 @@ class CurlCanvasRenderer {
   private readonly backTexture: HTMLCanvasElement;
   private readonly clipRects: CurlBox[];
   private readonly tuning: CurlTuning;
-  private readonly drawSheet: boolean;
   private readonly halfTurn: boolean;
   private readonly supportsBlur: boolean;
   private readonly lightDir: Point3;
@@ -333,7 +331,6 @@ class CurlCanvasRenderer {
     backTexture: HTMLCanvasElement;
     clipRects: CurlBox[];
     tuning: CurlTuning;
-    drawSheet: boolean;
     halfTurn?: boolean;
   }) {
     this.ctx = params.ctx;
@@ -346,7 +343,6 @@ class CurlCanvasRenderer {
     this.backTexture = params.backTexture;
     this.clipRects = params.clipRects;
     this.tuning = params.tuning;
-    this.drawSheet = params.drawSheet;
     this.halfTurn = params.halfTurn === true;
     this.ctx.imageSmoothingEnabled = true;
     this.ctx.imageSmoothingQuality = "high";
@@ -434,7 +430,6 @@ class CurlCanvasRenderer {
         destH,
         sa,
         sb,
-        theta: a.theta,
         ov: 0,
       });
     }
@@ -626,11 +621,6 @@ class CurlCanvasRenderer {
       phi,
       hinge
     );
-    if (!this.drawSheet) {
-      ctx.restore();
-      return;
-    }
-
     const branches: {
       face: "front" | "back";
       uStart: number;
@@ -641,8 +631,6 @@ class CurlCanvasRenderer {
     }
     if (hasBack && u90 < 1 - 1e-6) {
       branches.push({ face: "back", uStart: u90, uEnd: 1 });
-    } else if (!hasFront && hasBack) {
-      branches.push({ face: "back", uStart: 0, uEnd: 1 });
     }
 
     for (const branch of branches) {
@@ -1892,7 +1880,6 @@ export function playCanvasCurl(
       backTexture,
       clipRects,
       tuning: CURL_TUNING,
-      drawSheet: true,
     });
     try {
       renderer.render(0);
@@ -2228,7 +2215,6 @@ export function playCanvasSingleCurl(
       backTexture: frontTexture,
       clipRects,
       tuning: CURL_TUNING,
-      drawSheet: true,
       halfTurn: true,
     });
     try {
