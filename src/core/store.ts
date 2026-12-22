@@ -711,9 +711,6 @@ export function translationGroups(locale?: string): string[] {
   return (translationGroupsProvider || knownTranslationGroups)(locale);
 }
 
-export const translationGroupsByUse = (locale?: string): string[] =>
-  knownTranslationGroupsByUse(locale);
-
 /**
  * The translation groups already in use, in the order the edit field offers them.
  *
