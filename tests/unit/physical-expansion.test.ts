@@ -623,16 +623,25 @@ describe("the physical queries", () => {
   });
 });
 
-describe("an image deletion", () => {
+describe("grid invalidation", () => {
   it("invalidates the cached file lists after membership or metadata changes", () => {
-    expect(forgetsGridAfter("ImageDestroy"), "a single deletion").toBe(true);
-    expect(forgetsGridAfter("ImagesDestroy"), "and a bulk one").toBe(true);
-    expect(forgetsGridAfter("ImageUpdate"), "and an image edit").toBe(true);
-    expect(forgetsGridAfter("ImagesUpdate"), "or a bulk edit").toBe(true);
+    for (const name of [
+      "ImageDestroy",
+      "ImagesDestroy",
+      "ImageUpdate",
+      "ImagesUpdate",
+      "BulkImageUpdate",
+      "AddGalleryImages",
+      "RemoveGalleryImages",
+      "DeleteFiles",
+    ]) {
+      expect(forgetsGridAfter(name), name).toBe(true);
+    }
     expect(
       forgetsGridAfter("GalleryUpdate"),
       "a gallery save does not change membership"
     ).toBe(false);
+    expect(forgetsGridAfter("TagUpdate"), "nor does a tag edit").toBe(false);
   });
 
   it("tells every watcher, and a stopped one hears nothing", () => {

@@ -50,18 +50,25 @@ export function refreshesStoreAfter(name: string | null): boolean {
   return name === "GalleryUpdate" || name === "GalleriesUpdate";
 }
 
+const GRID_INVALIDATING = new Set([
+  "ImageDestroy",
+  "ImagesDestroy",
+  "ImageUpdate",
+  "ImagesUpdate",
+  "BulkImageUpdate",
+  "AddGalleryImages",
+  "RemoveGalleryImages",
+  "DeleteFiles",
+]);
+
 /**
  * Whether a mutation's operation name changes what the physical grid should show.
  *
- * A deletion changes membership; an image edit changes the metadata the cached
- * clones carry. Either way the list refetches from Apollo while the physical grid
- * was expanded from a cache that nothing in that refetch touches.
+ * Apollo refetches the list after these, but the physical grid expands a cached
+ * file list that nothing in that refetch invalidates (see forgetPhysicalGrids):
+ * image/file deletion, image metadata edits and gallery membership changes all
+ * affect what the cache holds.
  */
 export function forgetsGridAfter(name: string | null): boolean {
-  return (
-    name === "ImageDestroy" ||
-    name === "ImagesDestroy" ||
-    name === "ImageUpdate" ||
-    name === "ImagesUpdate"
-  );
+  return name !== null && GRID_INVALIDATING.has(name);
 }
