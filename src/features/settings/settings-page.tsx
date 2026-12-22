@@ -50,9 +50,7 @@ export function MangaToolsSettings() {
   useGlobalVersion();
   const locale = useLocale();
 
-  function persist(patch: SettingsPatch) {
-    void saveSettings(patch);
-  }
+  const persist = saveSettings;
 
   /** Writes one boolean setting. */
   function writeFlag(key: BooleanSettingKey) {

@@ -25,8 +25,8 @@ describe("a shop without an icon", () => {
   it("shows its first letter, in a colour derived from the name", () => {
     expect(
       shopLetter(shop("Example", "data:image/png;base64,AA==")),
-      "an icon of its own needs no stand-in"
-    ).toBeNull();
+      "a legacy data URI is not drawn, so the letter stands in"
+    ).not.toBeNull();
 
     const letter = shopLetter(shop("Example"));
     expect(letter?.letter).toBe("E");

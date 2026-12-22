@@ -11,8 +11,7 @@
  * transport: one shared read, and a queue that serializes writes so two
  * read-modify-write passes cannot overwrite each other.
  */
-import { stashClient } from "../client";
-import { gqlDoc } from "../plugin-api";
+import { lazyGqlDoc, stashClient } from "../client";
 import { PLUGIN_ID } from "../plugin-id";
 
 /** One plugin's settings: the flat map Stash stores for its ID. */
@@ -47,16 +46,7 @@ function publish(next: PluginConfig): void {
   announce();
 }
 
-/** One GraphQL document, built the first time it is asked for. */
-function lazyDoc(text: string): () => unknown {
-  let document: unknown = null;
-  return () => {
-    if (!document) document = gqlDoc(text);
-    return document;
-  };
-}
-
-const settingsQuery = lazyDoc(
+const settingsQuery = lazyGqlDoc(
   [
     "query MangaToolsSettings {",
     "  configuration {",
@@ -66,7 +56,7 @@ const settingsQuery = lazyDoc(
   ].join("\n")
 );
 
-const settingsMutation = lazyDoc(
+const settingsMutation = lazyGqlDoc(
   [
     "mutation MangaToolsSettings($plugin_id: ID!, $input: Map!) {",
     "  configurePlugin(plugin_id: $plugin_id, input: $input)",

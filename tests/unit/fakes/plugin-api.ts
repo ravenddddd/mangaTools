@@ -306,6 +306,8 @@ export const answers: {
   strict: boolean;
   /** Holds the reader's gallery query open while pending */
   holdReaderGallery: Promise<void> | null;
+  /** The output a `runPluginOperation` mutation answers with */
+  pluginOperation: unknown;
 } = {
   galleries: [],
   pluginConfig: {},
@@ -319,6 +321,7 @@ export const answers: {
   imageCards: {},
   strict: true,
   holdReaderGallery: null,
+  pluginOperation: null,
 };
 
 /** The folder and zip file a physical gallery's scope is built from */
@@ -574,6 +577,11 @@ export const client = {
     }
     const text = textOf(options.mutation);
     mutations.push({ text, variables: options.variables });
+    if (text.includes("runPluginOperation")) {
+      return Promise.resolve({
+        data: { runPluginOperation: answers.pluginOperation },
+      });
+    }
     if (text.includes("configurePlugin")) {
       const vars = options.variables as
         | { plugin_id?: string; input?: { [key: string]: unknown } }

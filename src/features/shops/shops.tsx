@@ -24,7 +24,13 @@ import { React } from "@/ui/react";
 import { Badge } from "@/native/stash";
 import { assetBase } from "@/core/store";
 import { settings } from "@/core/settings";
-import { BUILTIN_ICONS, codeOf, patternsOf, type Shop } from "./shop-model";
+import {
+  assetPathOf,
+  builtinKeyOf,
+  codeOf,
+  patternsOf,
+  type Shop,
+} from "./shop-model";
 
 export type { Shop };
 
@@ -102,22 +108,23 @@ export function shopsIn(urls: string[]): ShopLink[] {
 /**
  * Where a shop's icon is served from.
  *
- * `assetBase` is the plugin's own asset root, known once the half has started;
- * before that a built-in icon is "" and callers draw no image rather than a broken
- * one. An uploaded icon is a data URI and needs no base at all — the plugin has no
- * files of its own it can write, so an image the user picks is kept in the
- * settings as one.
+ * An uploaded icon lives under the plugin's `assets` directory and a built-in
+ * under `assets/shops/`. `base` is the plugin's asset root, known once the half
+ * has started; before that the answer is "" and callers draw no image rather than
+ * a broken one.
+ *
+ * @param shop - Shop whose icon is resolved
+ * @param base - Plugin asset root; defaults to the running plugin's root
+ * @returns The icon URL, or "" when there is none to draw
  */
-export function shopIconUrl(shop: Shop): string {
+export function shopIconUrl(shop: Shop, base = assetBase): string {
   const icon = shop.icon || "";
-  if (icon.startsWith("data:image/")) return icon;
+  const path = assetPathOf(icon);
+  if (path) return base ? base + "assets/" + path : "";
 
-  const prefix = "builtin:";
-  if (!icon.startsWith(prefix)) return "";
-  const key = icon.slice(prefix.length);
-  if (BUILTIN_ICONS.indexOf(key) === -1) return "";
-  if (!assetBase) return "";
-  return assetBase + "assets/shops/favicon-" + key + ".ico";
+  const key = builtinKeyOf(icon);
+  if (!key || !base) return "";
+  return base + "assets/shops/favicon-" + key + ".ico";
 }
 
 /**

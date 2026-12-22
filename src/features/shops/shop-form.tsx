@@ -8,7 +8,7 @@ import { BUILTIN_SHOPS, type Shop } from "./shop-model";
 import { shopIconUrl, ShopIcon } from "./shops";
 import { ListInput } from "./shop-list-input";
 import { Tip } from "@/ui/tip";
-import { iconFromFile, type IconRead } from "./shop-icons";
+import { iconFromFile, type IconFailure, type IconRead } from "./shop-icons";
 import type { RowIssues } from "./shop-draft";
 
 /**
@@ -100,6 +100,12 @@ export function AddShopMenu(props: {
   );
 }
 
+/** The message for each way reading or saving an icon can fail. */
+const ICON_ERROR_KEY: { [failure in IconFailure]: string } = {
+  read: "mangaTools.shopLinks.icon.failed",
+  upload: "mangaTools.shopLinks.icon.uploadFailed",
+};
+
 /** The expanded form of one shop, in Stash's own form layout. */
 export function ShopForm(props: {
   shop: Shop;
@@ -110,7 +116,7 @@ export function ShopForm(props: {
   useLocale();
   const fileInput = React.useRef<HTMLInputElement | null>(null);
   const upload = React.useRef<IconRead | null>(null);
-  const [iconError, setIconError] = React.useState(false);
+  const [iconError, setIconError] = React.useState<IconFailure | null>(null);
   const cancelUpload = () => {
     upload.current?.cancel();
     upload.current = null;
@@ -253,19 +259,20 @@ export function ShopForm(props: {
               input.value = "";
               if (!file) return;
               cancelUpload();
-              setIconError(false);
+              setIconError(null);
               const current = iconFromFile(file);
               upload.current = current;
               props.onIconPending?.(true);
-              current.promise.then((icon) => {
+              current.promise.then((result) => {
                 if (upload.current !== current) return;
                 upload.current = null;
                 props.onIconPending?.(false);
-                if (icon === null) {
-                  setIconError(true);
+                if (!result) return;
+                if ("failure" in result) {
+                  setIconError(result.failure);
                   return;
                 }
-                props.onChange((shop) => ({ ...shop, icon }));
+                props.onChange((shop) => ({ ...shop, icon: result.icon }));
               });
             }}
           />
@@ -274,7 +281,7 @@ export function ShopForm(props: {
               variant="secondary"
               onClick={() => {
                 cancelUpload();
-                setIconError(false);
+                setIconError(null);
                 props.onChange((shop) => ({ ...shop, icon: "" }));
               }}
             >
@@ -283,7 +290,7 @@ export function ShopForm(props: {
           ) : null}
           {iconError ? (
             <div className="invalid-feedback d-block">
-              {t("mangaTools.shopLinks.icon.failed")}
+              {t(ICON_ERROR_KEY[iconError])}
             </div>
           ) : null}
         </div>

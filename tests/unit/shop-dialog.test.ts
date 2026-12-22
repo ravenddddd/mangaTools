@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
+import { answers, mutations } from "./fakes/plugin-api";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { ShopDialog, ShopsSetting } from "../../src/features/shops/shop-editor";
@@ -16,13 +17,19 @@ import { ShopForm } from "../../src/features/shops/shop-form";
 import { builtinShops, type Shop } from "../../src/features/shops/shop-model";
 import { settings } from "../../src/core/settings";
 
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   settings.shops = builtinShops();
+  answers.pluginOperation = { path: "shops/uploaded-icon.png" };
+  mutations.length = 0;
 });
 
 afterEach(() => {
+  answers.failMutations = false;
+  answers.pluginOperation = null;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -136,44 +143,77 @@ describe("keyboard activation of a shop row", () => {
 describe("a shop icon being read", () => {
   it("keeps edits made while the icon is still decoding", async () => {
     const upload = pendingIconUpload();
-    const container = openEditor();
+    const saved: Shop[][] = [];
+    const container = openEditor((shops) => saved.push(shops));
     const name = container.querySelector(
       ".manga-tools-shop-form input.text-input"
     ) as HTMLInputElement;
     chooseIcon(container);
     fireEvent.change(name, { target: { value: "Renamed" } });
-
-    await act(async () => upload.finish());
+    await act(async () => {
+      upload.finish();
+      await settle();
+    });
 
     expect(name.value, "the later typing is kept").toBe("Renamed");
-    expect(
-      container
-        .querySelector(".manga-tools-shop-form .manga-tools-shop-icon")
-        ?.getAttribute("src")
-    ).toBe("data:image/png;base64,ICON");
+    fireEvent.click(
+      container.querySelector(".modal-footer .btn-primary") as HTMLElement
+    );
+    expect(saved).toHaveLength(1);
+    expect(saved[0][0].icon).toBe("asset:shops/uploaded-icon.png");
   });
 
   it("keeps the existing icon and reports a failed decode", async () => {
     settings.shops = [
       {
         name: "Example",
-        icon: "data:image/png;base64,OLD",
+        icon: "asset:shops/uploaded-old.png",
         domains: ["example.com"],
         regexes: [],
       },
     ];
     const upload = pendingIconUpload();
-    const container = openEditor();
+    const saved: Shop[][] = [];
+    const container = openEditor((shops) => saved.push(shops));
     chooseIcon(container);
-    await act(async () => upload.fail());
+    await act(async () => {
+      upload.fail();
+      await settle();
+    });
 
-    expect(
-      container
-        .querySelector(".manga-tools-shop-form .manga-tools-shop-icon")
-        ?.getAttribute("src"),
-      "a broken image does not clear the icon"
-    ).toBe("data:image/png;base64,OLD");
     expect(container.textContent).toContain("Could not read that image");
+    fireEvent.click(
+      container.querySelector(".modal-footer .btn-primary") as HTMLElement
+    );
+    expect(saved[0][0].icon, "a broken image does not clear the icon").toBe(
+      "asset:shops/uploaded-old.png"
+    );
+  });
+
+  it("reports an upload failure and keeps the existing icon", async () => {
+    settings.shops = [
+      {
+        name: "Example",
+        icon: "asset:shops/uploaded-old.png",
+        domains: ["example.com"],
+        regexes: [],
+      },
+    ];
+    answers.failMutations = true;
+    const upload = pendingIconUpload();
+    const saved: Shop[][] = [];
+    const container = openEditor((shops) => saved.push(shops));
+    chooseIcon(container);
+    await act(async () => {
+      upload.finish();
+      await settle();
+    });
+
+    expect(container.textContent).toContain("Could not save that icon");
+    fireEvent.click(
+      container.querySelector(".modal-footer .btn-primary") as HTMLElement
+    );
+    expect(saved[0][0].icon).toBe("asset:shops/uploaded-old.png");
   });
 
   it("does not bring back a row deleted while its icon is decoding", async () => {
@@ -185,11 +225,18 @@ describe("a shop icon being read", () => {
       container.querySelector(".manga-tools-shop-delete") as HTMLElement
     );
 
-    await act(async () => upload.finish());
+    await act(async () => {
+      upload.finish();
+      await settle();
+    });
 
     expect(container.querySelectorAll(".manga-tools-shop-entry").length).toBe(
       count - 1
     );
+    expect(
+      mutations,
+      "a cancelled upload never reaches the backend"
+    ).toHaveLength(0);
   });
 
   it("disables Save until the icon is in the draft", async () => {
@@ -204,18 +251,29 @@ describe("a shop icon being read", () => {
     fireEvent.click(save);
     expect(saved).toStrictEqual([]);
 
-    await act(async () => upload.finish());
+    await act(async () => {
+      upload.finish();
+      await settle();
+    });
     expect(save.disabled).toBe(false);
     fireEvent.click(save);
     expect(saved).toHaveLength(1);
-    expect(saved[0][0].icon).toBe("data:image/png;base64,ICON");
+    expect(saved[0][0].icon).toBe("asset:shops/uploaded-icon.png");
+    expect(mutations[0].variables).toStrictEqual({
+      plugin_id: "mangaTools",
+      args: {
+        mode: "asset.upload",
+        kind: "shop",
+        data: "data:image/png;base64,ICON",
+      },
+    });
   });
 });
 
 describe("the shops row", () => {
   it("has a button that opens the editor", () => {
     const container = render(
-      React.createElement(ShopsSetting, { persist: () => undefined })
+      React.createElement(ShopsSetting, { persist: async () => undefined })
     ).container;
 
     expect(container.querySelector("button"), "a way in").toBeTruthy();
@@ -223,7 +281,7 @@ describe("the shops row", () => {
 
   it("draws the editor when the button is pressed", () => {
     const container = render(
-      React.createElement(ShopsSetting, { persist: () => undefined })
+      React.createElement(ShopsSetting, { persist: async () => undefined })
     ).container;
 
     fireEvent.click(container.querySelector("button") as HTMLElement);

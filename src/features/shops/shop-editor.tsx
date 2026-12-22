@@ -24,6 +24,7 @@ import {
   type DraftRow,
 } from "./shop-draft";
 import { ShopIcon } from "./shops";
+import { pruneShopIcons, shopIconPaths } from "@/api/shop-assets";
 import { AddShopMenu, ShopForm } from "./shop-form";
 import { Button, Icon, cx, solidGlyph } from "@/native/stash";
 import { settings, type SettingsPatch } from "@/core/settings";
@@ -242,7 +243,7 @@ export function ShopDialog(props: {
  * in that row, the way discoverLite's provider controls sit beside their switch.
  */
 export function ShopsSetting(props: {
-  persist: (patch: SettingsPatch) => void;
+  persist: (patch: SettingsPatch) => Promise<void>;
 }) {
   useLocale();
 
@@ -258,8 +259,17 @@ export function ShopsSetting(props: {
         <ShopDialog
           onClose={() => setOpen(false)}
           onSave={(shops) => {
-            props.persist({ shops });
+            const before = shopIconPaths(settings.shops);
+            const after = shopIconPaths(shops);
+            const removed = [...before].some((path) => !after.has(path));
+            const saved = props.persist({ shops });
             setOpen(false);
+            if (!removed) return;
+            void saved
+              .then(() => pruneShopIcons(settings.shops))
+              .catch((error: unknown) => {
+                console.warn("[mangaTools] could not prune shop icons:", error);
+              });
           }}
         />
       ) : null}

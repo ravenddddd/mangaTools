@@ -199,6 +199,7 @@
   "mangaTools.shopLinks.icon": "图标",
   "mangaTools.shopLinks.icon.failed": "无法读取该图片。",
   "mangaTools.shopLinks.icon.pick": "选择文件…",
+  "mangaTools.shopLinks.icon.uploadFailed": "无法保存该图标。",
   "mangaTools.shopLinks.name.required": "名称 是必填字段",
   "mangaTools.shopLinks.name.taken": "已有同名商店",
   "mangaTools.shopLinks.name.unnamed": "（未命名）",

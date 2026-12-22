@@ -23,8 +23,8 @@ export interface Shop {
   /**
    * How to draw it, as one string:
    *   - `builtin:<key>` — one of the icons shipped in `assets/shops/`;
-   *   - `data:image/…` — an image the user uploaded, kept in the settings as a
-   *     data URI (the plugin has no files of its own it can write);
+   *   - `asset:<path>` — an image uploaded through the Python backend, stored
+   *     under the plugin's `assets` directory;
    *   - `""` — no icon: the badge shows the code alone.
    */
   icon: string;
@@ -42,6 +42,89 @@ export interface Shop {
 
 /** One of the icons the plugin ships with, for `icon`: "builtin:<key>". */
 export const BUILTIN_ICONS = ["dlsite", "fanza", "toranoana", "melonbooks"];
+
+/** Prefix of an icon stored under the plugin's `assets` directory. */
+export const ASSET_PREFIX = "asset:";
+
+/** Folder under `assets/` holding uploaded shop icons. */
+export const SHOP_ASSET_PREFIX = "shops/";
+
+/**
+ * Whether a path is a safe relative path under `assets/`.
+ *
+ * Each segment starts with a letter or digit and holds only letters, digits,
+ * dots, underscores and hyphens: the value comes from settings, and it is
+ * joined onto the plugin's asset URL.
+ *
+ * @param path - Relative path to check
+ * @returns True when every segment is safe
+ */
+export function isAssetPath(path: string): boolean {
+  if (!path) return false;
+  return path
+    .split("/")
+    .every((segment) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(segment));
+}
+
+/**
+ * Reads the assets path of an `asset:` icon.
+ *
+ * @param icon - Stored icon value
+ * @returns The path, or null for any other value
+ */
+export function assetPathOf(icon: string): string | null {
+  if (!icon.startsWith(ASSET_PREFIX)) return null;
+  const path = icon.slice(ASSET_PREFIX.length);
+  return isAssetPath(path) ? path : null;
+}
+
+/**
+ * Whether an assets path names an uploaded shop icon.
+ *
+ * @param path - Relative path under `assets/`
+ * @returns True when the path is safe and under `shops/`
+ */
+export function isShopAssetPath(path: string): boolean {
+  return path.startsWith(SHOP_ASSET_PREFIX) && isAssetPath(path);
+}
+
+/**
+ * Reads the shop-icon path of an `asset:` icon.
+ *
+ * @param icon - Stored icon value
+ * @returns The path under `shops/`, or null for any other value
+ */
+export function shopAssetPathOf(icon: string): string | null {
+  if (!icon.startsWith(ASSET_PREFIX)) return null;
+  const path = icon.slice(ASSET_PREFIX.length);
+  return isShopAssetPath(path) ? path : null;
+}
+
+/**
+ * Reads the built-in icon key of a `builtin:` value.
+ *
+ * @param icon - Stored icon value
+ * @returns The known key, or null when it is not a built-in icon
+ */
+export function builtinKeyOf(icon: string): string | null {
+  const prefix = "builtin:";
+  if (!icon.startsWith(prefix)) return null;
+  const key = icon.slice(prefix.length);
+  return BUILTIN_ICONS.includes(key) ? key : null;
+}
+
+/**
+ * Normalizes a stored icon value to one this build can draw.
+ *
+ * @param raw - Value from the settings JSON
+ * @returns The icon value, or "" when it is missing or unsupported
+ */
+export function validIcon(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const icon = raw.trim();
+  if (builtinKeyOf(icon) !== null) return icon;
+  return assetPathOf(icon) ? icon : "";
+}
 
 /**
  * The presets the list starts as, and that "add a built-in shop" copies back.
@@ -248,7 +331,7 @@ export function shopsFromJson(raw: unknown): Shop[] {
 
     shops.push({
       name,
-      icon: typeof record.icon === "string" ? record.icon : "",
+      icon: validIcon(record.icon),
       domains,
       regexes: (Array.isArray(record.regexes) ? record.regexes : [])
         .map((source) => String(source || "").trim())

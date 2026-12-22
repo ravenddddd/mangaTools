@@ -10,8 +10,8 @@ import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import { stashClient } from "@/core/client";
+import { queuePluginTask } from "@/api/tasks";
 import { Button, FormSwitch } from "@/native/stash";
-import { PLUGIN_ID } from "@/core/plugin-id";
 import { fieldLabel } from "@/features/filters/filter-labels";
 import {
   CENSORSHIP_FIELD_NAME,
@@ -66,40 +66,6 @@ const LABEL_OF: Record<string, string> = {
 
 function fieldNameLabel(field: string): string {
   return field === FIELD_NAME ? fieldLabel() : t(LABEL_OF[field]);
-}
-
-const RUN_TASK_MUTATION = [
-  "mutation MangaToolsRunTask($plugin_id: ID!, $task_name: String!, $description: String, $args_map: Map) {",
-  "  runPluginTask(plugin_id: $plugin_id, task_name: $task_name, description: $description, args_map: $args_map)",
-  "}",
-].join("\n");
-
-let runTaskDocument: unknown = null;
-
-/** Queues the task; answers false when there is no client or document. */
-function queueClearTask(
-  args: Record<string, string>,
-  description: string
-): Promise<boolean> {
-  const client = stashClient();
-  if (!client) return Promise.resolve(false);
-
-  if (!runTaskDocument) {
-    runTaskDocument = gqlDoc(RUN_TASK_MUTATION);
-  }
-  if (!runTaskDocument) return Promise.resolve(false);
-
-  return client
-    .mutate({
-      mutation: runTaskDocument,
-      variables: {
-        plugin_id: PLUGIN_ID,
-        task_name: CLEAR_FIELDS_TASK,
-        description,
-        args_map: args,
-      },
-    })
-    .then(() => true);
 }
 
 /** What the dialog shows once the count is in: gallery ids per field */
@@ -246,9 +212,10 @@ export function ClearFieldsSetting() {
   const confirm = () => {
     setBusy(true);
     setNotice("");
-    queueClearTask(
-      clearTaskArgs(chosen, dryRun),
-      t("mangaTools.settings.maintenance.clearFields.job")
+    queuePluginTask(
+      CLEAR_FIELDS_TASK,
+      t("mangaTools.settings.maintenance.clearFields.job"),
+      clearTaskArgs(chosen, dryRun)
     ).then(
       (queued) => {
         setBusy(false);

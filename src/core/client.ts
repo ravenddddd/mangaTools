@@ -3,7 +3,7 @@
  * invalidates. Split from the store so the settings sync can reach the client
  * without importing the gallery store.
  */
-import { requirePluginApi } from "./plugin-api";
+import { gqlDoc, requirePluginApi } from "./plugin-api";
 import type { MangaToolsApolloClient } from "./plugin-api";
 
 function pluginApi() {
@@ -25,6 +25,20 @@ export function stashClient(): MangaToolsApolloClient | null {
     console.error("[mangaTools] failed to get the Apollo client:", e);
     return null;
   }
+}
+
+/**
+ * Builds one GraphQL document the first time it is asked for.
+ *
+ * @param text - GraphQL source
+ * @returns A getter that caches the document, or null when it cannot be built
+ */
+export function lazyGqlDoc(text: string): () => unknown {
+  let document: unknown = null;
+  return () => {
+    if (!document) document = gqlDoc(text);
+    return document;
+  };
 }
 
 /** A GraphQL document's operation name, or "" when it cannot be read. */

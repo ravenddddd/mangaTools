@@ -199,6 +199,7 @@
   "mangaTools.shopLinks.icon": "圖示",
   "mangaTools.shopLinks.icon.failed": "無法讀取該圖片。",
   "mangaTools.shopLinks.icon.pick": "選擇檔案…",
+  "mangaTools.shopLinks.icon.uploadFailed": "無法儲存該圖示。",
   "mangaTools.shopLinks.name.required": "名稱 是必填欄位",
   "mangaTools.shopLinks.name.taken": "已有同名商店",
   "mangaTools.shopLinks.name.unnamed": "（未命名）",

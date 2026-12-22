@@ -100,6 +100,51 @@ describe("the shop list as a setting", () => {
     ]);
   });
 
+  it("keeps only icon values the build can draw", () => {
+    const parsed = shopsFromJson(
+      JSON.stringify([
+        {
+          name: "Asset",
+          icon: "asset:shops/uploaded-abc.png",
+          domains: ["asset.test"],
+          regexes: [],
+        },
+        {
+          name: "Builtin",
+          icon: "builtin:dlsite",
+          domains: ["builtin.test"],
+          regexes: [],
+        },
+        {
+          name: "Legacy",
+          icon: "data:image/png;base64,AA==",
+          domains: ["legacy.test"],
+          regexes: [],
+        },
+        {
+          name: "UnknownBuiltin",
+          icon: "builtin:unknown",
+          domains: ["unknown.test"],
+          regexes: [],
+        },
+        {
+          name: "Traversal",
+          icon: "asset:shops/../secret.png",
+          domains: ["traversal.test"],
+          regexes: [],
+        },
+      ])
+    );
+
+    expect(parsed.map((shop) => [shop.name, shop.icon])).toStrictEqual([
+      ["Asset", "asset:shops/uploaded-abc.png"],
+      ["Builtin", "builtin:dlsite"],
+      ["Legacy", ""],
+      ["UnknownBuiltin", ""],
+      ["Traversal", ""],
+    ]);
+  });
+
   it("round-trips through the settings string unchanged", () => {
     const parsed = shopsFromJson(
       JSON.stringify([
