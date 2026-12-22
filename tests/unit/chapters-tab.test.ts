@@ -155,6 +155,42 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("a failed chapter load", () => {
+  it("is not retried on every DOM change", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    let attempts = 0;
+    const spies: { mockRestore(): void }[] = [];
+    try {
+      await openTab({
+        beforePanel: () => {
+          const original = client.query.bind(client);
+          const spy = vi
+            .spyOn(client, "query")
+            .mockImplementation((options) => {
+              if (String(options.query).includes("MangaReaderGallery")) {
+                attempts += 1;
+                return Promise.reject(new Error("offline"));
+              }
+              return original(options);
+            });
+          spies.push(spy);
+        },
+      });
+      await settle();
+      const read = attempts;
+      document.body.appendChild(document.createElement("span"));
+      await settle();
+      document.body.appendChild(document.createElement("span"));
+      await settle();
+      expect(attempts, "one failed attempt is enough").toBe(read);
+      expect(read).toBe(1);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+      error.mockRestore();
+    }
+  });
+});
+
 describe("the Chapters tab", () => {
   it("lists this plugin's chapters, and takes Stash's Create button over", async () => {
     const wrapper = await openTab({

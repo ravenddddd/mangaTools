@@ -60,6 +60,8 @@ let bulkOwnerClass: string | null = null;
 let panelInHand: HTMLElement | null = null;
 let renderedGalleryId: string | null = null;
 let pendingLoad: { id: string; refresh: boolean } | null = null;
+/** A gallery whose chapters failed to load; not retried on every DOM change */
+let failedGalleryId: string | null = null;
 let createButton: {
   button: HTMLElement;
   listener: (event: Event) => void;
@@ -168,6 +170,9 @@ export function syncChaptersTab(): void {
     return;
   }
   if (pendingLoad?.id === id) return;
+  if (failedGalleryId !== null && failedGalleryId !== id)
+    failedGalleryId = null;
+  if (failedGalleryId === id) return;
 
   useChaptersTab.getState().reset();
   renderedGalleryId = null;
@@ -176,6 +181,7 @@ export function syncChaptersTab(): void {
 
 function loadChapters(id: string, refresh: boolean): void {
   if (pendingLoad?.id === id) return;
+  failedGalleryId = null;
   const load = { id, refresh };
   pendingLoad = load;
   fetchGallery(id, pathOrder(), true)
@@ -199,6 +205,9 @@ function loadChapters(id: string, refresh: boolean): void {
     .catch((e) => {
       if (pendingLoad !== load) return;
       pendingLoad = null;
+      if (galleryIdFromPath(window.location.pathname) === id) {
+        failedGalleryId = id;
+      }
       console.error(
         "[mangaReader] could not read this gallery's chapters, so its tab is " +
           "left as Stash drew it:",
@@ -400,6 +409,7 @@ watchChapters((galleryId, chapters) => {
 /** Forgets the gallery in hand, for when the page it belonged to is gone */
 export function forgetChaptersTab(): void {
   pendingLoad = null;
+  failedGalleryId = null;
   releaseDom();
   useChaptersTab.getState().reset();
 }
