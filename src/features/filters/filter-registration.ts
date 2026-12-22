@@ -35,6 +35,8 @@ import {
  * typing it — the value is still a code typed by hand. The sidebar is the
  * interface with the dropdown; this is a way in for someone already in the dialog.
  */
+const ownedOptions: MangaToolsCriterionOption[] = [];
+
 export function registerLanguageCriterionOption(
   filter: MangaToolsFilterModel
 ): void {
@@ -89,6 +91,7 @@ export function registerLanguageCriterionOption(
   };
 
   options.push(option);
+  ownedOptions.push(option);
 }
 
 /**
@@ -120,8 +123,6 @@ export function registerDialogCriterionOptions(
   const options = filter?.options?.criterionOptions;
   if (!options) return;
 
-  if (fieldShowing("language")) registerLanguageCriterionOption(filter);
-
   const cards: (
     | {
         field: "manga";
@@ -147,20 +148,45 @@ export function registerDialogCriterionOptions(
     { field: "original", titleKey: "mangaTools.fields.original.isOriginal" },
   ];
 
+  const hiddenTypes = new Set<string>();
+  if (!fieldShowing("language")) hiddenTypes.add(LANGUAGE_TYPE);
   for (const card of cards) {
-    if (!card.always && !fieldShowing(card.field)) continue;
+    if (!card.always && !fieldShowing(card.field)) {
+      hiddenTypes.add(FIELD_CARD_TYPES[card.field]);
+    }
+  }
+
+  for (let index = ownedOptions.length - 1; index >= 0; index--) {
+    const option = ownedOptions[index];
+    const at = options.indexOf(option);
+    if (at === -1) {
+      ownedOptions.splice(index, 1);
+      continue;
+    }
+    if (hiddenTypes.has(option.type)) {
+      options.splice(at, 1);
+      ownedOptions.splice(index, 1);
+    }
+  }
+
+  if (!hiddenTypes.has(LANGUAGE_TYPE)) registerLanguageCriterionOption(filter);
+
+  for (const card of cards) {
     const type = FIELD_CARD_TYPES[card.field];
+    if (hiddenTypes.has(type)) continue;
     const title = t(card.titleKey, undefined, locale);
     const existing = options.find((candidate) => candidate.type === type);
     if (existing) {
       if (existing.messageID !== title) existing.messageID = title;
       continue;
     }
-    options.push({
+    const option = {
       type,
       messageID: title,
       makeCriterion: () => makePlaceholderCriterion(type, title),
-    });
+    };
+    options.push(option);
+    ownedOptions.push(option);
   }
 }
 

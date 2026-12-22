@@ -9,9 +9,13 @@
  */
 import { describe, expect, it } from "vitest";
 import { adoptLanguageCriterion } from "../../src/features/filters/filter-query";
-import { registerLanguageCriterionOption } from "../../src/features/filters/filter-registration";
+import {
+  registerDialogCriterionOptions,
+  registerLanguageCriterionOption,
+} from "../../src/features/filters/filter-registration";
 import { customFieldsCriterion, makeFilterModel } from "./fakes/filter-model";
 import { FIELD_NAME } from "../../src/core/fields";
+import { settings } from "../../src/core/settings";
 
 const withLanguageOption = () => {
   const model = makeFilterModel();
@@ -194,6 +198,41 @@ describe("handing our criterion to Stash's Language card", () => {
         model.criteria[0].criterionOption?.type,
         "adopting another field's criterion would mislabel it"
       ).toBe("custom_fields");
+    }
+  });
+});
+
+describe("the dialog cards' switches", () => {
+  it("removes the cards of fields that are turned off", () => {
+    const model = makeFilterModel();
+    const options = model.options?.criterionOptions || [];
+    const saved = {
+      fields: settings.fields,
+      fieldLanguage: settings.fieldLanguage,
+      fieldCensorship: settings.fieldCensorship,
+      fieldTranslationGroup: settings.fieldTranslationGroup,
+      fieldOriginal: settings.fieldOriginal,
+    };
+    try {
+      settings.fields = true;
+      settings.fieldLanguage = true;
+      settings.fieldCensorship = true;
+      registerDialogCriterionOptions(model, "en");
+      const types = () => options.map((option) => option.type);
+      expect(types()).toContain("language");
+      expect(types()).toContain("mangaTools_censorship");
+
+      settings.fieldLanguage = false;
+      settings.fieldCensorship = false;
+      registerDialogCriterionOptions(model, "en");
+      expect(types()).not.toContain("language");
+      expect(types()).not.toContain("mangaTools_censorship");
+
+      settings.fieldLanguage = true;
+      registerDialogCriterionOptions(model, "en");
+      expect(types()).toContain("language");
+    } finally {
+      Object.assign(settings, saved);
     }
   });
 });
