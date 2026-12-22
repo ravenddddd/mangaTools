@@ -122,7 +122,7 @@ function applySide(
   container.classList.toggle(CLASS_SIDE_RIGHT, side === "right");
 }
 
-export function sync(lightbox: Element): void {
+export function sync(lightbox: Element, silent = false): void {
   const gallery = current();
   if (!gallery) return;
 
@@ -228,7 +228,9 @@ export function sync(lightbox: Element): void {
   ensureContainer(lightbox);
   if (!reader.container) return;
 
-  draw(gallery.screens[at], at);
+  const animateQuietly = reader.opening || relaid || silent;
+  reader.opening = false;
+  draw(gallery.screens[at], at, animateQuietly);
 }
 
 /**
@@ -860,11 +862,16 @@ function clearRevealTimer(): void {
  * both are ready — or the budget runs out — whatever the reader is already looking
  * at stays where it is, which for a page turn means the page they just left. (On the
  * first screen there is nothing to keep, so there the wait is a blank.)
+ *
+ * A `silent` screen arrives without an animation: changing the reading mode or
+ * pairing re-cuts the layout, and a gallery refresh is not a page turn.
  */
-export function draw(screen: MangaReaderScreen, at: number): void {
+export function draw(
+  screen: MangaReaderScreen,
+  at: number,
+  silent: boolean
+): void {
   if (!reader.container) return;
-  const opening = reader.opening;
-  reader.opening = false;
 
   // Which edge the arriving screen comes from for the slide animation. A relaid or
   // first screen has no previous index, so it counts as moving forward.
@@ -904,7 +911,7 @@ export function draw(screen: MangaReaderScreen, at: number): void {
     // one that is merely empty because nothing was drawn yet.
     if (reader.awaiting === at) reader.awaiting = -1;
 
-    const animation = opening ? null : screenAnimation();
+    const animation = silent ? null : screenAnimation();
     const outgoing =
       animation === "slide" ? snapshotScreen(reader.container) : null;
 

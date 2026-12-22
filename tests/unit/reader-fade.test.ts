@@ -7,7 +7,7 @@
  * the animation is asked for when it is wanted, and not when it is not.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import "./fakes/plugin-api";
+import { answers } from "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import {
@@ -97,6 +97,58 @@ describe("screen arrival animations", () => {
     ];
     expect(keyframes).toStrictEqual([{ opacity: 0 }, { opacity: 1 }]);
     expect(options.duration).toBe(DEFAULT_DURATION.fade);
+  });
+
+  it("does not animate a reading-mode switch", async () => {
+    const world = await openUnanimated({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "scroll",
+    });
+    const before = animated();
+    (
+      world.box.lightbox.querySelector(
+        "#manga-reader-single-page"
+      ) as HTMLElement
+    ).click();
+    await settle();
+    expect(animated() - before, "the re-laid screen arrives at once").toBe(0);
+    expect(drawn()).toStrictEqual(["/image/401/image"]);
+  });
+
+  it("does not animate a re-laid double screen", async () => {
+    const world = await openUnanimated({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "double",
+      profile: { animation: "flip" },
+    });
+    const before = animated();
+    (
+      world.box.lightbox.querySelector(
+        "#manga-reader-cover-alone"
+      ) as HTMLElement
+    ).click();
+    await settle();
+    expect(animated() - before, "re-pairing is not a page turn").toBe(0);
+    expect(flipOverlay()).toBeNull();
+  });
+
+  it("does not animate a gallery re-read", async () => {
+    await openUnanimated({ galleryId: "94", ids: IDS, at: 1 });
+    answers.readerImageCount = 4;
+    const before = animated();
+    await startReader({
+      galleryId: "94",
+      ids: IDS.slice(0, 4),
+      at: 1,
+      marked: true,
+    });
+    await settle(200);
+    expect(animated() - before, "a refreshed screen arrives at once").toBe(0);
+    expect(drawn()).toStrictEqual(["/image/401/image"]);
   });
 
   it("uses each animation's own configured duration", async () => {

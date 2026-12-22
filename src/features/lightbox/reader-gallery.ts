@@ -109,7 +109,7 @@ function onImageAnswered(): void {
  * case, since this runs on every DOM change in the page. Everything expensive
  * happens once per gallery, in `loadGallery`.
  */
-export function step(): void {
+export function step(silent = false): void {
   // The gallery page's own Chapters tab, which is a different surface with the same
   // chapters — and is on screen exactly when there is *no* lightbox, so it is
   // watched before the lightbox is looked for. See chapters-tab.tsx for what it does
@@ -204,7 +204,7 @@ export function step(): void {
 
   if (!wanted()) return;
 
-  sync(lightbox);
+  sync(lightbox, silent);
 }
 
 /**
@@ -529,9 +529,9 @@ export function refresh(id: string): void {
 
       // The same screen index can hold different pages now — the one the reader was
       // on may be gone — so the screen is drawn again even when the place did not
-      // change.
+      // change. This is a refresh rather than a turn, so it skips arrival animation.
       reader.shownAt = -1;
-      step();
+      step(true);
     })
     .catch((e) => {
       // The pages in hand stand: a re-read that could not answer — a filtered list,
