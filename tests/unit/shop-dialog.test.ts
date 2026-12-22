@@ -6,20 +6,154 @@
  * long it is, and opens the editor; the settings page places it before the Shop
  * links switch.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { ShopsSetting } from "../../src/features/shops/shop-editor";
+import { ShopDialog, ShopsSetting } from "../../src/features/shops/shop-editor";
 import { ShopForm } from "../../src/features/shops/shop-form";
-import { builtinShops } from "../../src/features/shops/shop-model";
+import { builtinShops, type Shop } from "../../src/features/shops/shop-model";
 import { settings } from "../../src/core/settings";
 
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   settings.shops = builtinShops();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+function pendingIconUpload() {
+  let reader: {
+    result: string;
+    onload: (() => void) | null;
+  } | null = null;
+  class PendingFileReader {
+    result = "";
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    readAsDataURL(): void {
+      reader = this;
+    }
+    abort(): void {}
+  }
+  let image: { onload: (() => void) | null } | null = null;
+  class PendingImage {
+    naturalWidth = 64;
+    naturalHeight = 64;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    private source = "";
+    get src(): string {
+      return this.source;
+    }
+    set src(value: string) {
+      this.source = value;
+      image = this;
+    }
+  }
+  vi.stubGlobal("FileReader", PendingFileReader);
+  vi.stubGlobal("Image", PendingImage);
+  const context = { drawImage: vi.fn() };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+    context as unknown as CanvasRenderingContext2D
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+    "data:image/png;base64,ICON"
+  );
+
+  return {
+    finish() {
+      if (!reader) return;
+      reader.result = "data:image/png;base64,SOURCE";
+      reader.onload?.();
+      image?.onload?.();
+    },
+  };
+}
+
+function openEditor(onSave: (shops: Shop[]) => void = () => undefined) {
+  const container = render(
+    React.createElement(ShopDialog, {
+      onClose: () => undefined,
+      onSave,
+    })
+  ).container;
+  fireEvent.click(
+    container.querySelector(".manga-tools-shop-row") as HTMLElement
+  );
+  return container;
+}
+
+function chooseIcon(container: HTMLElement): void {
+  const input = container.querySelector(
+    '.manga-tools-shop-form input[type="file"]'
+  ) as HTMLInputElement;
+  Object.defineProperty(input, "files", {
+    configurable: true,
+    value: [{ name: "icon.png" }],
+  });
+  fireEvent.change(input);
+}
+
+describe("a shop icon being read", () => {
+  it("keeps edits made while the icon is still decoding", async () => {
+    const upload = pendingIconUpload();
+    const container = openEditor();
+    const name = container.querySelector(
+      ".manga-tools-shop-form input.text-input"
+    ) as HTMLInputElement;
+    chooseIcon(container);
+    fireEvent.change(name, { target: { value: "Renamed" } });
+
+    await act(async () => upload.finish());
+
+    expect(name.value, "the later typing is kept").toBe("Renamed");
+    expect(
+      container
+        .querySelector(".manga-tools-shop-form .manga-tools-shop-icon")
+        ?.getAttribute("src")
+    ).toBe("data:image/png;base64,ICON");
+  });
+
+  it("does not bring back a row deleted while its icon is decoding", async () => {
+    const upload = pendingIconUpload();
+    const container = openEditor();
+    const count = container.querySelectorAll(".manga-tools-shop-entry").length;
+    chooseIcon(container);
+    fireEvent.click(
+      container.querySelector(".manga-tools-shop-delete") as HTMLElement
+    );
+
+    await act(async () => upload.finish());
+
+    expect(container.querySelectorAll(".manga-tools-shop-entry").length).toBe(
+      count - 1
+    );
+  });
+
+  it("disables Save until the icon is in the draft", async () => {
+    const upload = pendingIconUpload();
+    const saved: Shop[][] = [];
+    const container = openEditor((shops) => saved.push(shops));
+    const save = container.querySelector(
+      ".modal-footer .btn-primary"
+    ) as HTMLButtonElement;
+    chooseIcon(container);
+    expect(save.disabled, "Save waits for the upload").toBe(true);
+    fireEvent.click(save);
+    expect(saved).toStrictEqual([]);
+
+    await act(async () => upload.finish());
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    expect(saved).toHaveLength(1);
+    expect(saved[0][0].icon).toBe("data:image/png;base64,ICON");
+  });
 });
 
 describe("the shops row", () => {

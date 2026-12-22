@@ -72,6 +72,7 @@ export function ShopDialog(props: {
   const [open, setOpen] = React.useState("");
   const [touch, setTouch] = React.useState<{ [id: string]: boolean }>({});
   const [attempted, setAttempted] = React.useState(false);
+  const [iconPending, setIconPending] = React.useState(false);
 
   /** The entry elements, by row id, so a newly opened form can be scrolled to. */
   const entries = React.useRef<{ [id: string]: HTMLElement | null }>({});
@@ -100,22 +101,22 @@ export function ShopDialog(props: {
   }, [open]);
 
   const edit = (id: string, change: (shop: Shop) => Shop) => {
-    setRows(
-      rows.map((row) =>
+    setRows((current) =>
+      current.map((row) =>
         row.id === id ? { ...row, shop: change(row.shop) } : row
       )
     );
-    setTouch({ ...touch, [id]: true });
+    setTouch((current) => ({ ...current, [id]: true }));
   };
 
   const addShop = (preset: Shop) => {
     const row = rowOf(preset);
-    setRows(rows.concat([row]));
+    setRows((current) => current.concat([row]));
     setOpen(row.id);
   };
 
   const removeShop = (id: string) => {
-    setRows(rows.filter((row) => row.id !== id));
+    setRows((current) => current.filter((row) => row.id !== id));
     setOpen("");
   };
 
@@ -199,6 +200,7 @@ export function ShopDialog(props: {
                     shop={shop}
                     issues={shown}
                     onChange={(change) => edit(row.id, change)}
+                    onIconPending={setIconPending}
                   />
                 ) : null}
               </div>
@@ -217,12 +219,10 @@ export function ShopDialog(props: {
           <Button
             className="ml-2"
             variant="primary"
-            // Disabled only once a save has been *attempted*, which is the state
-            // Stash's own forms end up in: formik has no errors before its first
-            // validation, so the button is pressable and pressing it is what shows
-            // them. Disabling it from the start would leave a new, empty shop with
-            // a grey button and no explanation.
-            disabled={invalid && attempted}
+            // Disabled after a save attempt with errors, or while an icon is
+            // decoding (saving before it lands would lose it). Validation errors
+            // only show after the first attempt, matching Stash's forms.
+            disabled={(invalid && attempted) || iconPending}
             onClick={() => {
               setAttempted(true);
               if (invalid) return;

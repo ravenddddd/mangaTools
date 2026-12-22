@@ -8,7 +8,7 @@ import { BUILTIN_SHOPS, type Shop } from "./shop-model";
 import { shopIconUrl, ShopIcon } from "./shops";
 import { ListInput } from "./shop-list-input";
 import { Tip } from "@/ui/tip";
-import { iconFromFile } from "./shop-icons";
+import { iconFromFile, type IconRead } from "./shop-icons";
 import type { RowIssues } from "./shop-draft";
 
 /**
@@ -105,9 +105,19 @@ export function ShopForm(props: {
   shop: Shop;
   issues: RowIssues;
   onChange: (change: (shop: Shop) => Shop) => void;
+  onIconPending?: (pending: boolean) => void;
 }) {
   useLocale();
   const fileInput = React.useRef<HTMLInputElement | null>(null);
+  const upload = React.useRef<IconRead | null>(null);
+  const cancelUpload = () => {
+    upload.current?.cancel();
+    upload.current = null;
+    props.onIconPending?.(false);
+  };
+
+  React.useEffect(() => cancelUpload, []);
+
   const Bootstrap = requirePluginApi().libraries.Bootstrap;
   const Form = Bootstrap?.Form;
   const Group = Form?.Group;
@@ -156,12 +166,10 @@ export function ShopForm(props: {
           <FormControl
             className={cx("text-input", props.issues.name && "is-invalid")}
             value={props.shop.name}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              props.onChange((shop) => ({
-                ...shop,
-                name: e.currentTarget.value,
-              }))
-            }
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+              const name = e.currentTarget.value;
+              props.onChange((shop) => ({ ...shop, name }));
+            }}
           />
           {props.issues.name ? (
             <div className="invalid-feedback d-block">{props.issues.name}</div>
@@ -243,15 +251,25 @@ export function ShopForm(props: {
               const file = input.files?.[0];
               input.value = "";
               if (!file) return;
-              iconFromFile(file, (icon) =>
-                props.onChange((shop) => ({ ...shop, icon }))
-              );
+              cancelUpload();
+              const current = iconFromFile(file);
+              upload.current = current;
+              props.onIconPending?.(true);
+              current.promise.then((icon) => {
+                if (icon === null || upload.current !== current) return;
+                upload.current = null;
+                props.onChange((shop) => ({ ...shop, icon }));
+                props.onIconPending?.(false);
+              });
             }}
           />
           {src ? (
             <Button
               variant="secondary"
-              onClick={() => props.onChange((shop) => ({ ...shop, icon: "" }))}
+              onClick={() => {
+                cancelUpload();
+                props.onChange((shop) => ({ ...shop, icon: "" }));
+              }}
             >
               {t("native.actions.remove")}
             </Button>
