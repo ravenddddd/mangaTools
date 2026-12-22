@@ -39,12 +39,20 @@ describe("the Language card's criterion option", () => {
     ).toBe(before + 1);
   });
 
-  it("is keyed on its own type and labelled with Stash's word for language", () => {
-    const option = withLanguageOption().options?.criterionOptions?.find(
+  it("is keyed on its own type and follows the plugin's language", () => {
+    const model = makeFilterModel();
+    registerLanguageCriterionOption(model, "en-GB");
+    let option = model.options?.criterionOptions?.find(
       (candidate) => candidate.type === "language"
     );
     expect(option, "the card is keyed on its own type").toBeTruthy();
-    expect(option?.messageID).toBe("config.ui.language.heading");
+    expect(option?.messageID).toBe("Language");
+
+    registerLanguageCriterionOption(model, "zh-CN");
+    option = model.options?.criterionOptions?.find(
+      (candidate) => candidate.type === "language"
+    );
+    expect(option?.messageID).toBe("语言");
   });
 
   it("makes a criterion that carries our type and no conditions", () => {

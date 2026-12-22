@@ -5,7 +5,7 @@
  * and query building in filter-query.ts, and shared criterion lookups in
  * filter-types.ts.
  */
-import { t } from "@/i18n";
+import { getLocale, t } from "@/i18n";
 import { fieldShowing } from "@/core/fields";
 import type {
   MangaToolsCriterionOption,
@@ -38,21 +38,29 @@ import {
 const ownedOptions: MangaToolsCriterionOption[] = [];
 
 export function registerLanguageCriterionOption(
-  filter: MangaToolsFilterModel
+  filter: MangaToolsFilterModel,
+  locale: string = getLocale()
 ): void {
   const options = filter?.options?.criterionOptions;
   if (!options) return;
 
+  const title = t("mangaTools.fields.language", undefined, locale);
+  const existing = findCriterionOption(filter, LANGUAGE_TYPE);
   // Guarding on the array rather than a flag of our own: it is Stash's list
   // and it outlives this call, so asking it is both simpler and correct even
   // if Stash ever keeps more than one.
-  if (findCriterionOption(filter, LANGUAGE_TYPE)) return;
+  if (existing) {
+    if (ownedOptions.includes(existing) && existing.messageID !== title) {
+      existing.messageID = title;
+    }
+    return;
+  }
   const customFieldsOption = findCriterionOption(filter, CUSTOM_FIELDS_TYPE);
   if (!customFieldsOption) return;
 
   const option: MangaToolsCriterionOption = {
     type: LANGUAGE_TYPE,
-    messageID: "config.ui.language.heading",
+    messageID: title,
     makeCriterion: () => {
       // A real CustomFieldsCriterion, so CriterionEditor renders the editor
       // Stash wrote for it and the query it produces is the one the sidebar
@@ -169,7 +177,9 @@ export function registerDialogCriterionOptions(
     }
   }
 
-  if (!hiddenTypes.has(LANGUAGE_TYPE)) registerLanguageCriterionOption(filter);
+  if (!hiddenTypes.has(LANGUAGE_TYPE)) {
+    registerLanguageCriterionOption(filter, locale);
+  }
 
   for (const card of cards) {
     const type = FIELD_CARD_TYPES[card.field];

@@ -86,7 +86,7 @@ describe("the four card options", () => {
     const byType = (type: string) =>
       options.find((option) => option.type === type);
 
-    expect(byType("language")?.messageID).toBe("config.ui.language.heading");
+    expect(byType("language")?.messageID).toBe("Language");
     expect(byType(FIELD_CARD_TYPES.manga)?.messageID).toBe("Is manga");
     expect(byType(FIELD_CARD_TYPES.censorship)?.messageID).toBe("Censorship");
     expect(byType(FIELD_CARD_TYPES.translationGroup)?.messageID).toBe(
