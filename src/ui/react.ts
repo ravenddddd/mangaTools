@@ -24,11 +24,7 @@ function pluginApi(): PluginApiLike | undefined {
   return (window as Window & { PluginApi?: PluginApiLike }).PluginApi;
 }
 
-export function hasReact(): boolean {
-  return Boolean(pluginApi()?.React);
-}
-
-export function getReactDOMClient() {
+function getReactDOMClient() {
   return pluginApi()?.ReactDOMClient;
 }
 
