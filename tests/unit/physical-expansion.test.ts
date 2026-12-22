@@ -20,6 +20,7 @@ import * as React from "react";
 import {
   expandPhysicalPage,
   forgetPhysicalGrids,
+  physicalPaginationTotal,
   primePhysicalGrid,
   registerPhysicalPagePatches,
   rememberPhysicalGrid,
@@ -551,6 +552,62 @@ describe("the expansion's memo", () => {
     expect(
       (list.last().images?.[0] as { title?: string } | undefined)?.title
     ).toBe("New title");
+  });
+});
+
+describe("the pagination total", () => {
+  it("matches Stash's page count to what the physical pages fill", () => {
+    expect(
+      physicalPaginationTotal(6, 2, 2),
+      "three Stash pages shrink to the one the files fill"
+    ).toBe(2);
+    expect(
+      physicalPaginationTotal(6, 2, 4),
+      "more files than Stash pages keep Stash's count"
+    ).toBe(4);
+    expect(physicalPaginationTotal(4, 2, 4)).toBe(4);
+  });
+});
+
+describe("the Pagination patch", () => {
+  it("uses the physical plan's page count for Stash's outer pagination", async () => {
+    primePhysicalGrid("801", { total: 2, files: GRID.files.slice(0, 2) });
+    const listPatch = patches.find(
+      (entry) => entry.target === "ImageList" && entry.order === "instead"
+    );
+    expect(listPatch, "the list patch is registered").toBeTruthy();
+    const listFn = listPatch?.fn as (
+      p: ListProps,
+      next: (p: ListProps) => null
+    ) => React.ReactNode;
+    function ListHost() {
+      return listFn(listProps(), () => null) as React.ReactElement;
+    }
+    render(React.createElement(ListHost));
+
+    const patch = patches.find(
+      (entry) => entry.target === "Pagination" && entry.order === "instead"
+    );
+    expect(patch, "the pagination patch is registered").toBeTruthy();
+    const handed: { totalItems?: number }[] = [];
+    const fn = patch?.fn as (
+      p: { itemsPerPage: number; totalItems: number },
+      next: (p: { itemsPerPage: number; totalItems: number }) => null
+    ) => React.ReactNode;
+    function Host(props: { itemsPerPage: number; totalItems: number }) {
+      return fn(props, (merged) => {
+        handed.push(merged);
+        return null;
+      }) as React.ReactElement;
+    }
+
+    render(React.createElement(Host, { itemsPerPage: 2, totalItems: 6 }));
+    await waitFor(() => {
+      expect(
+        handed[handed.length - 1]?.totalItems,
+        "three Stash pages shrink to the one page the files fill"
+      ).toBe(2);
+    });
   });
 });
 

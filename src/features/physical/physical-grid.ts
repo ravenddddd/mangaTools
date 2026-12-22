@@ -18,7 +18,8 @@
  * page count. Adding physical pages beyond that count would make them unreachable,
  * so the files are divided into the same number of pages, or fewer when they fill
  * fewer. Pages 1 to P−1 hold the chosen page size and the last page takes the
- * remainder, however long.
+ * remainder, however long. The outer `Pagination` patch trims Stash's page count
+ * to this plan too, so it never offers a later page the plan would clamp back.
  *
  * **Rendering is still Stash's.** The occurrence entries are clones of the image
  * objects Stash would have rendered, with a synthetic id (unique React key) and
@@ -56,10 +57,38 @@ import { physicalPageMode } from "@/core/fields";
 
 const cache = new Map<string, GalleryFileList>();
 const inFlight = new Map<string, Promise<GalleryFileList>>();
+/** Whether the list patch is currently showing the physical expansion. */
+let physicalExpansionActive = false;
 /** Bumped by an invalidation, so a load that started before it cannot re-cache. */
 let cacheGeneration = 0;
 /** The ImageList patch, told that its list is gone and it has to read again. */
 const listeners = new Set<() => void>();
+let gridRevision = 0;
+const gridRevisionListeners = new Set<() => void>();
+
+function notifyGridRevision(): void {
+  gridRevision += 1;
+  gridRevisionListeners.forEach((fn) => {
+    fn();
+  });
+}
+
+function subscribeGridRevision(fn: () => void): () => void {
+  gridRevisionListeners.add(fn);
+  return () => {
+    gridRevisionListeners.delete(fn);
+  };
+}
+
+function gridRevisionSnapshot(): number {
+  return gridRevision;
+}
+
+function setPhysicalExpansionActive(active: boolean): void {
+  if (physicalExpansionActive === active) return;
+  physicalExpansionActive = active;
+  notifyGridRevision();
+}
 
 /**
  * Forgets every gallery's file list, and tells whatever is drawing one.
@@ -78,6 +107,7 @@ export function forgetPhysicalGrids(): void {
   listeners.forEach((fn) => {
     fn();
   });
+  notifyGridRevision();
 }
 
 watchImageLists(forgetPhysicalGrids);
@@ -164,6 +194,7 @@ function load(galleryId: string): Promise<GalleryFileList> {
     .then((list) => {
       if (generation === cacheGeneration) {
         rememberPhysicalGrid(cache, galleryId, list);
+        notifyGridRevision();
       }
       // Only this load's own entry: an invalidation may already have cleared it
       // and a newer load put its own promise there.
@@ -203,6 +234,20 @@ export function physicalPagePlan(
   const stashed = Math.max(1, Math.floor(imagePages) || 1);
   const fillable = Math.max(1, Math.ceil(Math.max(0, fileCount) / perPage));
   return { pages: Math.min(stashed, fillable), perPage };
+}
+
+/** The `totalItems` that gives Stash's pagination the physical plan's page count */
+export function physicalPaginationTotal(
+  totalItems: number,
+  itemsPerPage: number,
+  fileCount: number
+): number {
+  const perPage = Math.max(1, Number(itemsPerPage) || 100);
+  const total = Math.max(0, Number(totalItems) || 0);
+  const totalPages = Math.ceil(total / perPage);
+  if (totalPages === 0) return total;
+  const plan = physicalPagePlan(totalPages, perPage, fileCount);
+  return plan.pages === totalPages ? total : plan.pages * perPage;
 }
 
 /**
@@ -497,6 +542,10 @@ export interface PhysicalPage {
  * this, and a merged object would carry every other prop — including ones whose
  * identity changes every render — back into `ImageList`.
  */
+function pageSizeOf(value: unknown): number {
+  return Math.max(1, Number(value) || 100);
+}
+
 export function expandPhysicalPage(
   props: ImageListProps,
   grid: GalleryFileList
@@ -505,7 +554,7 @@ export function expandPhysicalPage(
   if (!isPhysicalView(filter)) return null;
   if (!grid || grid.files.length === 0) return null;
 
-  const userPerPage = Math.max(1, Number(filter?.itemsPerPage) || 100);
+  const userPerPage = pageSizeOf(filter?.itemsPerPage);
 
   // Stash's page count as it passed it to the list.
   const imagePages = Number(props.pageCount) || 1;
@@ -560,6 +609,25 @@ export function expandPhysicalPage(
 }
 
 /**
+ * Loads the gallery's physical list for a patched component, and re-renders
+ * once it is in hand or invalidated.
+ */
+function usePhysicalGrid(galleryId: string): GalleryFileList | undefined {
+  const revision = React.useSyncExternalStore(
+    subscribeGridRevision,
+    gridRevisionSnapshot,
+    gridRevisionSnapshot
+  );
+
+  React.useEffect(() => {
+    if (!galleryId || cache.has(galleryId)) return;
+    void load(galleryId);
+  }, [galleryId, revision]);
+
+  return galleryId ? cache.get(galleryId) : undefined;
+}
+
+/**
  * The `ImageList` patch: load the gallery's files, then hand Stash's own list an
  * occurrence-based one for the same page.
  *
@@ -580,29 +648,7 @@ function registerListPatch(): void {
     const routeGalleryId = currentGalleryImagesId();
     const mode = physicalPageMode();
     const galleryId = mode ? routeGalleryId : "";
-    const [, bump] = React.useState(0);
-    // A value to re-run the load effect, not one the render reads: an
-    // invalidation (an image deletion) has to fetch the file list again, and the
-    // completion bump above must not re-run it — that would be a fetch loop.
-    const [invalidated, setInvalidated] = React.useState(0);
-
-    React.useEffect(
-      () => watchPhysicalGrids(() => setInvalidated((n) => n + 1)),
-      []
-    );
-
-    React.useEffect(() => {
-      if (!galleryId) return;
-      let live = true;
-      load(galleryId).then(() => {
-        if (live) bump((n: number) => n + 1);
-      });
-      return () => {
-        live = false;
-      };
-    }, [galleryId, invalidated]);
-
-    const grid = galleryId ? cache.get(galleryId) : undefined;
+    const grid = usePhysicalGrid(galleryId);
 
     // **Memoized, and this is not an optimisation.** `ImageList` hands its
     // `images` to `useLightbox`, whose effect calls `setLightboxState` whenever
@@ -675,6 +721,9 @@ function registerListPatch(): void {
         selectImage,
       ]
     );
+    React.useEffect(() => {
+      setPhysicalExpansionActive(expanded !== null);
+    }, [expanded]);
 
     // Selection changes rebuild `expanded`, but not which images the page holds.
     // Keep the real-image list identical across those renders so the array swap
@@ -797,6 +846,56 @@ function registerListPatch(): void {
   });
 }
 
+interface PaginationProps {
+  itemsPerPage?: number;
+  totalItems?: number;
+}
+
+function PhysicalPagination(props: {
+  props: PaginationProps;
+  next: (p: PaginationProps) => unknown;
+  galleryId: string;
+}): React.ReactNode {
+  useGlobalVersion();
+  const grid = usePhysicalGrid(props.galleryId);
+  if (!physicalExpansionActive || !grid) {
+    return props.next(props.props) as React.ReactNode;
+  }
+
+  const current = Number(props.props.totalItems) || 0;
+  const total = physicalPaginationTotal(
+    current,
+    props.props.itemsPerPage ?? 0,
+    grid.total
+  );
+  if (total === current) return props.next(props.props) as React.ReactNode;
+  return props.next({
+    ...props.props,
+    totalItems: total,
+  }) as React.ReactNode;
+}
+
+/**
+ * Keeps Stash's outer pagination on the physical plan's page count: Stash
+ * derives it from the deduplicated image total, so a gallery with skipped
+ * video files offers a later page the physical list would clamp back to an
+ * earlier one.
+ */
+
+function registerPaginationPatch(): void {
+  registerPatch("instead", "Pagination", (...args: unknown[]) => {
+    const props = args[0] as PaginationProps;
+    const next = args[args.length - 1] as (p: PaginationProps) => unknown;
+    const galleryId = physicalPageMode() ? currentGalleryImagesId() : "";
+    if (!galleryId) return next(props);
+    return React.createElement(PhysicalPagination, {
+      props,
+      next,
+      galleryId,
+    });
+  });
+}
+
 /** The card's link is `/images/<id>` — the real image, not the occurrence. */
 function registerCardPatch(): void {
   registerPatch("before", "ImageCard", (...args: unknown[]) => {
@@ -819,8 +918,9 @@ function registerCardPatch(): void {
   });
 }
 
-/** Registers the two patches. Called once, from the entry file. */
+/** Registers the page patches. Called once, from the entry file. */
 export function registerPhysicalPagePatches(): void {
   registerListPatch();
+  registerPaginationPatch();
   registerCardPatch();
 }
