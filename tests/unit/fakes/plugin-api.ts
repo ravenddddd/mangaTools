@@ -299,8 +299,6 @@ export const answers: {
   failMutations: boolean;
   /** What every page URL ends with, as Stash stamps its images; null for none */
   pageQuery: string | null;
-  /** What `runPluginOperation` answers, for plugin operations the page tests */
-  pluginOperation: unknown;
   /** Which galleries each image belongs to, for the reader's image lookup */
   imageGalleries: { [imageId: string]: string[] };
   /** Card metadata answered for MangaToolsImageCards, by image id */
@@ -318,7 +316,6 @@ export const answers: {
   failQueries: false,
   failMutations: false,
   pageQuery: null,
-  pluginOperation: null,
   imageGalleries: {},
   imageCards: {},
   strict: true,
@@ -588,11 +585,6 @@ export const client = {
           [vars.plugin_id]: { ...vars.input },
         };
       }
-    }
-    if (text.includes("runPluginOperation")) {
-      return Promise.resolve({
-        data: { runPluginOperation: answers.pluginOperation },
-      });
     }
     return Promise.resolve({ data: {} });
   },
