@@ -10,9 +10,10 @@
     "invalidLink": true,
     "invalidPath": true,
     "rewrittenLink": true,
-    "notDocumented": false,
+    "notDocumented": true,
     "unusedMergeModuleWith": true
   },
+  "requiredToBeDocumented": ["Class", "Enum", "Interface", "TypeAlias"],
   "treatWarningsAsErrors": true,
   "treatValidationWarningsAsErrors": true
 }

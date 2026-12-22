@@ -11,6 +11,7 @@
  */
 export const CENSORSHIP_VALUES = ["censored", "uncensored"] as const;
 
+/** One of the two censorship values a gallery can carry. */
 export type CensorshipValue = (typeof CENSORSHIP_VALUES)[number];
 
 /**

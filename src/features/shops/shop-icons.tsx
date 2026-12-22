@@ -16,6 +16,7 @@ export type IconFailure = "read" | "upload" | "fetch";
 /** Result of one icon read: a token, a failure, or null when cancelled. */
 type IconOutcome = { icon: string } | { failure: IconFailure } | null;
 
+/** Handle for an asynchronous shop icon read and upload. */
 export interface IconRead {
   /** Resolves with the asset token, a failure, or null when abandoned */
   promise: Promise<IconOutcome>;

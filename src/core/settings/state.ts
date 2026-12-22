@@ -24,8 +24,10 @@ import {
 
 export { parseFlag } from "./registry";
 
+/** How translation groups are ordered in the menu. */
 export type GroupOrder = "name" | "use";
 
+/** The plugin's live settings, parsed from its stored map. */
 export interface PluginSettings {
   /** Plugin-only UI language code, or "" to follow Stash */
   uiLocale: string;
@@ -103,4 +105,5 @@ export const settings: PluginSettings = {
 
 /** The normalized fields a write patch may carry; runtime state is not one. */
 export type WritableSettings = Omit<PluginSettings, "settingsLoaded">;
+/** A partial settings update written through saveSettings. */
 export type SettingsPatch = Partial<WritableSettings>;

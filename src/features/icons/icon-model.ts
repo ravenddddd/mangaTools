@@ -21,6 +21,7 @@ export const ICON_SLOTS = [
   "uncensored",
 ] as const;
 
+/** One of the five configurable icon slots. */
 export type IconSlot = (typeof ICON_SLOTS)[number];
 
 /** One value per slot; `""` means "draw nothing". */

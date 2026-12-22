@@ -40,9 +40,12 @@ import type {
   MangaToolsOption,
 } from "@/core/plugin-api";
 
+/** Fields whose filter carries selected values. */
 export type ValuedName = "language" | "censorship" | "translationGroup";
+/** Fields whose filter is a presence state. */
 export type PresenceName = "manga" | "original";
 
+/** Descriptor for a value-selecting filter field. */
 export type ValuedField = {
   kind: "valued";
   name: ValuedName;
@@ -57,6 +60,7 @@ export type ValuedField = {
   search: boolean;
 };
 
+/** Descriptor for a presence-only filter field. */
 export type PresenceField = {
   kind: "presence";
   name: PresenceName;
@@ -64,6 +68,7 @@ export type PresenceField = {
   read: (filter: MangaToolsFilterModel) => MangaToolsMangaState;
 };
 
+/** Any field offered by the filter dialog. */
 export type DialogField = ValuedField | PresenceField;
 
 export const DIALOG_FIELDS: DialogField[] = [
@@ -112,10 +117,13 @@ export function fieldType(field: DialogField): string {
   return FIELD_CARD_TYPES[field.name];
 }
 
+/** Selected values per value-selecting filter field. */
 export type ValuedChoices = {
   [K in ValuedName]: MangaToolsLanguageSelection;
 };
+/** Presence state per presence-only filter field. */
 export type PresenceChoices = { [K in PresenceName]: MangaToolsMangaState };
+/** All current filter-dialog choices. */
 export type Choices = { valued: ValuedChoices; presence: PresenceChoices };
 
 export function emptyChoices(): Choices {
@@ -180,6 +188,7 @@ export function fieldConditionOrder(
     .map((condition) => condition.modifier || null);
 }
 
+/** A custom tag label this plugin draws itself. */
 export type FieldTag = { part: string; label: string };
 
 /**

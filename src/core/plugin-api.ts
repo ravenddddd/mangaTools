@@ -296,6 +296,7 @@ export interface MangaToolsHistory {
   }): void;
 }
 
+/** The GraphQL document tag exposed by the plugin API. */
 export type MangaToolsGql = (source: string) => unknown;
 
 /**
@@ -346,6 +347,7 @@ export type MangaToolsLightboxShow = (props: {
   slideshowAutostart?: boolean;
 }) => void;
 
+/** The plugin API surface this build reaches into. */
 export interface IPluginApi {
   /**
    * Stash's own React. Typed as the module namespace rather than a hand-written

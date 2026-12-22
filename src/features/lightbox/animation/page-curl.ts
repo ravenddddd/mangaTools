@@ -41,12 +41,18 @@ import {
 
 export { releaseCurlResources as releasePageCurlResources };
 
+/** Physical direction a leaf turns. */
 export type FlipDirection = "forward" | "back";
+/** Horizontal reading direction of the book. */
 export type ReadingDirection = "ltr" | "rtl";
+/** Alias of the box geometry used by the curl renderer. */
 export type PageBox = CurlBox;
+/** Alias of the page set used by the curl renderer. */
 export type FlipPages = CurlPages;
+/** Alias of the canvas curl handle. */
 export type PageCurlHandle = CanvasCurlHandle;
 
+/** Validated book shape for one page turn. */
 export interface FlipBook {
   mode: "double" | "single";
   direction: FlipDirection;
@@ -111,6 +117,7 @@ export function buildBook(params: {
   return { mode: "double", direction };
 }
 
+/** Options for preparing and playing a page turn. */
 export type PageCurlOptions = Omit<CanvasCurlInput, "leafFromRight"> & {
   reading: ReadingDirection;
   forward: boolean;

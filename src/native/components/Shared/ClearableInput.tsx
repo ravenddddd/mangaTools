@@ -22,6 +22,7 @@ import {
   useIntl,
 } from "@/native/stash";
 
+/** Props for the clearable search input. */
 export interface ClearableInputProps {
   className?: string;
   value: string;

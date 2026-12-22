@@ -142,6 +142,7 @@ function CandidateItem(props: {
   );
 }
 
+/** One selectable option in a sidebar filter list. */
 export type Option<T = unknown> = {
   id: string;
   className?: string;

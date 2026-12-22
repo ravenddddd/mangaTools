@@ -386,6 +386,7 @@ export function isFieldTag(
  */
 type TaggedFieldName = MangaToolsFieldName | "manga";
 
+/** One filterable field offered to Stash's tag list. */
 export type TaggedField = {
   name: TaggedFieldName;
   key: string;

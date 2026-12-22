@@ -11,11 +11,13 @@ export const CLASS_SCROLL_PAGE = "manga-reader-scroll-page";
 /** A stand-in for the column rows outside the drawn window */
 export const CLASS_SCROLL_PAD = "manga-reader-scroll-pad";
 
+/** One page rendered in the screen (single/double) mode. */
 export interface ScreenPage {
   url: string;
   alt: string;
 }
 
+/** One page row rendered in continuous scroll mode. */
 export interface ColumnRow {
   index: number;
   url: string;
@@ -24,17 +26,20 @@ export interface ColumnRow {
   maxWidth?: string;
 }
 
+/** Stage view for the single and double page modes. */
 export interface ScreenStage {
   kind: "screen";
   pages: ScreenPage[];
 }
 
+/** Stage view for continuous scroll mode. */
 export interface ColumnStage {
   kind: "column";
   rows: ColumnRow[];
   pads?: { top: number; bottom: number };
 }
 
+/** Any stage view rendered inside the spread container. */
 export type StageView = ScreenStage | ColumnStage;
 
 function PageImage(props: { src: string; alt: string; lazy?: boolean }) {

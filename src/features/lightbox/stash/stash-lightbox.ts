@@ -451,6 +451,7 @@ function toLightboxGallery(gallery: {
   };
 }
 
+/** Reader data loaded for one gallery. */
 export interface GalleryAnswer {
   pages: MangaReaderPage[];
   /**

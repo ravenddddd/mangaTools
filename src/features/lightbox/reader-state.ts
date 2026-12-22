@@ -5,6 +5,7 @@ import { fitView } from "./layout/zoom";
 import type { MangaReaderView } from "./layout/zoom";
 import type { MangaReaderGallery } from "./types";
 
+/** Pointer press position and timestamp for reader gestures. */
 export interface MangaReaderPress {
   x: number;
   y: number;

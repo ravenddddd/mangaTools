@@ -10,6 +10,7 @@
  */
 import { pickField, setField } from "./fields";
 
+/** Quiet-written field values keyed by canonical field name. */
 export type PendingFields = Record<string, string>;
 
 interface PendingEntry {

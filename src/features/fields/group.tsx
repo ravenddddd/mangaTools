@@ -8,6 +8,7 @@ import { t } from "@/i18n";
 import { Flag } from "./language";
 import type { MangaToolsUsualLanguageMap } from "@/core/plugin-api";
 
+/** One option in the translation-group menu. */
 export type MangaToolsGroupOption = {
   value: string;
   label: string;

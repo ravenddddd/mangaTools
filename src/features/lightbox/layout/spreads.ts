@@ -75,6 +75,7 @@ export interface MangaReaderScreen {
   pages: MangaReaderPage[];
 }
 
+/** Options controlling how reader pages are paired into spreads. */
 export interface MangaReaderSpreadOptions {
   /** The first page stands alone: a cover is not the left half of anything. */
   coverAlone: boolean;

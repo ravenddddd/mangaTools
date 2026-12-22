@@ -14,6 +14,7 @@ import {
   type MangaReaderPlacedChapter,
 } from "../chapters";
 
+/** Gallery pages and chapter state held for the Chapters tab. */
 export interface ChaptersInHand {
   id: string;
   images: LightboxImage[];
@@ -26,6 +27,7 @@ export interface ChaptersInHand {
   chapters: MangaReaderPlacedChapter[];
 }
 
+/** Draft values when adding or editing a chapter. */
 export interface ChapterFormState {
   startPageId: string | null;
   initialTitle: string;

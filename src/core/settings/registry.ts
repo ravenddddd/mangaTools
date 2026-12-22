@@ -17,6 +17,7 @@ interface SettingSpec {
   values?: readonly string[];
 }
 
+/** Every setting key registered in settings.json. */
 export type SettingKey = keyof typeof registry.keys;
 
 export const SETTINGS = registry.keys as Record<SettingKey, SettingSpec>;

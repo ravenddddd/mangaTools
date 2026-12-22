@@ -540,6 +540,7 @@ function unwrapped(line: string): string {
   return line;
 }
 
+/** One parsed chapter title with its source line. */
 export interface ParsedChapterLine {
   /** Zero-based raw line index in the pasted text, including blank lines */
   line: number;

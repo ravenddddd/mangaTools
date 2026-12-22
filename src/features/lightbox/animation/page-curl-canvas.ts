@@ -18,6 +18,7 @@ export interface CurlBox {
   h: number;
 }
 
+/** Parameters controlling the raster page-curl geometry and shading. */
 export interface CurlTuning {
   phi: number;
   strips: number;
@@ -1222,11 +1223,13 @@ function createRoleTexture(
   return texture;
 }
 
+/** Page boxes together with the DOM elements they describe. */
 export interface CurlPages {
   boxes: CurlBox[];
   pages: HTMLElement[];
 }
 
+/** Input for one rasterized page-curl turn. */
 export interface CanvasCurlInput {
   host: HTMLElement;
   /** The unclipped layer the overlay mounts on, so headroom clears the display */
@@ -1244,6 +1247,7 @@ export interface CanvasCurlInput {
   duration: number;
 }
 
+/** Handle to an in-progress canvas curl animation. */
 export interface CanvasCurlHandle {
   cancel(): void;
   finished: Promise<void>;
