@@ -82,28 +82,68 @@ function flatten(value, prefix = "", out = {}) {
   return out;
 }
 
+const messageOf = (error) =>
+  error instanceof Error ? error.message : String(error);
+
+function parseLocale(text, label) {
+  try {
+    return flatten(JSON.parse(text));
+  } catch (error) {
+    throw new Error(
+      `sync-native: could not parse ${label}: ${messageOf(error)}`
+    );
+  }
+}
+
 /** The locale's words, or null when Stash has no file for that language. */
 function readLocale(locale) {
   if (source.kind === "checkout") {
     const file = path.join(source.dir, STASH_LOCALES_DIR, `${locale}.json`);
     if (!existsSync(file)) return null;
-    return flatten(JSON.parse(readFileSync(file, "utf8")));
+    let text;
+    try {
+      text = readFileSync(file, "utf8");
+    } catch (error) {
+      throw new Error(
+        `sync-native: could not read ${file}: ${messageOf(error)}`
+      );
+    }
+    return parseLocale(text, file);
   }
+
+  const url = stashLocaleUrl(locale);
+  let output;
   try {
-    const body = execFileSync("curl", ["-fsSL", stashLocaleUrl(locale)], {
+    output = execFileSync("curl", ["-sS", "-L", "-w", "\n%{http_code}", url], {
       encoding: "utf8",
       maxBuffer: 16 * 1024 * 1024,
     });
-    return flatten(JSON.parse(body));
-  } catch {
-    return null;
+  } catch (error) {
+    throw new Error(`sync-native: could not fetch ${url}: ${messageOf(error)}`);
+  }
+  const split = output.lastIndexOf("\n");
+  const body = output.slice(0, split);
+  const status = output.slice(split + 1).trim();
+  if (status === "404") return null;
+  if (!/^2\d\d$/.test(status)) {
+    throw new Error(`sync-native: ${url} answered HTTP ${status || "unknown"}`);
+  }
+  return parseLocale(body, url);
+}
+
+function readLocaleOrExit(locale) {
+  try {
+    return readLocale(locale);
+  } catch (error) {
+    console.error(messageOf(error));
+    process.exit(1);
   }
 }
 
 const used = readKeyIds();
 let sourceLocale = null;
 if (used.length > 0) {
-  sourceLocale = readLocale("en-GB");
+  sourceLocale = readLocaleOrExit("en-GB");
   if (!sourceLocale) {
     console.error(
       source.kind === "checkout"
@@ -138,7 +178,7 @@ for (const locale of locales) {
     if (locale === "en-GB") {
       table = sourceLocale;
     } else {
-      const read = readLocale(locale);
+      const read = readLocaleOrExit(locale);
       if (!read) {
         console.warn(
           `sync-native: Stash has no ${locale} locale; copying en-GB`
