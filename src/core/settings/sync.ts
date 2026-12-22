@@ -172,19 +172,9 @@ export function saveSettings(patch: SettingsPatch): Promise<void> {
   const keys = Object.keys(patch) as Array<keyof WritableSettings>;
   if (keys.length === 0) return Promise.resolve();
 
-  Object.assign(settings, patch);
-  if (keys.includes("uiLocale")) applyUiLocale();
-  const rawPatch: { [key: string]: unknown } = {};
-  for (const key of keys) rawPatch[key] = rawValueOf(key);
-
-  const token = ++nextToken;
-  const rawKeys = Object.keys(rawPatch) as SettingKey[];
-  for (const rawKey of rawKeys) pending.set(rawKey, token);
-  emit();
-
   // Before the first successful read the live values are module defaults.
   // `configurePlugin` replaces the plugin's whole input, so saving then would
-  // write those defaults over the stored map — refuse, and say it once.
+  // write those defaults over the stored map — refuse without changing anything.
   if (!settings.settingsLoaded) {
     if (!settingsSaveRefused) {
       settingsSaveRefused = true;
@@ -194,9 +184,18 @@ export function saveSettings(patch: SettingsPatch): Promise<void> {
           "every setting."
       );
     }
-    clearPending(rawKeys, token);
     return Promise.resolve();
   }
+
+  Object.assign(settings, patch);
+  if (keys.includes("uiLocale")) applyUiLocale();
+  const rawPatch: { [key: string]: unknown } = {};
+  for (const key of keys) rawPatch[key] = rawValueOf(key);
+
+  const token = ++nextToken;
+  const rawKeys = Object.keys(rawPatch) as SettingKey[];
+  for (const rawKey of rawKeys) pending.set(rawKey, token);
+  emit();
 
   return writePluginSettings(rawPatch).then(
     () => {

@@ -235,6 +235,8 @@ export async function startReader(
   } = options;
 
   document.body.innerHTML = "";
+  // The reader's settings panel changes settings that the app has already read.
+  settings.settingsLoaded = true;
   const route =
     options.path ??
     (options.cardClick ? "/galleries" : "/galleries/" + galleryId);

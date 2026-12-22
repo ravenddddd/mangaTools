@@ -3,7 +3,7 @@
  * The settings save path: optimistic patches, serialized writes, rollback on
  * failure, and the registry-backed read.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers } from "./fakes/plugin-api";
@@ -29,6 +29,10 @@ beforeEach(() => {
   settings.icons = { ...DEFAULT_ICONS };
   settings.enabledLanguages = null;
   settings.readerSettings = parseReaderSettings(null);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("saveSettings", () => {
@@ -64,20 +68,31 @@ describe("saveSettings", () => {
     ).toBe(true);
   });
 
+  it("refuses before the first read without changing live settings", async () => {
+    settings.settingsLoaded = false;
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await saveSettings({ fields: false });
+
+    expect(
+      settings.fields,
+      "a refused save leaves the live settings untouched"
+    ).toBe(true);
+    expect(
+      answers.pluginConfig.mangaTools,
+      "and nothing reaches Stash"
+    ).toBeUndefined();
+  });
+
   it("puts the stored value back when the write fails", async () => {
     answers.pluginConfig = { mangaTools: { fields: true } };
     answers.failMutations = true;
     const errors: string[] = [];
-    const spy = console.error;
-    console.error = (...args: unknown[]) => {
+    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
       errors.push(args.map(String).join(" "));
-    };
+    });
 
-    try {
-      await saveSettings({ fields: false });
-    } finally {
-      console.error = spy;
-    }
+    await saveSettings({ fields: false });
 
     expect(settings.fields, "the optimistic value was rolled back").toBe(true);
     expect(
