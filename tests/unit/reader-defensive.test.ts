@@ -23,6 +23,11 @@ import { MAX_REINSERTS } from "../../src/features/lightbox/reader";
 import { reader } from "../../src/features/lightbox/reader-state";
 import { askAboutImage } from "../../src/features/lightbox/reader-gallery";
 import { prefetchImage } from "../../src/features/lightbox/reader-input";
+import {
+  deactivate,
+  measureAgain,
+} from "../../src/features/lightbox/reader-render";
+import { settings } from "../../src/core/settings";
 
 const IDS = ["301", "302", "303"];
 
@@ -165,6 +170,22 @@ describe("requests for an image's gallery", () => {
       reader.galleriesOfImage.delete(imageId);
       delete reader.imageWaiters[imageId];
     }
+  });
+});
+
+describe("a deactivated reader", () => {
+  it("does not reclaim the lightbox on resize when takeover is off", async () => {
+    const world = await startReader({ galleryId: "86", ids: IDS, at: 1 });
+    settings.readerTakeover = false;
+    deactivate();
+    measureAgain();
+    await settle(25);
+
+    expect(
+      world.box.lightbox.classList.contains("manga-reader-takeover"),
+      "the deactivated lightbox stays Stash's"
+    ).toBe(false);
+    settings.readerTakeover = true;
   });
 });
 

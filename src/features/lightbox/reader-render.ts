@@ -46,6 +46,7 @@ import {
   unclaim,
   wanted,
 } from "./reader-gallery";
+
 import { reader } from "./reader-state";
 import type { MangaReaderGallery } from "./types";
 import type {
@@ -198,6 +199,7 @@ export function sync(lightbox: Element, silent = false): void {
   const gallery = current();
   if (!gallery) return;
   if (reader.abandoned) return;
+  if (!wanted()) return;
 
   // A lightbox that is fetching or swapping shows a spinner *instead of* its header
   // and its carousel, and that is not a lightbox this plugin cannot follow — it is one
@@ -1261,7 +1263,7 @@ export function refitIfReserveChanged(): void {
  * fullscreen change is not a change to the document for the observer to see.
  */
 export function measureAgain(): void {
-  if (measureScheduled) return;
+  if (!wanted() || measureScheduled) return;
   measureScheduled = true;
   const run = (): void => {
     measureScheduled = false;
