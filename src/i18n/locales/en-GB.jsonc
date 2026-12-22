@@ -1,8 +1,7 @@
 // The plugin's own interface strings, in English. This is the complete catalog;
 // every other locale falls back to it. See src/i18n/index.ts.
 {
-  // The shared chapter system: the chapters tab, bulk creation, validation errors
-  // and Stash chapter import.
+  // The shared chapter system: the chapters tab, bulk creation and validation errors.
   "mangaTools.chapters.bulk.create": "Create {n} chapters",
   "mangaTools.chapters.bulk.noPage": "No page yet — a chapter has to begin somewhere",
   "mangaTools.chapters.bulk.noTitle": "The title is empty",
@@ -17,12 +16,6 @@
   "mangaTools.chapters.error.startTaken": "A chapter already begins here",
   "mangaTools.chapters.error.writeFailed": "The chapter was not written — try again",
   "mangaTools.chapters.fromList": "Bulk create",
-  "mangaTools.chapters.import.action": "Import Stash's chapters",
-  "mangaTools.chapters.import.failed": "The chapters were not imported. Try again",
-  "mangaTools.chapters.import.importing": "Importing…",
-  "mangaTools.chapters.import.reimport": "Re-import Stash's chapters",
-  "mangaTools.chapters.import.replace": "Replace",
-  "mangaTools.chapters.import.warning": "Replace this gallery's chapters with Stash's? The plugin's own list for it is overwritten.",
   "mangaTools.chapters.number": "Chapter {n}",
   "mangaTools.chapters.pagePeek": "Look at this page",
   // The custom fields' names, values and state wording, shared across the
@@ -172,7 +165,7 @@
   // The settings page's Reader section: the lightbox takeover, physical pages
   // and chapter management.
   "mangaTools.settings.reader.manageChapters": "Take over the Chapters tab",
-  "mangaTools.settings.reader.manageChapters.hint": "Creating and editing chapters is this plugin's job, and writing them stores this plugin's own chapter field. Stash's existing chapters are brought over quietly, and are never modified.",
+  "mangaTools.settings.reader.manageChapters.hint": "Creating and editing chapters is this plugin's job, and writing them stores this plugin's own chapter field. Stash's existing chapters are read as a fallback until the first edit writes the plugin's own list.",
   "mangaTools.settings.reader.manageChapters.note": "From here on, editing chapters does not touch Stash's own chapter rows.",
   "mangaTools.settings.reader.physicalPages": "Read by physical pages",
   "mangaTools.settings.reader.physicalPages.hint": "A gallery's pages are the files it contains, not the images Stash deduplicates. Content that appears several times is shown each time, and chapters are stored by file occurrence. Physical pages are always on; they apply to an unfiltered list sorted by path, ascending.",

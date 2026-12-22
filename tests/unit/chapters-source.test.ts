@@ -29,9 +29,7 @@ describe("a gallery's chapters from an answer", () => {
       pathIds: null,
       physical: true,
     });
-    expect(got.chapters).toStrictEqual([{ title: "a", pages: ["f3", "f4"] }]);
-    expect(got.hasOwn).toBe(true);
-    expect(got.importable).toStrictEqual([]);
+    expect(got).toStrictEqual([{ title: "a", pages: ["f3", "f4"] }]);
   });
 
   it("reads image page ids for a gallery without a physical file list", () => {
@@ -47,8 +45,7 @@ describe("a gallery's chapters from an answer", () => {
       pathIds: null,
       physical: false,
     });
-    expect(got.chapters).toStrictEqual([{ title: "a", pages: ["901", "904"] }]);
-    expect(got.hasOwn).toBe(true);
+    expect(got).toStrictEqual([{ title: "a", pages: ["901", "904"] }]);
   });
 
   it("converts legacy image-only rows to first occurrences", () => {
@@ -62,12 +59,10 @@ describe("a gallery's chapters from an answer", () => {
       pathIds: null,
       physical: true,
     });
-    expect(got.chapters).toStrictEqual([
-      { title: "legacy", pages: ["f1", "f4"] },
-    ]);
+    expect(got).toStrictEqual([{ title: "legacy", pages: ["f1", "f4"] }]);
   });
 
-  it("translates Stash's rows, and offers the same list for import", () => {
+  it("translates Stash's rows when there is no plugin field", () => {
     const got = chaptersOf({
       customFields: {},
       stashChapters: [
@@ -78,15 +73,10 @@ describe("a gallery's chapters from an answer", () => {
       pathIds: ["901", "902", "903"],
       physical: true,
     });
-    const expected = [
+    expect(got).toStrictEqual([
       { title: "one", pages: ["f1", "f2"] },
       { title: "two", pages: ["f4"] },
-    ];
-    expect(got).toStrictEqual({
-      chapters: expected,
-      importable: expected,
-      hasOwn: false,
-    });
+    ]);
   });
 
   it("lets a cleared plugin list win over Stash's rows", () => {
@@ -97,10 +87,6 @@ describe("a gallery's chapters from an answer", () => {
       pathIds: null,
       physical: false,
     });
-    expect(got.chapters).toStrictEqual([]);
-    expect(got.importable).toStrictEqual([
-      { title: "stash", pages: ["901", "902", "903", "904"] },
-    ]);
-    expect(got.hasOwn).toBe(true);
+    expect(got).toStrictEqual([]);
   });
 });

@@ -2,7 +2,7 @@
  * The gallery page's Chapters tab takeover.
  *
  * Watches the document, takes over Stash's panel and Create button, and mounts a
- * React root for the rows and editors. The import control is a second root.
+ * React root for the rows and editors.
  */
 import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
@@ -20,7 +20,6 @@ import {
   stashButtonBefore,
 } from "./tab/dom";
 import { openForm } from "./tab/form";
-import { hideImport, syncImport } from "./tab/import-control";
 import { ChaptersPanel } from "./tab/panel";
 import { type ChaptersInHand, editorsOpen, useChaptersTab } from "./tab/store";
 import { bridged } from "@/features/lightbox/stash/bridge";
@@ -139,16 +138,14 @@ export function syncChaptersTab(): void {
       // Another gallery, or another page, while that was in flight.
       if (galleryIdFromPath(window.location.pathname) !== id) return;
 
-      const read = chaptersOf(answer);
+      const chapters = chaptersOf(answer);
 
       useChaptersTab.getState().setGallery({
         id,
         images: answer.images,
         pages: answer.pages,
-        baseChapters: read.chapters,
-        chapters: placeChapters(read.chapters, answer.pages),
-        importable: read.importable,
-        hasOwn: read.hasOwn,
+        baseChapters: chapters,
+        chapters: placeChapters(chapters, answer.pages),
       });
       syncChaptersTab();
     })
@@ -212,7 +209,6 @@ function render(panel: HTMLElement, gallery: ChaptersInHand): void {
   interceptCreateButton(owner);
   ensureBulkButton(owner);
   toggleCreate(owner, !editorsOpen(useChaptersTab.getState()));
-  syncImport(panel);
 
   if (renderedGalleryId === gallery.id && hostIn(panel)) return;
 
@@ -262,7 +258,6 @@ function releaseCreate(): void {
 function releaseDom(): void {
   cleanupRoot();
   cleanupBulk();
-  hideImport();
   releaseCreate();
   panelInHand = null;
   renderedGalleryId = null;
@@ -341,7 +336,6 @@ useChaptersTab.subscribe((state) => {
   const panel = panelInHand;
   if (!panel) return;
   toggleCreate(stashButtonBefore(panel), !editorsOpen(state));
-  syncImport(panel);
 });
 
 /** Updates the copy in hand from the list that was just written. */

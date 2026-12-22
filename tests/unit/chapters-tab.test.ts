@@ -81,6 +81,11 @@ function chaptersPanel(): HTMLElement {
   return wrapper;
 }
 
+const rowTexts = (wrapper: HTMLElement) =>
+  [...wrapper.querySelectorAll(".manga-reader-chapter-row")].map(
+    (row) => row.textContent
+  );
+
 async function openTab(
   options: {
     customFields?: { [key: string]: string };
@@ -144,12 +149,9 @@ describe("the Chapters tab", () => {
       "with the bulk entry beside it"
     ).toBeTruthy();
 
-    const rows = [...wrapper.querySelectorAll(".manga-reader-chapter-row")];
+    const rows = rowTexts(wrapper);
     expect(rows.length, "one row per chapter").toBe(2);
-    expect(
-      rows.map((row) => row.textContent).join(" "),
-      "named as the list names them"
-    ).toContain("開幕");
+    expect(rows.join(" "), "named as the list names them").toContain("開幕");
   });
 
   it("marks page numbers that name the same page as duplicates", async () => {
@@ -206,21 +208,46 @@ describe("the Chapters tab", () => {
     expect(toasts.some((entry) => entry.variant === "danger")).toBe(true);
   });
 
-  it("toasts a refused import", async () => {
-    await openTab({
+  it("shows Stash's chapters without an import button, and promotes them on edit", async () => {
+    const wrapper = await openTab({
       stashChapters: [{ title: "stash", image_index: 1 }],
-      toast: true,
     });
 
-    const importer = document.querySelector(
-      ".btn.btn-secondary.btn-sm"
-    ) as HTMLButtonElement;
-    expect(importer, "the import control is offered").toBeTruthy();
-    answers.failMutations = true;
-    fireEvent.click(importer);
+    expect(
+      wrapper.querySelector(".btn.btn-secondary.btn-sm"),
+      "there is no import control"
+    ).toBeNull();
+    expect(
+      rowTexts(wrapper).join(" "),
+      "Stash's chapters are read live"
+    ).toContain("stash");
+    expect(mutations.length, "viewing the tab writes nothing").toBe(0);
+
+    const rows = [...wrapper.querySelectorAll(".manga-reader-chapter-row")];
+    fireEvent.click(rows[0].querySelectorAll("button")[1]);
+    fireEvent.change(
+      document.querySelector('input[name="title"]') as HTMLElement,
+      {
+        target: { value: "Stash edited" },
+      }
+    );
+    const save = [...document.querySelectorAll("form button")].find((button) =>
+      (button.textContent || "").includes("Save")
+    ) as HTMLElement;
+    fireEvent.click(save);
     await settle(20);
 
-    expect(toasts.some((entry) => entry.variant === "danger")).toBe(true);
+    const write = mutations.find((mutation) =>
+      mutation.text.includes("galleryUpdate")
+    );
+    const partial = (
+      write?.variables as {
+        input?: { custom_fields?: { partial?: Record<string, string> } };
+      }
+    )?.input?.custom_fields?.partial;
+    expect(
+      JSON.parse(partial?.["plugin.mangaTools.chapters"] || "{}").chapters
+    ).toStrictEqual([{ title: "Stash edited", files: IDS, images: IDS }]);
   });
 
   it("requests a gallery's chapters once while the first read is in flight", async () => {

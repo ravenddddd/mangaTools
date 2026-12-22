@@ -4,6 +4,7 @@ import type { GalleryAnswer } from "@/features/lightbox/stash/stash-lightbox";
 import {
   type MangaReaderChapter,
   chaptersFromStash,
+  pageImageId,
   readChapters,
   toFileChapters,
 } from "./chapters";
@@ -14,52 +15,29 @@ export type ChaptersAnswer = Pick<
   "customFields" | "stashChapters" | "pages" | "pathIds" | "physical"
 >;
 
-export interface GalleryChapters {
-  /** What the reader and tab draw: this plugin's list, or Stash's translated. */
-  chapters: MangaReaderChapter[];
-  /** Stash's rows translated for the current page identity, for re-import. */
-  readonly importable: MangaReaderChapter[];
-  hasOwn: boolean;
-}
-
 /**
  * Reads a gallery's chapters: this plugin's list when readable, otherwise
  * Stash's rows translated against the canonical page identity in hand.
  */
-export function chaptersOf(answer: ChaptersAnswer): GalleryChapters {
+export function chaptersOf(answer: ChaptersAnswer): MangaReaderChapter[] {
   const own = readChapters(
     pickField(answer.customFields, CHAPTER_FIELD_NAME) || null,
     answer.pages,
     answer.physical
   );
 
-  let inherited: MangaReaderChapter[] | null = null;
-  const importable = (): MangaReaderChapter[] => {
-    if (inherited !== null) return inherited;
-    if (answer.stashChapters.length === 0) {
-      inherited = [];
-      return inherited;
-    }
-    // Stash's numbers count the deduplicated images in path order. In physical
-    // mode the caller fetched that list (`pathIds`); without it the pages
-    // themselves are that list, and their image ids are what to translate against.
-    const translated = chaptersFromStash(
-      answer.stashChapters,
-      answer.pathIds || answer.pages.map((page) => page.imageId || page.id)
-    );
-    inherited = answer.physical
-      ? toFileChapters(translated, answer.pages)
-      : translated;
-    return inherited;
-  };
+  // An empty list written by this plugin is a cleared gallery and wins over
+  // Stash's rows; only null (no field or an unreadable one) falls through.
+  if (own !== null) return own;
 
-  return {
-    // An empty list written by this plugin is a cleared gallery and wins over
-    // Stash's rows; only null (no field or an unreadable one) falls through.
-    chapters: own ?? importable(),
-    get importable() {
-      return importable();
-    },
-    hasOwn: own !== null,
-  };
+  // Stash's numbers count the deduplicated images in path order. In physical
+  // mode the caller fetched that list (`pathIds`); without it the pages
+  // themselves are that list, and their image ids are what to translate against.
+  const translated = chaptersFromStash(
+    answer.stashChapters,
+    answer.pathIds || answer.pages.map(pageImageId)
+  );
+  return answer.physical
+    ? toFileChapters(translated, answer.pages)
+    : translated;
 }

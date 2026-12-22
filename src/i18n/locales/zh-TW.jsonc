@@ -1,7 +1,6 @@
 // Traditional Chinese. See src/i18n/index.ts.
 {
-  // The shared chapter system: the chapters tab, bulk creation, validation errors
-  // and Stash chapter import.
+  // The shared chapter system: the chapters tab, bulk creation and validation errors.
   "mangaTools.chapters.bulk.create": "建立 {n} 章",
   "mangaTools.chapters.bulk.noPage": "還沒有頁碼 —— 每一章都得從某一頁開始",
   "mangaTools.chapters.bulk.noTitle": "標題是空的",
@@ -16,12 +15,6 @@
   "mangaTools.chapters.error.startTaken": "這一頁已經是某一章的開頭",
   "mangaTools.chapters.error.writeFailed": "章節沒有寫入成功，請重試",
   "mangaTools.chapters.fromList": "批次建立",
-  "mangaTools.chapters.import.action": "匯入 Stash 的章節",
-  "mangaTools.chapters.import.failed": "章節沒有匯入成功，請重試",
-  "mangaTools.chapters.import.importing": "正在匯入…",
-  "mangaTools.chapters.import.reimport": "重新匯入 Stash 的章節",
-  "mangaTools.chapters.import.replace": "取代",
-  "mangaTools.chapters.import.warning": "用 Stash 的章節取代這本的？外掛已有的那份會被覆蓋。",
   "mangaTools.chapters.number": "第 {n} 章",
   "mangaTools.chapters.pagePeek": "看一眼這一頁",
   // The custom fields' names, values and state wording, shared across the
@@ -171,7 +164,7 @@
   // The settings page's Reader section: the lightbox takeover, physical pages
   // and chapter management.
   "mangaTools.settings.reader.manageChapters": "接管 Stash 的章節系統",
-  "mangaTools.settings.reader.manageChapters.hint": "分頁的建立和編輯由外掛接管，寫入外掛自己的章節欄位。已存在的 Stash 原生章節會被靜默匯入，但不會被修改。",
+  "mangaTools.settings.reader.manageChapters.hint": "分頁的建立和編輯由外掛接管，寫入外掛自己的章節欄位。在首次編輯寫入外掛章節之前，會直接讀取 Stash 原生章節作為回退。",
   "mangaTools.settings.reader.manageChapters.note": "開啟後，對章節的任何編輯都不會修改 Stash 的原生章節。",
   "mangaTools.settings.reader.physicalPages": "按物理頁閱讀",
   "mangaTools.settings.reader.physicalPages.hint": "畫廊的頁數是它實際包含的檔案，而不是 Stash 去重後的圖片。重複出現的內容會分別顯示，章節按檔案出現位置儲存。物理頁現已始終開啟，適用於沒有篩選並按路徑升序的完整列表。",

@@ -116,10 +116,15 @@ function stringIds(source: unknown[]): string[] {
   return ids;
 }
 
+/** The deduplicated image a page shows: its imageId, or the page id without one */
+export function pageImageId(page: MangaReaderPage): string {
+  return page.imageId || page.id;
+}
+
 function fileIdsByImage(pages: MangaReaderPage[]): Map<string, string> {
   const first = new Map<string, string>();
   for (const page of pages) {
-    const imageId = page.imageId || page.id;
+    const imageId = pageImageId(page);
     if (!first.has(imageId)) first.set(imageId, page.id);
   }
   return first;
@@ -162,7 +167,7 @@ export function serializeChapters(
   pages: MangaReaderPage[]
 ): string {
   const imageOf = new Map<string, string>();
-  for (const page of pages) imageOf.set(page.id, page.imageId || page.id);
+  for (const page of pages) imageOf.set(page.id, pageImageId(page));
 
   return JSON.stringify({
     v: CHAPTERS_VERSION,

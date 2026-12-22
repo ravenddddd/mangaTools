@@ -24,8 +24,8 @@ so Stash upgrades do not produce merge conflicts.
   per reading mode.
 - **Chapters.** Take over the Chapters tab to create, rename, move, delete and
   bulk-create chapters. Chapters are stored in the plugin's own custom field
-  and never modify Stash's chapter rows. Existing Stash chapters can be
-  imported as a starting point.
+  and never modify Stash's chapter rows. Stash's existing chapters are read as
+  a fallback until the first edit writes the plugin's own list.
 - **Physical pages.** Read galleries by the files they actually contain, so
   repeated content appears as separate pages and chapters can be anchored to
   file occurrences.

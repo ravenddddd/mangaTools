@@ -435,7 +435,7 @@ export function galleryFrom(
     chapters: placeForGallery(
       answer.canonical,
       answer.pages,
-      chaptersOf(answer).chapters
+      chaptersOf(answer)
     ),
     fileScope: answer.fileScope,
     fileTotal: answer.fileTotal,
