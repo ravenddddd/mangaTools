@@ -216,6 +216,7 @@ let track: HTMLElement | null = null;
 
 interface ProgressView {
   vertical: boolean;
+  verticalShift: number;
   rtl: boolean;
   fraction: number;
   trackWidth: string | undefined;
@@ -325,6 +326,11 @@ const ProgressBar = React.memo(function ProgressBar(props: ProgressView) {
         props.showing && CLASS_SHOWING,
         props.scrubbing && CLASS_SCRUBBING
       )}
+      style={
+        props.vertical && props.verticalShift > 0
+          ? { transform: `translateX(-${props.verticalShift}px)` }
+          : undefined
+      }
     >
       <div
         ref={setTrack}
@@ -408,6 +414,8 @@ let idle: number | null = null;
  * and that one waits. See the guard in wake.
  */
 let lastWidth = 0;
+let verticalShift = 0;
+let verticalGap: number | null = null;
 
 /**
  * Whether the bar was asked for while there was nothing to draw it at.
@@ -524,6 +532,8 @@ export function removeProgress(lightbox: Element): void {
   // the first place for.
   lastWidth = 0;
   owed = false;
+  verticalShift = 0;
+  verticalGap = null;
 }
 
 /**
@@ -549,20 +559,49 @@ function vertical(): boolean {
  * bigger, and the bar is a thin thing which by then is over the margin rather than over
  * the page.
  */
-export function barReserve(area: { left: number; width: number }): number {
+export function barReserve(): number {
   if (!vertical() || !bar) return 0;
 
-  const box = bar.getBoundingClientRect();
-  if (!box.width) return 0;
+  const width = bar.getBoundingClientRect().width;
+  if (!width) return 0;
 
   // The bar's own air on the side it is pinned to, mirrored on the other side of it: a
   // reader sees the same gap either side of the line rather than the page touching it on
-  // one. Measured from the same rectangle, so the stylesheet's `right: 10px` stays the
-  // stylesheet's — this is that number, read back rather than repeated.
-  const right = area.left + area.width;
-  const air = right - (box.left + box.width);
+  // one. Read from the stylesheet's `right` once, since the stylesheet stays its source.
+  if (verticalGap === null) {
+    verticalGap = Number.parseFloat(window.getComputedStyle(bar).right) || 0;
+  }
+  return width + 2 * verticalGap;
+}
 
-  return Math.max(0, right - box.left + air);
+/** How far left the vertical bar moves from its stylesheet edge to sit beside the page */
+export function verticalBarShift(
+  areaWidth: number,
+  pageWidth: number,
+  reserve: number
+): number {
+  return Math.max(0, (areaWidth - pageWidth) / 2 - reserve);
+}
+
+/**
+ * Puts the vertical bar beside the column instead of against the picture area's edge.
+ *
+ * The bar's default `right` gap already leaves the same air on either side of the
+ * fitted column, so the adjustment is only the extra room a height-capped or narrower
+ * page leaves in the middle. When the pages fill the width the shift is zero.
+ */
+export function placeVerticalBar(
+  areaWidth: number,
+  pageWidth: number,
+  reserve: number
+): void {
+  if (!vertical() || !bar) return;
+
+  const shift = verticalBarShift(areaWidth, pageWidth, reserve);
+  if (shift === verticalShift) return;
+
+  verticalShift = shift;
+  redraw();
 }
 
 /** The host the bar's React root renders into, once per lightbox */
@@ -683,6 +722,7 @@ function update(state: ProgressState): void {
     root?.render(
       <ProgressBar
         vertical={state.vertical}
+        verticalShift={verticalShift}
         rtl={state.rtl}
         fraction={fraction}
         trackWidth={widthStyle}

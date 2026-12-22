@@ -2,7 +2,12 @@ import { chapterAt } from "@/features/chapters/chapters";
 import { watchChapters } from "@/features/chapters/chapters-write";
 import { ensureChrome, removeChrome } from "./chrome/chrome";
 import { syncFooter } from "./chrome/footer";
-import { barReserve, ensureProgress, removeProgress } from "./chrome/progress";
+import {
+  barReserve,
+  ensureProgress,
+  placeVerticalBar,
+  removeProgress,
+} from "./chrome/progress";
 import {
   CLASS_ACTIVE,
   CLASS_LTR,
@@ -54,6 +59,7 @@ import {
   CLASS_SCROLL,
   CLASS_SCROLLING,
   buildColumn,
+  columnWidth,
   forgetColumn,
   columnPageAt,
   columnScrolled,
@@ -1098,9 +1104,11 @@ export function refitColumn(next: number): void {
   // so the middle of a page stays the middle of the picture area and the bar gets the
   // same space on either hand. Nothing is padded or shifted — a page moved across to
   // make room is a page the reader has to find again.
-  const reserve = barReserve(reader.container.getBoundingClientRect());
+  const areaWidth = reader.container.getBoundingClientRect().width;
+  const reserve = barReserve();
   reader.fittedWith = reserve;
   setColumnZoom(next, reserve);
+  placeVerticalBar(areaWidth, columnWidth(), reserve);
 }
 
 /**
@@ -1118,9 +1126,7 @@ export function refitColumn(next: number): void {
  */
 export function refitIfReserveChanged(): void {
   if (!reader.container) return;
-  if (
-    barReserve(reader.container.getBoundingClientRect()) !== reader.fittedWith
-  ) {
+  if (barReserve() !== reader.fittedWith) {
     refitColumn(columnZoom());
   }
 }

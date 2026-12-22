@@ -827,12 +827,17 @@
  * is what it is as long as: the pages.
  */
 
+.manga-reader-position-scrolling {
+  --manga-reader-progress-gap: 10px;
+  --manga-reader-progress-width: 16px;
+}
+
 .manga-reader-progress.is-vertical {
   position: absolute;
-  right: 10px;
+  right: var(--manga-reader-progress-gap);
   top: 18px;
   bottom: 18px;
-  width: 16px;
+  width: var(--manga-reader-progress-width);
   height: auto;
   z-index: 5;
 }
@@ -841,7 +846,7 @@
    nowhere — this is the rule that decides it. */
 
 .manga-reader-progress.is-vertical .manga-reader-progress-track {
-  width: 16px;
+  width: var(--manga-reader-progress-width);
   height: 100%;
   max-width: none;
   transition: none;
@@ -1014,11 +1019,7 @@
     height: 24px;
   }
 
-  .manga-reader-progress.is-vertical {
-    width: 32px;
-  }
-
-  .manga-reader-progress.is-vertical .manga-reader-progress-track {
-    width: 32px;
+  .manga-reader-position-scrolling {
+    --manga-reader-progress-width: 32px;
   }
 }

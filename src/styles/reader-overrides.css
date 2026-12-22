@@ -89,7 +89,11 @@
  */
 
 .manga-reader-position-scrolling .Lightbox-navbutton:last-of-type {
-  margin-right: 2rem;
+  margin-right: calc(
+    var(--manga-reader-progress-gap) +
+    var(--manga-reader-progress-width) +
+    2px
+  );
 }
 
 /*

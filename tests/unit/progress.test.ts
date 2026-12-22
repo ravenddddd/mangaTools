@@ -11,6 +11,7 @@ import {
   fractionOfPage,
   pageAtFraction,
   progressNodes,
+  verticalBarShift,
 } from "../../src/features/lightbox/chrome/progress";
 
 describe("where a page sits, and which page a point asks for", () => {
@@ -41,6 +42,20 @@ describe("where a page sits, and which page a point asks for", () => {
   it("has nothing to say about a one-page gallery", () => {
     expect(fractionOfPage(0, 1)).toBe(0);
     expect(pageAtFraction(0.7, 1)).toBe(0);
+  });
+});
+
+describe("where the vertical bar sits", () => {
+  it("moves beside a height-capped page", () => {
+    expect(verticalBarShift(1440, 781, 36)).toBe(293.5);
+  });
+
+  it("stays at the stylesheet edge when the page fills the width", () => {
+    expect(verticalBarShift(1000, 928, 36)).toBe(0);
+  });
+
+  it("clamps when a zoomed page is wider than the picture area", () => {
+    expect(verticalBarShift(1440, 1562, 36)).toBe(0);
   });
 });
 
