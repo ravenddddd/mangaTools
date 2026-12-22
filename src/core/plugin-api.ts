@@ -446,16 +446,6 @@ export interface IPluginApi {
       Button: ComponentType<Record<string, unknown>>;
       /** The base of Stash's native tag chips and the shop links in the details block. */
       Badge: ComponentType<Record<string, unknown>>;
-      /**
-       * The card a settings section's rows sit in. Optional: the settings page
-       * falls back to a plain `.card` div, which is the markup react-bootstrap
-       * draws anyway.
-       */
-      Card?: ComponentType<Record<string, unknown>>;
-      /** The nav family, for the entry in Stash's own top bar. */
-      Nav?: ComponentType<Record<string, unknown>> & {
-        Link?: ComponentType<Record<string, unknown>>;
-      };
       Collapse: ComponentType<Record<string, unknown>>;
       /**
        * react-bootstrap's tooltip pair, for the texts too long for a `title`
@@ -469,7 +459,6 @@ export interface IPluginApi {
       /** The popover pair, for the shop editor's "add" menu (react-bootstrap 1.x). */
       Popover?: ComponentType<Record<string, unknown>> & {
         Content?: ComponentType<Record<string, unknown>>;
-        Title?: ComponentType<Record<string, unknown>>;
       };
       /** Grid columns, for the same rows. */
       Row?: ComponentType<Record<string, unknown>>;

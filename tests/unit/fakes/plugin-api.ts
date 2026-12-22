@@ -189,7 +189,6 @@ const Bootstrap = {
   Collapse: (props: Props) =>
     props.in ? React.createElement("x-collapse", props) : null,
   Modal: XModal,
-  Nav: { Link: wrapper("x-nav-link") },
   // A container prop is a portal target, as react-bootstrap's Overlay does.
   Overlay: (props: Props): React.ReactElement => {
     const { children, container, ...rest } = props;
