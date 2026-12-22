@@ -23,3 +23,11 @@ export const bulkState = {
 export function resetBulkPending(): void {
   Object.assign(bulkState, EMPTY_PENDING);
 }
+
+/** Whether the language, censorship, group and original rows apply. */
+export function bulkFieldsActive(aggregate: "all" | "none" | "mixed"): boolean {
+  return (
+    bulkState.manga === "mark" ||
+    (bulkState.manga === null && aggregate === "all")
+  );
+}

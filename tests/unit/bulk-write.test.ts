@@ -195,6 +195,20 @@ describe("the bulk write", () => {
     ).toStrictEqual({ partial: { "plugin.mangaTools.language": "ja" } });
   });
 
+  it("drops hidden field choices when the mark is returned to leave alone", async () => {
+    await openFor(["1"], [{ id: "1", custom_fields: {} }]);
+    const mark = () =>
+      document.querySelector("#manga_tools_manga") as HTMLInputElement;
+    fireEvent.click(mark());
+    pick("manga_tools_language", "ja");
+    fireEvent.click(mark());
+
+    expect(
+      applyCustomFields(),
+      "the hidden language choice is not written without the mark"
+    ).toBeUndefined();
+  });
+
   it("leaves the update alone when nothing was picked", async () => {
     await storeOf([
       { id: "1", custom_fields: { "plugin.mangaTools.manga": "true" } },

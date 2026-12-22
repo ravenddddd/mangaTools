@@ -51,7 +51,7 @@ import {
   selectedOriginalAggregate,
 } from "./bulk-link";
 export { captureSelection } from "./bulk-link";
-import { bulkState, resetBulkPending } from "./bulk-state";
+import { bulkFieldsActive, bulkState, resetBulkPending } from "./bulk-state";
 import { Icon, resolveSelect, solidGlyph, useIntl } from "@/native/stash";
 import { settings } from "@/core/settings";
 import { fieldShowing, groupKey, usualLanguagesOf } from "@/core/fields";
@@ -145,16 +145,11 @@ export function BulkFieldsRow() {
   // checkbox's state as a boolean *or* the indeterminate it shows for a mixed
   // selection — which is why it is not just `bulkManga !== "unmark"`.
   const aggregate = selectedMangaAggregate();
-  const tri =
-    bulkState.manga === "mark"
-      ? true
-      : bulkState.manga === "unmark"
-        ? false
-        : aggregate === "all"
-          ? true
-          : aggregate === "none"
-            ? false
-            : undefined;
+  const tri = bulkFieldsActive(aggregate)
+    ? true
+    : bulkState.manga === "unmark" || aggregate === "none"
+      ? false
+      : undefined;
 
   // React has no `indeterminate` prop, so it is set on the DOM node directly —
   // the same thing Stash's IndeterminateCheckbox does with its ref.

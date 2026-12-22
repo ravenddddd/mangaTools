@@ -27,7 +27,7 @@ import {
 import { isNoLanguage, normalize } from "@/core/languages";
 import { forgetPendingFields } from "@/core/pending-fields";
 import type { MangaToolsApolloOperation } from "@/core/plugin-api";
-import { bulkState, resetBulkPending } from "./bulk-state";
+import { bulkFieldsActive, bulkState, resetBulkPending } from "./bulk-state";
 
 const PluginApi = requirePluginApi();
 
@@ -235,7 +235,7 @@ function applyPendingFields(
 
   if (bulkState.manga === "unmark") {
     remove.push(...bulkUnmarkKeys());
-  } else {
+  } else if (bulkFieldsActive(selectedMangaAggregate())) {
     if (bulkState.manga === "mark") partial[MANGA_FIELD_NAME] = MANGA_VALUE;
 
     if (bulkState.language?.kind === "set")
