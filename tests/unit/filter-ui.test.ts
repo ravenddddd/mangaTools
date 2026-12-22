@@ -10,6 +10,7 @@ import {
   flagElement,
   taggedField,
   translationGroupOptions,
+  visibleOptions,
   writeTagLabels,
 } from "../../src/features/filters/filter-ui";
 
@@ -37,6 +38,20 @@ describe("filter presentation helpers", () => {
     expect(values).toContain("constructor");
     expect(values).toContain("__proto__");
     expect(values).toContain("toString");
+  });
+
+  it("keeps unknown languages from the selection so they can be toggled", () => {
+    const options = visibleOptions({
+      modifier: "",
+      included: ["qaa"],
+      excluded: ["qab"],
+    });
+    const included = options.find((option) => option.value === "qaa");
+    const excluded = options.find((option) => option.value === "qab");
+    expect(included, "an unknown included language has a row").toBeTruthy();
+    expect(excluded, "an unknown excluded language has a row").toBeTruthy();
+    expect(included?.label).toBe("qaa");
+    expect(included?.flag).toBeNull();
   });
 
   it("refuses to guess the field for an unknown tag name", () => {

@@ -15,7 +15,7 @@ import { getLocale, t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 import type { ReactElement } from "react";
 import { settings } from "@/core/settings";
-import { languageOptions } from "@/core/languages";
+import { describe, languageOptions } from "@/core/languages";
 import { translationGroups } from "@/core/store";
 import {
   CENSORSHIP_FIELD_NAME,
@@ -48,12 +48,25 @@ const PluginApi = requirePluginApi();
 export function visibleOptions(
   selection: MangaToolsLanguageSelection
 ): MangaToolsOption[] {
-  return languageOptions(getLocale()).filter(
+  const locale = getLocale();
+  const options = languageOptions(locale).filter(
     (o) =>
       !settings.enabledLanguages ||
       settings.enabledLanguages.has(o.value) ||
       isChosen(selection, o.value)
   );
+  const known = new Set(options.map((option) => option.value));
+  selection.included.concat(selection.excluded).forEach((value) => {
+    if (known.has(value)) return;
+    known.add(value);
+    const info = describe(value, locale);
+    options.push({
+      value,
+      label: info?.name ?? value,
+      flag: info?.flag ?? null,
+    });
+  });
+  return options;
 }
 
 /** Whether a selection already carries this value, included or excluded */
