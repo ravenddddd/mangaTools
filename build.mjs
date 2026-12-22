@@ -99,10 +99,70 @@ if (!entry) {
   process.exit(1);
 }
 
-// Rebuilt from scratch: a file deleted from src/ would otherwise linger in dist/
-// and be packaged.
-fs.rmSync(DIST, { recursive: true, force: true });
-fs.mkdirSync(DIST, { recursive: true });
+// **The manifest, before anything is written or removed.**
+//
+// It is the first thing Stash reads and the one file here whose syntax it refuses outright: a
+// plugin whose manifest does not parse does not load at all, and all it takes is one unquoted
+// colon — "…is no longer hidden: Stash draws…" — for the settings page, the fields, the
+// lightbox and the reader to disappear together. That happened once, and the check is here
+// rather than in the tests because it is *syntax*: there is nothing to test about a file that
+// cannot be read, and everything that would read it runs against this build's output.
+//
+// The structural contract — which keys a setting has, what its type may be — is asserted in
+// tests/artifacts/artifacts.test.ts, against the copy this makes. Two questions, two places: this
+// one is "can it be parsed at all", and that one is "does it say what Stash expects".
+const manifestPath = path.join(ROOT, MANIFEST);
+let manifest;
+try {
+  manifest = load(fs.readFileSync(manifestPath, "utf8"));
+} catch (e) {
+  console.error(`${MANIFEST} is not valid YAML: ${e.message}`);
+  process.exit(1);
+}
+
+// The manifest is what Stash reads: a stylesheet or script the build does not
+// publish is a 404 or a missing plugin, and one it publishes without naming is a
+// file nobody loads.
+const namedStyle = (manifest?.ui?.css || []).join(", ");
+if (namedStyle !== STYLES) {
+  console.error(
+    `ui.css in ${MANIFEST} names "${namedStyle}", but the build writes "${STYLES}". ` +
+      "They have to agree."
+  );
+  process.exit(1);
+}
+const namedScripts = (manifest?.ui?.javascript || []).join(", ");
+if (namedScripts !== `${ID}.js`) {
+  console.error(
+    `ui.javascript in ${MANIFEST} names "${namedScripts}", but the build writes "${ID}.js". ` +
+      "They have to agree."
+  );
+  process.exit(1);
+}
+for (const arg of manifest?.exec || []) {
+  if (typeof arg !== "string" || !arg.startsWith("{pluginDir}/")) continue;
+  const file = arg.slice("{pluginDir}/".length);
+  if (!FILES.includes(file)) {
+    console.error(
+      `exec in ${MANIFEST} names "${file}", which the build does not copy.`
+    );
+    process.exit(1);
+  }
+}
+for (const name of STYLE_ORDER) {
+  if (!fs.existsSync(path.join(STYLES_DIR, name + ".css"))) {
+    console.error(
+      `src/styles/index.css names ${name}.css, which does not exist.`
+    );
+    process.exit(1);
+  }
+}
+
+// Built in a staging directory and moved into place only after every step
+// succeeds, so a failed build never leaves dist/ empty or half-written.
+const OUT = path.join(ROOT, ".dist-build");
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
 
 /**
  * `.jsonc` message catalogs: strict JSON plus comments, so a string can say
@@ -133,7 +193,7 @@ const jsonc = {
 
 await build({
   entryPoints: [entry],
-  outfile: path.join(DIST, `${ID}.js`),
+  outfile: path.join(OUT, `${ID}.js`),
   bundle: true,
   // A plain script, not a module: Stash loads plugin files with a <script> tag,
   // so a module's top-level `import`/`export` would not parse there.
@@ -155,56 +215,26 @@ await build({
   plugins: [jsonc],
 });
 
-// **The manifest, before it is copied anywhere.**
-//
-// It is the first thing Stash reads and the one file here whose syntax it refuses outright: a
-// plugin whose manifest does not parse does not load at all, and all it takes is one unquoted
-// colon — "…is no longer hidden: Stash draws…" — for the settings page, the fields, the
-// lightbox and the reader to disappear together. That happened once, and the check is here
-// rather than in the tests because it is *syntax*: there is nothing to test about a file that
-// cannot be read, and everything that would read it runs against this build's output.
-//
-// The structural contract — which keys a setting has, what its type may be — is asserted in
-// tests/artifacts/artifacts.test.ts, against the copy this makes. Two questions, two places: this
-// one is "can it be parsed at all", and that one is "does it say what Stash expects".
-const manifestPath = path.join(ROOT, MANIFEST);
-let manifest;
-try {
-  manifest = load(fs.readFileSync(manifestPath, "utf8"));
-} catch (e) {
-  console.error(`${MANIFEST} is not valid YAML: ${e.message}`);
-  process.exit(1);
-}
-
-// The manifest is what Stash reads: a stylesheet the build does not publish is a
-// 404 the page draws around, and one it publishes without naming is a file
-// nobody loads.
-const named = (manifest?.ui?.css || []).join(", ");
-if (named !== STYLES) {
-  console.error(
-    `ui.css in ${MANIFEST} names "${named}", but the build writes "${STYLES}". ` +
-      "They have to agree."
-  );
-  process.exit(1);
-}
-
 for (const file of FILES) {
-  fs.copyFileSync(path.join(ROOT, file), path.join(DIST, file));
+  fs.copyFileSync(path.join(ROOT, file), path.join(OUT, file));
 }
 
 fs.writeFileSync(
-  path.join(DIST, STYLES),
+  path.join(OUT, STYLES),
   STYLE_ORDER.map((name) =>
     fs.readFileSync(path.join(STYLES_DIR, name + ".css"), "utf8")
   ).join("\n")
 );
 
 for (const directory of DIRECTORIES) {
-  fs.cpSync(path.join(ROOT, directory), path.join(DIST, directory), {
+  fs.cpSync(path.join(ROOT, directory), path.join(OUT, directory), {
     recursive: true,
   });
 }
 
-copyPython(path.join(ROOT, PYTHON_PACKAGE), path.join(DIST, PYTHON_PACKAGE));
+copyPython(path.join(ROOT, PYTHON_PACKAGE), path.join(OUT, PYTHON_PACKAGE));
 
-console.log(`built dist/${ID}.js and copied ${FILES.join(", ")} and ${STYLES}`);
+fs.rmSync(DIST, { recursive: true, force: true });
+fs.renameSync(OUT, DIST);
+
+console.log(`built dist/${ID}.js and copied ${FILES.join(", ")}, ${STYLES}`);
