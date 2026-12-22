@@ -209,6 +209,8 @@ export function pageAtTop(
 const COLUMN_WINDOW = 12;
 /** Rows kept above the page at the top, so a flick has somewhere to land */
 const COLUMN_LEAD = 3;
+/** Flex gap between column children, matching `.manga-reader-spread.is-scroll` */
+export const COLUMN_GAP = 2;
 
 /** The width a page row is drawn at at zoom 1: the fit, capped by the page's pixels */
 export function columnRowWidth(page: MangaReaderPage, fitted: number): number {
@@ -261,7 +263,21 @@ export function columnPlan(
  * scroll is a bisection over numbers rather than a `getBoundingClientRect` for every
  * row on screen.
  */
-export function pageAtOffset(offsets: number[], at: number): number {
+function columnOffset(
+  offsets: number[],
+  index: number,
+  scale: number,
+  gap: number
+): number {
+  return scale * offsets[index] + gap * (index + 1);
+}
+
+export function pageAtOffset(
+  offsets: number[],
+  at: number,
+  scale: number,
+  gap: number
+): number {
   const count = offsets.length - 1;
   if (count <= 0) return -1;
 
@@ -271,7 +287,7 @@ export function pageAtOffset(offsets: number[], at: number): number {
 
   while (low <= high) {
     const mid = (low + high) >> 1;
-    if (offsets[mid + 1] > at) {
+    if (columnOffset(offsets, mid + 1, scale, gap) - gap > at) {
       found = mid;
       high = mid - 1;
     } else {
@@ -380,13 +396,15 @@ function renderColumn(): void {
 
   if (virtual) {
     const { plan, start, end } = virtual;
-    const total = plan.offsets[plan.offsets.length - 1];
+    const count = columnPages.length;
     renderStage(column, {
       kind: "column",
       rows: columnRows(start, end, fit, true),
       pads: {
-        top: zoom * plan.offsets[start],
-        bottom: zoom * (total - plan.offsets[end]),
+        top: columnOffset(plan.offsets, start, zoom, COLUMN_GAP) - COLUMN_GAP,
+        bottom:
+          columnOffset(plan.offsets, count, zoom, COLUMN_GAP) -
+          columnOffset(plan.offsets, end, zoom, COLUMN_GAP),
       },
     });
     return;
@@ -482,7 +500,7 @@ export function buildColumn(
 export function rowOffset(into: HTMLElement, index: number): number | null {
   if (virtual && into === column) {
     if (index < 0 || index >= columnPages.length) return null;
-    return zoom * virtual.plan.offsets[index];
+    return columnOffset(virtual.plan.offsets, index, zoom, COLUMN_GAP);
   }
 
   const row = into.querySelectorAll("." + CLASS_SCROLL_PAGE)[index] as
@@ -499,15 +517,16 @@ export function rowOffset(into: HTMLElement, index: number): number | null {
  * the zoom, bisected over the plan's offsets. The full build has no such numbers, so
  * it asks the browser where its rows are, as it always did.
  */
+function virtualPageAt(at: number): number {
+  if (!virtual) return -1;
+  const offsets = virtual.plan.offsets;
+  const count = offsets.length - 1;
+  if (offsets[count] <= 0) return -1;
+  return pageAtOffset(offsets, Math.max(0, at), zoom, COLUMN_GAP);
+}
+
 export function columnPageAt(into: HTMLElement): number {
-  if (virtual && into === column) {
-    const total = virtual.plan.offsets[virtual.plan.offsets.length - 1];
-    if (total <= 0) return -1;
-    return pageAtOffset(
-      virtual.plan.offsets,
-      Math.max(0, into.scrollTop || 0) / zoom
-    );
-  }
+  if (virtual && into === column) return virtualPageAt(into.scrollTop || 0);
 
   const rows = into.querySelectorAll("." + CLASS_SCROLL_PAGE);
   if (rows.length === 0) return -1;
@@ -565,11 +584,7 @@ export function columnPageScrollFraction(
 
 /** The page at a scroll offset, read without moving the column */
 function pageAtScrollTop(into: HTMLElement, at: number): number {
-  if (virtual && into === column) {
-    const total = virtual.plan.offsets[virtual.plan.offsets.length - 1];
-    if (total <= 0) return -1;
-    return pageAtOffset(virtual.plan.offsets, Math.max(0, at) / zoom);
-  }
+  if (virtual && into === column) return virtualPageAt(at);
 
   const rows = into.querySelectorAll("." + CLASS_SCROLL_PAGE);
   if (rows.length === 0) return -1;

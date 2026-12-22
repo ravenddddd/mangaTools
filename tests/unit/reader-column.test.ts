@@ -10,14 +10,21 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { settle, startReader } from "../support/reader";
+import { layOut, settle, startReader } from "../support/reader";
 import {
+  buildColumn,
+  COLUMN_GAP,
+  columnPageAt,
   columnPageScrollFraction,
   columnScrollFraction,
+  columnScrolled,
   columnZoom,
+  forgetColumn,
   pageAtTop,
+  rowOffset,
   scrollColumnToFraction,
 } from "../../src/features/lightbox/layout/scroll";
+import { unmountStage } from "../../src/features/lightbox/stage";
 import { reader } from "../../src/features/lightbox/reader-state";
 
 const IDS = ["401", "402", "403", "404", "405"];
@@ -93,6 +100,63 @@ describe("where the column is scrolled", () => {
     expect(element.scrollTop).toBe(400);
     scrollColumnToFraction(element, 2);
     expect(element.scrollTop).toBe(800);
+  });
+});
+
+describe("the virtual column's geometry", () => {
+  it("includes the flex gap in offsets, pads and scroll fractions", () => {
+    const ROW = 400;
+    const VIEW = 400;
+    const PAGES = 30;
+    const PAGE = 16;
+    const WINDOW_START = PAGE - 3;
+    const into = document.createElement("div");
+    document.body.appendChild(into);
+    layOut(into, { left: 0, top: 0, width: VIEW, height: VIEW });
+    const pages = Array.from({ length: PAGES }, (_, index) => ({
+      id: "p" + index,
+      width: ROW,
+      height: ROW,
+    }));
+    const total = PAGES * ROW + COLUMN_GAP * (PAGES + 1);
+    Object.defineProperty(into, "scrollHeight", {
+      configurable: true,
+      value: total,
+    });
+    Object.defineProperty(into, "clientHeight", {
+      configurable: true,
+      value: VIEW,
+    });
+    buildColumn(into, pages, () => "");
+    try {
+      expect(rowOffset(into, 0), "the first row follows the top pad gap").toBe(
+        COLUMN_GAP
+      );
+      expect(rowOffset(into, 4)).toBe(4 * ROW + COLUMN_GAP * 5);
+
+      into.scrollTop = rowOffset(into, PAGE)!;
+      columnScrolled(into);
+      const topPad = into.querySelector(
+        ".manga-reader-scroll-pad"
+      ) as HTMLElement;
+      expect(
+        Number.parseFloat(topPad.style.height),
+        "the top pad accounts for the gaps before the new window"
+      ).toBe(WINDOW_START * ROW + COLUMN_GAP * WINDOW_START);
+      expect(
+        rowOffset(into, PAGE),
+        "sliding the window does not move the row"
+      ).toBe(into.scrollTop);
+      expect(columnPageAt(into)).toBe(PAGE);
+      expect(columnPageScrollFraction(into, PAGE)).toBeCloseTo(
+        (PAGE * ROW + COLUMN_GAP * (PAGE + 1)) / (total - VIEW),
+        5
+      );
+    } finally {
+      unmountStage();
+      forgetColumn();
+      into.remove();
+    }
   });
 });
 
