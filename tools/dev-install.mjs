@@ -283,6 +283,30 @@ async function runJob(mutation, variables, label) {
   }
 }
 
+async function installedCopy(sourceURL) {
+  return (await installedCopies(config.id)).find(
+    (copy) => copy.sourceURL === sourceURL
+  );
+}
+
+/** Stash package jobs swallow uninstall errors, so verify the copy is gone. */
+async function uninstallCopy(copy, label) {
+  await runJob(
+    UNINSTALL,
+    {
+      type: "Plugin",
+      packages: [{ id: config.id, sourceURL: copy.sourceURL }],
+    },
+    label
+  );
+  const left = await installedCopy(copy.sourceURL);
+  if (left) {
+    throw new Error(
+      `${label}: ${config.id} ${left.version} is still installed from ${copy.sourceURL} — see Stash's log for the package error`
+    );
+  }
+}
+
 async function waitForVersion(id, want, timeoutMs = 30000) {
   const started = Date.now();
   for (;;) {
@@ -322,14 +346,8 @@ async function main() {
     // directory per source — uninstalling through the configured source would
     // miss a copy installed from anywhere else.
     for (const copy of copies) {
-      await runJob(
-        UNINSTALL,
-        {
-          type: "Plugin",
-          packages: [{ id: config.id, sourceURL: copy.sourceURL }],
-        },
-        `uninstall ${config.id} ${copy.version}`
-      );
+      const label = `uninstall ${config.id} ${copy.version}`;
+      await uninstallCopy(copy, label);
       console.log(
         `uninstalled ${config.id} ${copy.version} (from ${copy.sourceURL})`
       );
@@ -359,14 +377,7 @@ async function main() {
       console.log(
         `removing ${config.id} ${copy.version} installed from ${copy.sourceURL}`
       );
-      await runJob(
-        UNINSTALL,
-        {
-          type: "Plugin",
-          packages: [{ id: config.id, sourceURL: copy.sourceURL }],
-        },
-        `remove the copy from ${copy.sourceURL}`
-      );
+      await uninstallCopy(copy, `remove the copy from ${copy.sourceURL}`);
     }
 
     const before =
@@ -384,10 +395,7 @@ async function main() {
       // A package job reports FINISHED even when the install inside it failed
       // (the task logs the error instead of returning it), so the version that
       // landed is the real verdict.
-      const landed =
-        (await installedCopies(config.id)).find(
-          (c) => c.sourceURL === sourceURL
-        )?.version ?? null;
+      const landed = (await installedCopy(sourceURL))?.version ?? null;
       if (landed !== version) {
         throw new Error(
           `installed version is ${landed ?? "not installed"}, expected ${version} — see Stash's log for the package error`
