@@ -77,7 +77,7 @@ pnpm build        # dist/
 # when it is passworded), read from .env or the environment.
 cp .env.example .env
 pnpm dev:install  # build and install onto the instance STASH_URL names
-pnpm dev:serve    # only serve the last build
+pnpm dev:serve    # serve the last packaged site in _site/
 pnpm dev:uninstall
 ```
 

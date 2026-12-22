@@ -337,9 +337,6 @@ async function waitForVersion(id, want, timeoutMs = 30000) {
 
 async function main() {
   loadDotEnv();
-  if (!process.env.STASH_URL)
-    throw new Error("STASH_URL is not set (see .env.example)");
-  process.env.STASH_URL = normalizeStashURL(process.env.STASH_URL);
 
   fs.mkdirSync(siteDir, { recursive: true });
 
@@ -350,6 +347,10 @@ async function main() {
     process.on("SIGINT", () => server.close(() => process.exit(0)));
     return;
   }
+
+  if (!process.env.STASH_URL)
+    throw new Error("STASH_URL is not set (see .env.example)");
+  process.env.STASH_URL = normalizeStashURL(process.env.STASH_URL);
 
   if (flag("--uninstall")) {
     const copies = await installedCopies(config.id);
