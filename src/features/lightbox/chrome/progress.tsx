@@ -76,6 +76,22 @@ export interface ProgressState {
   /** How many pages the gallery has, which is what the bar is a fraction of */
   total: number;
   /**
+   * Column mode's scroll contract, absent in the screen modes where a page is
+   * already a screenful and the bar is a fraction of the page index.
+   */
+  column?: {
+    /** The current scroll offset as a fraction of the column's scroll range */
+    fraction(): number;
+    /** Where a page starts in the scroll range, for chapter ticks */
+    pageFraction(page: number): number;
+    /** Changes whenever the column geometry changes, so ticks are re-placed */
+    layoutKey(): number;
+    /** Scrolls to a fraction, returning the page there */
+    scrollToFraction(fraction: number): number;
+    /** Reads the page at the top again after a drag */
+    settle(): void;
+  };
+  /**
    * How long the bar stays after the last thing that woke it, in milliseconds — with the
    * two settings that are not lengths of time in it: PROGRESS_HOLD_MS (only while the
    * pointer is on it) and PROGRESS_NEVER (until the lightbox closes).
@@ -160,9 +176,15 @@ export interface ProgressNode {
   fraction: number;
 }
 
+const pageFractions =
+  (total: number) =>
+  (page: number): number =>
+    fractionOfPage(page, total);
+
 export function progressNodes(
   chapters: MangaReaderPlacedChapter[],
-  total: number
+  total: number,
+  fractionOf: (page: number) => number = pageFractions(total)
 ): ProgressNode[] {
   const nodes: ProgressNode[] = [];
   const seen = new Set<number>();
@@ -176,7 +198,7 @@ export function progressNodes(
       // what an unnamed chapter is called.
       name: chapterName(chapter, index),
       at: chapter.at,
-      fraction: fractionOfPage(chapter.at, total),
+      fraction: fractionOf(chapter.at),
     });
   });
 
@@ -232,6 +254,7 @@ let drawn: {
   nodes: string;
   at: number;
   total: number;
+  fraction: number;
   idleMs: number;
 } | null = null;
 let nodeList: ProgressNode[] = [];
@@ -583,6 +606,19 @@ export function verticalBarShift(
   return Math.max(0, (areaWidth - pageWidth) / 2 - reserve);
 }
 
+/** Whether a drag on the bar is in progress */
+export function progressScrubbing(): boolean {
+  return pointer !== null;
+}
+
+/** Draws the vertical bar from the column's current scroll offset */
+export function refreshScrollProgress(): void {
+  if (!latest || !vertical() || progressScrubbing()) return;
+  const fraction = latest.column?.fraction();
+  if (fraction === undefined || fraction === drawn?.fraction) return;
+  update(latest, fraction);
+}
+
 /**
  * Puts the vertical bar beside the column instead of against the picture area's edge.
  *
@@ -645,12 +681,15 @@ function place(parent: Element): void {
 }
 
 /** Derives the bar's view from a state and hands it to React */
-function update(state: ProgressState): void {
+function update(state: ProgressState, scrollFraction?: number): void {
   if (!root) return;
 
-  const key = state.chapters.map((c) => c.at + ":" + c.title).join("|");
+  const pageFraction = state.column?.pageFraction ?? pageFractions(state.total);
+  const key =
+    state.chapters.map((c) => c.at + ":" + c.title).join("|") +
+    (state.column ? ":" + state.column.layoutKey() : "");
   if (!drawn || drawn.nodes !== key || drawn.total !== state.total) {
-    nodeList = progressNodes(state.chapters, state.total);
+    nodeList = progressNodes(state.chapters, state.total, pageFraction);
   }
 
   // What the pages measure, remembered whenever there is a measurement to remember:
@@ -675,16 +714,20 @@ function update(state: ProgressState): void {
     widthStyle = lastWidth > 0 ? Math.round(lastWidth) + "px" : undefined;
   }
 
-  const settled = fractionOfPage(state.at, state.total);
+  const settled =
+    scrollFraction ??
+    (state.column ? state.column.fraction() : pageFraction(state.at));
   const fraction = pointer === null ? settled : pointer;
 
   const moved =
     drawn !== null && (drawn.at !== state.at || drawn.total !== state.total);
+  const fractionChanged = drawn !== null && drawn.fraction !== fraction;
   const idleChanged = drawn !== null && drawn.idleMs !== state.idleMs;
   drawn = {
     nodes: key,
     at: state.at,
     total: state.total,
+    fraction,
     idleMs: state.idleMs,
   };
 
@@ -714,7 +757,7 @@ function update(state: ProgressState): void {
   ) {
     owed = false;
     wake();
-  } else if (moved || (idleChanged && !asleep)) {
+  } else if (moved || fractionChanged || (idleChanged && !asleep)) {
     wake();
   }
 
@@ -1052,13 +1095,20 @@ function onRelease(): void {
  */
 function scrubTo(fraction: number): void {
   pointer = fraction;
-  target = pageAtFraction(fraction, latest?.total ?? 1);
+  const column = latest?.column;
+  const total = latest?.total ?? 1;
+  target = column
+    ? column.scrollToFraction(fraction)
+    : pageAtFraction(fraction, total);
+
   setBubble({
-    page: target + 1 + " / " + (latest?.total ?? 1),
-    chapter: latest?.chapterNameAt(target) || "",
+    page: target >= 0 ? target + 1 + " / " + total : "",
+    chapter: target >= 0 ? latest?.chapterNameAt(target) || "" : "",
     fraction,
   });
   redraw();
+
+  if (column) return;
 
   // Already over the page the book is open at — which for a two-page screen is
   // either of its pages, so a drag across a pair asks for nothing — or already sent.
@@ -1081,10 +1131,13 @@ function scrubTo(fraction: number): void {
 function finishDrag(seek: boolean): void {
   cancelPending();
 
+  const column = latest?.column;
   lastJump = Date.now();
   pressed = false;
   pointer = null;
-  if (seek && lastSent !== target && target !== latest?.at) {
+  if (column) {
+    column.settle();
+  } else if (seek && lastSent !== target && target !== latest?.at) {
     sendSeek(target);
   }
   lastSent = null;

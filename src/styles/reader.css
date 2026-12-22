@@ -787,7 +787,8 @@
   transition: none;
 }
 
-.manga-reader-progress.is-scrubbing .manga-reader-progress-thumb {
+.manga-reader-progress.is-scrubbing .manga-reader-progress-thumb,
+.manga-reader-progress.is-vertical .manga-reader-progress-thumb {
   transition: opacity 0.15s ease;
 }
 
@@ -870,7 +871,7 @@
   margin-left: -2px;
   height: 0;
   margin-top: 0;
-  transition: height 0.15s ease;
+  transition: none;
 }
 
 /* The tick: 4px of paint along the line, in a box the full 16px across it — the same
@@ -903,6 +904,8 @@
   height: 6px;
   margin-top: -3px;
 }
+
+/* The scroll position already moves continuously, so the handle does not ease after it. */
 
 .manga-reader-progress.is-vertical .manga-reader-progress-thumb {
   left: 50%;

@@ -63,10 +63,16 @@ export const CLASS_SCROLLING = "manga-reader-position-scrolling";
  */
 let zoom = 1;
 let fit = 0;
+let layoutVersion = 0;
 
 /** How far the column is zoomed, as a multiplier of the picture area's width */
 export function columnZoom(): number {
   return zoom;
+}
+
+/** Changes whenever the column's geometry changes, so derived ticks can refresh */
+export function columnLayoutVersion(): number {
+  return layoutVersion;
 }
 
 /** The displayed width of a page row in the column, for placing the vertical bar */
@@ -138,6 +144,7 @@ export function setColumnZoom(next: number, reserved = 0): number {
   const before = virtual && column ? columnPageAt(column) : -1;
   const zoomChanged = next !== zoom;
 
+  layoutVersion += 1;
   zoom = next;
   const fitted = fittedWidth(reserved);
 
@@ -457,6 +464,7 @@ export function buildColumn(
   columnUrls.clear();
   virtual = null;
   fit = 0;
+  layoutVersion += 1;
 
   const fitted = fittedWidth(0);
   const plan = columnPlan(pages, fitted);
@@ -525,6 +533,62 @@ export function columnPageAt(into: HTMLElement): number {
   }
 
   return found;
+}
+
+function clamp01(value: number): number {
+  return Math.min(Math.max(value, 0), 1);
+}
+
+/** How far the column can scroll, in pixels */
+function columnScrollMax(into: HTMLElement): number {
+  return Math.max(0, (into.scrollHeight || 0) - (into.clientHeight || 0));
+}
+
+/** Where the column is scrolled, as a fraction of its scroll range */
+export function columnScrollFraction(into: HTMLElement): number {
+  const max = columnScrollMax(into);
+  if (!(max > 0)) return 0;
+  return clamp01((into.scrollTop || 0) / max);
+}
+
+/** Where a page begins, as a fraction of the column's scroll range */
+export function columnPageScrollFraction(
+  into: HTMLElement,
+  page: number
+): number {
+  const max = columnScrollMax(into);
+  if (!(max > 0)) return 0;
+  const offset = rowOffset(into, page);
+  if (offset === null) return 0;
+  return clamp01(offset / max);
+}
+
+/** The page at a scroll offset, read without moving the column */
+function pageAtScrollTop(into: HTMLElement, at: number): number {
+  if (virtual && into === column) {
+    const total = virtual.plan.offsets[virtual.plan.offsets.length - 1];
+    if (total <= 0) return -1;
+    return pageAtOffset(virtual.plan.offsets, Math.max(0, at) / zoom);
+  }
+
+  const rows = into.querySelectorAll("." + CLASS_SCROLL_PAGE);
+  if (rows.length === 0) return -1;
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i] as HTMLElement;
+    if ((row.offsetTop || 0) + (row.offsetHeight || 0) > at) return i;
+  }
+  return rows.length - 1;
+}
+
+/** Scrolls the column to a fraction of its range, returning the page there */
+export function scrollColumnToFraction(
+  into: HTMLElement,
+  fraction: number
+): number {
+  const target = clamp01(fraction) * columnScrollMax(into);
+  const page = pageAtScrollTop(into, target);
+  into.scrollTop = target;
+  return page;
 }
 
 /**

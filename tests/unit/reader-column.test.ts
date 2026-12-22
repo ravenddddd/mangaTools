@@ -12,8 +12,11 @@ import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import { settle, startReader } from "../support/reader";
 import {
+  columnPageScrollFraction,
+  columnScrollFraction,
   columnZoom,
   pageAtTop,
+  scrollColumnToFraction,
 } from "../../src/features/lightbox/layout/scroll";
 import { reader } from "../../src/features/lightbox/reader-state";
 
@@ -45,6 +48,51 @@ describe("which page of a column is at the top", () => {
       "scrolled past the end, the last page rather than none"
     ).toBe(0);
     expect(pageAtTop([], 0), "an empty column has no answer").toBe(-1);
+  });
+});
+
+describe("where the column is scrolled", () => {
+  const column = (scrollTop: number) => {
+    const element = document.createElement("div");
+    Object.defineProperty(element, "scrollHeight", {
+      configurable: true,
+      value: 1000,
+    });
+    Object.defineProperty(element, "clientHeight", {
+      configurable: true,
+      value: 200,
+    });
+    element.scrollTop = scrollTop;
+    return element;
+  };
+
+  it("measures the scroll offset as a fraction of the scroll range", () => {
+    expect(columnScrollFraction(column(0))).toBe(0);
+    expect(columnScrollFraction(column(400))).toBe(0.5);
+    expect(columnScrollFraction(column(1200))).toBe(1);
+  });
+
+  it("places a page where scrolling to it lands", () => {
+    const element = column(0);
+    [0, 300].forEach((top) => {
+      const row = document.createElement("div");
+      row.className = "manga-reader-scroll-page";
+      Object.defineProperty(row, "offsetTop", {
+        configurable: true,
+        value: top,
+      });
+      element.appendChild(row);
+    });
+    expect(columnPageScrollFraction(element, 0)).toBe(0);
+    expect(columnPageScrollFraction(element, 1)).toBeCloseTo(300 / 800);
+  });
+
+  it("moves the column to a fraction of its scroll range", () => {
+    const element = column(0);
+    scrollColumnToFraction(element, 0.5);
+    expect(element.scrollTop).toBe(400);
+    scrollColumnToFraction(element, 2);
+    expect(element.scrollTop).toBe(800);
   });
 });
 

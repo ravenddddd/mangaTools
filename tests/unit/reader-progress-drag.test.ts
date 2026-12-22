@@ -26,8 +26,14 @@ const givePageWidth = (world: { container: HTMLElement | null }) => {
   window.dispatchEvent(new Event("resize"));
 };
 
-const mouse = (type: string, clientX: number) =>
-  new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX });
+const mouse = (type: string, clientX: number, clientY = 0) =>
+  new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientX,
+    clientY,
+  });
 
 const LONG_IDS = Array.from({ length: 200 }, (_, index) =>
   String(1000 + index)
@@ -140,6 +146,53 @@ describe("clicking a chapter tick", () => {
 
     const expected = Math.round((700 / 800) * (LONG_IDS.length - 1));
     expect(drawn()).toStrictEqual([pageUrl(expected)]);
+  });
+});
+
+describe("dragging the column's bar", () => {
+  it("scrolls to the dragged fraction and follows the scroll offset", async () => {
+    const world = await startReader({
+      galleryId: "10",
+      ids: IDS,
+      at: 1,
+      mode: "scroll",
+    });
+    await settle();
+
+    const view = world.container as HTMLElement;
+    Object.defineProperty(view, "scrollHeight", {
+      configurable: true,
+      value: 5000,
+    });
+    Object.defineProperty(view, "clientHeight", {
+      configurable: true,
+      value: 1000,
+    });
+
+    const track = world.box.lightbox.querySelector(
+      ".manga-reader-progress-track"
+    ) as HTMLElement;
+    layOut(track, { left: 0, top: 0, width: 16, height: 800 });
+
+    track.dispatchEvent(mouse("mousedown", 8, 400));
+    expect(view.scrollTop).toBe(2000);
+
+    document.dispatchEvent(mouse("mousemove", 8, 600));
+    expect(view.scrollTop).toBe(3000);
+
+    document.dispatchEvent(mouse("mouseup", 8, 600));
+    await settle();
+
+    const thumb = world.box.lightbox.querySelector(
+      ".manga-reader-progress-thumb"
+    ) as HTMLElement;
+    expect(view.scrollTop).toBe(3000);
+    expect(Number.parseFloat(thumb.style.top)).toBeCloseTo(75, 2);
+
+    view.scrollTop = 1000;
+    view.dispatchEvent(new Event("scroll"));
+    await settle();
+    expect(Number.parseFloat(thumb.style.top)).toBeCloseTo(25, 2);
   });
 });
 

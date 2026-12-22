@@ -6,6 +6,8 @@ import {
   barReserve,
   ensureProgress,
   placeVerticalBar,
+  progressScrubbing,
+  refreshScrollProgress,
   removeProgress,
 } from "./chrome/progress";
 import {
@@ -59,12 +61,16 @@ import {
   CLASS_SCROLL,
   CLASS_SCROLLING,
   buildColumn,
-  columnWidth,
-  forgetColumn,
+  columnLayoutVersion,
   columnPageAt,
+  columnPageScrollFraction,
   columnScrolled,
+  columnScrollFraction,
+  columnWidth,
   columnZoom,
+  forgetColumn,
   scrollColumnTo,
+  scrollColumnToFraction,
   setColumnZoom,
 } from "./layout/scroll";
 import {
@@ -226,6 +232,21 @@ export function sync(lightbox: Element): void {
  * answer comes from the same membership rule the header's own name uses — see
  * chapterAt — so the bar cannot name a different chapter than the header does.
  */
+function columnFraction(): number {
+  const container = reader.container;
+  return container ? columnScrollFraction(container) : 0;
+}
+
+function columnPageFraction(page: number): number {
+  const container = reader.container;
+  return container ? columnPageScrollFraction(container, page) : 0;
+}
+
+function scrollColumnFraction(fraction: number): number {
+  const container = reader.container;
+  return container ? scrollColumnToFraction(container, fraction) : -1;
+}
+
 export function progressState(
   gallery: MangaReaderGallery,
   at: number,
@@ -253,6 +274,15 @@ export function progressState(
     // wake it was owed.
     width: scrolling || relaid ? 0 : pictureWidth(screen?.pages.length ?? 0),
     vertical: scrolling,
+    column: scrolling
+      ? {
+          fraction: columnFraction,
+          pageFraction: columnPageFraction,
+          layoutKey: columnLayoutVersion,
+          scrollToFraction: scrollColumnFraction,
+          settle: onColumnScroll,
+        }
+      : undefined,
     idleMs: settings.progressIdleMs,
     // …and the same fact said to the bar itself, which is where the width it was holding
     // is forgotten. See `lastWidth` in progress.tsx.
@@ -500,6 +530,7 @@ export function ensureColumn(
   if (to === null || to < 0) return;
 
   scrollColumnTo(reader.container, to);
+  refreshScrollProgress();
 }
 
 /**
@@ -555,7 +586,11 @@ export function onColumnScroll(): void {
 
   columnScrolled(reader.container);
 
-  if (at === reader.place) return;
+  if (at === reader.place) {
+    refreshScrollProgress();
+    return;
+  }
+  if (progressScrubbing()) return;
 
   reader.place = at;
   sync(lightbox);
