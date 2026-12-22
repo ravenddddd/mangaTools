@@ -16,6 +16,7 @@ import {
   layOutFlip,
   settle,
   startReader,
+  turn,
 } from "../support/reader";
 
 const IDS = ["401", "402", "403", "404", "405"];
@@ -54,6 +55,27 @@ describe("the chevrons", () => {
       "/image/401/image",
     ]);
     expect(seen).toStrictEqual([]);
+  });
+
+  it("consume clicks at the first and last screen", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const seen: string[] = [];
+    document.addEventListener("click", () => seen.push("click"));
+
+    world.box.navLeft.click();
+    await settle();
+    expect(seen, "Stash does not see the first-screen click").toStrictEqual([]);
+
+    turn(world.box, IDS.length - 1);
+    await settle();
+    world.box.navRight.click();
+    await settle();
+    expect(seen, "nor the last-screen click").toStrictEqual([]);
   });
 
   it("turns immediately when a nav button is clicked during an animation", async () => {

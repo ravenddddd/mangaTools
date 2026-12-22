@@ -322,15 +322,16 @@ export function navDirection(target: Element | null): 1 | -1 | 0 {
  * on elements that do not.
  */
 export function onNavClick(event: Event): void {
-  if (!wanted() || !reader.container || !reader.root) return;
+  if (!ownsInput() || !reader.container || !reader.root) return;
 
   const direction = navDirection(event.target as Element | null);
   if (!direction) return;
 
-  if (turnBy(reader.root, turnSign(direction === 1))) {
-    event.preventDefault();
-    event.stopPropagation();
-  }
+  // Stash's own handler still moves its hidden carousel at the book's edges, so
+  // consume every recognised chevron click whether or not it turns.
+  event.preventDefault();
+  event.stopPropagation();
+  turnBy(reader.root, turnSign(direction === 1));
 }
 
 /**
