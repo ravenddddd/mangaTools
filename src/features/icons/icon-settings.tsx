@@ -78,7 +78,7 @@ function svgDataUri(
   const reader = new FileReader();
   reader.onload = () => {
     const text = String(reader.result || "");
-    if (!/<svg[\s>]/i.test(text)) {
+    if (!/<svg[\s/>]/i.test(text)) {
       done(null, false);
       return;
     }

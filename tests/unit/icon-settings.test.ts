@@ -11,7 +11,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import {
   DEFAULT_ICONS,
@@ -170,6 +170,32 @@ describe("the dialog", () => {
       ).not.toHaveBeenCalled();
     } finally {
       error.mockRestore();
+      settings.icons = previous;
+    }
+  });
+
+  it("accepts a self-closing SVG root", () => {
+    const pending = pendingFileReader();
+    const previous = settings.icons;
+    settings.icons = { ...DEFAULT_ICONS };
+    try {
+      const container = dialog();
+      const markFile = container.querySelector(
+        'input[type="file"]'
+      ) as HTMLInputElement;
+      Object.defineProperty(markFile, "files", {
+        configurable: true,
+        value: [{ size: 64 }],
+      });
+      fireEvent.change(markFile);
+      pending[0].result = "<svg/>";
+      act(() => pending[0].onload?.());
+
+      expect(
+        container.querySelector("svg.manga-tools-slot-icon.is-mask"),
+        "the self-closing document is kept and drawn"
+      ).toBeTruthy();
+    } finally {
       settings.icons = previous;
     }
   });
