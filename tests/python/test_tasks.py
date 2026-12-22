@@ -1,5 +1,7 @@
 """The task's argument handling, which is the part the dialog depends on."""
 
+import contextlib
+import io
 import unittest
 
 from backend.ops import tasks
@@ -85,6 +87,17 @@ class RunTest(unittest.TestCase):
                 FakeCtx({"fields": "bogus"}, stash)  # type: ignore[arg-type]
             )
         self.assertEqual(caught.exception.code, "tasks.noFields")
+
+    def test_messages_use_stash_log_levels_and_progress(self) -> None:
+        stash = FakeStash({"plugin.mangaTools.manga": ["1"]})
+        output = io.StringIO()
+        with contextlib.redirect_stderr(output):
+            tasks.run(
+                FakeCtx({"fields": "plugin.mangaTools.manga"}, stash)  # type: ignore[arg-type]
+            )
+        lines = output.getvalue().splitlines()
+        self.assertTrue(lines[0].startswith("\x01i\x02"))
+        self.assertIn("\x01p\x021.0000", lines)
 
     def test_failed_batches_raise_with_counts(self) -> None:
         stash = FakeStash(

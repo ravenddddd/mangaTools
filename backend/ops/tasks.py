@@ -44,8 +44,12 @@ mutation($input: BulkGalleryUpdateInput!) {
 """
 
 
-def log(message: str) -> None:
-    print("[mangaTools] " + message, file=sys.stderr, flush=True)
+def log(message: str, level: str = "i") -> None:
+    print("\x01{}\x02{}".format(level, message), file=sys.stderr, flush=True)
+
+
+def progress(fraction: float) -> None:
+    log("{:.4f}".format(fraction), "p")
 
 
 def chosen_fields(raw: Any) -> list[str]:
@@ -105,6 +109,7 @@ def run(ctx: Ctx) -> dict[str, Any]:
 
     if dry_run:
         log("Dry run complete; nothing was removed.")
+        progress(1)
         return {
             "dryRun": True,
             "galleries": len(ids),
@@ -126,9 +131,13 @@ def run(ctx: Ctx) -> dict[str, Any]:
             log(
                 "could not clear galleries {}-{}: {}".format(
                     start, start + len(batch) - 1, error
-                )
+                ),
+                "e",
             )
+        progress((start + len(batch)) / len(ids))
 
+    if not ids:
+        progress(1)
     summary = "{} cleared, {} failed".format(cleared, failed)
     log("Done: " + summary)
     if failed:
