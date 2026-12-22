@@ -96,7 +96,10 @@ function applyDirection(container: HTMLElement): void {
   container.classList.toggle(CLASS_LTR, readSettings().direction === "ltr");
 }
 
-/** Puts a lone page on its half of the spread, or clears it for other modes */
+/**
+ * Puts a lone page on its half of the spread for the page-turn animation, and
+ * centres it everywhere else.
+ */
 function applySide(
   container: HTMLElement,
   gallery: MangaReaderGallery | null,
@@ -104,7 +107,10 @@ function applySide(
 ): void {
   const settings = readSettings();
   const side =
-    settings.readingMode === "double" && gallery
+    settings.readingMode === "double" &&
+    settings.animation === "flip" &&
+    screenAnimation(settings) === "flip" &&
+    gallery
       ? singleSide(
           gallery.screens,
           at,
@@ -668,8 +674,10 @@ function clearScreenAnimation(): void {
 }
 
 /** The arrival animation to play, or null when none or reduced motion skips it */
-function screenAnimation(): ScreenAnimation | null {
-  const animation = readSettings().animation;
+function screenAnimation(
+  settings: Pick<MangaReaderSettings, "animation"> = readSettings()
+): ScreenAnimation | null {
+  const animation = settings.animation;
   if (!animation || animation === "none") return null;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
     return null;

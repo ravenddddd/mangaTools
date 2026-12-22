@@ -187,14 +187,13 @@ export function screenAt(
 }
 
 /**
- * Which half a lone page occupies in double-page reading.
+ * Which half a lone page occupies for the page-turn animation.
  *
- * A single page joins the half it would take in a spread so the pages around it
- * keep their places and a turn can carry it onto or off from the other half. The
- * leading side is the leaf being turned: right in left-to-right reading, left in
- * right-to-left. A trailing single page sits on the half where that leaf lands.
- * A wide spread is left centred: it is one image spanning both halves, not a
- * page standing on either side.
+ * A single page joins the half it would take in a spread so the flip can carry it
+ * onto or off from the other half. The leading side is the leaf being turned:
+ * right in left-to-right reading, left in right-to-left. A trailing single page
+ * sits on the half where that leaf lands. A wide spread is left centred: it is
+ * one image spanning both halves, not a page standing on either side.
  */
 export function singleSide(
   screens: MangaReaderScreen[],

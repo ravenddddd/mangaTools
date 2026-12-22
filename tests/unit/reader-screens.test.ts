@@ -58,7 +58,7 @@ describe("a screen's arrival", () => {
       ids: IDS,
       at: 1,
       mode: "double",
-      profile: { direction: "ltr" },
+      profile: { direction: "ltr", animation: "flip" },
     });
     const container = world.container as HTMLElement;
     expect(container.classList.contains("is-side-right")).toBe(true);

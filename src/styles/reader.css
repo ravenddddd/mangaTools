@@ -79,11 +79,12 @@
 }
 
 /*
- * In double-page reading a lone page stands in its half of the spread instead
- * of the middle: the leading side is where the turned leaf sits, the trailing
- * one where it lands. The two equal tracks and their gap put the page's inner
- * edge against the same spine slot it takes beside a neighbour, in layout
- * rather than with a transform, so it rasterizes like a spread page.
+ * For the page-turn animation a lone page stands in its half of the spread
+ * instead of the middle: the leading side is where the turned leaf sits, the
+ * trailing one where it lands. Other animations leave it centred. The two equal
+ * tracks and their gap put the page's inner edge against the same spine slot it
+ * takes beside a neighbour, in layout rather than with a transform, so it
+ * rasterizes like a spread page.
  */
 
 .manga-reader-spread.is-single.is-side-left .manga-reader-screen,

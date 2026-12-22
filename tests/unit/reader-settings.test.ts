@@ -25,6 +25,15 @@ const clickSetting = (
   id: string
 ) => settingControl(world, id).click();
 
+const flipProfile = (direction = "ltr") => ({ direction, animation: "flip" });
+
+const sideOf = (world: Awaited<ReturnType<typeof startReader>>) =>
+  world.container?.classList.contains("is-side-left")
+    ? "left"
+    : world.container?.classList.contains("is-side-right")
+      ? "right"
+      : null;
+
 beforeEach(() => {
   resetClient();
 });
@@ -59,6 +68,37 @@ describe("the cover-alone switch", () => {
     clickSetting(world, "manga-reader-cover-alone");
     await settle();
     expect(drawn(), "and puts the cover back on its own").toStrictEqual(before);
+  });
+});
+
+describe("a lone page", () => {
+  const openDouble = (profile: Record<string, unknown>) =>
+    startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "double",
+      profile,
+    });
+
+  it("sits on its half only for the flip animation", async () => {
+    expect(sideOf(await openDouble(flipProfile()))).toBe("right");
+    expect(
+      sideOf(await openDouble({ direction: "ltr", animation: "fade" }))
+    ).toBeNull();
+  });
+
+  it("follows animation changes at once", async () => {
+    const world = await openDouble({ direction: "ltr", animation: "fade" });
+    expect(sideOf(world)).toBeNull();
+
+    clickSetting(world, "manga-reader-animation-flip");
+    await settle();
+    expect(sideOf(world)).toBe("right");
+
+    clickSetting(world, "manga-reader-animation-fade");
+    await settle();
+    expect(sideOf(world)).toBeNull();
   });
 });
 
@@ -111,27 +151,27 @@ describe("the pairing itself", () => {
       ids: IDS,
       at: 1,
       mode: "double",
-      profile: { direction: "ltr" },
+      profile: flipProfile(),
     });
-    expect(ltr.container?.classList.contains("is-side-right")).toBe(true);
+    expect(sideOf(ltr)).toBe("right");
 
     const rtl = await startReader({
       galleryId: "8",
       ids: IDS,
       at: 1,
       mode: "double",
-      profile: { direction: "rtl" },
+      profile: flipProfile("rtl"),
     });
-    expect(rtl.container?.classList.contains("is-side-left")).toBe(true);
+    expect(sideOf(rtl)).toBe("left");
 
     const last = await startReader({
       galleryId: "8",
       ids: IDS.slice(0, 4),
       at: 4,
       mode: "double",
-      profile: { direction: "ltr" },
+      profile: flipProfile(),
     });
-    expect(last.container?.classList.contains("is-side-left")).toBe(true);
+    expect(sideOf(last)).toBe("left");
 
     const single = await startReader({
       galleryId: "8",
@@ -139,8 +179,7 @@ describe("the pairing itself", () => {
       at: 1,
       mode: "single",
     });
-    expect(single.container?.classList.contains("is-side-left")).toBe(false);
-    expect(single.container?.classList.contains("is-side-right")).toBe(false);
+    expect(sideOf(single)).toBeNull();
   });
 
   it("only shows the pairing options in double-page mode", async () => {
