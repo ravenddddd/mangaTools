@@ -5,7 +5,7 @@
   "description": "Manga Tools — a Stash plugin for managing and reading manga galleries",
   "author": "ravenddddd",
   "engines": {
-    "node": ">=20.11.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "lint": "biome lint --error-on-warnings",

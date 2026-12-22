@@ -60,7 +60,7 @@ the JS and CSS paths in `mangaTools.yml` are relative to it.
 
 ### Install
 
-- [Node.js](https://nodejs.org/), minimum version 20.11.
+- [Node.js](https://nodejs.org/), version 22.22.2 or newer (on newer release lines: 24.15+ or 26+).
 - [pnpm 10](https://pnpm.io/installation).
 - [Python](https://www.python.org/), for the backend task and its checks.
 
