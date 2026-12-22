@@ -555,18 +555,21 @@ export function onSpreadWheel(event: Event): void {
     return;
   }
 
-  if (effect === "zoom") {
-    reader.view = zoomed(reader.view, wheelZoomFactor(delta));
-  } else if (effect === "pan") {
+  if (effect === "pan") {
     reader.view = panned(reader.view, 0, wheelPanDistance(delta));
-  } else {
-    reader.wheelRun += delta;
-    restWheel();
-    turnWithWheel(lightbox);
+    applyView();
     return;
   }
-  applyView();
-  redrawChrome();
+  if (effect === "zoom") {
+    const wasZoomed = isZoomed(reader.view);
+    reader.view = zoomed(reader.view, wheelZoomFactor(delta));
+    applyView();
+    if (isZoomed(reader.view) !== wasZoomed) redrawChrome();
+    return;
+  }
+  reader.wheelRun += delta;
+  restWheel();
+  turnWithWheel(lightbox);
 }
 
 /** Restarts the wheel's rest timer, which forgets travel once the wheel is still */
