@@ -156,6 +156,10 @@ describe("a pinch", () => {
     await settle();
 
     expect(scaleOf(view), "two fingers zoom the pages").toBe(2);
+    expect(
+      world.box.lightbox.querySelector(".manga-reader-zoom"),
+      "the header shows its reset zoom control"
+    ).toBeTruthy();
   });
 
   it("relieves a pinch that hit the zoom ceiling", async () => {

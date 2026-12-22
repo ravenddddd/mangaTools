@@ -840,8 +840,10 @@ export function onTouchMove(event: Event): void {
     }
 
     if (zoom === reader.view.zoom) return;
+    const wasZoomed = isZoomed(reader.view);
     reader.view = zoomedAbout(pinch.view, zoom, pinch.anchor);
     applyView();
+    if (isZoomed(reader.view) !== wasZoomed) redrawChrome();
     return;
   }
 
