@@ -35,23 +35,18 @@ type CandidatesPayload = {
   findGalleries?: { galleries?: CandidateGallery[] };
 };
 
+const CANDIDATE_CACHE_LIMIT = 8;
 /**
- * Requests in flight, so sections sharing a scope share the one query. Removed
- * as soon as it settles: a later open should see the library as it is now, not
- * an answer kept from before a write.
+ * Settled answers by request key, bounded as an LRU, so recently visited scopes
+ * are reused. In-flight requests are kept separately so a pending scope is
+ * shared until it answers, and both maps are cleared on a store refresh, which
+ * follows this plugin's own writes.
  */
+const candidateCache = new Map<string, CandidateGallery[]>();
 const inFlightCandidates = new Map<
   string,
   Promise<CandidateGallery[] | null>
 >();
-/**
- * The last settled answer, so two sections opened one after another with the
- * same scope do not scan the library twice. One scope only: opening a section
- * under a different filter drops it, and a store refresh — which follows this
- * plugin's own writes — invalidates it.
- */
-let lastCandidateKey = "";
-let lastCandidateRequest: Promise<CandidateGallery[] | null> | null = null;
 let candidateQuery: unknown = null;
 /** Bumped on invalidation so in-flight requests cannot repopulate the cache. */
 let candidateEpoch = 0;
@@ -83,11 +78,10 @@ function getCandidateQuery(): unknown {
   return candidateQuery;
 }
 
-/** Drops both the in-flight and the settled answer, for a changed library */
+/** Drops both the in-flight and the settled answers, for a changed library */
 export function forgetCandidateAnswers(): void {
   candidateEpoch += 1;
-  lastCandidateKey = "";
-  lastCandidateRequest = null;
+  candidateCache.clear();
   inFlightCandidates.clear();
 }
 
@@ -99,8 +93,11 @@ function fetchCandidates(
 ): Promise<CandidateGallery[] | null> {
   const epoch = candidateEpoch;
   const key = candidateRequestKey(epoch, q, scope);
-  if (lastCandidateRequest && lastCandidateKey === key) {
-    return lastCandidateRequest;
+  const cached = candidateCache.get(key);
+  if (cached) {
+    candidateCache.delete(key);
+    candidateCache.set(key, cached);
+    return Promise.resolve(cached);
   }
   const pending = inFlightCandidates.get(key);
   if (pending) return pending;
@@ -130,19 +127,13 @@ function fetchCandidates(
 
   inFlightCandidates.set(key, request);
   request.then((galleries) => {
-    if (inFlightCandidates.get(key) === request) {
-      inFlightCandidates.delete(key);
+    inFlightCandidates.delete(key);
+    if (epoch !== candidateEpoch || !galleries) return;
+    candidateCache.set(key, galleries);
+    for (const oldest of candidateCache.keys()) {
+      if (candidateCache.size <= CANDIDATE_CACHE_LIMIT) break;
+      candidateCache.delete(oldest);
     }
-    if (epoch !== candidateEpoch) return;
-    if (!galleries) {
-      if (lastCandidateKey === key) {
-        lastCandidateKey = "";
-        lastCandidateRequest = null;
-      }
-      return;
-    }
-    lastCandidateKey = key;
-    lastCandidateRequest = request;
   });
   return request;
 }

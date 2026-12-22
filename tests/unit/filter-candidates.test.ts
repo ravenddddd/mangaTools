@@ -77,6 +77,24 @@ function mount(
 const candidateQuery = () =>
   queries.find((query) => query.text.includes("MangaToolsFilterCandidates"));
 
+/** Shows the available values for one filter, or "all" while loading */
+function CandidateProbe(props: {
+  filter: Filter;
+  active?: boolean;
+  fieldKey?: string;
+}) {
+  const available = useFieldCandidates(
+    props.filter,
+    props.fieldKey ?? MANGA_FIELD_NAME,
+    props.active ?? true
+  );
+  return React.createElement(
+    "span",
+    null,
+    available ? Array.from(available).sort().join(",") : "all"
+  );
+}
+
 describe("the candidate values", () => {
   it("collects each field's values, with presence answering in states", () => {
     const galleries = [
@@ -394,23 +412,15 @@ describe("candidate cache invalidation", () => {
     answers.galleries = [
       { id: "1", custom_fields: { [MANGA_FIELD_NAME]: "yes" } },
     ];
-    function Probe(props: { filter: Filter; active: boolean }) {
-      const available = useFieldCandidates(
-        props.filter,
-        MANGA_FIELD_NAME,
-        props.active
-      );
-      return React.createElement(
-        "span",
-        null,
-        available ? Array.from(available).sort().join(",") : "all"
-      );
-    }
     const filter = makeFilterModel();
-    const view = render(React.createElement(Probe, { filter, active: true }));
+    const view = render(
+      React.createElement(CandidateProbe, { filter, active: true })
+    );
     await waitFor(() => expect(view.container.textContent).toBe("marked"));
 
-    view.rerender(React.createElement(Probe, { filter, active: false }));
+    view.rerender(
+      React.createElement(CandidateProbe, { filter, active: false })
+    );
     expect(
       view.container.textContent,
       "closing does not fall back to all options"
@@ -459,5 +469,47 @@ describe("candidate cache invalidation", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  it("reuses recently visited scopes until the store refreshes", async () => {
+    answers.galleries = [{ id: "1", custom_fields: { [FIELD_NAME]: "ja" } }];
+    const asks = () =>
+      queries.filter((query) =>
+        query.text.includes("MangaToolsFilterCandidates")
+      ).length;
+    const scope = (group: string) =>
+      makeFilterModel([
+        customFieldsCriterion([groupConditionsOf("EQUALS", [group])]),
+      ]);
+    const fourK = scope("4K");
+    const aozora = scope("Aozora");
+    const view = render(
+      React.createElement(CandidateProbe, {
+        filter: fourK,
+        fieldKey: FIELD_NAME,
+      })
+    );
+    await waitFor(() => expect(view.container.textContent).toBe("ja"));
+    expect(asks(), "the first scope is asked").toBe(1);
+
+    view.rerender(
+      React.createElement(CandidateProbe, {
+        filter: aozora,
+        fieldKey: FIELD_NAME,
+      })
+    );
+    await waitFor(() => expect(asks()).toBe(2));
+
+    view.rerender(
+      React.createElement(CandidateProbe, {
+        filter: fourK,
+        fieldKey: FIELD_NAME,
+      })
+    );
+    await waitFor(() => expect(view.container.textContent).toBe("ja"));
+    expect(asks(), "returning to a recent scope hits the cache").toBe(2);
+
+    notifyStoreWatchers();
+    await waitFor(() => expect(asks()).toBe(3));
   });
 });
