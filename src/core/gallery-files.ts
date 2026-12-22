@@ -19,10 +19,9 @@
  * same ids. A gallery with neither (a manually created one) has no physical list, and
  * the caller keeps the deduped one.
  *
- * **The order is the server's.** `findFiles` sorts by path with Stash's own
- * `NATURAL_CI` collation, which is what its lightbox and chapter numbers count in.
- * Re-implementing that collation in JavaScript would be a second, approximate answer
- * to a question the server has already answered exactly.
+ * **Order matches Stash's path sort.** Entries are sorted by basename with
+ * `Intl.Collator` (`numeric`, case-insensitive), matching `NATURAL_CI` within
+ * one folder or zip.
  *
  * Module level, like languages.ts: both halves need this and neither may import the
  * other. See store.ts for the down-never-sideways rule.
@@ -307,17 +306,9 @@ export interface GalleryFileList {
 /**
  * A gallery's image-file occurrences, in Stash's own path order.
  *
- * **Reads the images and expands `visual_files`.** The first version asked
- * `findFiles` and read `ImageFile.images` — a field this plugin's Stash does not
- * have, so the query was rejected and the grid silently kept its deduplicated
- * list. `Image.visual_files` is the direction the schema does support, and each
- * file carries its parent folder and zip file, which is all the scope test needs.
- *
- * **The order is the basenames.** Every file in one gallery shares its folder or
- * its zip, so Stash's `COLLATE NATURAL_CI` on `folder || basename` reduces to the
- * basename; `Intl.Collator` with `numeric` compares the digit runs (`001`, `002`,
- * `040`, `229`) the same way. Rebuilding SQLite's collation for arbitrary text
- * would be a second, approximate implementation of it.
+ * Expands `Image.visual_files` and keeps files whose parent folder or zip
+ * matches the gallery's scope (the scanner's own rule). Sorted by basename with
+ * `Intl.Collator` (`numeric`), matching `NATURAL_CI` within one folder or zip.
  */
 export async function fetchGalleryEntries(
   galleryId: string,

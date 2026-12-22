@@ -21,8 +21,6 @@
  *      (a flag-icons alpha-2 *country* code). That mapping is lossy — a language
  *      is not a country. See the per-entry notes below.
  *
- * NOTE: the strings inside `names` below are display data, not comments. They
- * are the whole point of the localisation — do not translate them.
  */
 import { t } from "@/i18n";
 import type {
@@ -91,13 +89,9 @@ export const LANGUAGES: { [code: string]: MangaToolsLanguage } = {
 export const NO_LANGUAGE = "zxx";
 
 /**
- * Whether a stored value is that one, and nothing else.
- *
- * **A value the table does not recognise is not this.** `describe` calls such a value
- * unknown, and unknown is treated as no value at all: nothing is declared from it and
- * nothing is drawn for it. Only a value that resolves to `zxx` means "this work has
- * no language", which is what makes it safe to act on — a language this plugin cannot
- * name says nothing about whether the work has one.
+ * Whether a stored value resolves to `zxx` ("no linguistic content").
+ * Unrecognised values are shown as unknown, not hidden; only `zxx` counts as
+ * no language for the no-language mark and the raw/original rule.
  */
 export const isNoLanguage = (raw: unknown): boolean =>
   findCanonical(normalize(raw)) === NO_LANGUAGE;
@@ -235,11 +229,6 @@ export const normalize = (raw: unknown): string => {
   const s = String(raw).trim();
   if (s === "") return "";
 
-  // Whitespace and case are the only tolerance; there is no alias mapping.
-  // Values only ever come from this plugin's dropdown, so they are already
-  // canonical. Anything that does not match becomes an unknown value and is
-  // returned unchanged, so bad data shows up as a grey "unrecognised" chip
-  // instead of being silently corrected.
   return findCanonical(s) || s;
 };
 

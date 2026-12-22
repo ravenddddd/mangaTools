@@ -148,17 +148,17 @@ export interface MangaToolsApolloClient {
   query(options: {
     query: unknown;
     /**
-     * The query's variables. The tools half's own queries bake theirs into the
-     * document, so it never passes any; the reader half asks for a gallery by id.
+     * Variables for parameterised queries: ids, pagination, filters. The store
+     * and settings queries take none.
      */
     variables?: Record<string, unknown>;
     fetchPolicy?: string;
   }): Promise<{ data?: { [key: string]: unknown } }>;
 
   /**
-   * A mutation, which Apollo also writes into its cache — whatever the mutation
-   * asks for. That is why the plugin's own mutations ask for as little as they
-   * can: see MARK_QUERY_TEXT in mangaTools.tsx.
+   * A mutation, which Apollo also writes into its cache, whatever the mutation
+   * asks for. The plugin's own mutations ask for as little as they can: see
+   * {@link MARK_QUERY_TEXT} in `core/mark.ts`.
    */
   mutate(options: {
     mutation: unknown;

@@ -23,9 +23,9 @@
  * reasonably want, and nothing on the field says who put it there. These name
  * their owner, and leave room for the fields this plugin may add later.
  *
- * `plugin.mangaTools.language` is a hard contract — it is what the query in
- * mangaTools.tsx spells and what every existing gallery carries. It was renamed
- * once (from a bare `language`), by hand, with no compatibility branch.
+ * `plugin.mangaTools.language` is a hard contract for the stored key and for
+ * every gallery already using it. It was renamed once (from a bare `language`),
+ * by hand, with no compatibility branch.
  */
 import { settings } from "./settings";
 import { findCanonical, isNoLanguage, normalize } from "./languages";
@@ -116,37 +116,11 @@ export const sameTranslationGroup = (a: unknown, b: unknown): boolean =>
   groupKey(a) === groupKey(b);
 
 /**
- * The language a translation group's galleries usually carry, or null.
- *
- * Asked of a store — this plugin's own, handed in by the caller — because that is
- * where every marked gallery's whole custom_fields already are: nothing here
- * needs a query, and a group that has never been used is a name with no galleries
- * behind it.
- *
- * Null covers more than "there is no answer". No store, no group, a group whose
- * galleries all carry no language, and a group whose galleries disagree evenly. A
- * tie is not a majority, and picking one of two languages would be inventing a
- * fact, so the caller shows nothing instead.
- *
- * A value the language table does not recognise is not counted either, for the
- * same kind of reason: a suggestion propagates what it offers, and this plugin
- * only offers languages it can name. It displays such a value; it does not spread
- * one.
- *
- * Counted, never cached. The caller asks this in its render body, which runs once
- * per keystroke in the group field — the same place, and for the same reason, as
- * knownTranslationGroups in mangaTools.tsx. The store is both replaced wholesale
- * by a refresh and written into in place, so a cache keyed on either one would be
- * quietly wrong about the other, and one walk of a few thousand maps for a count
- * per distinct language is not worth that.
- *
- * The gallery being edited is counted like any other. Leaving it out would make
- * the group's usual language depend on which of its galleries happened to be
- * open.
- *
- * This is usualLanguagesOf's answer for one group, by key. A caller with several
- * groups to ask about — the edit block asks about every name it offers — wants the
- * map itself, which is one walk where this is one walk *each*.
+ * The language a translation group's galleries usually carry, or null when there
+ * is no answer. Null covers no store or group, no recognised language, and a tie.
+ * Unknown codes do not count: a suggestion only offers languages this plugin can
+ * name. Counted uncached from the supplied store, including the edited gallery.
+ * For several groups call {@link usualLanguagesOf} once.
  */
 export const usualLanguageFor = (
   galleries: Map<string, unknown> | null,
@@ -247,23 +221,12 @@ export const isManga = (customFields: unknown): boolean =>
   pickField(customFields, MANGA_FIELD_NAME) !== "";
 
 /**
- * The field that declares a gallery the original text — nothing was translated.
+ * The field that declares a gallery the original text (nothing was translated).
  *
- * A presence, like the mark above and for the same reason: the question is yes or
- * no, and a key set to "false" would be a third state nobody could have meant.
- *
- * It is about the translation group without being a value of it, and the
- * difference is not tidiness. A group's name is whatever it calls itself, and
- * this library has a group whose name is a whole sentence — a statement to look
- * at, and a name. A
- * state kept in the same field as names like that can be told from a name by
- * nothing: not by the reader looking at the row, and not by the rule that reads a
- * group's galleries to work out a language.
- *
- * The language is a separate fact and stays one. An original is *usually*
- * Japanese, which the data may show and nothing here may assume — the two are
- * independent, and this field says nothing about the language, or the language
- * about it.
+ * A presence field like the manga mark. It stays separate from the translation
+ * group because free-text group names cannot be distinguished from a sentinel
+ * value. Language remains independent: an original is usually Japanese, but
+ * nothing here assumes it.
  */
 export const ORIGINAL_FIELD_NAME = "plugin.mangaTools.original";
 
@@ -319,29 +282,8 @@ export const physicalPageMode = (): boolean => settings.readerTakeover === true;
 export const CHAPTER_FIELD_NAME = "plugin.mangaTools.chapters";
 
 /**
- * Which of this plugin's fields a custom-field key names, or "" for any other.
- *
- * One list, asked by everything that has to recognise a key of ours. It exists
- * because that list has to *agree*: when the third field was added, two of the
- * places that recognise keys were not updated, and the symptoms were a raw
- * `plugin.mangaTools.manga` row in the edit form and a value the plugin could not
- * see. A field added to the names below is a field every one of those places
- * knows about, because the list they ask is this one.
- *
- * The canonical name comes back rather than the key, so a caller can compare
- * against the name it already has instead of inventing a second vocabulary for
- * the same set of things.
- *
- * Everything that recognises a key of ours goes through here, which is what makes
- * adding a field a one-line change — and it is also why the fourth one cost no
- * edits anywhere else: the raw row it would have left in the edit form, the
- * unmark that clears it and the form's copy that has to agree are all written
- * against this list rather than against names.
- *
- * It is *only* the names: the bulk dialog's rows, the sidebar's sections and the
- * panels are each written for the fields they show, on purpose. The translation
- * group has no sidebar section and no bulk row, and this makes it recognised
- * without making it appear.
+ * Whether one of the four fields is enabled in the plugin settings.
+ * The `fields` master switch gates all four; each also has its own switch.
  */
 export const fieldShowing = (field: MangaToolsFieldName): boolean => {
   if (!settings.fields) return false;
@@ -366,7 +308,7 @@ export const FIELD_VISIBILITY_KEYS = [
  *
  * The mark is deliberately not one of them: it is not a field of this plugin but
  * what makes a gallery one, so its section is drawn whatever this setting says —
- * see the render in mangaTools.tsx.
+ * see `features/filters/sidebar-filter.tsx`.
  */
 export const SIDEBAR_FILTERS = [
   "language",
@@ -480,6 +422,14 @@ export const OWN_FIELD_NAMES = [
   CHAPTER_FIELD_NAME,
 ] as const;
 
+/**
+ * Which of this plugin's fields a custom-field key names, or "" for any other.
+ *
+ * One list asked by everything that recognises a key, so adding a field is a
+ * one-line change. The canonical name is returned so callers can compare against
+ * it instead of maintaining a second vocabulary. It covers names only: the bulk
+ * rows, sidebar sections and panels are written per field.
+ */
 export const ownField = (key: unknown): string => {
   const k = String(key ?? "")
     .trim()

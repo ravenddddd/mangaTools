@@ -431,9 +431,10 @@ function storeDiffers(
 
 /**
  * Refetches the map, and with it answers the question every reader asks. There
- * is one query (see QUERIES) and its result *replaces* the store rather than
- * being merged into it: a gallery the server no longer answers with is one that
- * stopped being manga, and it has to leave the map for that to be visible.
+ * is one query (see {@link mapQueryDoc}) and its result *replaces* the store
+ * rather than being merged into it: a gallery the server no longer answers with
+ * is one that stopped being manga, and it has to leave the map for that to be
+ * visible.
  *
  * Concurrent calls share one in-flight request.
  */
@@ -512,7 +513,7 @@ function refresh(): Promise<unknown> {
       inFlight = null;
     });
 
-  // Assigned in the try above: every path through the catch has returned.
+  // Assigned synchronously above; the assertion only satisfies narrowing.
   return inFlight!;
 }
 
