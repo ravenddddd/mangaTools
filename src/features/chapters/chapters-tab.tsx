@@ -58,6 +58,7 @@ let bulkRoot: ReactRoot | null = null;
 let bulkClassName: string | null = null;
 let bulkOwnerClass: string | null = null;
 let panelInHand: HTMLElement | null = null;
+let panelGalleryId: string | null = null;
 let renderedGalleryId: string | null = null;
 let pendingLoad: { id: string; refresh: boolean } | null = null;
 /** A gallery whose chapters failed to load; not retried on every DOM change */
@@ -143,7 +144,10 @@ export function syncChaptersTab(): void {
     return;
   }
 
-  const panel = findPanel();
+  const panel =
+    panelInHand?.isConnected && panelGalleryId === id
+      ? panelInHand
+      : findPanel();
   if (!panel) {
     releaseDom();
     return;
@@ -267,6 +271,7 @@ function ensureRoot(panel: HTMLElement): ReactRoot {
  */
 function render(panel: HTMLElement, gallery: ChaptersInHand): void {
   panelInHand = panel;
+  panelGalleryId = gallery.id;
   const owner = stashButtonBefore(panel);
   interceptCreateButton(owner);
   ensureBulkButton(owner);
@@ -321,6 +326,7 @@ function releaseDom(): void {
   cleanupBulk();
   releaseCreate();
   panelInHand = null;
+  panelGalleryId = null;
   renderedGalleryId = null;
 }
 
