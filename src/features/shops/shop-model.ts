@@ -113,29 +113,22 @@ export function builtinShops(): Shop[] {
  * fooled.
  */
 export function normalizeDomain(raw: string): string {
-  let host = String(raw || "")
+  const typed = String(raw || "")
     .trim()
     .toLowerCase();
-  const scheme = host.indexOf("://");
-  if (scheme !== -1) host = host.slice(scheme + 3);
-  const at = host.indexOf("@");
-  if (at !== -1) host = host.slice(at + 1);
-  const slash = host.indexOf("/");
-  if (slash !== -1) host = host.slice(0, slash);
-  const colon = host.indexOf(":");
-  if (colon !== -1) host = host.slice(0, colon);
-  host = host.replace(/\.+$/, "");
-
-  // An internationalised name is written as Unicode and kept by the browser as
-  // punycode; without this, a shop typed as `例え.jp` would never meet a link
-  // whose hostname is `xn--r8jz45g.jp`. A host URL() refuses is left as typed —
-  // a wildcard, say — so that the editor can say why rather than dropping it.
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//.test(typed)
+    ? typed
+    : "http://" + typed;
+  let host = typed;
+  // URL() reads the host the way a browser does, so `@` and `://` in a path
+  // or query cannot change which host is meant. A host it refuses — a wildcard,
+  // say — is kept as typed so the editor can say why rather than dropping it.
   try {
-    host = new URL("http://" + host).hostname.toLowerCase();
+    host = new URL(withScheme).hostname;
   } catch {
     /* keep what was typed */
   }
-
+  host = host.replace(/\.+$/, "");
   if (host.startsWith("www.")) host = host.slice(4);
   return host;
 }

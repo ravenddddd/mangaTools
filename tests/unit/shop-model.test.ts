@@ -95,6 +95,14 @@ describe("domains", () => {
       normalizeDomain("user@www.dlsite.com"),
       "a user part is not part of the host"
     ).toBe("dlsite.com");
+    expect(
+      normalizeDomain("https://example.com/path/user@example.org"),
+      "an @ in the path does not look like user info"
+    ).toBe("example.com");
+    expect(
+      normalizeDomain("example.com/go?to=http://other.org"),
+      "a scheme in the query does not replace the host"
+    ).toBe("example.com");
   });
 
   it("keeps an internationalised name the way the browser keeps it", () => {
