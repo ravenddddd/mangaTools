@@ -7,5 +7,9 @@
 # platform-specific optional dependency — but the script is where esbuild checks
 # that the binary it found is the one it expected, and the warning it prints on
 # every install otherwise is noise a reader has to learn to ignore.
+# pnpm 10 reads onlyBuiltDependencies; pnpm 12 renamed it to allowBuilds.
+# Both spellings stay so either version approves esbuild's install script.
+onlyBuiltDependencies:
+  - esbuild
 allowBuilds:
   esbuild: true
