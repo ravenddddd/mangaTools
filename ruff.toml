@@ -8,7 +8,7 @@
 # halves should fail the same rules, and one of them is read far more often than
 # either is edited.
 
-target-version = "py39"
+target-version = "py310"
 line-length = 88
 
 exclude = [

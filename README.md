@@ -37,8 +37,8 @@ so Stash upgrades do not produce merge conflicts.
 ## Requirements
 
 - **Stash 0.32 or later.**
-- **Python 3** for the plugin's Stash task (surveying and clearing the plugin's
-  fields). The plugin itself has no Python package dependencies.
+- **Python 3.10 or later** for the plugin's Stash task (surveying and clearing
+  the plugin's fields). The plugin itself has no Python package dependencies.
 - Node.js and pnpm are only needed for development.
 
 ## Installation
@@ -63,7 +63,7 @@ to the manifest.
 
 - [Node.js](https://nodejs.org/), version 22.22.2 or newer (on newer release lines: 24.15+ or 26+).
 - [pnpm 10](https://pnpm.io/installation).
-- [Python](https://www.python.org/), for the backend task and its checks.
+- [Python 3.10+](https://www.python.org/), for the backend task and its checks.
 
 ### Commands
 
