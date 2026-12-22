@@ -31,15 +31,13 @@ import {
   storedIsManga,
   writeStoreOptimistically,
 } from "./store";
-import { gqlDoc, requirePluginApi } from "./plugin-api";
+import { gqlDoc } from "./plugin-api";
 import {
   clearPreviousPendingFields,
   forgetFailedPendingFields,
   recordPendingFields,
 } from "./pending-fields";
 import type { CustomFieldsMap } from "./store";
-
-const _PluginApi = requirePluginApi();
 
 /**
  * The edit form's custom-fields map and its setter, while the edit tab is open.
