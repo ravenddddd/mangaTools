@@ -34,9 +34,11 @@ import {
   galleryIdFromPath,
   imageIdFromSrc,
   inFullscreen,
+  isStashShortcutKey,
   pressEscape,
 } from "./stash/stash-lightbox";
 import { CLASS_PAGE } from "./stage";
+import { CLASS_TAKEOVER } from "./reader";
 import { askAboutImage, current, wanted } from "./reader-gallery";
 import {
   applyView,
@@ -141,30 +143,29 @@ export function prefetchImage(event: Event): void {
 export function onKeyDown(event: KeyboardEvent): void {
   if (!event.isTrusted || !wanted() || !reader.root) return;
 
-  const lightbox = reader.root;
-  const gallery = current();
-  if (!gallery) return;
-
   // Modifier chords belong to the browser and to focused controls. A checkbox
   // does not own the arrows — Stash leaves arrows for text fields and takes them
   // from everything else — but an input, select or contenteditable does.
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (keysBelongTo(event.target as HTMLElement | null)) return;
 
-  // **Stash gives its lightbox a `d d` delete shortcut.** In takeover mode
-  // Stash's carousel is not what is on screen: its index stays where the plugin
-  // handed the list over while the reader advances its own `place`, so the second
-  // `d` would open Stash's delete dialog on a different image from the one being
-  // read — and the dialog deletes what it names. The plugin has no delete of its
-  // own, so the key is swallowed rather than misdirected; a reader who wants it can
-  // read with Stash's lightbox. A focused text control keeps its own keys.
-  if (event.key === "d" || event.key === "D") {
+  // While Stash's chrome is hidden its carousel stays parked on the opening
+  // image. Swallow Stash's delete and rating shortcuts so they cannot target
+  // that image; canceling keydown also suppresses Mousetrap's keypress bindings.
+  if (
+    reader.root.classList.contains(CLASS_TAKEOVER) &&
+    isStashShortcutKey(event.key)
+  ) {
     event.preventDefault();
     event.stopPropagation();
     return;
   }
 
   if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+
+  const lightbox = reader.root;
+  const gallery = current();
+  if (!gallery) return;
 
   // Holding an arrow down repeats, and Stash's own handler ignores repeats for the
   // arrows: paging twice as fast while a key is held is not what it does, and this

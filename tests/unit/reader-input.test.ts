@@ -18,6 +18,7 @@ import {
   startReader,
   turn,
 } from "../support/reader";
+import { deactivate } from "../../src/features/lightbox/reader-render";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
@@ -89,5 +90,35 @@ describe("the arrows", () => {
     // Consuming the press would only be a lie about having moved.
     expect(pastTheEnd.defaultPrevented).toBe(false);
     expect(sent, "and nothing is sent").toStrictEqual([]);
+  });
+});
+
+describe("Stash's lightbox shortcuts", () => {
+  it("are swallowed instead of targeting the parked carousel", async () => {
+    await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
+    const before = drawn();
+
+    for (const key of ["d", "D", "r", "R", "0", "5", "9", "`"]) {
+      const pressed = press(key);
+      expect(pressed.defaultPrevented, key + " is consumed").toBe(true);
+      expect(pressed.cancelBubble, key + " is stopped").toBe(true);
+    }
+
+    expect(drawn(), "no shortcut changes the page").toStrictEqual(before);
+  });
+
+  it("leave focused text controls and unrelated keys alone", async () => {
+    await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
+    const control = press("r", true, document.createElement("input"));
+    const unrelated = press("x");
+    expect(control.defaultPrevented).toBe(false);
+    expect(unrelated.defaultPrevented).toBe(false);
+  });
+
+  it("are handed back when the reader deactivates", async () => {
+    await startReader({ galleryId: "8", ids: IDS, at: 1, mode: "double" });
+    deactivate();
+    const key = press("r");
+    expect(key.defaultPrevented, "Stash owns the lightbox again").toBe(false);
   });
 });

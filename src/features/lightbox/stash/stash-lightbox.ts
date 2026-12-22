@@ -44,6 +44,16 @@ export const CLASS_NAVBUTTON = "Lightbox-navbutton";
  */
 export const CLASS_LOADING = "LoadingIndicator";
 
+const STASH_SHORTCUT_KEYS = "dDrR`0123456789";
+
+/**
+ * Keys Stash's lightbox binds to its carousel: `d d` delete (Lightbox.tsx) and
+ * `r`, digits, backtick rating (hooks/keybinds.ts useRatingKeybinds).
+ */
+export function isStashShortcutKey(key: string): boolean {
+  return key.length === 1 && STASH_SHORTCUT_KEYS.includes(key);
+}
+
 /** The gallery a path belongs to, or null for any other page. */
 export function galleryIdFromPath(pathname: string): string | null {
   const match = /^\/galleries\/(\d+)/.exec(pathname);
