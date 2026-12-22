@@ -76,13 +76,17 @@ function pendingIconUpload() {
   };
 }
 
-function openEditor(onSave: (shops: Shop[]) => void = () => undefined) {
-  const container = render(
+function renderDialog(onSave: (shops: Shop[]) => void = () => undefined) {
+  return render(
     React.createElement(ShopDialog, {
       onClose: () => undefined,
       onSave,
     })
   ).container;
+}
+
+function openEditor(onSave: (shops: Shop[]) => void = () => undefined) {
+  const container = renderDialog(onSave);
   fireEvent.click(
     container.querySelector(".manga-tools-shop-row") as HTMLElement
   );
@@ -99,6 +103,26 @@ function chooseIcon(container: HTMLElement): void {
   });
   fireEvent.change(input);
 }
+
+describe("keyboard activation of a shop row", () => {
+  it("does not intercept Enter on the Delete button", () => {
+    const container = renderDialog();
+    const row = container.querySelector(".manga-tools-shop-row") as HTMLElement;
+    const remove = container.querySelector(
+      ".manga-tools-shop-delete"
+    ) as HTMLElement;
+
+    fireEvent.keyDown(remove, { key: "Enter" });
+    expect(row.classList.contains("is-open"), "Delete activates itself").toBe(
+      false
+    );
+
+    fireEvent.keyDown(row, { key: "Enter" });
+    expect(row.classList.contains("is-open"), "the row still activates").toBe(
+      true
+    );
+  });
+});
 
 describe("a shop icon being read", () => {
   it("keeps edits made while the icon is still decoding", async () => {

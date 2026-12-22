@@ -29,6 +29,7 @@ import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
+import { keyboardClickHandler } from "@/native/utils/keyboard";
 import {
   draftOf,
   issuesOf,
@@ -166,10 +167,11 @@ export function ShopDialog(props: {
                   tabIndex={0}
                   onClick={() => setOpen(isOpen ? "" : row.id)}
                   onKeyDown={(e: React.KeyboardEvent) => {
-                    if (e.key === "Enter" || e.key === " ") {
+                    if (e.target !== e.currentTarget) return;
+                    keyboardClickHandler(() => {
                       e.preventDefault();
                       setOpen(isOpen ? "" : row.id);
-                    }
+                    })(e);
                   }}
                 >
                   <span
