@@ -48,14 +48,8 @@ export const ReactDOM = new Proxy(
 
 export default ReactDOM;
 
-export const findDOMNode = lazyMember("findDOMNode");
 export const createPortal = lazyMember("createPortal") as (
   children: ReactNode,
   container: Element | DocumentFragment,
   key?: string | null
 ) => ReactPortal;
-export const flushSync = lazyMember("flushSync");
-export const unstable_batchedUpdates = lazyMember("unstable_batchedUpdates");
-export const version = lazyMember("version");
-export const render = lazyMember("render");
-export const unmountComponentAtNode = lazyMember("unmountComponentAtNode");
