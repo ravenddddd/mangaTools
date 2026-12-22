@@ -46,6 +46,7 @@ import {
   screenNow,
   redrawChrome,
   sync,
+  zoomedNow,
 } from "./reader-render";
 import { reader } from "./reader-state";
 import { keysBelongTo } from "@/ui/keyboard";
@@ -850,8 +851,15 @@ export function onTouchMove(event: Event): void {
   const dy = move.clientY - from.y;
   reader.touchPan = { x: move.clientX, y: move.clientY };
 
-  // The column's one-finger gesture is the browser's own scrolling: nothing here.
-  if (readSettings().readingMode === "scroll" || !isZoomed(reader.view)) return;
+  if (readSettings().readingMode === "scroll") {
+    // The column's vertical scrolling is the browser's own; at a zoom its sides
+    // are still out of reach because touch-action allows only vertical panning.
+    if (zoomedNow() && reader.container) {
+      reader.container.scrollLeft = (reader.container.scrollLeft || 0) - dx;
+    }
+    return;
+  }
+  if (!isZoomed(reader.view)) return;
 
   reader.view = panned(reader.view, dx, dy);
   applyView();
@@ -941,9 +949,8 @@ export function onTouchUp(event: Event): void {
   reader.lastTap = null;
   if (gesture !== "forward" && gesture !== "back") return;
 
-  // A drag on a zoomed screen is a pan, and a pan does not turn pages. The column is
-  // not asked: its swipe is the page turn it always was, and it has no pan.
-  if (readSettings().readingMode !== "scroll" && isZoomed(reader.view)) return;
+  // A drag on a zoomed screen or column is a pan, and a pan does not turn pages.
+  if (zoomedNow()) return;
 
   turnBy(lightbox, turnSign(gesture === "forward"));
 }

@@ -330,6 +330,22 @@ describe("a pinch on the column", () => {
     expect(columnZoom()).toBeCloseTo(3, 2);
   });
 
+  it("pans a zoomed column horizontally with one finger, without turning", async () => {
+    const { view } = await openColumn();
+    zoomColumnTo(2);
+    await settle();
+    const place = reader.place;
+    view.scrollLeft = 100;
+
+    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 500, y: 300 }));
+    document.dispatchEvent(pointer("pointermove", { id: 1, x: 420, y: 300 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 420, y: 300 }));
+    await settle();
+
+    expect(view.scrollLeft, "the column follows the finger sideways").toBe(180);
+    expect(reader.place, "and the swipe turns no page").toBe(place);
+  });
+
   it("keeps the column's place when the header resets the zoom", async () => {
     const { view } = await openColumn();
     zoomColumnTo(2.5);
