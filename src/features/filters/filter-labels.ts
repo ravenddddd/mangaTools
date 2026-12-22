@@ -12,7 +12,6 @@ import { name as languageName } from "@/core/languages";
 import { censorshipLabel } from "@/features/fields/censorship";
 import type {
   MangaToolsCustomFieldCondition,
-  MangaToolsFilterCriterion,
   MangaToolsFilterModel,
 } from "@/core/plugin-api";
 import { conditionValues, customFieldsCriterion } from "./filter-types";
@@ -227,26 +226,6 @@ export function conditionLabel(
   if (presence) return presenceConditionLabel(condition, presence);
 
   return null;
-}
-
-/**
- * What every tag for this criterion should say, in order — or null if any of its
- * conditions is one this plugin has no wording for, in which case the whole
- * criterion is left as Stash drew it.
- */
-export function tagLabels(
-  criterion: MangaToolsFilterCriterion
-): string[] | null {
-  const conditions = criterion.value || [];
-  const labels: string[] = [];
-
-  for (let i = 0; i < conditions.length; i++) {
-    const label = conditionLabel(conditions[i]);
-    if (label === null) return null;
-    labels.push(label);
-  }
-
-  return labels.length ? labels : null;
 }
 
 /**
