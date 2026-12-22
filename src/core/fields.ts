@@ -173,12 +173,18 @@ export const usualLanguageFor = (
 export const usualLanguagesOf = (
   galleries: Map<string, unknown> | null
 ): MangaToolsUsualLanguageMap => {
-  const out: MangaToolsUsualLanguageMap = {};
+  // A prototype-free object: group names are free text and may be keys such as
+  // "__proto__" or "constructor".
+  const out = Object.create(null) as MangaToolsUsualLanguageMap;
   if (!galleries) return out;
 
   // Counted per key, and the language is normalised before it is counted, so two
-  // spellings of one language come out as one answer rather than a tie.
-  const counts: { [key: string]: { [code: string]: number } } = {};
+  // spellings of one language come out as one answer rather than a tie. The outer
+  // map is prototype-free because group names are free text; language codes come
+  // from the fixed table and are safe as plain keys.
+  const counts = Object.create(null) as {
+    [key: string]: { [code: string]: number };
+  };
   galleries.forEach((fields) => {
     const key = groupKey(translationGroupOf(fields));
     if (!key) return;

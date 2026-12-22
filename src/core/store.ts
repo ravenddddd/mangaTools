@@ -727,7 +727,7 @@ export function orderGroupNamesByUse(
 function translationGroupTally(): { [name: string]: number } | null {
   if (!store) return null;
 
-  const tally: { [name: string]: number } = {};
+  const tally = Object.create(null) as { [name: string]: number };
   store.forEach((fields) => {
     const name = translationGroupOf(fields);
     if (name) tally[name] = (tally[name] || 0) + 1;
