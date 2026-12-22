@@ -132,12 +132,6 @@ export interface MangaToolsLanguageSelection {
  */
 export type MangaToolsMangaState = "" | "marked" | "unmarked";
 
-/**
- * How the edit form orders the translation groups: by name, or by how many of the
- * library's marked galleries carry each. See `groupOrder`.
- */
-export type MangaToolsGroupOrder = "name" | "use";
-
 /** What react-intl's useIntl() gives us — only the fields this plugin touches */
 export interface MangaToolsIntl {
   locale: string;
