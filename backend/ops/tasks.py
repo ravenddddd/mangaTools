@@ -1,10 +1,9 @@
 """The plugin's server-side task: surveying and clearing its fields.
 
-The clear task is this module's whole work — ported from the JavaScript task
-Stash used to run (`mangaToolsTasks.js`): the same two steps, find the galleries
-carrying each field and clear the union, and the same dry run. A library-wide
-write belongs in Stash's job queue rather than in a page that can be closed
-halfway, which is why it is a task at all.
+The task is dispatched on `mode` by `backend.entry.main`. It finds the galleries
+carrying each chosen field, clears their union in chunks, and supports a dry run.
+A library-wide write belongs in Stash's job queue because the page that started
+it can be closed halfway.
 """
 
 from __future__ import annotations

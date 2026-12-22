@@ -1,11 +1,9 @@
 """Mode dispatch and the only writer of the result line.
 
-Stash reads the plugin's answer from a single stdout line: a handler's return
-value becomes `{"output": ...}`, a `PluginError` becomes `{"error": ...}`, and
-anything else is reported as an error with a traceback on stderr.
-
-Handlers are imported per mode, so a page call does not pay for the task module
-and vice versa.
+Stash reads the answer from one stdout line: a handler's return becomes
+`{"output": ...}`, a `PluginError` becomes `{"error": ...}`, and anything else
+logs a traceback to stderr and answers `{"error": ...}`. Each handler module is
+imported only when its mode runs.
 """
 
 from __future__ import annotations

@@ -1,12 +1,8 @@
 /**
- * The reader's world in jsdom: Stash's lightbox markup, and a way to wait for a
- * pass.
- *
- * The old suite builds the same markup in a hand-written DOM stub and requires
- * the bundle; this builds it with real elements and lets the source see it. What
- * the reader reads — the counter, the carousel's own `left`, the slides Stash has
- * drawn — is what is reproduced here, and nothing else: a fixture that drew every
- * slide would be modelling a page Stash never renders.
+ * The reader's world in jsdom: Stash's lightbox markup and a way to wait for a
+ * pass. Only what the reader actually reads is reproduced (the counter, the
+ * carousel's `left`, the current and neighbouring slides); drawing every slide
+ * would model a page Stash never renders.
  */
 import {
   answers,
@@ -338,13 +334,10 @@ export async function startReader(
 /**
  * The reader's own key handler, captured as it is registered.
  *
- * jsdom makes every dispatched event untrusted, and `isTrusted` cannot be faked on
- * one: it is an unforgeable own property of the event. But the reader ignores
- * untrusted presses on purpose — that is what keeps its own synthetic ones from
- * looping — so a test that dispatched events could never press a key.
- *
- * Capturing the handler and calling it with an object of the same shape is the way
- * in: the guard still decides.
+ * jsdom events are untrusted and `isTrusted` is an unforgeable own property,
+ * while the reader deliberately ignores untrusted presses as ones the plugin
+ * did not make. Calling the captured handler with a same-shaped fake event
+ * reaches the guard, which still decides.
  */
 const keyHandlers: ((event: unknown) => void)[] = [];
 let captured = false;

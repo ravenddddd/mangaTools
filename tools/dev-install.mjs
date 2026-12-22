@@ -11,10 +11,8 @@
  * What it does:
  *
  *   1. runs the build command (unless --no-build);
- *   2. reads the version from the built manifest and derives a dev version that
- *      sorts *above* the base one (`3.0.0` → `3.0.1-dev.20261105190000`), so the
- *      package manager sees an update — a plain `-dev` suffix would sort below
- *      the installed stable version and be skipped;
+ *   2. reads the built manifest's version and derives one that sorts above it
+ *      (`devVersion`), so the package manager sees an update;
  *   3. zips dist/ flat into <siteDir>/<id>.zip, patching the manifest's version
  *      inside the zip only — the source tree keeps its stable version;
  *   4. writes <siteDir>/index.yml with the zip's sha256;
@@ -357,9 +355,6 @@ async function main() {
     if (copies.length === 0) {
       console.log(`${config.id} is not installed`);
     }
-    // Each copy remembers the source it came from, and Stash keeps one
-    // directory per source — uninstalling through the configured source would
-    // miss a copy installed from anywhere else.
     for (const copy of copies) {
       const label = `uninstall ${config.id} ${copy.version}`;
       await uninstallCopy(copy, label);

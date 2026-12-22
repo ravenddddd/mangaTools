@@ -34,9 +34,9 @@ const MANIFEST = "mangaTools.yml";
 /**
  * Copied as they are: a file the manifest names, or the README.
  *
- * The stylesheet is not here — see STYLES and STYLE_ORDER: it is authored one
- * file per surface under `src/styles/`, and the build concatenates them into
- * the one `ui.css` file the manifest names.
+ * The stylesheet is not here: it is authored one file per surface under
+ * `src/styles/`, and the build concatenates them into the one `mangaTools.css`
+ * the manifest names (see STYLES and STYLE_ORDER).
  */
 const FILES = [
   MANIFEST,
@@ -99,18 +99,10 @@ if (!entry) {
   process.exit(1);
 }
 
-// **The manifest, before anything is written or removed.**
-//
-// It is the first thing Stash reads and the one file here whose syntax it refuses outright: a
-// plugin whose manifest does not parse does not load at all, and all it takes is one unquoted
-// colon — "…is no longer hidden: Stash draws…" — for the settings page, the fields, the
-// lightbox and the reader to disappear together. That happened once, and the check is here
-// rather than in the tests because it is *syntax*: there is nothing to test about a file that
-// cannot be read, and everything that would read it runs against this build's output.
-//
-// The structural contract — which keys a setting has, what its type may be — is asserted in
-// tests/artifacts/artifacts.test.ts, against the copy this makes. Two questions, two places: this
-// one is "can it be parsed at all", and that one is "does it say what Stash expects".
+// The manifest is parsed before anything is copied: an invalid manifest stops Stash
+// from loading the plugin at all. The check is here because the tests read this
+// build's output; the structural contract is asserted in
+// tests/artifacts/artifacts.test.ts against the built copy.
 const manifestPath = path.join(ROOT, MANIFEST);
 let manifest;
 try {

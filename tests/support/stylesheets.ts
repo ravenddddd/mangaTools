@@ -1,12 +1,10 @@
 /**
  * The package's stylesheet, as the manifest loads it.
  *
- * The partials under `src/styles/` are concatenated at build time into the one
- * file `ui.css` names, in `index.css`'s order (`build.mjs`). Tests that are
- * about the stylesheet as a whole read the shipped file the way Stash does,
- * rather than reassembling the partials themselves.
- *
- * `pnpm test` builds before this runs, so the files are in `dist/`.
+ * `build.mjs` concatenates the partials under `src/styles/` into the one
+ * stylesheet the manifest names, in `index.css` order. Tests read the shipped
+ * file in `dist/` the way Stash does rather than reassembling the partials;
+ * `pnpm test` builds first.
  */
 import fs from "node:fs";
 import path from "node:path";
