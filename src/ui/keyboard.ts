@@ -1,0 +1,28 @@
+/** Whether a key event belongs to a focused editable control. */
+export function keysBelongTo(target: HTMLElement | null): boolean {
+  if (!target) return false;
+  if (target.isContentEditable) return true;
+
+  const tag = target.tagName;
+  if (tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (tag !== "INPUT") return false;
+
+  const type = ((target as HTMLInputElement).type || "text").toLowerCase();
+  return (
+    [
+      "date",
+      "datetime-local",
+      "email",
+      "month",
+      "number",
+      "password",
+      "range",
+      "search",
+      "tel",
+      "text",
+      "time",
+      "url",
+      "week",
+    ].indexOf(type) !== -1
+  );
+}

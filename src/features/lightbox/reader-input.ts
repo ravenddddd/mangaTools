@@ -48,40 +48,13 @@ import {
   sync,
 } from "./reader-render";
 import { reader } from "./reader-state";
+import { keysBelongTo } from "@/ui/keyboard";
 import { readSettings, turnsLeft } from "@/core/settings/reader";
 
 /** Maps a turn in left-to-right reading order to the reader's chosen direction. */
 function turnSign(forward: boolean): 1 | -1 {
   if (turnsLeft(readSettings())) return forward ? -1 : 1;
   return forward ? 1 : -1;
-}
-
-export function keysBelongTo(target: HTMLElement | null): boolean {
-  if (!target) return false;
-  if (target.isContentEditable) return true;
-
-  const tag = target.tagName;
-  if (tag === "TEXTAREA" || tag === "SELECT") return true;
-  if (tag !== "INPUT") return false;
-
-  const type = ((target as HTMLInputElement).type || "text").toLowerCase();
-  return (
-    [
-      "date",
-      "datetime-local",
-      "email",
-      "month",
-      "number",
-      "password",
-      "range",
-      "search",
-      "tel",
-      "text",
-      "time",
-      "url",
-      "week",
-    ].indexOf(type) !== -1
-  );
 }
 
 /**

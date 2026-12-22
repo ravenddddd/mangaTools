@@ -399,6 +399,47 @@ describe("the Chapters tab", () => {
     );
   });
 
+  it("blocks Stash's native n shortcut until the takeover is released", async () => {
+    const pressN = (target: EventTarget) => {
+      const event = new KeyboardEvent("keydown", {
+        key: "n",
+        bubbles: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(event);
+      return event;
+    };
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    const create = wrapper.querySelector("button.btn") as HTMLElement;
+    const reached = vi.fn();
+    document.addEventListener("keydown", reached);
+
+    const pressed = pressN(create);
+    expect(pressed.defaultPrevented, "Stash's editor stays closed").toBe(true);
+    expect(
+      reached,
+      "the key does not reach Stash's handler"
+    ).not.toHaveBeenCalled();
+
+    const input = document.createElement("input");
+    wrapper.appendChild(input);
+    expect(
+      pressN(input).defaultPrevented,
+      "typing in a field keeps its n"
+    ).toBe(false);
+    document.removeEventListener("keydown", reached);
+
+    await storeOf([]);
+    document.body.appendChild(document.createElement("span"));
+    await settle();
+    expect(
+      pressN(create).defaultPrevented,
+      "Stash's key returns after release"
+    ).toBe(false);
+  });
+
   it("releases the takeover when the gallery stops being manga", async () => {
     const wrapper = await openTab({
       customFields: { "plugin.mangaTools.chapters": CHAPTERS },

@@ -8,6 +8,7 @@ import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 import { Button } from "@/native/stash";
 import { React } from "@/ui/react";
+import { keysBelongTo } from "@/ui/keyboard";
 import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
 import { guardedBlock } from "@/ui/guarded-block";
@@ -172,8 +173,19 @@ function hostIn(panel: HTMLElement): boolean {
   );
 }
 
+/** Blocks Stash's native "n" chapter-editor shortcut while this tab is taken over. */
+function blockStashChapterHotkey(event: KeyboardEvent): void {
+  if (event.key.toLowerCase() !== "n") return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (keysBelongTo(event.target as HTMLElement | null)) return;
+  // Canceling keydown also suppresses Mousetrap's keypress binding.
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 function cleanupRoot(): void {
   if (!mounted) return;
+  window.removeEventListener("keydown", blockStashChapterHotkey, true);
   mounted.root.unmount();
   mounted.host.remove();
   mounted.panel.classList.remove(CLASS_TAKEOVER);
@@ -192,6 +204,7 @@ function ensureRoot(panel: HTMLElement): ReactRoot {
   panel.appendChild(host);
   const root = mountRoot(host);
   mounted = { panel, host, root };
+  window.addEventListener("keydown", blockStashChapterHotkey, true);
   return root;
 }
 
