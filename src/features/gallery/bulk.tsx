@@ -78,14 +78,10 @@ const isRemoveOption = (option: { remove?: boolean } | null): boolean =>
  * The bulk edit dialog's manga rows, rendered through a portal into a mount
  * point inserted between Stash's "studio" and "performers" rows.
  *
- * Three rows, gated by the first. The mark is a tri-state checkbox — the same
- * shape Stash's own "organized" field takes — because a selection can be all,
- * none, or a mix, and a checkbox is the one control that says all three. The
- * language and censorship selects are only drawn while the selection is being
- * kept or made manga: the mark is what makes a gallery this plugin's at all, so
- * offering those fields over a selection that is not manga would be writing
- * values onto galleries that would then not display them. Unchecking a mark
- * that exists shows a warning instead, and Apply is what actually removes it.
+ * The mark row, then each enabled field row gated on it. The mark is a tri-state
+ * checkbox like Stash's organized field: all, none, or mixed. Fields are offered
+ * only while the selection is kept or made manga (the mark is what makes a gallery
+ * this plugin's at all). Unchecking shows a warning, and Apply removes the mark.
  *
  * The values are deliberately **not** applied as they are picked: they are
  * merged into the dialog's own bulk update when Apply is pressed, so Cancel

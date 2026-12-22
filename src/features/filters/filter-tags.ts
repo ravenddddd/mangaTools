@@ -50,35 +50,15 @@ function listTagsOf(name: string): Element[] {
 }
 
 /**
- * Re-words the tags in the list's row, which report the applied filter.
+ * Re-words the list's tags for a field, one label per tag in condition order as
+ * computed by fieldTagLabels.
  *
- * Stash draws one tag per condition of the criterion, worded from the criterion's
- * own `getLabel` — which for a custom field is the generic sentence with the raw
- * field name in it, "plugin.mangaTools.language (custom field) is ja, en".
- * Everything else about the tag is right: it opens our card, its ✗ removes the
- * filter (see adoptLanguageCriterion). Only the words are wrong, so only the words
- * are replaced, by fieldTagLabels — one tag per condition of that field, in the
- * same order.
- *
- * In the DOM rather than through getLabel, because of *when* each is read. Stash
- * renders its tag row before this plugin is mounted — that row belongs to the
- * component that owns the filter, and this plugin mounts inside the list, which
- * itself only renders once the first query has come back. An override attached
- * during our render therefore cannot affect the tag already built in that same
- * pass, and nothing would re-render it afterwards to pick the override up. A
- * layout effect, by contrast, runs after React has written the DOM and before the
- * browser paints, which is the one moment that can still change what is on
- * screen. (It cannot change the first paint of a page *load*, which happens
- * before this plugin is mounted at all: the tag is briefly Stash's own wording
- * and is corrected when the list appears.)
- *
- * React does not undo this. On a later render it compares its own previous output
- * with the new one, so while the label it computes is unchanged it never touches
- * the text node we rewrote; and when the label does change it writes its own
- * version, which the next layout effect repairs in the same commit.
- *
- * Labels are taken in order, one per tag, because that is how Stash draws them: a
- * tag for each of the criterion's conditions, in their order.
+ * Stash words custom-field tags from the criterion's getLabel with the raw field
+ * name, and builds that row before this plugin mounts, so a getLabel override
+ * cannot reach the existing tag (on a page load it is briefly Stash's wording).
+ * Rewriting the DOM in a layout effect repairs it before paint. React leaves the
+ * text alone while its own label is unchanged, and a changed label is repaired in
+ * the same commit.
  */
 export function relabelListTags(fieldKey: string, labels: string[]): void {
   const field = taggedFieldByKey(fieldKey);

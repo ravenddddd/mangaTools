@@ -307,17 +307,13 @@ function applyPendingFields(
 }
 
 /**
- * Hooks Stash's Apollo link chain so the pending fields ride along with the
- * dialog's own Apply.
+ * Hooks Stash's Apollo link chain so pending fields ride along with the dialog's
+ * Apply mutation.
  *
- * Why a link rather than patching the dialog: the dialog builds its mutation
- * from private state, so the last point this plugin and the dialog are both
- * present is the outgoing GraphQL operation. `setLink` is Apollo's own API for
- * changing the chain after the client exists, and the existing chain is passed
- * through untouched, so nothing else about the client changes.
- *
- * Installed lazily, the first time the bulk row mounts, so a user who never
- * opens the bulk dialog never has their client touched at all.
+ * The dialog's state is private, so the outgoing operation is the only shared
+ * point. The existing chain passes through untouched. Installed lazily on first
+ * bulk row mount, so a page that never mounts the row leaves the client
+ * untouched.
  */
 export function installBulkLink(): void {
   if (bulkState.linkInstalled) return;

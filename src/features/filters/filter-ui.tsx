@@ -294,8 +294,8 @@ export function FilterRow(props: {
         <div>
           {props.canExclude && !selected && Bootstrap ? (
             <Bootstrap.Button
-              // Without this the exclude button is a solid blue block: see the
-              // note on the search box's clear button.
+              // `secondary` keeps the exclude button from rendering as a solid
+              // blue Bootstrap block.
               variant="secondary"
               className="minimal exclude-button"
               onClick={(e: { stopPropagation: () => void }) => {
@@ -381,9 +381,8 @@ export function isFieldTag(
  * mark is both how a tag is recognised on a later pass and how one section's
  * tags are told from another's.
  *
- * A table rather than four constants and four predicates: the entries differ in
- * these three strings and nothing else, and every reader of them is the same
- * loop.
+ * A table rather than per-field constants and predicates: entries differ only in
+ * these three strings and every reader is the same loop.
  */
 type TaggedFieldName = MangaToolsFieldName | "manga";
 

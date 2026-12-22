@@ -193,12 +193,11 @@ function useSidebarSection(stateKey: string) {
 }
 
 /**
- * The section shell all three filters share.
+ * The section shell every sidebar filter shares.
  *
- * Markup copied from Stash's own sidebar section (CollapseButton/SidebarSection),
- * so it reads as one of them rather than as something bolted on. What differs
- * between the three — the heading, the chosen rows, and the candidate list — is
- * passed in; what is identical lives here.
+ * Markup copies Stash's CollapseButton/SidebarSection so sections look native.
+ * The heading, chosen rows and candidate list are passed in. Shared markup lives
+ * here.
  */
 function SidebarSection(props: {
   heading: string;

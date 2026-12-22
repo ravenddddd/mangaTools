@@ -1,23 +1,14 @@
 /**
- * The plugin's icons as data: five slots, what each one may hold, and the rules
- * that read the value.
+ * The plugin's icons as data: five slots for the mark, the two original-text
+ * states and the two censorship states. Every other icon is a control whose
+ * button fixes its meaning and stays in the code.
  *
- * Five, because those are the five things the plugin draws that *mean* something
- * about a gallery: the mark that makes it manga, the two states of the original
- * text, and the two of censorship. Everything else the plugin draws is a control
- * whose meaning is fixed by the button it sits on, and stays in the code.
- *
- * A slot's value is one string:
- *   - `""` — no icon: the slot draws nothing (the mark may not be empty);
- *   - `data:image/svg+xml…` — an SVG the reader uploaded, kept in the settings as
- *     a data URI and drawn as a **mask** (its shape in the surrounding colour, no
- *     colours of its own — which is also why it cannot carry script or fetch
- *     anything);
- *   - an icon name — one of the Font Awesome icons Stash ships, in any spelling
- *     `parseChoice` accepts.
- *
- * Absent reads as the default, so a library that never opens the settings draws
- * what it always drew; `""` is a choice, not an absence, and survives a restart.
+ * A value is `""` (draw nothing, and the mark may not be empty), an uploaded SVG
+ * data URI drawn as a mask in the surrounding colour (no colours of its own, and
+ * no script or fetching), or a Font Awesome name Stash ships, in any spelling
+ * parseChoice accepts. Absent reads as the default, so a library that never opens
+ * the settings draws what it always drew. `""` is a deliberate choice and
+ * survives a restart.
  */
 import { settingDefault } from "@/core/settings/registry";
 

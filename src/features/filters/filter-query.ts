@@ -61,31 +61,16 @@ export function languageCriterionOf(
 }
 
 /**
- * Hands the filter's language criterion over to Stash's own controls.
+ * Gives the language criterion Stash's Language option for this session.
  *
- * The criterion is stored as a custom field and has to be — the query string is
- * read back before this plugin's option exists, so a stored type of "language"
- * would not resolve (see registerLanguageCriterionOption). But that leaves Stash
- * treating it as a custom field: its tag opens the custom-fields card, our card
- * never shows as the one in use, and it has no ✗ beside it. Two own properties
- * settle all three without touching the stored type.
- *
- *   criterionOption  our Language option, so everything that asks a criterion
- *                    which card it belongs to — the tag's click, the card's
- *                    remove button, the dialog's "is this in use" test — answers
- *                    "language".
- *   toQueryParams    the stored form, back to a custom field. Without it the swap
- *                    above would reach the URL and write `language` there, which
- *                    nothing can read back on a reload.
- *
- * Own properties on the criterion rather than a patch on its class, re-applied on
- * every render: each URL change decodes into fresh criteria, and the dialog works
- * on a cloneDeep of the filter, which carries own properties across.
- *
- * That it can be attached this late — after Stash has long since drawn its tag —
- * is the point: what it changes is read when the user *clicks*, not when Stash
- * renders. The tag's wording cannot rely on that and is repaired in the DOM
- * instead; see relabelListTags.
+ * It stays stored as `custom_fields` because the URL is decoded before this option
+ * exists (see registerLanguageCriterionOption). Own properties swap
+ * `criterionOption` so Stash's card and tag controls treat it as language, while
+ * `toQueryParams` still serialises as `custom_fields`. Re-applied each render
+ * because URL changes decode into fresh criteria, and the dialog works on a
+ * cloneDeep that carries the own properties across. Attaching after Stash has
+ * drawn its tag is fine for controls that read criterionOption on click. Tag
+ * wording is repaired in the DOM instead (relabelListTags).
  */
 export function adoptLanguageCriterion(filter: MangaToolsFilterModel): void {
   const criterion = languageCriterionOf(filter);

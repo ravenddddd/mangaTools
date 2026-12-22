@@ -618,5 +618,3 @@ export function chapterAt(
 
   return null;
 }
-
-// Exported for the unit tests, which exercise the translation directly.

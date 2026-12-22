@@ -60,10 +60,8 @@ export function MangaDetailsPanel(props: {
   // store's next refresh, which also updates the mark and the fields.
   const shops = settings.shopLinks ? shopsIn(storedUrls(props.galleryId)) : [];
 
-  // Nothing set means nothing to say: with none of the four set the whole panel
-  // is dropped, rather than left as an empty fold with only its heading. The same
-  // test answers "are there any fields at all": with every one of them turned off
-  // none of the four can be set, so the panel drops without a second question.
+  // Nothing set means nothing to say: drop the panel rather than leave an empty
+  // fold. Shop links count too, so the panel can remain with all four fields off.
   const hasDetails =
     !!language || !!censorship || !!group || !!original || shops.length > 0;
   const host = useHost(ensureDetailHost, hasDetails);
@@ -105,19 +103,10 @@ export function MangaDetailsPanel(props: {
           {showFlag ? " " : null}
           {language.name}
           {/*
-            The raw mark rides on this row rather than having one of its own. It
-            answers a question about the language — the text is in it, untranslated
-            — and as a row of its own under the *group's* label it read like a group
-            called "raw", which is the reading this field exists to avoid.
-
-            The space in front of it is part of the string, not a text node of its
-            own like the flag's: English wants one before a bracket and Chinese
-            takes none, so the catalog is where that difference belongs.
-
-            **Not on the no-language row.** That row already says the text is in
-            no known language, which is all the mark would add — and the two are
-            one value by definition (see isRaw), so the bracket only ever repeated
-            what the name had just said.
+            The raw mark rides on the language row. As its own row under the
+            group's label it read like a group named "raw". It is skipped on the
+            no-language row, which is already raw. The leading space lives in the
+            catalog string so English and Chinese can differ.
           */}
           {original && !isNoLanguage(language.code)
             ? t("mangaTools.fields.original.inline")

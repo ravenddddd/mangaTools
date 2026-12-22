@@ -1,20 +1,9 @@
 /**
- * The icons dialog: five slots, one row each, and the rules that keep a value
- * readable.
+ * The icons dialog: five slots, one row each, opened from a single settings row.
  *
- * **A row on the settings page and a dialog behind it**, not five rows inline:
- * what a reader changes here is rare, and each row is a name, a preview and three
- * buttons — too much furniture for a settings page that is already long.
- *
- * **Two sources per slot.** A Font Awesome name typed into the field, or an SVG
- * uploaded and kept in the settings as a data URI. The editor checks a typed name
- * against the very library Stash hands the plugin, so a name that would draw
- * nothing is refused here rather than discovered later on a card.
- *
- * **The mark cannot be emptied.** A gallery's "is this manga" toggle with nothing
- * drawn is a control nobody can find, so its row keeps the clear button, disabled.
- * Every other slot may hold `""`, which means exactly that: nothing is drawn, and
- * it stays that way — an empty value is never replaced by the default.
+ * A slot holds a Font Awesome name checked against Stash's library or an SVG
+ * uploaded as a data URI. The mark cannot be cleared (an empty toggle would be
+ * unfindable). Other slots accept `""`, which stays empty rather than reverting.
  */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
