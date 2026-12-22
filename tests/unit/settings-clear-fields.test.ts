@@ -33,6 +33,8 @@ const openDialog = () => {
 
 const confirmButton = () =>
   document.querySelector(".modal-footer .btn-danger") as HTMLElement;
+const cancelButton = () =>
+  document.querySelector(".modal-footer .btn-secondary") as HTMLElement;
 
 describe("clearTaskArgs", () => {
   it("writes all when every field is chosen and keeps the task mode", () => {
@@ -120,6 +122,26 @@ describe("the clear-fields dialog", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  it("resets its switches and field choices after cancelling", () => {
+    const view = openDialog();
+
+    const switches = () =>
+      [
+        ...document.querySelectorAll(".manga-tools-clear-fields input"),
+      ] as HTMLInputElement[];
+    expect(switches().every((input) => input.checked)).toBe(true);
+    fireEvent.click(switches()[0]);
+    fireEvent.click(switches()[switches().length - 1]);
+    expect(switches().every((input) => input.checked)).toBe(false);
+
+    fireEvent.click(cancelButton());
+    fireEvent.click(view.container.querySelector("button") as HTMLElement);
+    expect(
+      switches().every((input) => input.checked),
+      "reopening starts every switch on again"
+    ).toBe(true);
   });
 
   it("surfaces a failed scan", async () => {

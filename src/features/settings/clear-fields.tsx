@@ -205,6 +205,9 @@ export function ClearFieldsSetting() {
 
   const openDialog = () => {
     const request = ++totalsRequest.current;
+    setChosen(CLEARABLE_FIELDS.slice());
+    setDryRun(true);
+    setNotice("");
     setTotals(null);
     setScanFailed(false);
     setOpen(true);
