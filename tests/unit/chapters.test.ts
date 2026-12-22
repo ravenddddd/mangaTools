@@ -12,6 +12,7 @@ import {
   addChaptersAt,
   chaptersFromStash,
   moveChapterStart,
+  parseChapterLines,
   parseChapterList,
   placeChapters,
   readChapters,
@@ -348,6 +349,13 @@ describe("a pasted list", () => {
       parseChapterList("(C104新刊)付き 前後編"),
       "nor does it touch brackets that are not wrapping the whole line"
     ).toStrictEqual(["(C104新刊)付き 前後編"]);
+  });
+
+  it("keeps raw line indices across blank lines", () => {
+    expect(parseChapterLines("A\n\n  B\n")).toStrictEqual([
+      { line: 0, title: "A" },
+      { line: 2, title: "B" },
+    ]);
   });
 });
 

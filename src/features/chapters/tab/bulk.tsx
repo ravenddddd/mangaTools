@@ -2,7 +2,11 @@
 import { t } from "@/i18n";
 import { Button, FormControl, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";
-import { addChaptersAt, parseChapterList } from "../chapters";
+import {
+  addChaptersAt,
+  type ParsedChapterLine,
+  parseChapterLines,
+} from "../chapters";
 import { applyEdit } from "./actions";
 import { pageIndexAt } from "./dom";
 import { PagePreview } from "./preview";
@@ -24,9 +28,10 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
   const busy = useChaptersTab((state) => state.busy);
   const [text, setText] = React.useState("");
   const [rows, setRows] = React.useState<BulkRow[]>([]);
-  // Numbers typed into the table, kept by the pasted line they belong to, so a
-  // rebuild from the box does not lose the work done below it.
-  const pageByLine = React.useRef<string[]>([]);
+  // Numbers typed into the table, keyed by the raw parsed line (including blank
+  // lines) and remapped when the text changes so they stay with their titles.
+  const pageByLine = React.useRef(new Map<number, string>());
+  const parsedRows = React.useRef<ParsedChapterLine[]>([]);
 
   const pagePosition = (row: BulkRow): number => {
     const n = Number(row.page);
@@ -38,13 +43,16 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
 
   const onText = (value: string): void => {
     setText(value);
-    const titles = parseChapterList(value);
+    const parsed = parseChapterLines(value);
+    const pages = remapRowPages(parsedRows.current, parsed, pageByLine.current);
+    parsedRows.current = parsed;
+    pageByLine.current = pages;
     setRows(
       ordered(
-        titles.map((title, line) => ({
-          line,
-          title,
-          page: pageByLine.current[line] ?? "",
+        parsed.map((row) => ({
+          line: row.line,
+          title: row.title,
+          page: pages.get(row.line) ?? "",
         }))
       )
     );
@@ -87,13 +95,14 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
   };
 
   const setPage = (line: number, page: string): void => {
-    pageByLine.current[line] = page.trim();
+    pageByLine.current.set(line, page.trim());
     setRows((list) =>
       list.map((row) => (row.line === line ? { ...row, page } : row))
     );
   };
 
   const removeRow = (line: number): void => {
+    pageByLine.current.delete(line);
     setRows((list) => list.filter((row) => row.line !== line));
   };
 
@@ -224,6 +233,90 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
       </div>
     </form>
   );
+}
+
+/**
+ * Moves page numbers from old parsed rows to new ones. Titled rows are matched
+ * by title with LCS; unmatched rows inside each gap are paired by position, so
+ * editing a title in place keeps its page number.
+ */
+function remapRowPages(
+  oldRows: ParsedChapterLine[],
+  newRows: ParsedChapterLine[],
+  pages: Map<number, string>
+): Map<number, string> {
+  const next = new Map<number, string>();
+  if (pages.size === 0) return next;
+
+  const carry = (from: ParsedChapterLine, to: ParsedChapterLine) => {
+    const page = pages.get(from.line);
+    if (page !== undefined) next.set(to.line, page);
+  };
+
+  const n = oldRows.length;
+  const m = newRows.length;
+  let start = 0;
+  while (
+    start < n &&
+    start < m &&
+    oldRows[start].title === newRows[start].title
+  ) {
+    carry(oldRows[start], newRows[start]);
+    start++;
+  }
+  let endO = n;
+  let endN = m;
+  while (
+    endO > start &&
+    endN > start &&
+    oldRows[endO - 1].title === newRows[endN - 1].title
+  ) {
+    endO--;
+    endN--;
+    carry(oldRows[endO], newRows[endN]);
+  }
+
+  const oldMid = oldRows.slice(start, endO);
+  const newMid = newRows.slice(start, endN);
+  const rows = oldMid.length;
+  const cols = newMid.length;
+  const lcs = Array.from({ length: rows + 1 }, () => new Int32Array(cols + 1));
+  for (let i = rows - 1; i >= 0; i--) {
+    for (let j = cols - 1; j >= 0; j--) {
+      lcs[i][j] =
+        oldMid[i].title === newMid[j].title
+          ? lcs[i + 1][j + 1] + 1
+          : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+
+  const pairGap = (o0: number, o1: number, n0: number, n1: number) => {
+    const length = Math.min(o1 - o0, n1 - n0);
+    for (let k = 0; k < length; k++) {
+      carry(oldRows[start + o0 + k], newRows[start + n0 + k]);
+    }
+  };
+
+  let prevO = 0;
+  let prevN = 0;
+  let i = 0;
+  let j = 0;
+  while (i < rows && j < cols) {
+    if (oldMid[i].title === newMid[j].title) {
+      pairGap(prevO, i, prevN, j);
+      carry(oldRows[start + i], newRows[start + j]);
+      prevO = i + 1;
+      prevN = j + 1;
+      i++;
+      j++;
+    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
+      i++;
+    } else {
+      j++;
+    }
+  }
+  pairGap(prevO, rows, prevN, cols);
+  return next;
 }
 
 /** What is wrong with one row, as a message id, or "" when nothing is */

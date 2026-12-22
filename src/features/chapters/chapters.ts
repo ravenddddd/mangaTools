@@ -484,32 +484,46 @@ function unwrapped(line: string): string {
   return line;
 }
 
+export interface ParsedChapterLine {
+  /** Zero-based raw line index in the pasted text, including blank lines */
+  line: number;
+  title: string;
+}
+
 /**
- * Titles from a pasted list, one per line, with leading bullets and whole-line
- * bracket wrappers removed. Blank lines and lines emptied by unwrapping are dropped.
+ * Parsed titles with their raw line indices. Blank lines and lines emptied by
+ * unwrapping are dropped.
  */
-export function parseChapterList(text: string): string[] {
-  const out: string[] = [];
+export function parseChapterLines(text: string): ParsedChapterLine[] {
+  const out: ParsedChapterLine[] = [];
 
   String(text ?? "")
     .split(/\r?\n/)
-    .forEach((raw) => {
-      let line = raw.trim();
+    .forEach((raw, line) => {
+      let title = raw.trim();
 
-      while (line.length > 0 && BULLETS.indexOf(line[0]) !== -1) {
-        line = line.slice(1).trim();
+      while (title.length > 0 && BULLETS.indexOf(title[0]) !== -1) {
+        title = title.slice(1).trim();
       }
 
       let was = "";
-      while (line !== was) {
-        was = line;
-        line = unwrapped(line);
+      while (title !== was) {
+        was = title;
+        title = unwrapped(title);
       }
 
-      if (line) out.push(line);
+      if (title) out.push({ line, title });
     });
 
   return out;
+}
+
+/**
+ * Titles from a pasted list, one per line, with leading bullets and whole-line
+ * bracket wrappers removed.
+ */
+export function parseChapterList(text: string): string[] {
+  return parseChapterLines(text).map((row) => row.title);
 }
 
 /**

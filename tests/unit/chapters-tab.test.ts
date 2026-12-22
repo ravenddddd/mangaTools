@@ -183,6 +183,69 @@ describe("the Chapters tab", () => {
     ).toBe(true);
   });
 
+  it("keeps page numbers with their pasted lines as the text changes", async () => {
+    const wrapper = await openTab({
+      customFields: {
+        "plugin.mangaTools.chapters": JSON.stringify({ v: 1, chapters: [] }),
+      },
+    });
+    fireEvent.click(
+      wrapper.querySelector("#manga-reader-chapters-bulk") as HTMLElement
+    );
+    const textarea = document.querySelector("#chapter_list") as HTMLElement;
+    const titleOf = (row: Element) =>
+      (row.querySelector("td:nth-child(2) input") as HTMLInputElement).value;
+    const pageOf = (title: string) => {
+      const row = [
+        ...document.querySelectorAll(".manga-reader-bulk-table tbody tr"),
+      ].find((item) => titleOf(item) === title);
+      return (
+        row?.querySelector(".manga-reader-bulk-page input") as
+          | HTMLInputElement
+          | undefined
+      )?.value;
+    };
+
+    fireEvent.change(textarea, { target: { value: "A\nB" } });
+    const pages = [
+      ...document.querySelectorAll(".manga-reader-bulk-page input"),
+    ] as HTMLInputElement[];
+    fireEvent.change(pages[0], { target: { value: "2" } });
+    fireEvent.change(pages[1], { target: { value: "3" } });
+
+    fireEvent.change(textarea, { target: { value: "A\nX\n- B" } });
+    expect(
+      [pageOf("A"), pageOf("X"), pageOf("B")],
+      "reformatting a title and inserting a line keeps the page on B"
+    ).toStrictEqual(["2", "", "3"]);
+
+    fireEvent.change(textarea, { target: { value: "New\nA\nB" } });
+    expect(
+      [pageOf("New"), pageOf("A"), pageOf("B")],
+      "an inserted line does not shift later pages"
+    ).toStrictEqual(["", "2", "3"]);
+
+    fireEvent.change(textarea, { target: { value: "New\nA edited\nB" } });
+    expect(
+      [pageOf("New"), pageOf("A edited"), pageOf("B")],
+      "editing a title keeps its page"
+    ).toStrictEqual(["", "2", "3"]);
+
+    const rows = [
+      ...document.querySelectorAll(".manga-reader-bulk-table tbody tr"),
+    ];
+    const editedRow = rows.find((row) => titleOf(row) === "A edited");
+    const remove = editedRow?.querySelector(
+      ".manga-reader-bulk-acts button:last-child"
+    ) as HTMLElement;
+    fireEvent.click(remove);
+    fireEvent.change(textarea, { target: { value: "New\nB" } });
+    expect(
+      [pageOf("New"), pageOf("B")],
+      "removing a row does not hand its page to the next title"
+    ).toStrictEqual(["", "3"]);
+  });
+
   it("keeps the bulk editor open and toasts a refused write", async () => {
     const wrapper = await openTab({
       customFields: {
