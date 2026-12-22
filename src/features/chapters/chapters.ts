@@ -468,16 +468,37 @@ const WRAPPERS: Array<[string, string]> = [
   ["{", "}"],
 ];
 
+/** Whether open and close wrap the whole line as one balanced pair */
+function wrapsWhole(line: string, open: string, close: string): boolean {
+  if (
+    line.length < open.length + close.length ||
+    !line.startsWith(open) ||
+    !line.endsWith(close)
+  ) {
+    return false;
+  }
+
+  let depth = 0;
+  for (let i = 0; i < line.length; ) {
+    if (line.startsWith(open, i)) {
+      depth++;
+      i += open.length;
+    } else if (line.startsWith(close, i)) {
+      depth--;
+      i += close.length;
+    } else {
+      i++;
+    }
+    if (depth <= 0 && i < line.length) return false;
+  }
+  return depth === 0;
+}
+
 /** A line with one layer of wrapping taken off, or the line itself */
 function unwrapped(line: string): string {
   for (let i = 0; i < WRAPPERS.length; i++) {
-    const open = WRAPPERS[i][0];
-    const close = WRAPPERS[i][1];
-    if (
-      line.length >= open.length + close.length &&
-      line.startsWith(open) &&
-      line.endsWith(close)
-    ) {
+    const [open, close] = WRAPPERS[i];
+    if (wrapsWhole(line, open, close)) {
       return line.slice(open.length, line.length - close.length).trim();
     }
   }

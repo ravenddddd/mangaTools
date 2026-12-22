@@ -346,9 +346,17 @@ describe("a pasted list", () => {
     expect(parseChapterList("  \n\n【】\n・ \n題名\n")).toStrictEqual(["題名"]);
     expect(parseChapterList("")).toStrictEqual([]);
     expect(
-      parseChapterList("(C104新刊)付き 前後編"),
-      "nor does it touch brackets that are not wrapping the whole line"
-    ).toStrictEqual(["(C104新刊)付き 前後編"]);
+      parseChapterList(
+        "(C104新刊)付き 前後編\n(A) 作品 (B)\n[Circle] Title [Edition]\n(A (B)"
+      ),
+      "nor does it touch brackets that are not one wrapping pair"
+    ).toStrictEqual([
+      "(C104新刊)付き 前後編",
+      "(A) 作品 (B)",
+      "[Circle] Title [Edition]",
+      "(A (B)",
+    ]);
+    expect(parseChapterList("((入れ子))")).toStrictEqual(["入れ子"]);
   });
 
   it("keeps raw line indices across blank lines", () => {
