@@ -160,19 +160,31 @@ export function isValidDomain(raw: string): boolean {
  *
  * Both spellings are accepted: a bare source (`product_id[=/](…)`, which is what
  * the built-ins are written as) and the JavaScript literal a reader may copy from
- * a console (`/product_id[=/](…)/`). The `g` and `y` flags are dropped — `exec`
- * on a pattern that carries either remembers where it stopped, so the same pattern
- * would find one code and then miss the next link.
+ * a console (`/product_id[=/](…)/`). The literal form is taken only when it is
+ * unambiguous — valid flags with one retained flag, and regex syntax in its body —
+ * so path patterns ending in flag-like letters stay bare sources. The `g` and `y`
+ * flags are dropped — `exec` on a pattern that carries either remembers where it
+ * stopped, so the same pattern would find one code and then miss the next link.
  */
 export function compilePattern(source: string): RegExp | null {
   const text = String(source || "").trim();
   if (!text) return null;
 
-  const literal = /^\/([\s\S]*)\/([a-z]*)$/.exec(text);
+  const literal = /^\/([\s\S]+)\/([a-z]+)$/.exec(text);
+  if (
+    literal &&
+    /^[dgimsuvy]+$/.test(literal[2]) &&
+    /[^gy]/.test(literal[2]) &&
+    /[\\[({*+?|^$]/.test(literal[1])
+  ) {
+    try {
+      return new RegExp(literal[1], literal[2].replace(/[gy]/g, ""));
+    } catch {
+      /* fall through to a bare source */
+    }
+  }
   try {
-    return literal
-      ? new RegExp(literal[1], literal[2].replace(/[gy]/g, ""))
-      : new RegExp(text);
+    return new RegExp(text);
   } catch {
     return null;
   }

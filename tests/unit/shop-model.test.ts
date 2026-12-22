@@ -151,6 +151,25 @@ describe("patterns", () => {
     ).toStrictEqual(["12", "12"]);
   });
 
+  it("keeps path patterns ending in letters or a slash as bare sources", () => {
+    for (const path of [
+      "/product/123/item",
+      "/foo/g",
+      "/books/work/",
+      "/gallery/i",
+    ]) {
+      expect(compilePattern(path)?.test(path), path + " matches itself").toBe(
+        true
+      );
+    }
+    const gallery = compilePattern("/gallery/i");
+    expect(
+      gallery?.test("/GALLERY/i"),
+      "a path ending in a flag letter is not a case-insensitive literal"
+    ).toBe(false);
+    expect(gallery?.test("gallery")).toBe(false);
+  });
+
   it("returns null rather than throwing on a bad one", () => {
     expect(compilePattern("([a-z")).toBeNull();
     expect(compilePattern("")).toBeNull();
