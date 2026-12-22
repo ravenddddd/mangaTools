@@ -1154,6 +1154,7 @@ export function screenNow(gallery: MangaReaderGallery): number {
  * lightbox may already be closing.
  */
 export function deactivate(): void {
+  reader.counting.clear();
   lastSync = null;
   cancelGestures();
   cancelPendingScreen();
@@ -1210,6 +1211,7 @@ export function closeLightbox(): void {
   // own. The answer still checks the element, so this is a tidy-up, not the guard.
   reader.pending = null;
   reader.failedGallery = null;
+  reader.counting.clear();
 
   deactivate();
   reader.root = null;

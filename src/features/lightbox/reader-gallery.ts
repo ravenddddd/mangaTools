@@ -504,8 +504,8 @@ export function galleryFrom(
  * business turning a reader off.
  */
 export function revalidate(id: string): void {
-  if (reader.counting === id) return;
-  reader.counting = id;
+  if (reader.counting.has(id)) return;
+  reader.counting.add(id);
 
   const cached = reader.loaded.get(id);
 
@@ -522,13 +522,13 @@ export function revalidate(id: string): void {
 
   asked
     .then((answer) => {
-      if (reader.counting === id) reader.counting = null;
+      reader.counting.delete(id);
       if (!answer || answer.count === answer.was) return;
 
       refresh(id);
     })
     .catch(() => {
-      if (reader.counting === id) reader.counting = null;
+      reader.counting.delete(id);
     });
 }
 

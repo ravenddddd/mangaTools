@@ -99,10 +99,10 @@ export const reader = {
   /** A gallery whose read failed for the current lightbox; not retried until it closes */
   failedGallery: null as string | null,
   /**
-   * The gallery whose image count is being asked for, if any. One question at a
+   * Galleries whose image count is being asked for. One question per gallery at a
    * time, since passes over the document are frequent.
    */
-  counting: null as string | null,
+  counting: new Set<string>(),
   /** Which re-read of a gallery's pages the answer belongs to. See refresh. */
   refreshing: 0,
   /**
