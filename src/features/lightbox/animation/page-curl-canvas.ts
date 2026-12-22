@@ -238,27 +238,29 @@ function paintCurlShadow(
     ctx.rect(rect.x * scale, rect.y * scale, rect.w * scale, rect.h * scale);
   }
   ctx.clip();
-  for (const pass of shadow.passes) {
-    const sx = sxUnit * pass.factor;
-    const sy = syUnit * pass.factor;
-    if (supportsBlur) ctx.filter = `blur(${pass.blur * scale}px)`;
-    ctx.fillStyle = `rgba(0,0,0,${(pass.alpha * fade).toFixed(4)})`;
-    ctx.beginPath();
-    const first = arc[0];
-    ctx.moveTo(
-      (first.x + sx * first.z) * scale,
-      (pageTop + sy * first.z) * scale
-    );
-    for (let i = 1; i <= arcSteps; i++) {
-      const p = arc[i];
-      ctx.lineTo((p.x + sx * p.z) * scale, (pageTop + sy * p.z) * scale);
+  if (fade > 0.002) {
+    for (const pass of shadow.passes) {
+      const sx = sxUnit * pass.factor;
+      const sy = syUnit * pass.factor;
+      if (supportsBlur) ctx.filter = `blur(${pass.blur * scale}px)`;
+      ctx.fillStyle = `rgba(0,0,0,${(pass.alpha * fade).toFixed(4)})`;
+      ctx.beginPath();
+      const first = arc[0];
+      ctx.moveTo(
+        (first.x + sx * first.z) * scale,
+        (pageTop + sy * first.z) * scale
+      );
+      for (let i = 1; i <= arcSteps; i++) {
+        const p = arc[i];
+        ctx.lineTo((p.x + sx * p.z) * scale, (pageTop + sy * p.z) * scale);
+      }
+      for (let i = arcSteps; i >= 0; i--) {
+        const p = arc[i];
+        ctx.lineTo((p.x + sx * p.z) * scale, (pageTop + H + sy * p.z) * scale);
+      }
+      ctx.closePath();
+      ctx.fill();
     }
-    for (let i = arcSteps; i >= 0; i--) {
-      const p = arc[i];
-      ctx.lineTo((p.x + sx * p.z) * scale, (pageTop + H + sy * p.z) * scale);
-    }
-    ctx.closePath();
-    ctx.fill();
   }
   if (supportsBlur) ctx.filter = "none";
   if (t > 0.5) {
