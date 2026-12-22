@@ -68,7 +68,7 @@ import "./core/fields";
 import { DialogFilterCards } from "./features/filters/dialog-cards";
 import { registerDialogCriterionOptions } from "./features/filters/filter-registration";
 import { FilterRepairs, ListTagRemoval } from "./features/filters/filter-tags";
-import { getLocale } from "./i18n";
+import { useLocale } from "./ui/use-locale";
 import {
   SidebarCensorshipFilter,
   SidebarLanguageFilter,
@@ -447,6 +447,8 @@ registerPatch("before", "GalleryList", (...args: unknown[]) => {
 registerPatch("after", "FilteredGalleryList.SidebarSections", (...args) => {
   const result = resultFrom(args);
   noteFired("FilteredGalleryList.SidebarSections");
+  useGlobalVersion();
+  useLocale();
 
   const filter = currentSidebarFilter();
   if (!filter) return result;
@@ -506,6 +508,8 @@ registerPatch("instead", "GalleryList", (...args: unknown[]) => {
   const props = args[0] as { filter?: MangaToolsFilterModel };
   const Original = originalFrom(args);
   noteFired("GalleryList.filter");
+  useGlobalVersion();
+  const locale = useLocale();
 
   // The filter dialog builds its cards from a shared options array that the
   // model reaches. Registering here is the first moment that array is in hand;
@@ -514,7 +518,7 @@ registerPatch("instead", "GalleryList", (...args: unknown[]) => {
   // while its own switch is on; the mark's card is always offered, as its
   // sidebar section is.
   if (props.filter) {
-    registerDialogCriterionOptions(props.filter, getLocale());
+    registerDialogCriterionOptions(props.filter, locale);
   }
 
   return (

@@ -6,15 +6,14 @@
  * Ported from the gating and container blocks of `tests/sections/06-sidebar.js`.
  * The container is handed nothing but its children, so a test hands it children
  * and the filter is published the way `FilteredGalleryList`'s own output does it.
- * The patch is called directly rather than through a render: it is a plain
- * function from `(props, output)` to an element tree, and what it returns is the
- * whole question.
+ * The patch runs through a render (it subscribes to hooks), and the element tree
+ * it returns is the whole question.
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { patches } from "./fakes/plugin-api";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, renderHook } from "@testing-library/react";
 import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import {
@@ -36,7 +35,9 @@ function patchFor(target: string) {
 
 /** The sidebar container's output for the filter currently published */
 function containerOutput(output: React.ReactNode = null): React.ReactNode {
-  return patchFor("FilteredGalleryList.SidebarSections")({}, output);
+  return renderHook(() =>
+    patchFor("FilteredGalleryList.SidebarSections")({}, output)
+  ).result.current;
 }
 
 /** The headings the container draws, in the order they land */
