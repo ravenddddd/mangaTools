@@ -199,7 +199,9 @@ await build({
   // so a module's top-level `import`/`export` would not parse there.
   format: "iife",
   target: "es2019",
-  minify: false,
+  // Minified in the package: Stash loads this script on every page, and the
+  // MIT notice in page-curl.ts is a legal (`/*!`) comment that survives.
+  minify: true,
   sourcemap: false,
   logLevel: "warning",
   // The same tsconfig the type-checker reads, so both agree on the JSX transform

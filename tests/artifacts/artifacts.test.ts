@@ -37,9 +37,7 @@ describe("the bundle", () => {
       /^\s*(import|export)[\s{"']/m.test(bundle),
       "no module syntax — Stash loads a plain script"
     ).toBe(false);
-    expect(/React\.createElement/.test(bundle), "JSX is transformed").toBe(
-      true
-    );
+    expect(/\.createElement\(/.test(bundle), "JSX is transformed").toBe(true);
     expect(
       /mangaTools\.chapters\.bulk/.test(bundle),
       "the modules are inlined rather than left as separate files"
