@@ -250,7 +250,11 @@ let filesWithImagesQuery: unknown = null;
 let imageCardsQuery: unknown = null;
 let countQueryDoc: unknown = null;
 
-/** The folder or zip a gallery's physical membership is built from. */
+/**
+ * The folder or zip a gallery's physical membership is built from.
+ *
+ * @param gallery - The gallery's folder and files, as the scope query returns them.
+ */
 export function galleryScopeOf(
   gallery:
     | {
@@ -269,6 +273,8 @@ export function galleryScopeOf(
 /**
  * The folder or zip file a gallery's membership is built from, or null when it has
  * neither (and so no physical list).
+ *
+ * @param galleryId - The gallery whose scope is read.
  */
 export async function fetchGalleryScope(
   galleryId: string
@@ -321,6 +327,9 @@ export interface GalleryFileList {
  * Expands `Image.visual_files` and keeps files whose parent folder or zip
  * matches the gallery's scope (the scanner's own rule). Sorted by basename with
  * `Intl.Collator` (`numeric`), matching `NATURAL_CI` within one folder or zip.
+ *
+ * @param galleryId - The gallery whose images are read.
+ * @param withImages - Whether to include the grid's card fields on each image.
  */
 export async function fetchGalleryEntries(
   galleryId: string,
@@ -403,7 +412,11 @@ export async function fetchGalleryEntries(
   return entries;
 }
 
-/** Full card metadata for a small set of image ids, keyed by image id. */
+/**
+ * Full card metadata for a small set of image ids, keyed by image id.
+ *
+ * @param imageIds - The image ids to fetch metadata for.
+ */
 export async function fetchImageCards(
   imageIds: string[]
 ): Promise<Record<string, Record<string, unknown>>> {
@@ -443,6 +456,9 @@ export async function fetchImageCards(
  *
  * A file belongs to the gallery when its parent folder is the gallery's folder, or
  * its zip file is the gallery's zip file — the scanner's own association rule.
+ *
+ * @param entries - The file occurrences to filter.
+ * @param scope - The gallery's folder or zip scope.
  */
 export function filesInScope(
   entries: GalleryFileEntry[],
@@ -465,6 +481,10 @@ export function filesInScope(
  * A gallery's files in a scope, fetching the files alongside whatever is still
  * resolving the scope. The two queries are independent, so starting the file query
  * immediately saves one round trip on every physical load.
+ *
+ * @param galleryId - The gallery whose files are read.
+ * @param scope - The gallery's scope, as a value or a pending promise.
+ * @param withImages - Whether to include the grid's card fields on each image.
  */
 export async function fetchGalleryFilesForGallery(
   galleryId: string,
@@ -498,6 +518,9 @@ function byPath(a: GalleryFileEntry, b: GalleryFileEntry): number {
  * non-image files in the folder and images removed from the gallery do not move
  * the count. A membership change is noticed without paying for the list again.
  * See revalidate in reader-gallery.ts.
+ *
+ * @param galleryId - The gallery whose file count is read.
+ * @param scope - The gallery's folder or zip scope.
  */
 export async function fetchGalleryFileCount(
   galleryId: string,
@@ -536,7 +559,11 @@ export async function fetchGalleryFileCount(
   return typeof count === "number" ? count : null;
 }
 
-/** The first occurrence of each image, in the order the files came in. */
+/**
+ * The first occurrence of each image, in the order the files came in.
+ *
+ * @param entries - The file occurrences to group by image.
+ */
 export function firstFileByImage(
   entries: GalleryFileEntry[]
 ): Map<string, GalleryFileEntry> {

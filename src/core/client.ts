@@ -43,7 +43,11 @@ export function lazyGqlDoc(text: string): () => unknown {
   };
 }
 
-/** A GraphQL document's operation name, or "" when it cannot be read. */
+/**
+ * A GraphQL document's operation name, or "" when it cannot be read.
+ *
+ * @param document - GraphQL document to inspect
+ */
 export function operationName(document: unknown): string {
   const definitions = (
     document as
@@ -61,6 +65,9 @@ export function operationName(document: unknown): string {
  * two branches — a rejection, and every other document including the plugin's
  * own settings write — are the ones that must *not* refresh, and a test that can
  * only count live queries is too noisy to tell them apart.
+ *
+ * @param name - Operation name of the mutation
+ * @param variables - Mutation variables, checked for a custom-fields or URLs change
  */
 export function refreshesStoreAfter(
   name: string | null,
@@ -92,6 +99,8 @@ const GRID_INVALIDATING = new Set([
  * file list that nothing in that refetch invalidates (see forgetPhysicalGrids):
  * image/file deletion, image metadata edits and gallery membership changes all
  * affect what the cache holds.
+ *
+ * @param name - Operation name of the mutation
  */
 export function forgetsGridAfter(name: string | null): boolean {
   return name !== null && GRID_INVALIDATING.has(name);
@@ -105,7 +114,12 @@ const GALLERY_MEMBERSHIP_MUTATIONS = new Set([
   "DeleteFiles",
 ]);
 
-/** Whether a mutation can change the images in a gallery, not just their metadata */
+/**
+ * Whether a mutation can change the images in a gallery, not just their metadata.
+ *
+ * @param name - Operation name of the mutation
+ * @param input - Mutation input, checked for a gallery list on image updates
+ */
 export function changesGalleryImages(
   name: string | null,
   input?: unknown

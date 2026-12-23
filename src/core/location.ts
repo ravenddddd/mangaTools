@@ -79,6 +79,9 @@ export function currentGalleryImagesId(): string {
  *
  * Stash's list hook re-reads the URL on every location change, so this is the
  * one write path every filter surface takes.
+ *
+ * @param history - The history object whose current entry is replaced
+ * @param search - The new query string, including its leading "?"
  */
 export function replaceSearch(
   history: MangaToolsHistory,

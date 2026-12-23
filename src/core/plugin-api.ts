@@ -40,13 +40,20 @@ export interface MangaToolsLanguage {
  * and treats its absence as a normal case.
  */
 export interface MangaToolsDisplayNames {
-  /** Echoes the code back when it cannot resolve it */
+  /** Echoes the code back when it cannot resolve it
+   *
+   * @param code - The BCP 47 code to name.
+   */
   of(code: string): string | undefined;
 }
 
 /** Its constructor. The locale list is ordered by preference. */
 export interface MangaToolsDisplayNamesCtor {
-  /** Creates a display-name resolver for the preferred locales. */
+  /** Creates a display-name resolver for the preferred locales.
+   *
+   * @param locales - The locale tags in order of preference.
+   * @param options - The display-name options, selecting the language type.
+   */
   new (
     locales: string[],
     options: { type: "language" }
@@ -159,13 +166,19 @@ export interface MangaToolsIntl {
     descriptor: { id: string; defaultMessage?: string },
     values?: { [name: string]: unknown }
   ): string;
-  /** The line above an image list uses the locale's own digits and separators. */
+  /** The line above an image list uses the locale's own digits and separators.
+   *
+   * @param value - The number to format.
+   */
   formatNumber(value: number): string;
 }
 
 /** The slice of the Apollo client this plugin uses */
 export interface MangaToolsApolloClient {
-  /** Runs one GraphQL query. */
+  /** Runs one GraphQL query.
+   *
+   * @param options - The query document, variables and fetch policy.
+   */
   query(options: {
     query: unknown;
     /**
@@ -183,6 +196,8 @@ export interface MangaToolsApolloClient {
    * A mutation, which Apollo also writes into its cache, whatever the mutation
    * asks for. The plugin's own mutations ask for as little as they can: see
    * `MARK_QUERY_TEXT` in `core/mark.ts`.
+   *
+   * @param options - The mutation document and its variables.
    */
   mutate(options: {
     mutation: unknown;
@@ -194,7 +209,10 @@ export interface MangaToolsApolloClient {
 
   /** The current link chain — read before replacing it (see setLink below) */
   link: unknown;
-  /** Apollo's own API for replacing the link chain after the client exists */
+  /** Apollo's own API for replacing the link chain after the client exists
+   *
+   * @param link - The replacement Apollo link chain.
+   */
   setLink(link: unknown): void;
 }
 
@@ -208,7 +226,10 @@ export interface MangaToolsApolloOperation {
 
 /** What forwarding an operation returns; a link can subscribe to it */
 export interface MangaToolsApolloObservable {
-  /** Subscribes to the observable's values and completion. */
+  /** Subscribes to the observable's values and completion.
+   *
+   * @param observer - Callbacks for values, errors and completion.
+   */
   subscribe(observer: {
     next?(value: unknown): void;
     error?(error: unknown): void;
@@ -221,7 +242,10 @@ export interface MangaToolsApolloObservable {
 
 /** The constructor Apollo uses for link observables. */
 export interface MangaToolsApolloObservableClass {
-  /** Creates an observable from its subscriber function. */
+  /** Creates an observable from its subscriber function.
+   *
+   * @param subscriber - Receives the observer and returns the teardown.
+   */
   new (
     subscriber: (observer: {
       next(value: unknown): void;
@@ -231,7 +255,10 @@ export interface MangaToolsApolloObservableClass {
   ): MangaToolsApolloObservable;
 }
 
-/** What a link calls to pass the operation further down the chain */
+/** What a link calls to pass the operation further down the chain
+ *
+ * @param operation - The operation to forward.
+ */
 export type MangaToolsApolloForward = (
   operation: MangaToolsApolloOperation
 ) => MangaToolsApolloObservable;
@@ -242,7 +269,10 @@ export type MangaToolsApolloForward = (
  * `ApolloLink.from([...])` composes a chain.
  */
 export interface MangaToolsApolloLinkClass {
-  /** Creates a link from its request handler. */
+  /** Creates a link from its request handler.
+   *
+   * @param request - Handles each operation and forwards it down the chain.
+   */
   new (
     request: (
       operation: MangaToolsApolloOperation,
@@ -250,7 +280,10 @@ export interface MangaToolsApolloLinkClass {
     ) => MangaToolsApolloObservable
   ): unknown;
 
-  /** Composes links into one chain. */
+  /** Composes links into one chain.
+   *
+   * @param links - The links to compose.
+   */
   from(links: unknown[]): unknown;
 }
 
@@ -352,7 +385,10 @@ export interface MangaToolsHistory {
     /** The history entry's own state */
     state?: { [key: string]: unknown };
   };
-  /** Replaces the current history entry. */
+  /** Replaces the current history entry.
+   *
+   * @param location - The new entry's path, search and state.
+   */
   replace(location: {
     pathname?: string;
     search?: string;
@@ -360,7 +396,10 @@ export interface MangaToolsHistory {
   }): void;
 }
 
-/** The GraphQL document tag exposed by the plugin API. */
+/** The GraphQL document tag exposed by the plugin API.
+ *
+ * @param source - The GraphQL source text of the document.
+ */
 export type MangaToolsGql = (source: string) => unknown;
 
 /**
@@ -371,12 +410,17 @@ export type MangaToolsGql = (source: string) => unknown;
  * those two the last argument is the component to fall back to (see originalFrom).
  * `after` is the odd one out: Stash appends the *rendered result* instead, and the
  * callback is expected to return it (see resultFrom).
+ *
+ * @param args - The arguments Stash passes to the patch callback.
  */
 export type MangaToolsPatchFn = (...args: unknown[]) => unknown;
 
 /** The toast API Stash's `useToast` hook hands back. */
 export interface MangaToolsToast {
-  /** Shows one toast notice. */
+  /** Shows one toast notice.
+   *
+   * @param item - The toast content and optional variant and delay.
+   */
   toast(item: { content: unknown; variant?: string; delay?: number }): void;
 }
 
@@ -387,6 +431,8 @@ export interface MangaToolsToast {
  * Only the parts this plugin sets are declared — the images it is to show, how
  * they are counted, and how many there are. `page` and `pageCallback` are here so a
  * paged opener's state can be cleared. Everything it does not pass is left as it was.
+ *
+ * @param props - The lightbox state fields to update.
  */
 export type MangaToolsLightboxShow = (props: {
   images?: unknown[];
@@ -439,7 +485,11 @@ export interface IPluginApi {
    * `/plugins/mangaTools`.
    */
   register: {
-    /** Registers one plugin page route. */
+    /** Registers one plugin page route.
+     *
+     * @param path - The absolute route path, e.g. `/plugins/mangaTools`.
+     * @param component - The component rendered for the route.
+     */
     route(
       path: string,
       component: ComponentType<Record<string, unknown>>
@@ -454,13 +504,21 @@ export interface IPluginApi {
 
   /** `react-dom`, which Stash hands over */
   ReactDOM: {
-    /** Renders a portal into another DOM container. */
+    /** Renders a portal into another DOM container.
+     *
+     * @param children - The node to render into the portal.
+     * @param container - The DOM container to render into.
+     * @param key - The optional portal key.
+     */
     createPortal(
       children: ReactNode,
       container: Element,
       key?: string | number | null
     ): ReactPortal;
-    /** Flushes updates synchronously when a DOM measurement needs it. */
+    /** Flushes updates synchronously when a DOM measurement needs it.
+     *
+     * @param update - The update callback to flush.
+     */
     flushSync(update: () => void): void;
   };
   /**
@@ -469,9 +527,15 @@ export interface IPluginApi {
    * host is required by React 18.
    */
   ReactDOMClient: {
-    /** Creates a React root for a plugin-hosted container. */
+    /** Creates a React root for a plugin-hosted container.
+     *
+     * @param container - The host element to mount the root into.
+     */
     createRoot(container: Element): {
-      /** Renders a node into the root. */
+      /** Renders a node into the root.
+       *
+       * @param node - The React node to render.
+       */
       render(node: ReactNode): void;
       /** Unmounts the root. */
       unmount(): void;
@@ -567,7 +631,10 @@ export interface IPluginApi {
 
   /** Utility helpers Stash exposes to plugins */
   utils: {
-    /** Loads lazy route chunks so their registered components exist. */
+    /** Loads lazy route chunks so their registered components exist.
+     *
+     * @param components - The chunk loaders to await.
+     */
     loadComponents(components: Array<() => Promise<unknown>>): Promise<void>;
     /** Access to Stash's GraphQL service */
     StashService: {
@@ -578,7 +645,11 @@ export interface IPluginApi {
 
   /** Stash's plugin event bus */
   Event: {
-    /** Listens for one of Stash's plugin events. */
+    /** Listens for one of Stash's plugin events.
+     *
+     * @param name - The event name to listen for.
+     * @param callback - Invoked with each event's payload.
+     */
     addEventListener(name: string, callback: (event: unknown) => void): void;
   };
 
@@ -587,7 +658,10 @@ export interface IPluginApi {
    * toast API the settings failure notice uses.
    */
   hooks: {
-    /** Returns the lightbox state setter. */
+    /** Returns the lightbox state setter.
+     *
+     * @param state - The initial lightbox state, if any.
+     */
     useLightbox(state?: unknown): MangaToolsLightboxShow;
     /** Stash's toast API */
     useToast(): MangaToolsToast;
@@ -600,9 +674,16 @@ export interface IPluginApi {
      * arguments and must return the arguments to pass on — returning them
      * unchanged renders nothing differently, which is how the plugin reads
      * GalleryList's selection without affecting it.
+     *
+     * @param target - The name of the component to patch.
+     * @param fn - The patch callback receiving and returning the arguments.
      */
     before(target: string, fn: MangaToolsPatchFn): void;
-    /** Replaces a registered component's render. */
+    /** Replaces a registered component's render.
+     *
+     * @param target - The name of the component to patch.
+     * @param fn - The replacement render callback.
+     */
     instead(target: string, fn: MangaToolsPatchFn): void;
     /**
      * Wraps a registered component's *output*. The callback receives the
@@ -614,6 +695,9 @@ export interface IPluginApi {
      * (GalleryCard.Overlays uses useMemo) cannot be broken by the patch, and it
      * composes with another plugin's `instead` on the same target, which sees
      * the original rather than whatever this plugin made of it.
+     *
+     * @param target - The name of the component to patch.
+     * @param fn - The callback receiving the arguments and rendered result.
      */
     after(target: string, fn: MangaToolsPatchFn): void;
   };
@@ -661,6 +745,8 @@ export function requirePluginApi(): IPluginApi {
  * Here rather than in either half because both ask: the tools half builds its
  * gallery queries and its mark mutation with it, the reader half its one gallery
  * query. It was the tools half's until the two were bundled.
+ *
+ * @param text - The GraphQL source text to turn into a document.
  */
 export function gqlDoc(text: string): unknown {
   return requirePluginApi().libraries.Apollo.gql(text);

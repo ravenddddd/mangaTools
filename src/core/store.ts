@@ -129,16 +129,27 @@ const pendingChapters = new Map<
 >();
 
 /**
+ * Settles one optimistic store write.
+ *
+ * @param succeeded - Whether the server write succeeded
+ */
+type StoreWriteSettle = (succeeded: boolean) => void;
+
+/**
  * Applies an optimistic store entry and returns the function that settles it.
  *
  * A failure restores the previous entry and only fires when this write is still
  * the latest for the gallery; a newer write owns the entry. Every write also
  * advances the generation so an older refresh cannot put the old answer back.
+ *
+ * @param galleryId - Gallery whose store entry is written
+ * @param next - New custom fields map, null to remove, or undefined to leave the entry alone
+ * @returns A callback that settles the write with the server outcome
  */
 export function writeStoreOptimistically(
   galleryId: string,
   next: CustomFieldsMap | null | undefined
-): (succeeded: boolean) => void {
+): StoreWriteSettle {
   const token = Symbol(galleryId);
   latestWrites.set(galleryId, token);
   storeGeneration += 1;
@@ -158,7 +169,13 @@ export function writeStoreOptimistically(
   };
 }
 
-/** Holds a chapter write's previous value until the server confirms or refuses it */
+/**
+ * Holds a chapter write's previous value until the server confirms or refuses it
+ *
+ * @param galleryId - Gallery whose chapter write is pending
+ * @param value - Chapter value being written
+ * @param previous - Chapter value held before the write
+ */
 export function notePendingChapter(
   galleryId: string,
   value: string,
@@ -183,6 +200,8 @@ export function clearPendingChapter(galleryId: string, value: string): void {
  *
  * Two lines over the generic helper in fields.ts, so that the call sites below
  * say which field they mean rather than repeating its name.
+ *
+ * @param customFields - Gallery custom fields to read from
  */
 export function pickLanguage(customFields: unknown): string {
   return pickField(customFields, FIELD_NAME);
@@ -194,6 +213,8 @@ export function pickLanguage(customFields: unknown): string {
  * Through normalizeCensorship, so anything that is not one of the two known
  * values — including a key this plugin did not write — reads as "not marked"
  * rather than being shown or guessed at.
+ *
+ * @param customFields - Gallery custom fields to read from
  */
 export function censorshipOf(customFields: unknown): string {
   return normalizeCensorship(pickField(customFields, CENSORSHIP_FIELD_NAME));
@@ -228,7 +249,11 @@ export interface ImageListChange {
 
 const imageListWatchers = new Set<(change: ImageListChange) => void>();
 
-/** Runs `fn` after a mutation that changes image files or gallery membership succeeds */
+/**
+ * Runs `fn` after a mutation that changes image files or gallery membership succeeds
+ *
+ * @param fn - Called with the mutation that changed image lists
+ */
 export function watchImageLists(fn: (change: ImageListChange) => void): void {
   imageListWatchers.add(fn);
 }
@@ -686,7 +711,11 @@ export function refreshForSuggestions(): void {
  */
 let translationGroupsProvider: ((locale?: string) => string[]) | null = null;
 
-/** Test seam for the group list, which otherwise comes from the gallery store */
+/**
+ * Test seam for the group list, which otherwise comes from the gallery store
+ *
+ * @param provider - Group list provider, or null to use the store
+ */
 export function setTranslationGroupsProvider(
   provider: ((locale?: string) => string[]) | null
 ): void {
@@ -728,6 +757,8 @@ export function translationGroups(locale?: string): string[] {
  * code units, which puts every kana and kanji somewhere no reader of Japanese would
  * look for it. `locale` is the UI locale the caller has in hand; without one the
  * plugin's fallback is used, which is still a collation.
+ *
+ * @param locale - Locale used for sorting
  */
 export function knownTranslationGroups(locale?: string): string[] {
   const tally = translationGroupTally();
@@ -741,6 +772,8 @@ export function knownTranslationGroups(locale?: string): string[] {
  *
  * What "used" counts is a marked gallery carrying the name — the store's own set,
  * the one these options come from. Recomputed per call for the reason above.
+ *
+ * @param locale - Locale used for sorting
  */
 export function knownTranslationGroupsByUse(locale?: string): string[] {
   const tally = translationGroupTally();
@@ -756,6 +789,9 @@ export function knownTranslationGroupsByUse(locale?: string): string[] {
  * `Array.sort()`, and a test that only saw the fixture's two names could not tell
  * the two orders apart. See knownTranslationGroups for why collation and not code
  * units.
+ *
+ * @param names - Group names to sort
+ * @param locale - Locale used for sorting
  */
 export function orderGroupNames(names: string[], locale?: string): string[] {
   const collator = collatorFor(locale || FALLBACK_LOCALE);
@@ -767,6 +803,10 @@ export function orderGroupNames(names: string[], locale?: string): string[] {
  *
  * `tally` is what translationGroupTally returns; a name it does not hold counts as
  * none, so a caller can pass the list it wants ordered without a second rule.
+ *
+ * @param names - Group names to sort
+ * @param tally - Usage count per group name
+ * @param locale - Locale used for sorting
  */
 export function orderGroupNamesByUse(
   names: string[],
@@ -810,6 +850,8 @@ function translationGroupTally(): { [name: string]: number } | null {
  * conclusions about one gallery. They did once — membership here, and the map's
  * own value in the switch — and a gallery whose mark had been hand-set to an empty
  * string was manga to one and not to the other.
+ *
+ * @param galleryId - Gallery id to check
  */
 export function storedIsManga(galleryId: string): boolean {
   // `?? false` is the null store: something it cannot answer is not a yes.
@@ -822,6 +864,8 @@ export function storedIsManga(galleryId: string): boolean {
  * Empty before the first answer and for a gallery the query did not return — a
  * list of nothing is the honest answer for both, and the shop row draws nothing
  * from it.
+ *
+ * @param galleryId - Gallery id whose links are read
  */
 export function storedUrls(galleryId: string | null | undefined): string[] {
   return galleryId ? galleryUrls?.get(String(galleryId)) || [] : [];
@@ -837,6 +881,8 @@ export function storedUrls(galleryId: string | null | undefined): string[] {
  * nobody's answer. Null is the third answer — before the first fetch — and it means
  * "not yet" rather than "no", which is what keeps a marked gallery from being drawn
  * on in the second before the answer arrives.
+ *
+ * @param galleryId - Gallery id to look up, or absent
  */
 export const markedInStore = (
   galleryId: string | null | undefined

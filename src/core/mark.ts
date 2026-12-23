@@ -56,11 +56,19 @@ let editForm: {
   galleryId: string;
   /** The form's current custom-fields map */
   values: CustomFieldsMap;
-  /** Updates the open edit form's custom-fields map */
+  /**
+   * Updates the open edit form's custom-fields map.
+   *
+   * @param values - The new custom-fields map for the form
+   */
   onChange: (values: CustomFieldsMap) => void;
 } | null = null;
 
-/** The published form, if it is the one for this gallery */
+/**
+ * The published form, if it is the one for this gallery.
+ *
+ * @param galleryId - The gallery whose open edit form is wanted
+ */
 export function editFormFor(galleryId: string): typeof editForm {
   return editForm && editForm.galleryId === galleryId ? editForm : null;
 }
@@ -157,6 +165,9 @@ function forgetQuietly(galleryId: string, fields: unknown): void {
  * mark only when this plugin put one there, and it does that together with the
  * write, so the two agree by construction. A form the reader edited cannot hold
  * one at all — the mark has no control in that form.
+ *
+ * @param galleryId - The gallery to ask about, or null/undefined when there is no single gallery
+ * @param values - Custom-field values from Stash, used only before the store has an answer
  */
 export function isMarkedNow(
   galleryId: string | null | undefined,
@@ -268,6 +279,9 @@ function sendQuietly(
 /**
  * Writes fields quietly and records them until a GalleryUpdate save carries
  * them or Stash's cache already has them.
+ *
+ * @param galleryId - Gallery whose custom fields change
+ * @param fields - The `custom_fields` input sent with the mutation
  */
 export function writeQuietly(
   galleryId: string,
@@ -310,6 +324,9 @@ export function writeQuietly(
  *
  * Rejects when nothing could be sent, and passes that on: the batch importer counts
  * a gallery it could not write and carries on with the rest.
+ *
+ * @param galleryId - Gallery whose chapters are written
+ * @param json - The chapter list, already serialised in the reader's format
  */
 export const writeChapters = (
   galleryId: string,
@@ -354,6 +371,8 @@ export const writeChapters = (
  * a gallery that is not manga yet, so the CustomFieldsInput patch is what fills it,
  * and an imported binding cannot be assigned. Cleared when the form goes, so nothing
  * writes into a form that is no longer there.
+ *
+ * @param form - The open edit form, or null when it closes
  */
 export function setEditForm(form: typeof editForm): void {
   if (form && editForm && editForm.galleryId !== form.galleryId) {

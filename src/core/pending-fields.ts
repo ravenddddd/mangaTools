@@ -26,6 +26,7 @@ const entries = new Map<string, PendingEntry>();
 /**
  * A copy of the pending values for this gallery.
  *
+ * @param galleryId - Gallery whose pending values are read
  * @returns The pending map, or null when there are none
  */
 export function pendingFieldsFor(galleryId: string): PendingFields | null {
@@ -136,7 +137,11 @@ export function settlePendingFields(galleryId: string, full: unknown): void {
   forgetMatching(galleryId, (name, value) => pickField(full, name) === value);
 }
 
-/** Drops recorded form rollback values for one gallery. */
+/**
+ * Drops recorded form rollback values for one gallery.
+ *
+ * @param galleryId - Gallery whose rollback values are dropped
+ */
 export function clearPreviousPendingFields(galleryId: string): void {
   const entry = entries.get(galleryId);
   if (entry) entry.previous = {};

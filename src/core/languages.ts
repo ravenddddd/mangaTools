@@ -93,6 +93,8 @@ export const NO_LANGUAGE = "zxx";
  * Whether a stored value resolves to `zxx` ("no linguistic content").
  * Unrecognised values are shown as unknown, not hidden; only `zxx` counts as
  * no language for the no-language mark and the raw/original rule.
+ *
+ * @param raw - The stored custom-field value to test.
  */
 export const isNoLanguage = (raw: unknown): boolean =>
   findCanonical(normalize(raw)) === NO_LANGUAGE;
@@ -134,6 +136,8 @@ const collatorCache = new Map<string, Intl.Collator>();
  * the engine considers malformed, which the try/catch turns into the fallback
  * locale rather than an exception in the middle of a render. Stash supports
  * user-supplied custom locales, so an unusual tag is not hypothetical.
+ *
+ * @param locale - The UI locale tag to build the collator for.
  */
 export function collatorFor(locale: string): Intl.Collator {
   const cached = collatorCache.get(locale);
@@ -197,7 +201,10 @@ function displayNamesFor(locale: string): MangaToolsDisplayNames | null {
   return names;
 }
 
-/** A locale tag's name in its own language, or the tag when unavailable. */
+/** A locale tag's name in its own language, or the tag when unavailable.
+ *
+ * @param code - The locale tag to name.
+ */
 export function localeName(code: string): string {
   return displayNamesFor(code)?.of(code) || code;
 }
@@ -205,6 +212,8 @@ export function localeName(code: string): string {
 /**
  * Case-insensitive lookup in LANGUAGES. Returns the canonical key, or "" if
  * nothing matches.
+ *
+ * @param code - The language code to look up.
  */
 export const findCanonical = (code?: string | null): string => {
   if (!code) return "";
@@ -224,6 +233,8 @@ export const findCanonical = (code?: string | null): string => {
  * that matches no language is returned as-is (trimmed) and described as
  * unknown — the plugin does not guess intent, and does not quietly rewrite
  * your library.
+ *
+ * @param raw - The stored value to normalise.
  */
 export const normalize = (raw: unknown): string => {
   if (raw === null || raw === undefined) return "";
@@ -255,6 +266,9 @@ export const normalize = (raw: unknown): string => {
  *   - It does not invent a name for an unknown value, or hide a failure behind
  *     English: an engine without DisplayNames yields the raw code, which is the
  *     same thing the plugin shows for a value no table recognises.
+ *
+ * @param code - The language code to name.
+ * @param locale - The UI locale for the name, or null/undefined for the fallback.
  */
 export const name = (code: unknown, locale?: string | null): string => {
   // Go through normalize rather than findCanonical directly, so that
@@ -300,6 +314,9 @@ export const name = (code: unknown, locale?: string | null): string => {
  * Returns null for an empty value, and a description whose `flag` is null for a
  * value the table does not recognise — the shape itself is MangaToolsDescription
  * in plugin-api.ts.
+ *
+ * @param raw - The stored custom-field value to describe.
+ * @param locale - The UI locale for the name, or null/undefined for the fallback.
  */
 export const describe = (
   raw: unknown,
@@ -339,6 +356,8 @@ export const describe = (
  * `label` is the localised name; the flag is rendered separately by the caller
  * from `option.flag` (flag-icons draws with CSS, so it cannot go inside a
  * plain-text label).
+ *
+ * @param locale - The UI locale to name and order the options by.
  */
 export const languageOptions = (locale?: string | null): MangaToolsOption[] => {
   const uiLocale = locale || FALLBACK_LOCALE;
@@ -374,6 +393,8 @@ export const languageOptions = (locale?: string | null): MangaToolsOption[] => {
  * Only canonical codes survive: anything that does not resolve through
  * findCanonical is dropped, so a hand-edited value can never corrupt the list,
  * and duplicates collapse to one entry.
+ *
+ * @param raw - The stored setting value.
  */
 export const parseEnabledLanguages = (raw: unknown): Set<string> | null => {
   if (raw === null || raw === undefined) return null;
@@ -398,6 +419,8 @@ export const parseEnabledLanguages = (raw: unknown): Set<string> | null => {
  * value has to come out the same whoever writes it, and languageOptions' order
  * follows the UI language now. Code order is stable and still readable
  * ("de,en,ja").
+ *
+ * @param codes - The enabled canonical language codes.
  */
 export const serializeEnabledLanguages = (codes: Iterable<string>): string =>
   Array.from(codes).sort().join(",");

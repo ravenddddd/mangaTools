@@ -81,7 +81,11 @@ export type MangaReaderWheelBindings = {
   [gesture in MangaReaderWheelGesture]: MangaReaderWheelAction;
 };
 
-/** Whether a value — off a dropdown, or out of a hand-edited settings object — is one */
+/**
+ * Whether a value — off a dropdown, or out of a hand-edited settings object — is one
+ *
+ * @param value - Value to check
+ */
 export function isWheelAction(value: unknown): value is MangaReaderWheelAction {
   return (
     value === "off" ||
@@ -115,12 +119,20 @@ export const ANIMATIONS: MangaReaderAnimation[] = [
   "flip",
 ];
 
-/** Whether a value is an arrival animation */
+/**
+ * Whether a value is an arrival animation
+ *
+ * @param value - Value to check
+ */
 export function isAnimation(value: unknown): value is MangaReaderAnimation {
   return ANIMATIONS.includes(value as MangaReaderAnimation);
 }
 
-/** Whether a value is a reading direction */
+/**
+ * Whether a value is a reading direction
+ *
+ * @param value - Value to check
+ */
 export function isDirection(value: unknown): value is MangaReaderDirection {
   return value === "ltr" || value === "rtl";
 }
@@ -262,7 +274,11 @@ function copyProfile(profile: MangaReaderProfile): MangaReaderProfile {
   };
 }
 
-/** Everything one way of reading is set to, as a reader who has never touched it has it. */
+/**
+ * Everything one way of reading is set to, as a reader who has never touched it has it.
+ *
+ * @param mode - Reading mode whose default profile is returned
+ */
 export function defaultProfile(
   mode: MangaReaderReadingMode
 ): MangaReaderProfile {
@@ -296,7 +312,11 @@ function settingsObject(raw: string): Record<string, unknown> {
   }
 }
 
-/** Whether a value is one of the three reading modes */
+/**
+ * Whether a value is one of the three reading modes
+ *
+ * @param value - Value to check
+ */
 export function isReadingMode(value: unknown): value is MangaReaderReadingMode {
   return READING_MODES.includes(value as MangaReaderReadingMode);
 }
@@ -443,6 +463,8 @@ function activeOf(stored: MangaReaderStoredSettings): MangaReaderSettings {
  *
  * Absent, empty or JSON of the wrong shape falls back to the defaults, just as the
  * old parser did for every field.
+ *
+ * @param raw - Stored JSON value, or any other value
  */
 export function parseReaderSettings(raw: unknown): MangaReaderStoredSettings {
   const stored = typeof raw === "string" ? settingsObject(raw) : {};
@@ -465,7 +487,11 @@ export function readSettings(): MangaReaderSettings {
   return activeSettings;
 }
 
-/** The JSON string Stash keeps for the reader settings */
+/**
+ * The JSON string Stash keeps for the reader settings
+ *
+ * @param stored - Stored reader settings
+ */
 export function serializeReaderSettings(
   stored: MangaReaderStoredSettings
 ): string {
@@ -477,6 +503,9 @@ export function serializeReaderSettings(
  *
  * Only the fields the caller named go into the active mode's profile, so switching
  * modes or changing one switch never copies fields over the other two sets.
+ *
+ * @param stored - Current stored settings
+ * @param next - Partial change to apply
  */
 export function applyReaderSettingsPatch(
   stored: MangaReaderStoredSettings,
@@ -510,14 +539,23 @@ export function applyReaderSettingsPatch(
   };
 }
 
-/** The active screen profile's duration table, falling back to the registry default. */
+/**
+ * The active screen profile's duration table, falling back to the registry default.
+ *
+ * @param settings - Settings in hand
+ */
 export function readerDuration(
   settings: MangaReaderSettings
 ): MangaAnimationDuration {
   return settings.duration ?? DEFAULT_DURATION;
 }
 
-/** The configured duration for one animation, falling back to the registry default. */
+/**
+ * The configured duration for one animation, falling back to the registry default.
+ *
+ * @param settings - Settings in hand
+ * @param animation - Animation whose duration is read
+ */
 export function animationDuration(
   settings: MangaReaderSettings,
   animation: keyof MangaAnimationDuration
@@ -525,7 +563,11 @@ export function animationDuration(
   return readerDuration(settings)[animation];
 }
 
-/** Whether the screen modes turn toward the left; the column keeps its old mapping. */
+/**
+ * Whether the screen modes turn toward the left; the column keeps its old mapping.
+ *
+ * @param settings - Settings in hand
+ */
 export function turnsLeft(settings: MangaReaderSettings): boolean {
   return settings.readingMode !== "scroll" && settings.direction === "rtl";
 }

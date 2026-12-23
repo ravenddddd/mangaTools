@@ -33,6 +33,10 @@ const PluginApi = requirePluginApi();
  * module, and every patch *below* it would silently never register. A half-working
  * plugin with no error is the worst of both outcomes; this turns it into one line
  * on the console naming the target that did not make it.
+ *
+ * @param kind - Which patch list to register on: before, instead or after.
+ * @param target - The name of the component or function to patch.
+ * @param fn - The patch callback Stash invokes.
  */
 export function registerPatch(
   kind: "before" | "instead" | "after",
@@ -56,12 +60,17 @@ export function registerPatch(
  * appends what everything before it produced — the original component's output,
  * or an `instead` function's — and the callback returns what should be rendered
  * in its place.
+ *
+ * @param args - The arguments Stash passed to the after callback.
  */
 export function resultFrom(args: unknown[]): ReactNode {
   return args[args.length - 1] as ReactNode;
 }
 
-/** Prepends a child inside Stash's App, where its providers' hooks can run. */
+/** Prepends a child inside Stash's App, where its providers' hooks can run.
+ *
+ * @param render - Renders the child to prepend.
+ */
 export function prependAppChild(render: () => ReactNode): void {
   registerPatch("before", "App", (...args: unknown[]) => {
     const props = args[0] as { children?: unknown } | undefined;
@@ -92,6 +101,8 @@ const notedOnce: { [key: string]: boolean } = {};
  * CustomField looks like a patchable component but is a plain React.FC.)
  * This log is direct evidence that a patch took effect; it fires once per
  * target.
+ *
+ * @param target - The patch target being logged.
  */
 export function noteFired(target: string): void {
   if (firedOnce[target]) return;
@@ -107,6 +118,9 @@ export function noteFired(target: string): void {
  * to draw something. Both are silent by construction — that is what a guard is —
  * so the one place that can tell the difference is the plugin itself, at the
  * moment it decides. Once per key per page, because these run on every render.
+ *
+ * @param key - The key whose message has not been logged yet.
+ * @param message - The message to print on the first hit.
  */
 export function noteOnce(key: string, message: string): void {
   if (notedOnce[key]) return;

@@ -172,6 +172,8 @@ function rawValueOf(key: keyof WritableSettings): unknown {
  *
  * Failure is handled here — owned keys are rolled back, the failure is reported
  * and the promise still settles — so callers have no rejection to catch.
+ *
+ * @param patch - The settings to change and their new values.
  */
 export function saveSettings(patch: SettingsPatch): Promise<void> {
   const keys = Object.keys(patch) as Array<keyof WritableSettings>;
@@ -263,6 +265,8 @@ function restoreKeys(keys: SettingKey[]): void {
  *
  * The live state updates at once through `saveSettings`, so the next read sees the
  * change before the round trip and a failed write rolls back like any other setting.
+ *
+ * @param next - The partial reader settings change to apply.
  */
 export function saveReaderSettings(next: Partial<MangaReaderSettings>): void {
   const current = settings.readerSettings;

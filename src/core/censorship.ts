@@ -21,6 +21,8 @@ export type CensorshipValue = (typeof CENSORSHIP_VALUES)[number];
  *
  * Unrecognised values are not echoed back: with two values and no aliases they
  * read as "not marked" without rewriting the gallery.
+ *
+ * @param raw - The stored value to normalize.
  */
 export const normalizeCensorship = (raw: unknown): CensorshipValue | "" => {
   const s = String(raw ?? "")

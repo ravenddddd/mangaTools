@@ -97,6 +97,8 @@ export const TRANSLATION_GROUP_FIELD_NAME =
  * it has to be able to show that while it is being typed (see the edit block).
  * Nobody reading it wants the space, though, so the trim happens here, once, for
  * everything that displays or compares it.
+ *
+ * @param customFields - The gallery's custom fields map
  */
 export const translationGroupOf = (customFields: unknown): string =>
   pickField(customFields, TRANSLATION_GROUP_FIELD_NAME).trim();
@@ -107,13 +109,20 @@ export const translationGroupOf = (customFields: unknown): string =>
  * The one spelling of "these two names are the same group" — sameTranslationGroup
  * asks it of both sides — and the key the rules below count under, so a lookup
  * and a comparison can never disagree about which galleries are one group.
+ *
+ * @param name - A group name, or any value read from the field
  */
 export const groupKey = (name: unknown): string =>
   String(name ?? "")
     .trim()
     .toLowerCase();
 
-/** Whether two group names are the same one, which is a question about case only */
+/**
+ * Whether two group names are the same one, which is a question about case only.
+ *
+ * @param a - First group name
+ * @param b - Second group name
+ */
 export const sameTranslationGroup = (a: unknown, b: unknown): boolean =>
   groupKey(a) === groupKey(b);
 
@@ -123,6 +132,9 @@ export const sameTranslationGroup = (a: unknown, b: unknown): boolean =>
  * Unknown codes do not count: a suggestion only offers languages this plugin can
  * name. Counted uncached from the supplied store, including the edited gallery.
  * For several groups call {@link usualLanguagesOf} once.
+ *
+ * @param galleries - The gallery store, or null when it has not loaded
+ * @param group - Translation group name to look up
  */
 export const usualLanguageFor = (
   galleries: Map<string, unknown> | null,
@@ -145,6 +157,8 @@ export const usualLanguageFor = (
  * is one whose galleries carry a language this plugin cannot name. Absence is the
  * whole of the "nothing to say" state, so a caller that gets undefined has nothing
  * to draw rather than something to interpret.
+ *
+ * @param galleries - The gallery store, or null when it has not loaded
  */
 export const usualLanguagesOf = (
   galleries: Map<string, unknown> | null
@@ -218,6 +232,8 @@ export const MANGA_VALUE = "true";
  * would mean a key someone set by hand to "yes" leaves the gallery looking
  * unflagged while its custom fields plainly show otherwise, and the mark is
  * meant to be readable at a glance rather than parsed.
+ *
+ * @param customFields - The gallery's custom fields map
  */
 export const isManga = (customFields: unknown): boolean =>
   pickField(customFields, MANGA_FIELD_NAME) !== "";
@@ -240,7 +256,11 @@ export const ORIGINAL_FIELD_NAME = "plugin.mangaTools.original";
  */
 export const ORIGINAL_VALUE = MANGA_VALUE;
 
-/** Whether a gallery's custom fields declare it the original text. */
+/**
+ * Whether a gallery's custom fields declare it the original text.
+ *
+ * @param customFields - The gallery's custom fields map
+ */
 export const isOriginal = (customFields: unknown): boolean =>
   pickField(customFields, ORIGINAL_FIELD_NAME) !== "";
 
@@ -254,6 +274,8 @@ export const isOriginal = (customFields: unknown): boolean =>
  * was set some other way — by hand, or by a version that predates the rule — and what
  * it buys there is a mark that agrees with the value instead of a disabled control
  * reading "not original" beside a language that says otherwise.
+ *
+ * @param customFields - The gallery's custom fields map
  */
 export const isRaw = (customFields: unknown): boolean =>
   isOriginal(customFields) || isNoLanguage(pickField(customFields, FIELD_NAME));
@@ -286,6 +308,8 @@ export const CHAPTER_FIELD_NAME = "plugin.mangaTools.chapters";
 /**
  * Whether one of the four fields is enabled in the plugin settings.
  * The `fields` master switch gates all four; each also has its own switch.
+ *
+ * @param field - The field to check
  */
 export const fieldShowing = (field: MangaToolsFieldName): boolean => {
   if (!settings.fields) return false;
@@ -323,7 +347,11 @@ export const SIDEBAR_FILTERS = [
 export const hiddenSidebarFilters = (): string[] =>
   SIDEBAR_FILTERS.filter((name) => !fieldShowing(name));
 
-/** Selected filters with every currently hidden filter written back as checked */
+/**
+ * Selected filters with every currently hidden filter written back as checked.
+ *
+ * @param selected - Currently selected filter names
+ */
 export const mergeHiddenSidebarFilters = (
   selected: Iterable<string>
 ): Set<string> => new Set([...selected, ...hiddenSidebarFilters()]);
@@ -349,6 +377,8 @@ const SIDEBAR_FILTERS_NONE = "none";
  * above survive, so a hand-edited value cannot invent a filter, and duplicates
  * collapse to one entry; a list that parses to nothing is read as `"none"` too,
  * since a value that names no filter can only mean that.
+ *
+ * @param raw - The stored `sidebarFilters` value
  */
 export const parseSidebarFilters = (raw: unknown): Set<string> | null => {
   if (raw === null || raw === undefined) return null;
@@ -369,6 +399,8 @@ export const parseSidebarFilters = (raw: unknown): Set<string> | null => {
  * The inverse of parseSidebarFilters, ordered so any writer produces the same value
  * — and writing the sentinel rather than "" when there is nothing to write, or the
  * round trip would turn "none" into "all".
+ *
+ * @param names - Selected filter names
  */
 export const serializeSidebarFilters = (names: Iterable<string>): string => {
   const all = Array.from(names).sort();
@@ -391,6 +423,8 @@ export const serializeSidebarFilters = (names: Iterable<string>): string => {
  * decision, not an oversight — a filter that cannot be seen cannot be chosen,
  * and a hidden checkbox that silently keeps a state is worse than one that starts
  * from the default.
+ *
+ * @param field - The field whose filter is checked
  */
 export const filterShowing = (field: MangaToolsFieldName): boolean =>
   fieldShowing(field) &&
@@ -431,6 +465,8 @@ export const OWN_FIELD_NAMES = [
  * one-line change. The canonical name is returned so callers can compare against
  * it instead of maintaining a second vocabulary. It covers names only: the bulk
  * rows, sidebar sections and panels are written per field.
+ *
+ * @param key - A custom-field key, in any spelling
  */
 export const ownField = (key: unknown): string => {
   const k = String(key ?? "")
@@ -444,7 +480,11 @@ export const ownField = (key: unknown): string => {
   return "";
 };
 
-/** Whether a key names one of this plugin's fields, in any spelling */
+/**
+ * Whether a key names one of this plugin's fields, in any spelling.
+ *
+ * @param key - A custom-field key, in any spelling
+ */
 export const isOwnField = (key: unknown): boolean => ownField(key) !== "";
 
 /**
@@ -460,6 +500,8 @@ export const isOwnField = (key: unknown): boolean => ownField(key) !== "";
  * gallery would keep showing a language it was supposed to have forgotten. The
  * canonical name is the fallback for a gallery that somehow has none of them,
  * which is the state an unmark can still be issued from.
+ *
+ * @param customFields - The gallery's current custom fields map
  */
 export const fieldsToClear = (customFields: unknown): string[] => {
   const map = (customFields || {}) as MangaToolsCustomFields;
@@ -491,6 +533,8 @@ export const allFieldsToClear = (): string[] =>
  * the map a Save sends back is the *whole* of the custom fields. Written out by
  * hand the second one is a loop that reassigns a working value, which reads like
  * it might be wrong until it is checked; this is that loop, said once.
+ *
+ * @param customFields - The gallery's current custom fields map
  */
 export const clearFields = (customFields: unknown): MangaToolsCustomFields => {
   let next = (customFields || {}) as MangaToolsCustomFields;
@@ -506,6 +550,9 @@ export const clearFields = (customFields: unknown): MangaToolsCustomFields => {
 /**
  * Reads a named field out of a custom_fields map. The name is matched
  * case-insensitively, and the stored spelling is what comes back out of the map.
+ *
+ * @param customFields - The gallery's custom fields map
+ * @param name - The field key to read
  * @returns "" when there is no such field, or it holds nothing
  */
 export const pickField = (customFields: unknown, name: string): string => {
@@ -531,6 +578,10 @@ export const pickField = (customFields: unknown, name: string): string => {
  *
  * The key is written in the canonical spelling whatever variant was there
  * before, so a key that has drifted in case is corrected by the next write.
+ *
+ * @param customFields - The gallery's current custom fields map
+ * @param name - The field key to write, in canonical spelling
+ * @param value - The value to write; empty removes the key
  */
 export const setField = (
   customFields: unknown,

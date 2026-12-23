@@ -31,6 +31,9 @@ export const SETTING_KEYS = Object.keys(registry.keys) as SettingKey[];
 /**
  * The boolean spellings Stash hands back: a real boolean, or a string a person
  * may have edited. Absent or unreadable reads as the fallback.
+ *
+ * @param raw - The stored value
+ * @param fallback - The value returned when the stored one is absent or unreadable
  */
 export function parseFlag(raw: unknown, fallback: boolean): boolean {
   if (raw === null || raw === undefined || raw === "") return fallback;
@@ -46,12 +49,21 @@ export function parseFlag(raw: unknown, fallback: boolean): boolean {
   return fallback;
 }
 
-/** The registry default for one key, whatever its type. */
+/**
+ * The registry default for one key, whatever its type.
+ *
+ * @param key - Registered setting key
+ */
 export function settingDefault(key: SettingKey): unknown {
   return SETTINGS[key].default;
 }
 
-/** The registry's boolean reader. */
+/**
+ * The registry's boolean reader.
+ *
+ * @param settings - The stored settings map
+ * @param key - Registered setting key
+ */
 export function settingBool(
   settings: Record<string, unknown> | null | undefined,
   key: SettingKey
@@ -59,7 +71,12 @@ export function settingBool(
   return parseFlag(settings?.[key], settingDefault(key) === true);
 }
 
-/** The stored text, trimmed; unset or blank reads as the registry default. */
+/**
+ * The stored text, trimmed; unset or blank reads as the registry default.
+ *
+ * @param settings - The stored settings map
+ * @param key - Registered setting key
+ */
 export function settingText(
   settings: Record<string, unknown> | null | undefined,
   key: SettingKey
@@ -70,7 +87,12 @@ export function settingText(
   return String(settingDefault(key) ?? "");
 }
 
-/** One of the registry's enum values; anything else reads as the default. */
+/**
+ * One of the registry's enum values; anything else reads as the default.
+ *
+ * @param settings - The stored settings map
+ * @param key - Registered setting key
+ */
 export function settingEnum(
   settings: Record<string, unknown> | null | undefined,
   key: SettingKey

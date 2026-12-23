@@ -122,7 +122,11 @@ export async function readPluginSettings(force = false): Promise<PluginConfig> {
  */
 let writeQueue: Promise<void> = Promise.resolve();
 
-/** Merges a patch into the fresh stored map and writes the whole result back. */
+/**
+ * Merges a patch into the fresh stored map and writes the whole result back.
+ *
+ * @param patch - Setting keys to add or replace
+ */
 export function writePluginSettings(
   patch: Record<string, unknown>
 ): Promise<void> {
