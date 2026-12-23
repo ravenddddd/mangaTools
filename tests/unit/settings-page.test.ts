@@ -44,7 +44,7 @@ beforeEach(() => {
   settings.sidebarFilters = null;
   settings.openDetailsBlock = true;
   settings.openEditBlock = true;
-  settings.hideFileGalleryTabs = true;
+  settings.hideFileGalleryTabs = "all";
   settings.readerTakeover = true;
   settings.manageChapters = true;
   // What the page may assume once Stash has answered.
@@ -294,20 +294,25 @@ describe("the settings page", () => {
     expect(input.checked).toBe(true);
   });
 
-  it("writes the file-gallery tab switch", async () => {
+  it("writes the file-gallery tab mode", async () => {
     const container = page();
     const input = container.querySelector(
       "#mangaTools-hideFileGalleryTabs"
-    ) as HTMLInputElement;
-    expect(input.checked).toBe(true);
+    ) as HTMLSelectElement;
+    expect(input.value).toBe("all");
+    expect([...input.options].map((option) => option.text)).toStrictEqual([
+      "Off",
+      "Manga galleries only",
+      "All galleries",
+    ]);
 
-    fireEvent.click(input);
+    fireEvent.change(input, { target: { value: "manga" } });
     await settle();
 
-    expect(settings.hideFileGalleryTabs).toBe(false);
+    expect(settings.hideFileGalleryTabs).toBe("manga");
     const payload = (write()?.variables as { input?: Record<string, unknown> })
       ?.input;
-    expect(payload?.hideFileGalleryTabs).toBe(false);
+    expect(payload?.hideFileGalleryTabs).toBe("manga");
   });
 
   it("draws the rows in Stash's settings sections, one card each", () => {

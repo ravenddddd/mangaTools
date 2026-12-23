@@ -10,12 +10,31 @@ import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
 import { fakeHistory, historyReplaces, patches } from "./fakes/plugin-api";
 import { settings } from "../../src/core/settings";
+import { MANGA_FIELD_NAME, MANGA_VALUE } from "../../src/core/fields";
 import { registerFileGalleryTabPatches } from "../../src/features/gallery/file-tabs";
 
 const CLASS_HIDDEN = "manga-tools-hide-gallery-tabs";
-const zipGallery = { id: "801", folder: null, files: [{ id: "9" }] };
-const folderGallery = { id: "801", folder: { id: "5" }, files: [] };
-const manualGallery = { id: "801", folder: null, files: [] };
+const marked = { [MANGA_FIELD_NAME]: MANGA_VALUE };
+const zipGallery = {
+  id: "801",
+  folder: null,
+  files: [{ id: "9" }],
+  custom_fields: marked,
+};
+const folderGallery = {
+  id: "801",
+  folder: { id: "5" },
+  files: [],
+  custom_fields: marked,
+};
+const manualGallery = {
+  id: "801",
+  folder: null,
+  files: [],
+  custom_fields: marked,
+};
+const unmarkedZipGallery = { ...zipGallery, custom_fields: {} };
+const unmarkedFolderGallery = { ...folderGallery, custom_fields: {} };
 
 /** Stash's gallery page with its left metadata tabs and right Images/Add tabs */
 function galleryPage(): { left: HTMLElement; right: HTMLElement } {
@@ -58,7 +77,7 @@ beforeAll(() => {
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
-  settings.hideFileGalleryTabs = true;
+  settings.hideFileGalleryTabs = "all";
   historyReplaces.length = 0;
   fakeHistory.location = {
     pathname: "/galleries",
@@ -90,19 +109,71 @@ describe("the Images panel patch", () => {
     );
     expect(right.classList.contains(CLASS_HIDDEN)).toBe(true);
 
-    settings.hideFileGalleryTabs = false;
+    settings.hideFileGalleryTabs = "off";
     view.rerender(
       React.createElement(Host, { gallery: folderGallery, output })
     );
     expect(right.classList.contains(CLASS_HIDDEN)).toBe(false);
 
-    settings.hideFileGalleryTabs = true;
+    settings.hideFileGalleryTabs = "all";
     view.rerender(
       React.createElement(Host, { gallery: folderGallery, output })
     );
     expect(right.classList.contains(CLASS_HIDDEN)).toBe(true);
     view.unmount();
     expect(right.classList.contains(CLASS_HIDDEN)).toBe(false);
+  });
+});
+
+describe("the manga-only tab mode", () => {
+  it("hides marked file galleries and leaves the rest alone", () => {
+    settings.hideFileGalleryTabs = "manga";
+    const { right } = galleryPage();
+    const Host = hostFor("GalleryImagesPanel");
+    const output = React.createElement("div", { className: "stash-images" });
+    const view = render(
+      React.createElement(Host, { gallery: zipGallery, output })
+    );
+    expect(right.classList.contains(CLASS_HIDDEN)).toBe(true);
+
+    const cases = [
+      [unmarkedZipGallery, false, "an unmarked zip gallery is not hidden"],
+      [folderGallery, true, "a marked folder gallery is hidden"],
+      [
+        unmarkedFolderGallery,
+        false,
+        "an unmarked folder gallery is not hidden",
+      ],
+      [manualGallery, false, "a manual gallery is not hidden"],
+    ] as const;
+    for (const [gallery, expected, why] of cases) {
+      view.rerender(React.createElement(Host, { gallery, output }));
+      expect(right.classList.contains(CLASS_HIDDEN), why).toBe(expected);
+    }
+    view.unmount();
+    expect(right.classList.contains(CLASS_HIDDEN)).toBe(false);
+  });
+
+  it("redirects an Add visit only for a hidden gallery", () => {
+    settings.hideFileGalleryTabs = "manga";
+    galleryPage();
+    fakeHistory.location = {
+      pathname: "/galleries/801/add",
+      search: "",
+      state: undefined,
+    };
+    const Host = hostFor("GalleryAddPanel");
+    const output = React.createElement("div", { className: "stash-add" });
+    const view = render(
+      React.createElement(Host, { gallery: unmarkedZipGallery, output })
+    );
+    expect(document.querySelector(".stash-add")).toBeTruthy();
+    expect(historyReplaces).toStrictEqual([]);
+
+    view.rerender(React.createElement(Host, { gallery: zipGallery, output }));
+    expect(historyReplaces).toStrictEqual([
+      { pathname: "/galleries/801", search: "", state: undefined },
+    ]);
   });
 });
 

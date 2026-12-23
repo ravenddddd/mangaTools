@@ -3,21 +3,23 @@
  *
  * Their images come from a folder or archive, so Stash's gallery mutations refuse
  * to add or remove images. The right-hand tab bar then has no working second
- * tab; with the setting on it is hidden and a direct `/add` route returns to the
- * Images tab.
+ * tab; depending on the setting it is hidden for all such galleries or only
+ * manga-marked ones, and a direct `/add` route returns to the Images tab.
  *
  * @packageDocumentation
  */
 import { React } from "@/ui/react";
+import { isMarkedNow } from "@/core/fields/mark";
 import { galleryScopeOf } from "@/core/gallery-files";
 import { noteFired, registerPatch, resultFrom } from "@/core/patches";
 import { requirePluginApi } from "@/core/plugin-api";
 import { settings } from "@/core/settings";
-import { useGlobalVersion } from "@/core/store";
+import { type CustomFieldsMap, useGlobalVersion } from "@/core/store";
 
-/** The gallery fields that say whether its contents are fixed. */
+/** The gallery fields the file-tab patches read. */
 type GalleryWithScope = NonNullable<Parameters<typeof galleryScopeOf>[0]> & {
   id?: string | number;
+  custom_fields?: CustomFieldsMap;
 };
 
 /** Class on Stash's gallery tab bar while it is hidden. */
@@ -25,7 +27,15 @@ const CLASS_HIDDEN_TABS = "manga-tools-hide-gallery-tabs";
 
 /** Whether the Images/Add tab bar should be hidden for a gallery. */
 function hideTabsFor(gallery: GalleryWithScope | null | undefined): boolean {
-  if (!settings.hideFileGalleryTabs) return false;
+  if (!gallery) return false;
+  const mode = settings.hideFileGalleryTabs;
+  if (mode === "off") return false;
+  if (
+    mode === "manga" &&
+    !isMarkedNow(String(gallery.id ?? ""), gallery.custom_fields)
+  ) {
+    return false;
+  }
   const scope = galleryScopeOf(gallery);
   return scope.folderId !== null || scope.zipFileId !== null;
 }

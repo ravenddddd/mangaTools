@@ -24,10 +24,17 @@ import {
   settingText,
 } from "./registry";
 
-export { parseFlag } from "./registry";
+export {
+  parseFlag,
+  parseSettingEnum,
+  settingValues,
+} from "./registry";
 
 /** How translation groups are ordered in the menu. */
 export type GroupOrder = "name" | "use";
+
+/** Which file galleries hide Stash's Images/Add tab bar. */
+export type HideFileGalleryTabsMode = "off" | "manga" | "all";
 
 /** The plugin's live settings, parsed from its stored map. */
 export interface PluginSettings {
@@ -65,8 +72,8 @@ export interface PluginSettings {
   openEditBlock: boolean;
   /** Whether the performers field is hidden on the edit page */
   hidePerformers: boolean;
-  /** Whether the Images/Add tabs are hidden on folder- and zip-based galleries */
-  hideFileGalleryTabs: boolean;
+  /** Which folder- and zip-based galleries hide the Images/Add tabs */
+  hideFileGalleryTabs: HideFileGalleryTabsMode;
   /** Whether unmarking a gallery asks for confirmation first */
   confirmUnmark: boolean;
   /** Whether unmarking clears the plugin's custom fields */
@@ -112,7 +119,10 @@ export const settings: PluginSettings = {
   openDetailsBlock: settingBool(null, "openDetailsBlock"),
   openEditBlock: settingBool(null, "openEditBlock"),
   hidePerformers: settingBool(null, "hidePerformers"),
-  hideFileGalleryTabs: settingBool(null, "hideFileGalleryTabs"),
+  hideFileGalleryTabs: settingEnum(
+    null,
+    "hideFileGalleryTabs"
+  ) as HideFileGalleryTabsMode,
   confirmUnmark: settingBool(null, "confirmUnmark"),
   deleteOnUnmark: settingBool(null, "deleteOnUnmark"),
   coverIcon: settingBool(null, "coverIcon"),

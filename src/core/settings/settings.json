@@ -37,7 +37,11 @@
     "openDetailsBlock": { "type": "bool", "default": false },
     "openEditBlock": { "type": "bool", "default": true },
     "hidePerformers": { "type": "bool", "default": true },
-    "hideFileGalleryTabs": { "type": "bool", "default": true },
+    "hideFileGalleryTabs": {
+      "type": "enum",
+      "values": ["off", "manga", "all"],
+      "default": "all"
+    },
     "readerSettings": {
       "type": "json",
       "default": {

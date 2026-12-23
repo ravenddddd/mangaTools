@@ -27,7 +27,11 @@ import { fieldLabel } from "@/features/filters/filter-labels";
 import { ShopsSetting } from "@/features/shops/shop-editor";
 import { IconsSetting } from "@/features/icons/icon-settings";
 import {
+  parseSettingEnum,
   settings,
+  settingValues,
+  type GroupOrder,
+  type HideFileGalleryTabsMode,
   type PluginSettings,
   type SettingsPatch,
 } from "@/core/settings";
@@ -47,6 +51,16 @@ const LOCALE_CHOICES = LOCALES.map((code) => ({
   value: code,
   label: localeName(code),
 }));
+
+function enumOptions(
+  key: "groupOrder" | "hideFileGalleryTabs",
+  labelPrefix: string
+): { value: string; label: string }[] {
+  return settingValues(key).map((value) => ({
+    value,
+    label: t(labelPrefix + "." + value),
+  }));
+}
 
 /**
  * Renders the plugin's settings page.
@@ -120,14 +134,25 @@ export function MangaToolsSettings() {
           checked={settings.hidePerformers}
           onChange={writeFlag("hidePerformers")}
         />
-        <BooleanSetting
+        <SelectSetting
           id="mangaTools-hideFileGalleryTabs"
           heading={t("mangaTools.settings.interface.hideFileGalleryTabs")}
           subHeading={t(
             "mangaTools.settings.interface.hideFileGalleryTabs.hint"
           )}
-          checked={settings.hideFileGalleryTabs}
-          onChange={writeFlag("hideFileGalleryTabs")}
+          value={settings.hideFileGalleryTabs}
+          options={enumOptions(
+            "hideFileGalleryTabs",
+            "mangaTools.settings.interface.hideFileGalleryTabs"
+          )}
+          onChange={(next: string) =>
+            persist({
+              hideFileGalleryTabs: parseSettingEnum(
+                "hideFileGalleryTabs",
+                next
+              ) as HideFileGalleryTabsMode,
+            })
+          }
         />
       </SettingSection>
 
@@ -248,22 +273,17 @@ export function MangaToolsSettings() {
                 "mangaTools.settings.fields.translationGroup.groupOrder.hint"
               )}
               value={settings.groupOrder}
-              options={[
-                {
-                  value: "name",
-                  label: t(
-                    "mangaTools.settings.fields.translationGroup.groupOrder.name"
-                  ),
-                },
-                {
-                  value: "use",
-                  label: t(
-                    "mangaTools.settings.fields.translationGroup.groupOrder.use"
-                  ),
-                },
-              ]}
+              options={enumOptions(
+                "groupOrder",
+                "mangaTools.settings.fields.translationGroup.groupOrder"
+              )}
               onChange={(next: string) =>
-                persist({ groupOrder: next === "use" ? "use" : "name" })
+                persist({
+                  groupOrder: parseSettingEnum(
+                    "groupOrder",
+                    next
+                  ) as GroupOrder,
+                })
               }
             />
           </SettingSwitch>

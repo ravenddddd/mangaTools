@@ -133,7 +133,10 @@
   // The settings page's Interface section: page-display rows, the icon
   // dialog and the interface language picker.
   "mangaTools.settings.interface.hideFileGalleryTabs": "文件画廊隐藏图片/新增标签栏",
-  "mangaTools.settings.interface.hideFileGalleryTabs.hint": "文件夹画廊和压缩包画廊的图片来自文件夹或压缩包本身，Stash 不允许手动新增或移除图片。开启后在这些画廊隐藏右侧标签栏。",
+  "mangaTools.settings.interface.hideFileGalleryTabs.all": "全部图库",
+  "mangaTools.settings.interface.hideFileGalleryTabs.hint": "文件夹画廊和压缩包画廊的图片来自文件夹或压缩包本身，Stash 不允许手动新增或移除图片。可选择不隐藏、仅对带漫画标记的图库隐藏，或对所有文件画廊隐藏右侧标签栏。",
+  "mangaTools.settings.interface.hideFileGalleryTabs.manga": "仅漫画图库",
+  "mangaTools.settings.interface.hideFileGalleryTabs.off": "关闭",
   "mangaTools.settings.interface.hidePerformers": "编辑页隐藏演出者",
   "mangaTools.settings.interface.hidePerformers.hint": "漫画一般没有演出者，编辑页不显示这一栏以方便编辑。画廊已有的演出者仍然留在画廊上。",
   "mangaTools.settings.interface.icons": "图标",

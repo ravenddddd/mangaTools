@@ -92,6 +92,32 @@ export function settingText(
 }
 
 /**
+ * The accepted values of an enum setting, in the registry's order.
+ *
+ * @param key - Registered setting key
+ * @returns The enum values, or an empty list for a non-enum setting
+ */
+export function settingValues(key: SettingKey): readonly string[] {
+  return SETTINGS[key].values ?? [];
+}
+
+/**
+ * Validates one raw enum value against the registry.
+ *
+ * @param key - Registered setting key
+ * @param raw - The value to parse
+ * @returns The accepted value, otherwise the registry default
+ */
+export function parseSettingEnum(key: SettingKey, raw: unknown): string {
+  const spec = SETTINGS[key];
+  const text = String(raw ?? "")
+    .trim()
+    .toLowerCase();
+  if (spec.values?.includes(text)) return text;
+  return String(spec.default ?? text);
+}
+
+/**
  * One of the registry's enum values; anything else reads as the default.
  *
  * @param settings - The stored settings map
@@ -102,10 +128,5 @@ export function settingEnum(
   settings: Record<string, unknown> | null | undefined,
   key: SettingKey
 ): string {
-  const spec = SETTINGS[key];
-  const raw = String(settings?.[key] ?? "")
-    .trim()
-    .toLowerCase();
-  if (spec.values?.includes(raw)) return raw;
-  return String(spec.default ?? raw);
+  return parseSettingEnum(key, settings?.[key]);
 }
