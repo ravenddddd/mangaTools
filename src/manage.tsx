@@ -119,6 +119,37 @@ function findFilter(node: ReactNode): MangaToolsFilterModel | null {
   return findFilter(props.children);
 }
 
+/**
+ * Mounts the filter surfaces that must stay alive while the list is loading.
+ *
+ * The edit-filter dialog, the list tag row and the criterion options all
+ * outlive Stash's loaded results: tags stay above the loading indicator, and a
+ * dialog can be opened while the first page is still in flight. Mounting these
+ * from `GalleryList` tied them to `LoadedContent`, so they vanished for the
+ * length of every query. Subscribing here keeps their wording and options in
+ * step with the plugin locale and store as well.
+ *
+ * @param props - The applied filter model and the list's own output
+ * @returns The filter surfaces followed by the original list output
+ */
+function FilterSurfaces(props: {
+  filter: MangaToolsFilterModel;
+  children?: ReactNode;
+}): ReactNode {
+  useGlobalVersion();
+  const locale = useLocale();
+  registerDialogCriterionOptions(props.filter, locale);
+
+  return (
+    <>
+      <DialogFilterCards filter={props.filter} />
+      <ListTagRemoval filter={props.filter} />
+      <FilterRepairs filter={props.filter} />
+      {props.children}
+    </>
+  );
+}
+
 // 1. The badge on the bottom of the gallery card cover.
 //
 //    `after`, not `instead`: nothing about Stash's own output is being changed,
@@ -405,7 +436,8 @@ registerPatch("after", "FilteredGalleryList.SidebarSections", (...args) => {
   );
 });
 
-// 7b. Publishes the filter the sidebar's sections are built from.
+// 7b. Publishes the filter the sidebar's sections are built from, and mounts
+//    the filter surfaces that outlive the loaded results.
 //
 //    `FilteredGalleryList` creates the model (`useFilteredItemList`) and passes
 //    it down to everything that uses it; nothing above it has it, and the
@@ -421,42 +453,10 @@ registerPatch("after", "FilteredGalleryList", (...args) => {
   const result = resultFrom(args);
   noteFired("FilteredGalleryList");
 
-  publishSidebarFilter(findFilter(result));
-  return result;
-});
-
-// 8. The filter dialog's card. Rendered from `GalleryList` because that is the
-//    component with the model in hand on this page; the card portals itself into
-//    the dialog through the DOM, since a dialog is not part of the list's tree.
-registerPatch("instead", "GalleryList", (...args: unknown[]) => {
-  const props = args[0] as { filter?: MangaToolsFilterModel };
-  const Original = originalFrom(args);
-  noteFired("GalleryList.filter");
-  useGlobalVersion();
-  const locale = useLocale();
-
-  // The filter dialog builds its cards from a shared options array that the
-  // model reaches. Registering here is the first moment that array is in hand;
-  // the call is idempotent and the titles are refreshed on each render, so a
-  // language change reaches the cards. Each of the four fields is offered only
-  // while its own switch is on; the mark's card is always offered, as its
-  // sidebar section is.
-  if (props.filter) {
-    registerDialogCriterionOptions(props.filter, locale);
-  }
-
-  return (
-    <>
-      {props.filter ? (
-        <>
-          <DialogFilterCards filter={props.filter} />
-          <ListTagRemoval filter={props.filter} />
-          <FilterRepairs filter={props.filter} />
-        </>
-      ) : null}
-      <Original {...props} />
-    </>
-  );
+  const filter = findFilter(result);
+  publishSidebarFilter(filter);
+  if (!filter) return result;
+  return <FilterSurfaces filter={filter}>{result}</FilterSurfaces>;
 });
 
 // 8. Bulk edit: mounts the manga rows into the bulk edit dialog. The dialog

@@ -20,7 +20,11 @@ import {
   currentSidebarFilter,
   publishSidebarFilter,
 } from "../../src/features/filters/sidebar-filter";
-import { makeFilterModel } from "./fakes/filter-model";
+import {
+  conditionsOf,
+  customFieldsCriterion,
+  makeFilterModel,
+} from "./fakes/filter-model";
 import "../../src/manage";
 import { settings } from "../../src/core/settings";
 
@@ -134,5 +138,35 @@ describe("the gallery list patch", () => {
       currentSidebarFilter(),
       "the sidebar reads it on the same pass"
     ).toBe(model);
+  });
+
+  it("re-words list tags without waiting for the loaded GalleryList", () => {
+    const model = makeFilterModel([
+      customFieldsCriterion([conditionsOf("EQUALS", ["ja", "en"])]),
+    ]);
+    const Stub = (props: { filter?: unknown; children?: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, props.children);
+    const tree = patchFor("FilteredGalleryList")(
+      {},
+      React.createElement(
+        Stub,
+        { filter: model },
+        React.createElement(
+          "div",
+          { className: "filter-tags" },
+          React.createElement(
+            "span",
+            { className: "tag-item" },
+            "plugin.mangaTools.language (custom field) is ja, en"
+          )
+        )
+      )
+    );
+    const { container } = render(
+      React.createElement(React.Fragment, null, tree)
+    );
+    const tag = container.querySelector(".tag-item") as HTMLElement;
+
+    expect(tag.firstChild?.nodeValue).toBe("Language is Japanese, English");
   });
 });

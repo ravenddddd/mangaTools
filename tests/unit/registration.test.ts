@@ -46,10 +46,8 @@ describe("patch registration", () => {
     }
   });
 
-  it("wraps GalleryList instead of replacing it, and observes its selection first", () => {
-    // Two patches on one target is allowed: Stash runs the before-functions
-    // first and passes their result on to the instead-functions.
+  it("observes GalleryList's selection without replacing it", () => {
     expect(targetsOf("before")).toContain("GalleryList");
-    expect(targetsOf("instead")).toContain("GalleryList");
+    expect(targetsOf("instead")).not.toContain("GalleryList");
   });
 });
