@@ -5,6 +5,8 @@
  * The accessors below are the only readers of the stored map, so a default comes
  * from the registry rather than from the call site. A key absent from the JSON is
  * not a setting at all.
+ *
+ * @packageDocumentation
  */
 import registry from "./settings.json";
 

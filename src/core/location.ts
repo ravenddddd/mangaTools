@@ -1,4 +1,8 @@
-/** Where the plugin is, as Stash's URL says. */
+/**
+ * Where the plugin is, as Stash's URL says.
+ *
+ * @packageDocumentation
+ */
 import type { MangaToolsHistory } from "./plugin-api";
 
 /**

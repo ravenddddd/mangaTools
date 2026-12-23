@@ -10,6 +10,8 @@
  * They are here rather than in the entry file because a surface calls them: the
  * bulk rows report a mount point they could not place. Everything else that
  * registers a patch is in manage.tsx, and reads these from here.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import type { ReactNode } from "react";

@@ -2,6 +2,8 @@
  * The Apollo client, and the pure predicates that decide what a mutation
  * invalidates. Split from the store so the settings sync can reach the client
  * without importing the gallery store.
+ *
+ * @packageDocumentation
  */
 import { gqlDoc, requirePluginApi } from "./plugin-api";
 import type { MangaToolsApolloClient } from "./plugin-api";

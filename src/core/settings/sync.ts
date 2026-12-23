@@ -11,6 +11,8 @@
  * the read-modify-write. When the server answers, or refuses, the keys owned by
  * that write are rolled back (on failure) or released (on success); a newer
  * click that already owns a key is left alone.
+ *
+ * @packageDocumentation
  */
 import { parseEnabledLanguages, serializeEnabledLanguages } from "../languages";
 import {

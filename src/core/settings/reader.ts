@@ -23,6 +23,8 @@
  * change writes the whole of them, and a settings object written by an older build — flat,
  * the way this one used to be — is not read at all. Doing more than that is a branch and a
  * write nobody asked for, to spare a few clicks in an install that had chosen something.
+ *
+ * @packageDocumentation
  */
 import { settings } from "./state";
 import { settingDefault } from "./registry";

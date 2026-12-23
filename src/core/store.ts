@@ -20,6 +20,8 @@
  * the map type the GraphQL answers come back as — because both this file and
  * every surface name them, and one declaration is what keeps two spellings from
  * drifting apart.
+ *
+ * @packageDocumentation
  */
 import { FALLBACK_LOCALE, collatorFor } from "./languages";
 import {

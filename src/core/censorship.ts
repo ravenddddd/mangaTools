@@ -3,6 +3,8 @@
  *
  * Pure data and normalization, the counterpart to languages.ts. Presentation
  * lives in features/fields/censorship.tsx.
+ *
+ * @packageDocumentation
  */
 
 /**

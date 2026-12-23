@@ -1,4 +1,9 @@
 /**
+ * The bridge between the gallery store and the reader half.
+ *
+ * @packageDocumentation
+ */
+/**
  * The small slice of the tools half's store the reading half needs.
  *
  * The reader asks two questions — whether a gallery is marked manga, and when

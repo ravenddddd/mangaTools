@@ -11,6 +11,8 @@
  *
  * A Stash that does not expose `Intl` leaves the module on English rather than
  * failing to load.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { announceLocale, setLocale } from "@/i18n";

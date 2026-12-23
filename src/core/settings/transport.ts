@@ -10,6 +10,8 @@
  * typed settings object and owns the optimistic writes; this module owns
  * transport: one shared read, and a queue that serializes writes so two
  * read-modify-write passes cannot overwrite each other.
+ *
+ * @packageDocumentation
  */
 import { lazyGqlDoc, stashClient } from "../client";
 import { PLUGIN_ID } from "../plugin-id";

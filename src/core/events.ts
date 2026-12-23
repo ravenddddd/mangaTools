@@ -7,6 +7,8 @@
  * not a store change and must not clear caches that depend on gallery data.
  * Keeping it in its own module lets the settings sync announce a change without
  * importing the gallery store.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { notifyStoreWatchers } from "./store-bridge";

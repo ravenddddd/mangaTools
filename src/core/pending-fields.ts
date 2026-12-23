@@ -7,6 +7,8 @@
  * bridge the gap: the form gets them when it opens, GalleryUpdate gets them when
  * it is sent, and they stay until that Save succeeds or the cache already holds
  * the same values.
+ *
+ * @packageDocumentation
  */
 import { pickField, setField } from "./fields";
 

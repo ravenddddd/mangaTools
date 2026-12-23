@@ -21,6 +21,7 @@
  *      (a flag-icons alpha-2 *country* code). That mapping is lossy — a language
  *      is not a country. See the per-entry notes below.
  *
+ * @packageDocumentation
  */
 import { t } from "@/i18n";
 import type {

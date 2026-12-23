@@ -18,6 +18,8 @@
  * what fills it — see the CustomFieldsInput patch in manage.tsx for why that cannot
  * be the edit block. What reads it back is editFormFor, and what reads it to decide
  * whether a question is safe to ask is editFormIsDirty.
+ *
+ * @packageDocumentation
  */
 import { isManga, ownField, pickField, setField } from "./fields";
 import {

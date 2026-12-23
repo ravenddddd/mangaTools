@@ -11,6 +11,8 @@
  * The object is mutable on purpose: it is the live settings snapshot, and every
  * `emit()` after a change redraws the surfaces that read it. Defaults come from
  * the settings registry (`registry.ts`), not from this file.
+ *
+ * @packageDocumentation
  */
 import { DEFAULT_ICONS, type IconChoices } from "@/features/icons/icon-model";
 import { builtinShops, type Shop } from "@/features/shops/shop-model";

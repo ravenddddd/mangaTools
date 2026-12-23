@@ -25,6 +25,8 @@
  *
  * Module level, like languages.ts: both halves need this and neither may import the
  * other. See store.ts for the down-never-sideways rule.
+ *
+ * @packageDocumentation
  */
 import { gqlDoc, requirePluginApi } from "./plugin-api";
 

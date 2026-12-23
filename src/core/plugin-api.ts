@@ -13,6 +13,8 @@
  * Only the parts actually used are declared. Widening this to the full Stash
  * UI plugin API is possible but pointless: an inaccurate declaration is worse
  * than none, since it would type-check code that fails at runtime.
+ *
+ * @packageDocumentation
  */
 import type { ComponentType, ReactNode, ReactPortal } from "react";
 

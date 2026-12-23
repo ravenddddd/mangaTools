@@ -26,6 +26,8 @@
  * `plugin.mangaTools.language` is a hard contract for the stored key and for
  * every gallery already using it. It was renamed once (from a bare `language`),
  * by hand, with no compatibility branch.
+ *
+ * @packageDocumentation
  */
 import { settings } from "./settings";
 import { findCanonical, isNoLanguage, normalize } from "./languages";
