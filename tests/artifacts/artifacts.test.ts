@@ -55,6 +55,20 @@ describe("the bundle", () => {
     expect(bundle).not.toContain("manga-reader-flip-page");
   });
 
+  it("ships the licence and third-party notices", () => {
+    for (const name of [
+      "LICENSE",
+      "NOTICE",
+      "LICENSES/AGPL-3.0-only.txt",
+      "LICENSES/MIT.txt",
+    ]) {
+      expect(exists(name), name).toBe(true);
+    }
+    expect(read("LICENSE")).toContain("GNU AFFERO GENERAL PUBLIC LICENSE");
+    expect(read("NOTICE")).toContain("AGPL-3.0-only");
+    expect(read("LICENSES/MIT.txt")).toContain("Copyright (c) 2020 Nodlik");
+  });
+
   it("ships the shop favicons and no icon set of its own", () => {
     for (const name of ["dlsite", "fanza", "toranoana", "melonbooks"]) {
       expect(

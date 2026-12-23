@@ -4,6 +4,7 @@
   "private": true,
   "description": "Manga Tools — a Stash plugin for managing and reading manga galleries",
   "author": "ravenddddd",
+  "license": "AGPL-3.0-only",
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },

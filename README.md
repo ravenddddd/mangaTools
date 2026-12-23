@@ -111,6 +111,14 @@ Stash's catalogs with `pnpm i18n:native --stash <path>`, then run `pnpm format`.
 The plugin's detailed implementation notes are kept in source comments and
 tests. The previous long-form README is preserved in git history.
 
+## Licence
+
+The plugin is distributed under the **GNU Affero General Public License v3 only**
+(AGPL-3.0-only, [LICENSE](LICENSE)). Components under `src/native/` are copied
+from Stash under AGPL-3.0, and the page-curl model is adapted from StPageFlip
+under the MIT licence, retained in [LICENSES/MIT.txt](LICENSES/MIT.txt). See
+[NOTICE](NOTICE) for third-party components and provenance.
+
 ## Credits
 
 - The page-curl sheet and layout model were originally adapted from

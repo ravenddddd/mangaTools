@@ -41,10 +41,15 @@ const MANIFEST = "mangaTools.yml";
 const FILES = [
   MANIFEST,
   "README.md",
+  "LICENSE",
+  "NOTICE",
   // The manifest's `exec`: the Python process Stash runs for the plugin's tasks.
   // Copied as it is, like the package beside it.
   "mangaTools.py",
 ];
+
+/** Third-party licence texts copied beside the package. */
+const LICENSES = "LICENSES";
 
 /**
  * The stylesheet: source directory → the name the package publishes.
@@ -226,9 +231,15 @@ for (const directory of DIRECTORIES) {
   });
 }
 
+fs.cpSync(path.join(ROOT, LICENSES), path.join(OUT, LICENSES), {
+  recursive: true,
+});
+
 copyPython(path.join(ROOT, PYTHON_PACKAGE), path.join(OUT, PYTHON_PACKAGE));
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.renameSync(OUT, DIST);
 
-console.log(`built dist/${ID}.js and copied ${FILES.join(", ")}, ${STYLES}`);
+console.log(
+  `built dist/${ID}.js and copied ${FILES.join(", ")}, ${STYLES}, ${LICENSES}/`
+);
