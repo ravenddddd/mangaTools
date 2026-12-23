@@ -65,7 +65,10 @@ function patternsFor(shop: Shop): RegExp[] {
   return patterns;
 }
 
-/** The shop a link belongs to, and its code, or null for any other link. */
+/** The shop a link belongs to, and its code, or null for any other link.
+ *
+ * @param raw - The link URL to match.
+ */
 export function shopOf(raw: string): ShopLink | null {
   let url: URL;
   try {
@@ -95,7 +98,10 @@ export function shopOf(raw: string): ShopLink | null {
   return null;
 }
 
-/** The recognised links among a gallery's `urls`, in their own order. */
+/** The recognised links among a gallery's `urls`, in their own order.
+ *
+ * @param urls - The gallery's raw link URLs.
+ */
 export function shopsIn(urls: string[]): ShopLink[] {
   const out: ShopLink[] = [];
   const seen = new Set<string>();
@@ -149,7 +155,10 @@ export interface ShopLetter {
   color: string;
 }
 
-/** Derives the initial-letter fallback icon for a shop. */
+/** Derives the initial-letter fallback icon for a shop.
+ *
+ * @param shop - The shop whose fallback icon is derived.
+ */
 export function shopLetter(shop: Shop): ShopLetter | null {
   if (shopIconUrl(shop)) return null;
 
@@ -170,6 +179,8 @@ export function shopLetter(shop: Shop): ShopLetter | null {
 /**
  * A shop's icon, or the first letter of its name on the colour that name gives
  * it. One block in the editor, the link-row heads and the badges.
+ *
+ * @param props - The component props, carrying the shop and optional alt text.
  */
 export function ShopIcon(props: { shop: Shop; alt?: string }) {
   const src = shopIconUrl(props.shop);
@@ -205,6 +216,8 @@ export function ShopIcon(props: { shop: Shop; alt?: string }) {
  * so the theme paints the shell and only the icon and code layout is ours. No
  * shop name: the icon says which shop, and the code is what a reader actually
  * needs to find the work there. The name lives in the `title`.
+ *
+ * @param props - The component props, carrying the recognised shop links.
  */
 export function ShopBadges(props: { links: ShopLink[] }) {
   return (

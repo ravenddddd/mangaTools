@@ -28,6 +28,8 @@ import {
 /**
  * The single-chapter form, in place of the rows. Mirrors Stash's form layout; its
  * local state survives validation and failed writes while the form stays mounted.
+ *
+ * @param props - The gallery in hand, the form state, and the validation error key
  */
 export function ChapterForm(props: {
   gallery: ChaptersInHand;
@@ -223,6 +225,8 @@ function closeForm(): void {
 /**
  * Opens the form on a chapter's start, or for a new chapter on the page being read
  * (page 1 when the reader is not in this gallery).
+ *
+ * @param chapter - The chapter to edit, or null to start a new one
  */
 export function openForm(chapter: MangaReaderPlacedChapter | null): void {
   const store = useChaptersTab.getState();

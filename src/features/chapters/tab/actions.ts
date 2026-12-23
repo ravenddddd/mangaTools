@@ -9,7 +9,12 @@ import type { MangaReaderChapter } from "../chapters";
 import { writeChapters } from "../chapters-write";
 import { type ChaptersInHand, useChaptersTab } from "./store";
 
-/** Writes one change; success closes the editor, failure leaves it open and toasts. */
+/**
+ * Writes one change; success closes the editor, failure leaves it open and toasts.
+ *
+ * @param gallery - Gallery whose chapters are being edited
+ * @param next - Chapter list to write
+ */
 export function applyEdit(
   gallery: ChaptersInHand,
   next: MangaReaderChapter[]

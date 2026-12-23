@@ -43,6 +43,9 @@ export const CLEARABLE_FIELDS = [
 /**
  * The task's string arguments. `mode` is included because Stash adds none to a
  * raw task; the manifest defaults carry the same shape.
+ *
+ * @param fields - The field keys chosen to clear
+ * @param dryRun - Whether to count only, without removing anything
  */
 export function clearTaskArgs(
   fields: string[],
@@ -76,7 +79,12 @@ export interface ClearFieldTotals {
   ids: Record<string, string[]>;
 }
 
-/** Galleries carrying at least one of the chosen fields */
+/**
+ * Galleries carrying at least one of the chosen fields
+ *
+ * @param totals - The scanned gallery ids per field
+ * @param fields - The chosen field keys to count over
+ */
 export function clearFieldsTotal(
   totals: ClearFieldTotals,
   fields: string[]
@@ -103,7 +111,11 @@ export function scanQuery(): string {
   return "query { " + parts.join(" ") + " }";
 }
 
-/** Gallery ids per field; a missing field is empty. */
+/**
+ * Gallery ids per field; a missing field is empty.
+ *
+ * @param data - The GraphQL data returned by scanQuery
+ */
 export function scanFrom(data: unknown): ClearFieldTotals {
   const answer = (data || {}) as Record<
     string,

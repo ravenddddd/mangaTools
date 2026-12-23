@@ -291,6 +291,8 @@ function sameElements(
  * One component for every field, because the dialog has one Apply and the cards'
  * changes have to merge in one write — and one component so the dialog's tag row
  * and card state have one owner.
+ *
+ * @param props - The Stash filter model the cards edit.
  */
 export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   useLocale();

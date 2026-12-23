@@ -106,6 +106,9 @@ function pruneRoots(): void {
  * already in place it writes nothing.
  *
  * Exported for the unit tests, which drive it against the DOM stub.
+ *
+ * @param form - The form whose URL rows are decorated.
+ * @param sync - Whether each new head is rendered synchronously.
  */
 export function decorateShopUrls(form: Element, sync = true): void {
   pruneRoots();
@@ -172,6 +175,9 @@ export function decorateShopUrls(form: Element, sync = true): void {
  *   URL that used to be there.
  *
  * Published for the test; `ShopUrlHeads` is the only production caller.
+ *
+ * @param form - The form to watch for changes.
+ * @param run - Called whenever the form's link rows may have changed.
  */
 export function watchShopUrls(form: Element, run: () => void): () => void {
   const observer =

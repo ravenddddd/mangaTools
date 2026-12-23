@@ -59,7 +59,11 @@ const FILTER_FIELD_KEYS = new Set([
   ORIGINAL_FIELD_NAME,
 ]);
 
-/** Whether a key names one of the plugin's filterable fields. */
+/**
+ * Whether a key names one of the plugin's filterable fields.
+ *
+ * @param key - The stored field key to test.
+ */
 export function isFilterFieldKey(key: string): boolean {
   return FILTER_FIELD_KEYS.has(key);
 }
@@ -69,7 +73,12 @@ export function emptySelection(): MangaToolsLanguageSelection {
   return { modifier: "", included: [], excluded: [] };
 }
 
-/** One of the list model's registered criterion options, by type */
+/**
+ * One of the list model's registered criterion options, by type
+ *
+ * @param filter - The Stash filter model to search.
+ * @param type - The criterion option type to find.
+ */
 export function findCriterionOption(
   filter: MangaToolsFilterModel,
   type: string
@@ -90,6 +99,8 @@ export function findCriterionOption(
  * Matched on the criterion option's type rather than by importing Stash's
  * CustomFieldsCriterion class, which lives inside its bundle and is not
  * reachable from a plugin.
+ *
+ * @param filter - The Stash filter model to search.
  */
 export function customFieldsCriterion(
   filter: MangaToolsFilterModel
@@ -110,6 +121,9 @@ export function customFieldsCriterion(
  *
  * Field names match case-insensitively, which is why the answer comes from
  * ownField rather than from the string the condition carries.
+ *
+ * @param key - The canonical stored field key to test against.
+ * @param condition - The condition to test.
  */
 export function isConditionOf(
   key: string,
@@ -118,7 +132,11 @@ export function isConditionOf(
   return !!condition && ownField(condition.field) === key;
 }
 
-/** The values of a condition, as codes */
+/**
+ * The values of a condition, as codes
+ *
+ * @param condition - The condition whose values are read.
+ */
 export function conditionValues(
   condition: MangaToolsCustomFieldCondition
 ): string[] {

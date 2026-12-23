@@ -16,6 +16,8 @@ import { Tip } from "@/ui/tip";
  * The extra row at the end is the way in: typing into it makes a new entry, which
  * is exactly how Stash's own URL and alias lists are filled. `orderable` is false
  * where the order means nothing.
+ *
+ * @param props - Field configuration, values, errors and change callbacks
  */
 export function ListInput(props: {
   /** Prefix for each row's id — one control per row, so one id per row */

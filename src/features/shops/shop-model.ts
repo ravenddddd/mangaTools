@@ -196,6 +196,9 @@ export function builtinShops(): Shop[] {
  * `dlsite.com` are the same shop to anyone typing them — the matcher would accept
  * both spellings anyway (`*.<domain>`), and only the duplicate check would be
  * fooled.
+ *
+ * @param raw - Domain string in any spelling from the settings or editor
+ * @returns The normalized host
  */
 export function normalizeDomain(raw: string): string {
   const typed = String(raw || "")
@@ -228,6 +231,9 @@ export function normalizeDomain(raw: string): string {
  * a pattern but every comparison here is a suffix test on a real hostname, so a
  * `*` can only ever fail. The name is normalised first, so `www.` and a trailing
  * dot are not objections.
+ *
+ * @param host - Normalized host to check
+ * @returns True when the host has at least two labels and no wildcards
  */
 export function isValidHost(host: string): boolean {
   if (!host || host.indexOf(".") === -1) return false;
@@ -236,7 +242,12 @@ export function isValidHost(host: string): boolean {
   );
 }
 
-/** Whether a raw domain normalizes to a valid host. */
+/**
+ * Whether a raw domain normalizes to a valid host.
+ *
+ * @param raw - Domain string as typed by the reader
+ * @returns True when the normalized form is a valid host
+ */
 export function isValidDomain(raw: string): boolean {
   return isValidHost(normalizeDomain(raw));
 }
@@ -266,6 +277,9 @@ export function canonicalDomains(domains: string[]): string[] {
  * so path patterns ending in flag-like letters stay bare sources. The `g` and `y`
  * flags are dropped — `exec` on a pattern that carries either remembers where it
  * stopped, so the same pattern would find one code and then miss the next link.
+ *
+ * @param source - Pattern text, as a bare source or a JavaScript literal
+ * @returns The compiled expression, or null when it does not compile
  */
 export function compilePattern(source: string): RegExp | null {
   const text = String(source || "").trim();
@@ -291,7 +305,12 @@ export function compilePattern(source: string): RegExp | null {
   }
 }
 
-/** Every pattern of one shop that compiles, in the order entered */
+/**
+ * Every pattern of one shop that compiles, in the order entered.
+ *
+ * @param shop - The shop whose patterns are compiled
+ * @returns The compiled patterns
+ */
 export function patternsOf(shop: Shop): RegExp[] {
   const out: RegExp[] = [];
   for (const source of shop.regexes) {
@@ -301,7 +320,13 @@ export function patternsOf(shop: Shop): RegExp[] {
   return out;
 }
 
-/** The product code in a link, or "" when no pattern captures one. */
+/**
+ * The product code in a link, or "" when no pattern captures one.
+ *
+ * @param patterns - The shop's compiled patterns, tried in order
+ * @param raw - The link to search for a code
+ * @returns The first captured code, or ""
+ */
 export function codeOf(patterns: RegExp[], raw: string): string {
   for (const pattern of patterns) {
     const match = pattern.exec(raw);
@@ -318,6 +343,9 @@ export function codeOf(patterns: RegExp[], raw: string): string {
  * list** is a value, not an absence: a user who removed every shop gets none back.
  * Entries that cannot be used (no name, no usable domain) are dropped rather than
  * carried, because the rest of the module assumes every entry can be matched.
+ *
+ * @param raw - The stored settings value
+ * @returns The shops read from it, or the built-ins when it is unusable
  */
 export function shopsFromJson(raw: unknown): Shop[] {
   if (typeof raw !== "string" || raw.trim() === "") return builtinShops();
@@ -359,7 +387,12 @@ export function shopsFromJson(raw: unknown): Shop[] {
   return shops;
 }
 
-/** The settings value, from the list in force. */
+/**
+ * The settings value, from the list in force.
+ *
+ * @param shops - The shops to store
+ * @returns The JSON string for the settings
+ */
 export function shopsToJson(shops: Shop[]): string {
   return JSON.stringify(
     shops.map((shop) => ({
@@ -379,6 +412,12 @@ export function shopsToJson(shops: Shop[]): string {
  * so an insertion point past `from` has to come down with it — without that
  * correction, dropping at the bottom of a row and at the top of the row after it
  * (the same gap, drawn as the same line) landed in two different places.
+ *
+ * @param items - The list to reorder
+ * @param from - Index of the item being moved
+ * @param target - Index of the item it is dropped beside
+ * @param after - True to drop it after the target, false before
+ * @returns A reordered copy of the list
  */
 export function moveItem<T>(
   items: T[],
@@ -408,6 +447,11 @@ export function moveItem<T>(
  *
  * `except` is the index doing the asking — the row being edited is not a duplicate
  * of itself. Pass -1 when asking about a shop that is not in the list yet.
+ *
+ * @param shops - The shops to check against
+ * @param name - The name being asked about
+ * @param except - Index of the row doing the asking, or -1 for a new shop
+ * @returns True when another shop already uses the name
  */
 export function nameTaken(
   shops: Shop[],
@@ -422,7 +466,13 @@ export function nameTaken(
   );
 }
 
-/** Whether two normalised domains are equal or one is a subdomain of the other. */
+/**
+ * Whether two normalised domains are equal or one is a subdomain of the other.
+ *
+ * @param one - First normalized domain
+ * @param two - Second normalized domain
+ * @returns True when the domains overlap
+ */
 export function domainsOverlap(one: string, two: string): boolean {
   return one === two || one.endsWith("." + two) || two.endsWith("." + one);
 }
@@ -434,6 +484,11 @@ export function domainsOverlap(one: string, two: string): boolean {
  * matcher — a link on either matches the broader entry, and the narrower one can
  * never be reached. Left as exact equality, the editor would happily accept the
  * narrower domain and the shop would silently never match anything.
+ *
+ * @param shops - The shops to check against
+ * @param domain - The domain being asked about
+ * @param except - Index of the row doing the asking, or -1 for a new shop
+ * @returns The shop already using the domain, or null
  */
 export function domainOwner(
   shops: Shop[],

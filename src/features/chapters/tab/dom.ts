@@ -25,12 +25,20 @@ export function findPanel(): HTMLElement | null {
 /** The pane attributes that decide whether a panel is on screen. */
 export const PANE_ATTRIBUTES = ["class", "aria-hidden", "hidden"];
 
-/** The Bootstrap tab pane holding a panel, when it is inside one. */
+/**
+ * The Bootstrap tab pane holding a panel, when it is inside one.
+ *
+ * @param panel - Stash's chapters panel element
+ */
 export function paneOf(panel: HTMLElement): Element | null {
   return panel.closest(".tab-pane");
 }
 
-/** Whether the panel is on screen, not inside an inactive Bootstrap tab pane. */
+/**
+ * Whether the panel is on screen, not inside an inactive Bootstrap tab pane.
+ *
+ * @param panel - Stash's chapters panel element
+ */
 export function panelShown(panel: HTMLElement): boolean {
   const pane = paneOf(panel);
   if (!pane) return true;
@@ -41,7 +49,11 @@ export function panelShown(panel: HTMLElement): boolean {
   );
 }
 
-/** Stash's Create button before a panel, stepping over this plugin's bulk button. */
+/**
+ * Stash's Create button before a panel, stepping over this plugin's bulk button.
+ *
+ * @param panel - Stash's chapters panel element
+ */
 export function stashButtonBefore(panel: HTMLElement): Element | null {
   let at = panel.previousElementSibling;
   while (at && (at.id === BULK_ID || at.getAttribute(BULK_HOST) !== null)) {
@@ -50,19 +62,33 @@ export function stashButtonBefore(panel: HTMLElement): Element | null {
   return at;
 }
 
-/** Keeps the bulk entry's host immediately after Stash's Create button */
+/**
+ * Keeps the bulk entry's host immediately after Stash's Create button.
+ *
+ * @param owner - Stash's Create button
+ * @param host - This plugin's bulk host element
+ */
 export function placeBulkHost(owner: HTMLElement, host: HTMLElement): void {
   if (owner.nextElementSibling !== host) {
     owner.parentNode?.insertBefore(host, owner.nextElementSibling);
   }
 }
 
-/** Whether a node is Stash's Create button (tag/class check for the test DOM stub). */
+/**
+ * Whether a node is Stash's Create button (tag/class check for the test DOM stub).
+ *
+ * @param node - Element to test
+ */
 export function isStashButton(node: Element | null): node is HTMLElement {
   return !!node && node.tagName === "BUTTON" && node.classList.contains("btn");
 }
 
-/** One-based page number to zero-based index in `gallery.pages`, or -1. */
+/**
+ * One-based page number to zero-based index in `gallery.pages`, or -1.
+ *
+ * @param value - Typed page number
+ * @param gallery - Gallery whose page count bounds the number
+ */
 export function pageIndexAt(value: string, gallery: ChaptersInHand): number {
   const n = Number(value);
   // Whole numbers only; 2.5 is in range but would index pages[1.5] as undefined.

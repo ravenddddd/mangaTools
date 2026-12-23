@@ -54,6 +54,9 @@ export interface MangaToolsPhysicalFilter {
  * The same rule `expandPhysicalPage` applies, in one place: a button that said
  * "on" while the grid showed Stash's deduplicated list would be worse than no
  * button at all.
+ *
+ * @param filter - The list filter to check
+ * @returns True when the filter is path ascending with no search or criteria
  */
 export function isPhysicalView(
   filter?: MangaToolsPhysicalFilter | null
@@ -81,6 +84,9 @@ export function isPhysicalView(
  * the dialog's language card takes for Apply — and it is why `sortby` has to be
  * written explicitly: an empty query falls back to the *default* filter, which is
  * not necessarily a plain one.
+ *
+ * @param search - The current query string, with or without its leading "?"
+ * @returns The query string that puts the list into physical-page view
  */
 export function physicalQuery(search: string | undefined): string {
   const params = new URLSearchParams(search || "");
@@ -97,6 +103,9 @@ export function physicalQuery(search: string | undefined): string {
  *
  * Occurrences minus distinct images: the number the count line cannot say, because
  * its total is the files' and its byline is Stash's.
+ *
+ * @param files - The gallery's files, one entry per occurrence
+ * @returns How many occurrences repeat an already shown image
  */
 export function repeatingPages(files?: { imageId: string }[] | null): number {
   if (!files || files.length === 0) return 0;
@@ -153,7 +162,11 @@ function titleFor(pressed: boolean, repeats: number): string {
   return text;
 }
 
-/** The button itself, mounted into the Images tab's toolbar */
+/**
+ * The button itself, mounted into the Images tab's toolbar.
+ *
+ * @param props - The current filter and files, whether to show, and retry hook
+ */
 export function PhysicalPagesButton(props: {
   filter?: MangaToolsPhysicalFilter | null;
   files?: { imageId: string }[] | null;

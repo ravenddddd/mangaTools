@@ -49,6 +49,8 @@ import { useSortable } from "@/ui/use-sortable";
  * row would move every later row's "touched" mark onto its neighbour, so an
  * error could appear on a row nobody has edited — or not appear on the one that
  * has it. The open row and each row's entry are keyed by it.
+ *
+ * @param props - Dialog callbacks: dismiss and save
  */
 export function ShopDialog(props: {
   onClose: () => void;
@@ -241,6 +243,8 @@ export function ShopDialog(props: {
 /**
  * The button that opens the shop editor. It sits left of the Shop links switch
  * in that row, the way discoverLite's provider controls sit beside their switch.
+ *
+ * @param props - Callbacks for the setting
  */
 export function ShopsSetting(props: {
   persist: (patch: SettingsPatch) => Promise<void>;

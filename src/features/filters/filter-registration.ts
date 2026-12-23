@@ -39,7 +39,12 @@ import {
  */
 const ownedOptions: MangaToolsCriterionOption[] = [];
 
-/** Registers the plugin's Language criterion in Stash's filter dialog. */
+/**
+ * Registers the plugin's Language criterion in Stash's filter dialog.
+ *
+ * @param filter - The filter model whose criterion options are extended
+ * @param locale - Locale for the criterion's title, defaulting to the current one
+ */
 export function registerLanguageCriterionOption(
   filter: MangaToolsFilterModel,
   locale: string = getLocale()
@@ -126,6 +131,9 @@ export function registerLanguageCriterionOption(
  * The mark and the four fields' own switches decide which cards are offered. The
  * mark's card is always offered, as its sidebar section is: the mark is what makes
  * a gallery this plugin's at all.
+ *
+ * @param filter - The filter model whose criterion options are extended
+ * @param locale - Locale for the card titles
  */
 export function registerDialogCriterionOptions(
   filter: MangaToolsFilterModel,

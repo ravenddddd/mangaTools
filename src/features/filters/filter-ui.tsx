@@ -46,6 +46,8 @@ const PluginApi = requirePluginApi();
  * Shared rather than written out per surface: the sidebar section and the dialog's
  * card must offer the same choices, or a filter set in one is not the filter the
  * other shows.
+ *
+ * @param selection - The current language filter selection
  */
 export function visibleOptions(
   selection: MangaToolsLanguageSelection
@@ -71,7 +73,12 @@ export function visibleOptions(
   return options;
 }
 
-/** Whether a selection already carries this value, included or excluded */
+/**
+ * Whether a selection already carries this value, included or excluded.
+ *
+ * @param selection - The current language filter selection
+ * @param value - The language code to look for
+ */
 export function isChosen(
   selection: MangaToolsLanguageSelection,
   value: string
@@ -85,6 +92,10 @@ export function isChosen(
 /**
  * Narrows a list to the values the current filter's galleries carry, keeping
  * whatever the surface must still show — a chosen value, or the current state.
+ *
+ * @param options - Candidate options to narrow
+ * @param available - Values the filter's galleries carry, or null for no narrowing
+ * @param keep - Predicate for options that must stay regardless
  */
 export function narrowOptions<
   T extends {
@@ -108,6 +119,9 @@ export function narrowOptions<
  * an empty list for IsNull and NotNull — and it is why choosing (None) in the
  * studio filter makes the studio list disappear. The search box stays, standing
  * over nothing, exactly as it does there.
+ *
+ * @param selection - The current language filter selection
+ * @param options - The options to offer
  */
 export function selectableOptions(
   selection: MangaToolsLanguageSelection,
@@ -116,7 +130,12 @@ export function selectableOptions(
   return selection.modifier ? [] : options;
 }
 
-/** Does an option match what the reader typed? Against the name and the code both. */
+/**
+ * Does an option match what the reader typed? Against the name and the code both.
+ *
+ * @param option - The option to test
+ * @param query - The text the reader typed
+ */
 export function matchesQuery(option: MangaToolsOption, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
@@ -126,7 +145,11 @@ export function matchesQuery(option: MangaToolsOption, query: string): boolean {
   );
 }
 
-/** The flag to draw for an option, or null when flags are turned off */
+/**
+ * The flag to draw for an option, or null when flags are turned off.
+ *
+ * @param option - The option whose flag is wanted
+ */
 export function flagOf(option: MangaToolsOption): string | null {
   return settings.showFlags ? option.flag : null;
 }
@@ -138,6 +161,8 @@ export function flagOf(option: MangaToolsOption): string | null {
  * Spread onto a FilterRow, so it says `flag` for every language and `leading` for
  * the one that has none; a value the table cannot name gets neither, which is what
  * such a value has always got. See noLanguageMark in fields/language.tsx.
+ *
+ * @param option - The option whose mark is wanted
  */
 export function languageMark(option: MangaToolsOption): {
   /** Flag code for the language, or null when there is none or flags are off */
@@ -149,7 +174,11 @@ export function languageMark(option: MangaToolsOption): {
   return mark ? { leading: mark } : { flag: flagOf(option) };
 }
 
-/** The censorship icon for a value, drawn where a language row draws its flag */
+/**
+ * The censorship icon for a value, drawn where a language row draws its flag.
+ *
+ * @param value - The stored censorship value
+ */
 export function censorshipLeading(value: string): ReactElement | null {
   return <CensorshipIcon value={value} />;
 }
@@ -167,6 +196,8 @@ export function censorshipLeading(value: string): ReactElement | null {
  * more, for the reason the language list keeps a disabled code (see
  * visibleOptions): a filter showing a value that is not in its own list is a filter
  * nobody can read.
+ *
+ * @param selection - The current translation group filter selection
  */
 export function translationGroupOptions(
   selection: MangaToolsLanguageSelection
@@ -207,7 +238,11 @@ export function presenceFilterOptions(): {
   ];
 }
 
-/** The leading flag element for a filter row, or null when there is none. */
+/**
+ * The leading flag element for a filter row, or null when there is none.
+ *
+ * @param flag - The flag code to draw
+ */
 export function flagElement(
   flag: string | null | undefined
 ): ReactElement | null {
@@ -216,7 +251,11 @@ export function flagElement(
   ) : null;
 }
 
-/** One row of a dialog field card. */
+/**
+ * One row of a dialog field card.
+ *
+ * @param props - The component props
+ */
 export function FilterRow(props: {
   label: string;
   state: "candidate" | "included" | "excluded";
@@ -358,6 +397,10 @@ const TAG_MARK = "data-manga-tools-language";
  * is what makes a bare prefix safe, since no other field can begin with the same
  * run of characters *and* a space. See TAG_MARK for the tag that has already been
  * re-worded and so no longer says that.
+ *
+ * @param tag - The tag element to test
+ * @param fieldName - The field's name as it appears in the tag text
+ * @param mark - Data attribute holding the wording written into the tag
  */
 export function isFieldTag(
   tag: Element,
@@ -432,7 +475,11 @@ export const TAGGED_FIELDS: TaggedField[] = [
   },
 ];
 
-/** One entry above, by the name the surfaces know the field by */
+/**
+ * One entry above, by the name the surfaces know the field by.
+ *
+ * @param name - The field name
+ */
 export function taggedField(name: string): TaggedField {
   const field = TAGGED_FIELDS.find((entry) => entry.name === name);
   if (!field) {
@@ -441,12 +488,21 @@ export function taggedField(name: string): TaggedField {
   return field;
 }
 
-/** One entry above, by its stored field key */
+/**
+ * One entry above, by its stored field key.
+ *
+ * @param key - The stored custom field key
+ */
 export function taggedFieldByKey(key: string): TaggedField | null {
   return TAGGED_FIELDS.find((entry) => entry.key === key) ?? null;
 }
 
-/** Is this tag Stash's tag for that field? */
+/**
+ * Is this tag Stash's tag for that field?
+ *
+ * @param name - The field name
+ * @param tag - The tag element to test
+ */
 export function isTagOf(name: string, tag: Element): boolean {
   const field = taggedField(name);
   return isFieldTag(tag, field.key, field.mark);
@@ -459,6 +515,9 @@ export function isTagOf(name: string, tag: Element): boolean {
  * criterion's own order, and the relabel passes write one label per tag in that
  * same order. Shared by the list's row and the dialog's so both resolve a click
  * the same way; the caller supplies which row's tags it is looking in.
+ *
+ * @param tag - The tag element to locate
+ * @param tagsOf - Returns the tags of one field in the row being searched
  */
 export function tagPosition(
   tag: Element,
@@ -484,7 +543,13 @@ function tagText(tag: Element): Node {
   return tag.firstChild as Node;
 }
 
-/** Writes labels into tags, in order, one per tag, under the given mark */
+/**
+ * Writes labels into tags, in order, one per tag, under the given mark.
+ *
+ * @param tags - The tags to re-word
+ * @param labels - The labels to write, in order
+ * @param mark - Data attribute to stamp with each label
+ */
 export function writeTagLabels(
   tags: Element[],
   labels: string[],

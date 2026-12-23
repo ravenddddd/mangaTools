@@ -38,7 +38,11 @@ function noteMissingName(name: string): void {
   );
 }
 
-/** The Font Awesome definition for a stored value, or null when there is none. */
+/**
+ * The Font Awesome definition for a stored value, or null when there is none.
+ *
+ * @param value - The stored slot value
+ */
 export function iconDefinition(value: string): unknown {
   const choice = parseChoice(value);
   if (!choice) return null;
@@ -57,6 +61,8 @@ function slotClassName(className?: string): string {
  *
  * Takes the value rather than a slot, so the editor's preview can draw the draft
  * it is showing without touching what is in force.
+ *
+ * @param props - The component props
  */
 export function IconView(props: { value: string; className?: string }) {
   const value = props.value;
@@ -90,6 +96,8 @@ export function IconView(props: { value: string; className?: string }) {
  * Nothing rather than a placeholder: an empty slot is a choice the reader made,
  * and the call sites are laid out so that a missing icon costs a gap, not a
  * layout.
+ *
+ * @param props - The component props
  */
 export function SlotIcon(props: { slot: IconSlot; className?: string }) {
   const value = settings.icons[props.slot];
@@ -113,6 +121,8 @@ export function SlotIcon(props: { slot: IconSlot; className?: string }) {
  *
  * The class is kept for the stylesheet and the tests: it says which slot this is
  * on the surfaces that draw more than one icon.
+ *
+ * @param props - The component props
  */
 export function MangaIcon(props: { className?: string } = {}) {
   return (
@@ -123,7 +133,11 @@ export function MangaIcon(props: { className?: string } = {}) {
   );
 }
 
-/** The two states of the original text: as written, and translated. */
+/**
+ * The two states of the original text: as written, and translated.
+ *
+ * @param props - The component props
+ */
 export function SteakIcon(props: { raw: boolean }) {
   return (
     <SlotIcon

@@ -26,6 +26,8 @@ interface BulkRow {
  * The bulk editor. The paste box rebuilds the table one way only, preserving page
  * numbers typed by line; edits in the table never rewrite the pasted text. Row
  * validity, the Create count and its disabled state come from the rows on render.
+ *
+ * @param props - Gallery whose chapters are being created
  */
 export function BulkEditor(props: { gallery: ChaptersInHand }) {
   const { gallery } = props;

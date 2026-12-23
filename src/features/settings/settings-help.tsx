@@ -18,6 +18,8 @@ export type HelpExample = "badge" | "mark";
  * The language-table code for a Stash UI locale, for the sample card only. Stash
  * reports regions (`zh-CN`, `ja-JP`) while the table holds canonical languages
  * (`zh-Hans`, `ja`), so try prefixes and map `zh` by region.
+ *
+ * @param uiLocale - Stash's UI locale
  */
 export function sampleLanguageCode(uiLocale: string): string {
   const parts = String(uiLocale || "").split(/[-_]/);
@@ -74,6 +76,8 @@ function loadGridCard(): Promise<void> {
 /**
  * Stash's native GridCard with the plugin's badge and mark, falling back to a
  * lightweight card until the lazy Galleries chunk loads.
+ *
+ * @param props - The component props
  */
 export function HelpExampleCard(props: { highlight: HelpExample }) {
   const intl = useIntl();
@@ -197,6 +201,8 @@ const HOVER_DELAY = 200;
  * A "?" help button that opens an example popover in an Overlay portalled to
  * `document.body`. Hover uses a short delay so the pointer can move into the
  * panel; the example itself is `aria-hidden`.
+ *
+ * @param props - The component props
  */
 export function HelpIcon(props: { text: string; example: HelpExample }) {
   const api = requirePluginApi();

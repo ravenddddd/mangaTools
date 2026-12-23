@@ -20,6 +20,8 @@ import type { MangaToolsUsualLanguage } from "@/core/plugin-api";
  * A regional flag, drawn with the flag-icons CSS Stash loads globally.
  *
  * CSS rather than emoji: Windows' emoji font has no flag glyphs.
+ *
+ * @param props - Regional flag code and optional extra class name
  */
 export function Flag(props: { flag: string; className?: string }) {
   return (
@@ -36,6 +38,9 @@ export function Flag(props: { flag: string; className?: string }) {
  *
  * Returns null for every other value, when flags are off, or when the glyph is
  * unavailable — callers use the null check to decide whether a mark was drawn.
+ *
+ * @param code - Language code to mark
+ * @param className - Optional extra class name for the icon
  */
 export function noLanguageMark(
   code: string,
@@ -61,6 +66,9 @@ export function noLanguageMark(
  *
  * A plain function so callers can check its result and the help panel can draw
  * the same badge without another component boundary.
+ *
+ * @param info - Described language value to draw
+ * @param className - Optional extra class name for the badge
  */
 export function languageChip(info: MangaToolsDescription, className?: string) {
   const extra = className ? " " + className : "";
@@ -93,7 +101,11 @@ export function languageChip(info: MangaToolsDescription, className?: string) {
   );
 }
 
-/** A language dropdown option: flag or no-language mark, then the localised name. */
+/**
+ * A language dropdown option: flag or no-language mark, then the localised name.
+ *
+ * @param option - Language option to format
+ */
 export function formatLanguageOption(option: MangaToolsOption) {
   return (
     <span className="manga-tools-option">
@@ -111,14 +123,22 @@ function isLanguageEnabled(code: string): boolean {
   return !settings.enabledLanguages || settings.enabledLanguages.has(code);
 }
 
-/** The language options a dropdown may offer under the enabled-languages setting. */
+/**
+ * The language options a dropdown may offer under the enabled-languages setting.
+ *
+ * @param locale - Locale used for the option labels
+ */
 export function enabledLanguageOptions(locale: string): MangaToolsOption[] {
   return languageOptions(locale).filter((option) =>
     isLanguageEnabled(option.value)
   );
 }
 
-/** The select option for an already-described language. */
+/**
+ * The select option for an already-described language.
+ *
+ * @param description - Described language value
+ */
 export function languageOptionFor(
   description: MangaToolsDescription
 ): MangaToolsOption {
@@ -129,7 +149,12 @@ export function languageOptionFor(
   };
 }
 
-/** A group's usual language, when offering it is allowed and new. */
+/**
+ * A group's usual language, when offering it is allowed and new.
+ *
+ * @param usual - Usual language recorded for the group
+ * @param currentCode - Language code already on the gallery
+ */
 export function offeredUsualLanguage(
   usual: MangaToolsUsualLanguage | null | undefined,
   currentCode?: string
@@ -140,7 +165,12 @@ export function offeredUsualLanguage(
   return usual;
 }
 
-/** The wording for the suggested-language chip. */
+/**
+ * The wording for the suggested-language chip.
+ *
+ * @param name - Suggested language name
+ * @param count - Number of galleries carrying that language
+ */
 export function suggestedLanguageTitle(name: string, count: number): string {
   return `${t("mangaTools.fields.translationGroup.fill")} ${name} — ${t("mangaTools.fields.translationGroup.suggestedLanguage")} (${count})`;
 }

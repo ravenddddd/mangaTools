@@ -54,7 +54,11 @@ export const ICON_SUGGESTIONS: { [slot in IconSlot]: string[] } = {
   uncensored: ["regular:square", "face-smile", "chess-pawn"],
 };
 
-/** Whether a slot's value is an uploaded SVG rather than a Font Awesome name. */
+/**
+ * Whether a slot's value is an uploaded SVG rather than a Font Awesome name.
+ *
+ * @param value - Stored icon slot value
+ */
 export function isUpload(value: string): boolean {
   return value.startsWith("data:image/");
 }
@@ -67,6 +71,8 @@ export function isUpload(value: string): boolean {
  * reader typed, and the lookup normalises it here. Dashes become capitals, a
  * leading `fa` is dropped and put back, and the first letter is capitalised, which
  * is the whole of the difference between the two spellings.
+ *
+ * @param raw - Font Awesome name in either spelling
  */
 export function exportName(raw: string): string {
   let text = String(raw || "").trim();
@@ -86,6 +92,8 @@ export function exportName(raw: string): string {
  * A Font Awesome name and its style (`solid` by default; a `solid:` or `regular:`
  * prefix picks the style explicitly), or null for anything else. Brands are not
  * accepted: the plugin draws marks, not logos.
+ *
+ * @param value - Stored icon slot value
  */
 export function parseChoice(value: string): {
   /** Font Awesome style the name is drawn from */
@@ -113,6 +121,8 @@ export function parseChoice(value: string): {
  * Absent or unreadable reads as the defaults — the same reading every other
  * setting gives a value this build does not know. A slot the string does not
  * mention keeps its default too; only a written `""` means "nothing".
+ *
+ * @param raw - Stored settings value, expected to be a JSON string
  */
 export function iconsFromJson(raw: unknown): IconChoices {
   const icons: IconChoices = { ...DEFAULT_ICONS };
@@ -136,7 +146,11 @@ export function iconsFromJson(raw: unknown): IconChoices {
   return icons;
 }
 
-/** The settings value: every slot written, so `""` survives the round trip. */
+/**
+ * The settings value: every slot written, so `""` survives the round trip.
+ *
+ * @param icons - Icon value per slot
+ */
 export function iconsToJson(icons: IconChoices): string {
   const out: { [key: string]: string } = {};
   for (const slot of ICON_SLOTS) out[slot] = icons[slot] || "";

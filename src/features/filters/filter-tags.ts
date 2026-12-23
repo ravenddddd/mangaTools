@@ -61,6 +61,9 @@ function listTagsOf(name: string): Element[] {
  * Rewriting the DOM in a layout effect repairs it before paint. React leaves the
  * text alone while its own label is unchanged, and a changed label is repaired in
  * the same commit.
+ *
+ * @param fieldKey - The tagged field's key.
+ * @param labels - The labels to write, one per tag in condition order.
  */
 export function relabelListTags(fieldKey: string, labels: string[]): void {
   const field = taggedFieldByKey(fieldKey);
@@ -68,7 +71,10 @@ export function relabelListTags(fieldKey: string, labels: string[]): void {
   writeTagLabels(listTagsOf(field.name), labels, field.mark);
 }
 
-/** Re-words every field's tags in the list's row in one DOM scan */
+/** Re-words every field's tags in the list's row in one DOM scan
+ *
+ * @param filter - The applied filter model the labels are derived from.
+ */
 export function relabelAllListTags(filter: MangaToolsFilterModel): void {
   const buckets = new Map<string, Element[]>();
   const all = document.querySelectorAll(TAG_SELECTOR);
@@ -94,6 +100,8 @@ export function relabelAllListTags(filter: MangaToolsFilterModel): void {
 /**
  * Repairs Stash's filter criterion and list tags for every field, independent
  * of which sidebar sections are shown. Hidden fields still have tags and cards.
+ *
+ * @param props - The component props, carrying the applied filter model.
  */
 export function FilterRepairs(props: { filter: MangaToolsFilterModel }) {
   React.useLayoutEffect(() => {
@@ -116,6 +124,8 @@ export function FilterRepairs(props: { filter: MangaToolsFilterModel }) {
  * handler at the root sees it — and the single condition is removed by replacing
  * the URL, the same route the sidebar's changes take. The dialog's row is left
  * alone: Stash there already removes by index.
+ *
+ * @param props - The component props, carrying the applied filter model.
  */
 export function ListTagRemoval(props: { filter: MangaToolsFilterModel }) {
   const history = PluginApi.libraries.ReactRouterDOM.useHistory();

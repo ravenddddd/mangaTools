@@ -14,7 +14,11 @@ import {
   type Shop,
 } from "./shop-model";
 
-/** A draft nobody else holds: the dialog edits this, and Cancel throws it away. */
+/**
+ * A draft nobody else holds: the dialog edits this, and Cancel throws it away.
+ *
+ * @param shops - The configured shops to copy
+ */
 export function draftOf(shops: Shop[]): Shop[] {
   return shops.map((shop) => ({
     name: shop.name,
@@ -36,7 +40,13 @@ export interface RowIssues {
   regexAt: string[];
 }
 
-/** The messages one row would show, all of them — what is *displayed* is gated. */
+/**
+ * The messages one row would show, all of them — what is *displayed* is gated.
+ *
+ * @param shops - Every draft shop, for duplicate and overlap checks
+ * @param index - The row being validated
+ * @param locale - The locale to translate the messages into
+ */
 export function issuesOf(
   shops: Shop[],
   index: number,
@@ -86,7 +96,11 @@ export function issuesOf(
   return issues;
 }
 
-/** Whether a draft row has any validation message. */
+/**
+ * Whether a draft row has any validation message.
+ *
+ * @param issues - The row's messages, as returned by issuesOf
+ */
 export function rowHasIssues(issues: RowIssues): boolean {
   return (
     issues.name !== "" ||
@@ -113,7 +127,11 @@ export function nextRowId(): string {
   return "shop-" + rowSeq;
 }
 
-/** A draft row holding a copy of `shop`, so the list can be edited safely. */
+/**
+ * A draft row holding a copy of `shop`, so the list can be edited safely.
+ *
+ * @param shop - The shop to copy into the new row
+ */
 export function rowOf(shop: Shop): DraftRow {
   return { id: nextRowId(), shop: draftOf([shop])[0] };
 }

@@ -37,6 +37,9 @@ const CARD_TYPES = new Set(DIALOG_FIELDS.map(fieldType));
  * holds rather than part of the row that reports the filter. So are the tags
  * this plugin draws: they must stay visible when Stash's step aside, and in an
  * English UI they look enough like Stash's to be mistaken for them.
+ *
+ * @param dialog - The edit-filter dialog element
+ * @returns The row's tags, excluding card pills and this plugin's own tags
  */
 export function dialogRowTags(dialog: Element): HTMLElement[] {
   const all = dialog.querySelectorAll(TAG_SELECTOR);
@@ -88,7 +91,12 @@ function hostIn(
   return host;
 }
 
-/** Mount points for open card bodies and card-title marks, by card type */
+/**
+ * Mount points for open card bodies and card-title marks, by card type.
+ *
+ * @param dialog - The edit-filter dialog element
+ * @returns The host and mark mount points keyed by card type
+ */
 export function dialogMounts(dialog: Element): {
   /** Open card body mount points, by card type */
   hosts: { [type: string]: Element };
@@ -150,6 +158,9 @@ function stashDialogTagsRow(
  * Stash renders its row only while the dialog holds at least one criterion, and
  * a dialog whose filter is empty has none: a value picked in that state would
  * then have nowhere to be shown, which is the case this exists for.
+ *
+ * @param dialog - The edit-filter dialog element
+ * @returns Stash's tag row, the plugin's fallback row, or null without a dialog
  */
 export function dialogTagsRow(
   dialog: Element | null = document.querySelector(".edit-filter-dialog")
@@ -208,6 +219,10 @@ export function dropFallbackRow(): void {
  *
  * Hidden rather than removed: it is Stash's element, React is entitled to
  * re-render it, and one it still owns is one it will not miss.
+ *
+ * @param name - Name the surfaces know the field by
+ * @param labels - One label per tag, or null to hide the tag
+ * @param tags - The field's tags in the row, found from the dialog by default
  */
 export function manageDialogFieldTags(
   name: string,
@@ -237,6 +252,9 @@ export function manageDialogFieldTags(
  *
  * Only the ✗: the tag's label is Stash's way into the card, and clicking it
  * changes nothing.
+ *
+ * @param target - The clicked element to inspect
+ * @returns The tag's field and position, or null when it is not a remove button
  */
 export function tagRemoveTarget(target: Element | null): {
   /** Name the surfaces know the tag's field by */
@@ -257,7 +275,12 @@ export function tagRemoveTarget(target: Element | null): {
   return position ? { name: position.name, index: position.index } : null;
 }
 
-/** Was the ✗ of one of our tags in the dialog's row what was clicked? */
+/**
+ * Was the ✗ of one of our tags in the dialog's row what was clicked?
+ *
+ * @param target - The clicked element to inspect
+ * @returns True when the click was on a tag's remove button
+ */
 export function clickedTagRemove(target: Element | null): boolean {
   return tagRemoveTarget(target) !== null;
 }
@@ -272,6 +295,8 @@ export function clickedTagRemove(target: Element | null): boolean {
  *
  * It is not clickable, unlike Stash's. There is nowhere for it to go: it only
  * appears while the dialog is open, with the card right beside it.
+ *
+ * @param props - The tag's label and its remove callback
  */
 export function EmptyTag(props: { label: string; onRemove: () => void }) {
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};

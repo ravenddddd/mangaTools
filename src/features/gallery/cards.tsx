@@ -29,7 +29,10 @@ import { MangaIcon } from "@/features/icons/icons";
 import { settings } from "@/core/settings";
 import { describe } from "@/core/languages";
 
-/** Reads the in-memory store only; issues no requests. */
+/** Reads the in-memory store only; issues no requests.
+ *
+ * @param props - The component props, carrying the gallery id.
+ */
 export function LanguageBadge(props: { galleryId: string }) {
   const locale = useI18nLocale();
 
@@ -112,6 +115,9 @@ function injectMark(node: ReactNode, mark: ReactElement): ReactNode | null {
 /**
  * Adds the mark to Stash's popover row, or synthesizes one with Stash's own
  * classes and `role="group"` when the card has no popovers at all.
+ *
+ * @param result - The card's rendered result to append the mark to.
+ * @param galleryId - The id of the gallery the card shows.
  */
 export function withMangaPopoverMark(
   result: ReactNode,

@@ -28,6 +28,8 @@ import type { RowIssues } from "./shop-draft";
  * between the two kinds of entry. A built-in that cannot be added (its name or a
  * domain is in use) is a disabled row rather than a hidden one: the list is
  * finite and fixed, and a row that disappears would say nothing about why.
+ *
+ * @param props - The component props, with the add and eligibility callbacks.
  */
 export function AddShopMenu(props: {
   onAdd: (shop: Shop) => void;
@@ -116,7 +118,10 @@ const ICON_ERROR_KEY: { [failure in IconFailure]: string } = {
   upload: "mangaTools.shopLinks.icon.uploadFailed",
 };
 
-/** The expanded form of one shop, in Stash's own form layout. */
+/** The expanded form of one shop, in Stash's own form layout.
+ *
+ * @param props - The component props, with the shop, issues and change handlers.
+ */
 export function ShopForm(props: {
   shop: Shop;
   issues: RowIssues;

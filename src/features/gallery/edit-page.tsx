@@ -108,6 +108,8 @@ let originalGroupTaken: { galleryId: string; group: string } | null = null;
  *
  * The structure mirrors Stash's renderField (utils/form.tsx) — see
  * readNativeFieldClasses for how the column widths are matched.
+ *
+ * @param props - Current custom-field values and the change handler
  */
 export function MangaFieldBlock(props: {
   values?: CustomFieldsMap;

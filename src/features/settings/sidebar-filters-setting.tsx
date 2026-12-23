@@ -27,6 +27,8 @@ import { MultiSelectSetting } from "./settings-controls";
  * Which of the plugin's filters the gallery sidebar offers. Only filters whose
  * fields are on are listed; changing the selection writes hidden filters back
  * as ticked so they return enabled when their field is turned back on.
+ *
+ * @param props - Component props, carrying the settings persist callback
  */
 export function SidebarFiltersSetting(props: {
   persist: (patch: SettingsPatch) => void;

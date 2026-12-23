@@ -19,6 +19,10 @@ const listeners: ((
  *
  * Nothing is announced for a write that failed. Callers decide how to report
  * the failure; the Chapters tab shows a toast and logs the error.
+ *
+ * @param galleryId - The gallery whose chapters are written
+ * @param next - The chapters to store
+ * @param pages - The gallery's pages, used to serialize page ranges
  */
 export function writeChapters(
   galleryId: string,
@@ -35,6 +39,8 @@ export function writeChapters(
 /**
  * Subscribes to chapter changes for a gallery, returning an unsubscribe function.
  * The written list is passed directly so listeners need no follow-up fetch.
+ *
+ * @param fn - The listener called with the gallery id and written chapters
  */
 export function watchChapters(
   fn: (galleryId: string, chapters: MangaReaderChapter[]) => void

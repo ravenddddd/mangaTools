@@ -39,6 +39,9 @@ export type MangaToolsGroupOption = {
  *
  * Options carry everything drawn here because react-select calls this during
  * render, where hooks cannot be used.
+ *
+ * @param option - The group option to format
+ * @param meta - react-select state, whose context tells the menu from the value box
  */
 export function formatGroupOption(
   option: MangaToolsGroupOption,
@@ -68,6 +71,8 @@ export function formatGroupOption(
 /**
  * Builds the group menu: a create entry for new text, then known groups with
  * the ones matching the agreed language first.
+ *
+ * @param params - The known groups, current text, usual languages, language and locale
  */
 export function buildGroupOptions(params: {
   known: string[];

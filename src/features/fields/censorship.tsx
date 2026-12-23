@@ -15,7 +15,11 @@ import { SlotIcon } from "@/features/icons/icons";
 import type { MangaToolsOption } from "@/core/plugin-api";
 import { CENSORSHIP_VALUES, normalizeCensorship } from "@/core/censorship";
 
-/** The state's slot icon, or nothing for an unrecognised value. */
+/**
+ * The state's slot icon, or nothing for an unrecognised value.
+ *
+ * @param props - The component props
+ */
 export function CensorshipIcon(props: { value: string }) {
   const value = normalizeCensorship(props.value);
   return value ? (
@@ -23,7 +27,11 @@ export function CensorshipIcon(props: { value: string }) {
   ) : null;
 }
 
-/** The plugin's own word for a state, for a tooltip or a label. */
+/**
+ * The plugin's own word for a state, for a tooltip or a label.
+ *
+ * @param value - The stored censorship value
+ */
 export const censorshipLabel = (value: string): string => {
   const normalized = normalizeCensorship(value);
   if (normalized === "censored")
@@ -42,7 +50,11 @@ export function censorshipOptions(): MangaToolsOption[] {
   }));
 }
 
-/** A censorship dropdown option: slot icon then localised name. */
+/**
+ * A censorship dropdown option: slot icon then localised name.
+ *
+ * @param option - The option to render
+ */
 export function formatCensorshipOption(option: {
   value: string;
   label: string;

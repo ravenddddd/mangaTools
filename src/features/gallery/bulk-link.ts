@@ -51,6 +51,8 @@ const PluginApi = requirePluginApi();
  * notifying subscribers there would set state on a component while a different
  * one is rendering. Nothing needs it either — the selection cannot change while
  * the modal is open.
+ *
+ * @param selectedIds - The selected gallery ids passed to GalleryList
  */
 export function captureSelection(selectedIds: unknown): void {
   const next: string[] = [];

@@ -33,6 +33,8 @@ const FoldContext = React.createContext<FoldContextValue | null>(null);
  * Remembers each switch's fold state for as long as the settings page is open.
  * Every switch starts folded, and a collapsed parent unmounts its child
  * switches, so remembered choices must survive until the page unmounts.
+ *
+ * @param props - The component props, with the rows to wrap
  */
 export function SettingFoldProvider(props: { children: ReactNode }) {
   const [opened, setOpenedState] = React.useState(() => new Set<string>());
@@ -63,7 +65,11 @@ export function SettingFoldProvider(props: { children: ReactNode }) {
   );
 }
 
-/** A muted note under a setting's description; its icon is decorative. */
+/**
+ * A muted note under a setting's description; its icon is decorative.
+ *
+ * @param props - The note's content
+ */
 export function SettingNote(props: { children: ReactNode }) {
   return (
     <span className="d-block text-muted mt-1">
@@ -143,7 +149,11 @@ function FoldRows(props: { fold: Fold; open: boolean; children?: ReactNode }) {
   );
 }
 
-/** One on/off setting, in Stash's `.setting` row layout. */
+/**
+ * One on/off setting, in Stash's `.setting` row layout.
+ *
+ * @param props - The switch row's id, text, value, change handler and optional extras
+ */
 export function BooleanSetting(props: {
   id: string;
   heading: string;
@@ -196,6 +206,8 @@ export function BooleanSetting(props: {
 /**
  * A plain row that folds the rows under it. Like a switch's children, the
  * rows start folded and the caret toggles them.
+ *
+ * @param props - The group's id, heading and folded rows
  */
 export function SettingGroup(props: {
   id: string;
@@ -225,6 +237,8 @@ export function SettingGroup(props: {
 /**
  * One single-choice setting: a `<select>` using Stash's `input-control` class,
  * matching the controls on Stash's own settings page.
+ *
+ * @param props - The select row's id, text, value, options and change handler
  */
 export function SelectSetting(props: {
   id: string;
@@ -263,7 +277,11 @@ export function SelectSetting(props: {
   );
 }
 
-/** One multi-choice setting over Stash's react-select. */
+/**
+ * One multi-choice setting over Stash's react-select.
+ *
+ * @param props - The multi-select row's text, value, options and change handler
+ */
 export function MultiSelectSetting(props: {
   inputId?: string;
   heading: string;
@@ -307,6 +325,8 @@ export function MultiSelectSetting(props: {
  * their values while hidden, and the caret folds them while the switch stays
  * on. They are siblings rather than `.setting-group`, so every row stays flush
  * with the switch row.
+ *
+ * @param props - The switch row's id, text, value, change handler and folded children
  */
 export function SettingSwitch(props: {
   id: string;
@@ -354,6 +374,8 @@ export function SettingSwitch(props: {
 /**
  * One section of the page: an `h1` heading and a `.card` of rows, matching
  * Stash's settings sections. `.mk-settings-page` styles it in `settings.css`.
+ *
+ * @param props - The section's heading and rows
  */
 export function SettingSection(props: {
   heading: string;

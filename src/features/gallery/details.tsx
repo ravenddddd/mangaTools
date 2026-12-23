@@ -36,6 +36,8 @@ import { describe, isNoLanguage } from "@/core/languages";
  * the same way the rest of the plugin keeps an unset value quiet. With no value
  * at all the whole panel is dropped, since a fold whose only content is its own
  * heading is not worth a line.
+ *
+ * @param props - The gallery's custom fields and its id
  */
 export function MangaDetailsPanel(props: {
   values: CustomFieldsMap;

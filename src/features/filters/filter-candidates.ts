@@ -145,7 +145,12 @@ function candidateKey(fieldKey: string): string {
   return key && isFilterFieldKey(key) ? key : "";
 }
 
-/** The values a field takes among the galleries a query returned */
+/**
+ * The values a field takes among the galleries a query returned
+ *
+ * @param fieldKey - The sidebar field key whose values are collected
+ * @param galleries - The galleries a query returned
+ */
 export function candidateValues(
   fieldKey: string,
   galleries: CandidateGallery[]
@@ -181,6 +186,10 @@ export function candidateValues(
  * `active` is the section's open state. The result stays null until the first
  * query answers, then keeps the previous narrowed values while a new scope or
  * refresh loads, so the options do not fall back to the unrestricted list.
+ *
+ * @param filter - The current filter model
+ * @param fieldKey - The sidebar field key whose values are offered
+ * @param active - Whether the section is open
  */
 export function useFieldCandidates(
   filter: MangaToolsFilterModel,

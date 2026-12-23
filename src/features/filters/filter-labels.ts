@@ -147,7 +147,11 @@ function modifierWord(modifier: string): string | null {
   return null;
 }
 
-/** The label for a valued field's (Any)/(None) modifier. */
+/**
+ * The label for a valued field's (Any)/(None) modifier.
+ *
+ * @param modifier - Which modifier label to return.
+ */
 export function modifierValueLabel(modifier: "any" | "none"): string {
   if (modifier === "any") return t("native.criterion_modifier_values.any");
   return t("native.criterion_modifier_values.none");
@@ -217,6 +221,8 @@ function presenceConditionLabel(
  * naming a field this plugin does not own, or a modifier it has no wording for,
  * so a hand-built condition keeps Stash's wording rather than being given one
  * that would say something else.
+ *
+ * @param condition - The custom-field condition to label.
  */
 export function conditionLabel(
   condition: MangaToolsCustomFieldCondition
@@ -245,6 +251,9 @@ export function conditionLabel(
  * wording on its tag, and requiring the criterion to hold nothing but this field
  * (which is what isLanguageCriterion asks, for adoption) would leave every tag
  * as Stash drew it the moment two fields were set at once.
+ *
+ * @param filter - The Stash filter model to read the conditions from.
+ * @param fieldKey - The stored key of the field whose tags are worded.
  */
 export function fieldTagLabels(
   filter: MangaToolsFilterModel,

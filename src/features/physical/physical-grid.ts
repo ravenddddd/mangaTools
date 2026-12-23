@@ -126,7 +126,11 @@ export function forgetPhysicalGrids(): void {
 
 watchImageLists(forgetPhysicalGrids);
 
-/** Runs `fn` whenever the file lists are forgotten; returns the way to stop. */
+/**
+ * Runs `fn` whenever the file lists are forgotten; returns the way to stop.
+ *
+ * @param fn - Listener called after every invalidation.
+ */
 export function watchPhysicalGrids(fn: () => void): () => void {
   listeners.add(fn);
 
@@ -150,6 +154,11 @@ const GRID_CACHE_LIMIT = 8;
  *
  * Exported for the unit tests: the cap is otherwise invisible from
  * outside the module, and a cache with no cap is a leak no assertion would catch.
+ *
+ * @param into - The cache map to record the grid in.
+ * @param galleryId - The gallery the grid belongs to.
+ * @param grid - The grid value to cache.
+ * @param limit - Maximum number of entries kept in the map.
  */
 export function rememberPhysicalGrid<T>(
   into: Map<string, T>,
@@ -173,6 +182,9 @@ export function rememberPhysicalGrid<T>(
  * against every other section's; a seeded grid lets the list render expanded on
  * its first pass, which is what the count line's assertions need. `load` is what
  * fills this cache in a browser.
+ *
+ * @param galleryId - The gallery the grid belongs to.
+ * @param grid - The file list to cache for the gallery.
  */
 export function primePhysicalGrid(
   galleryId: string,
@@ -311,6 +323,10 @@ function useImageCards(
  * and the **last page takes the remainder**. Stash's count is the ceiling
  * (`useEnsureValidPage` clamps higher pages away), and the files cap it, since a
  * page they cannot fill would be empty.
+ *
+ * @param imagePages - Stash's own deduplicated page count.
+ * @param userPerPage - The page size chosen for the reader.
+ * @param fileCount - The number of physical files in the gallery.
  */
 export function physicalPagePlan(
   imagePages: number,
@@ -328,7 +344,13 @@ export function physicalPagePlan(
   return { pages: Math.min(stashed, fillable), perPage };
 }
 
-/** The `totalItems` that gives Stash's pagination the physical plan's page count */
+/**
+ * The `totalItems` that gives Stash's pagination the physical plan's page count
+ *
+ * @param totalItems - Stash's deduplicated item total.
+ * @param itemsPerPage - Stash's page size.
+ * @param fileCount - The number of physical files in the gallery.
+ */
 export function physicalPaginationTotal(
   totalItems: number,
   itemsPerPage: number,
@@ -349,6 +371,11 @@ export function physicalPaginationTotal(
  * file total in place of the deduplicated one. Kept beside the plan because the
  * two have to agree: a page the plan clamps to must not report another page's
  * range, and the last page takes the whole remainder, so its M is the file total.
+ *
+ * @param page - The one-based page number shown.
+ * @param perPage - Files held by each page except the last.
+ * @param total - The total number of physical files.
+ * @param pages - The total number of pages in the plan.
  */
 export function physicalIndexRange(
   page: number,
@@ -375,6 +402,12 @@ export function physicalIndexRange(
  * `formatNumber` is react-intl's own formatter, which the interface did not need
  * until this line: the plugin's catalogs are plain lookups with no number
  * formatting.
+ *
+ * @param intl - The plugin's intl object used to format numbers.
+ * @param page - The one-based page number shown.
+ * @param perPage - Files held by each page except the last.
+ * @param total - The total number of physical files.
+ * @param pages - The total number of pages in the plan.
  */
 export function physicalIndexText(
   intl: MangaToolsIntl,
@@ -441,6 +474,8 @@ function writeIndexText(span: Element, text: string): void {
  * change (this module only ever writes after the commit), so a text that is not
  * the one written here is Stash's current answer and becomes the new one to go
  * back to.
+ *
+ * @param text - The physical "N-M of T" line to write.
  */
 export function rewritePhysicalIndex(text: string): boolean {
   const span = document.querySelector(INDEX_SELECTOR);
@@ -615,7 +650,13 @@ export interface PhysicalPage {
   realImages: RealImage[];
   /** Selection ids: the selected images' ids plus the occurrence ids shown for them. */
   selectedIds: Set<string>;
-  /** Called when a physical image selection changes. */
+  /**
+   * Called when a physical image selection changes.
+   *
+   * @param id - The real image id whose selection changed.
+   * @param selected - Whether the image is now selected.
+   * @param shiftKey - Whether shift was held, for range selection.
+   */
   onSelectChange?: (id: string, selected: boolean, shiftKey: boolean) => void;
   /** Every file in the gallery — the pagination's total */
   total: number;
@@ -671,6 +712,10 @@ function physicalPageImageIds(
  * Returns the page's own data rather than a merged props object. The patch memoizes
  * this, and a merged object would carry every other prop — including ones whose
  * identity changes every render — back into `ImageList`.
+ *
+ * @param props - The props Stash handed the `ImageList` component.
+ * @param grid - The gallery's physical file list.
+ * @param cards - Card metadata keyed by image id for the current page.
  */
 export function expandPhysicalPage(
   props: ImageListProps,

@@ -14,6 +14,8 @@ import type { ChaptersInHand } from "./store";
 /**
  * Shows the page a number points at: hovering previews it, clicking opens the
  * lightbox there. The image loads only once the pointer reaches the button.
+ *
+ * @param props - The component props, with the chapter list and the page value.
  */
 export function PagePreview(props: { gallery: ChaptersInHand; value: string }) {
   const [preview, setPreview] = React.useState<string | null>(null);

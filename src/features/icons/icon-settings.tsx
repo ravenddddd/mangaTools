@@ -230,7 +230,11 @@ function IconLine(props: {
   );
 }
 
-/** The dialog itself: three blocks, five rows, save on the footer. */
+/**
+ * The dialog itself: three blocks, five rows, save on the footer.
+ *
+ * @param props - The close and save callbacks for the dialog.
+ */
 export function IconsDialog(props: {
   onClose: () => void;
   onSave: (icons: IconChoices) => void;
@@ -340,7 +344,11 @@ export function IconsDialog(props: {
   );
 }
 
-/** The settings row that opens the dialog. */
+/**
+ * The settings row that opens the dialog.
+ *
+ * @param props - The callback that persists settings changes.
+ */
 export function IconsSetting(props: {
   persist: (patch: SettingsPatch) => void;
 }) {

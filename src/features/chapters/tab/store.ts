@@ -72,7 +72,11 @@ const EMPTY_STATE: ChaptersTabState = {
   bulk: false,
 };
 
-/** Whether one of the editors is on top of the rows */
+/**
+ * Whether one of the editors is on top of the rows
+ *
+ * @param state - Tab state with form and bulk flags
+ */
 export function editorsOpen(state: { form: unknown; bulk: boolean }): boolean {
   return state.bulk || state.form !== null;
 }

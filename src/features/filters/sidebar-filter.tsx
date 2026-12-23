@@ -141,7 +141,11 @@ function isTouchDevice(): boolean {
  */
 let sidebarFilter: MangaToolsFilterModel | null = null;
 
-/** Set by the entry file, once per render of the gallery list. See above. */
+/**
+ * Set by the entry file, once per render of the gallery list. See above.
+ *
+ * @param filter - Filter model from the gallery list, or null to clear it
+ */
 export function publishSidebarFilter(
   filter: MangaToolsFilterModel | null
 ): void {
@@ -585,6 +589,8 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
  * the entry file from `FilteredGalleryList`'s output, since the container is
  * handed nothing but children — and reports changes by rewriting the URL, which
  * is the route in (see applyLanguage).
+ *
+ * @param props - Section props carrying the filter model
  */
 export function SidebarLanguageFilter(props: {
   filter: MangaToolsFilterModel;
@@ -601,6 +607,8 @@ export function SidebarLanguageFilter(props: {
  *
  * No search box — two values need none — and a chess piece where the others draw
  * a flag. See censorshipOptions and censorshipLeading.
+ *
+ * @param props - Section props carrying the filter model
  */
 export function SidebarCensorshipFilter(props: {
   filter: MangaToolsFilterModel;
@@ -736,6 +744,8 @@ const PRESENCE_SECTIONS: {
  *
  * Two values, one of which may be chosen. The mark is a presence, so "marked"
  * is NOT_NULL and "unmarked" is IS_NULL.
+ *
+ * @param props - Section props carrying the filter model
  */
 export function SidebarMangaFilter(props: { filter: MangaToolsFilterModel }) {
   return usePresenceSection({
@@ -752,6 +762,8 @@ export function SidebarMangaFilter(props: { filter: MangaToolsFilterModel }) {
  * what the heading and the tag say; a filter whose words differed from the button
  * that sets the same thing would be two vocabularies for one field. The values
  * stay Stash's own two, as the shell says.
+ *
+ * @param props - Section props carrying the filter model
  */
 export function SidebarOriginalFilter(props: {
   filter: MangaToolsFilterModel;
@@ -769,6 +781,8 @@ export function SidebarOriginalFilter(props: {
  * A group is free text nobody curates, and that is what makes it different: it is
  * offered only while some gallery carries it, and a name the filter holds keeps
  * its row regardless — see translationGroupOptions.
+ *
+ * @param props - Section props carrying the filter model
  */
 export function SidebarTranslationGroupFilter(props: {
   filter: MangaToolsFilterModel;

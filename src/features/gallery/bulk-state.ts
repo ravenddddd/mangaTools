@@ -58,7 +58,11 @@ export function notifyBulk(): void {
   });
 }
 
-/** Subscribes to pending bulk state changes; returns the undo. */
+/**
+ * Subscribes to pending bulk state changes; returns the undo.
+ *
+ * @param listener - Called whenever the pending bulk state changes
+ */
 export function subscribeBulk(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -76,7 +80,11 @@ export function resetBulkPending(): void {
   Object.assign(bulkState, EMPTY_PENDING);
 }
 
-/** Whether the language, censorship, group and original rows apply. */
+/**
+ * Whether the language, censorship, group and original rows apply.
+ *
+ * @param aggregate - Current mark state shared by the selected galleries
+ */
 export function bulkFieldsActive(aggregate: "all" | "none" | "mixed"): boolean {
   return (
     bulkState.manga === "mark" ||
