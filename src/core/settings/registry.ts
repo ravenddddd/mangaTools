@@ -34,6 +34,7 @@ export const SETTING_KEYS = Object.keys(registry.keys) as SettingKey[];
  *
  * @param raw - The stored value
  * @param fallback - The value returned when the stored one is absent or unreadable
+ * @returns The parsed boolean, or the fallback
  */
 export function parseFlag(raw: unknown, fallback: boolean): boolean {
   if (raw === null || raw === undefined || raw === "") return fallback;
@@ -53,6 +54,7 @@ export function parseFlag(raw: unknown, fallback: boolean): boolean {
  * The registry default for one key, whatever its type.
  *
  * @param key - Registered setting key
+ * @returns The default declared in the registry, or undefined when there is none
  */
 export function settingDefault(key: SettingKey): unknown {
   return SETTINGS[key].default;
@@ -63,6 +65,7 @@ export function settingDefault(key: SettingKey): unknown {
  *
  * @param settings - The stored settings map
  * @param key - Registered setting key
+ * @returns The stored boolean, falling back to the registry default
  */
 export function settingBool(
   settings: Record<string, unknown> | null | undefined,
@@ -76,6 +79,7 @@ export function settingBool(
  *
  * @param settings - The stored settings map
  * @param key - Registered setting key
+ * @returns The trimmed stored text, or the registry default
  */
 export function settingText(
   settings: Record<string, unknown> | null | undefined,
@@ -92,6 +96,7 @@ export function settingText(
  *
  * @param settings - The stored settings map
  * @param key - Registered setting key
+ * @returns The stored enum value when accepted, otherwise the registry default
  */
 export function settingEnum(
   settings: Record<string, unknown> | null | undefined,

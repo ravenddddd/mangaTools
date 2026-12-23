@@ -16,7 +16,11 @@
 import { lazyGqlDoc, stashClient } from "../client";
 import { PLUGIN_ID } from "../plugin-id";
 
-/** One plugin's settings: the flat map Stash stores for its ID. */
+/**
+ * One plugin's settings: the flat map Stash stores for its ID.
+ *
+ * @returns The stored value for a setting key.
+ */
 export type PluginConfig = { [key: string]: unknown };
 
 const listeners = new Set<() => void>();
@@ -43,7 +47,11 @@ export function subscribePluginSettings(listener: () => void): () => void {
   };
 }
 
-/** The loaded settings map, or null before the first read. */
+/**
+ * The loaded settings map, or null before the first read.
+ *
+ * @returns The cached settings map, or null before the first read.
+ */
 export function pluginSettingsSnapshot(): PluginConfig | null {
   return cache;
 }
@@ -126,6 +134,7 @@ let writeQueue: Promise<void> = Promise.resolve();
  * Merges a patch into the fresh stored map and writes the whole result back.
  *
  * @param patch - Setting keys to add or replace
+ * @returns Resolves once the write has completed.
  */
 export function writePluginSettings(
   patch: Record<string, unknown>
@@ -135,7 +144,11 @@ export function writePluginSettings(
   return next;
 }
 
-/** Resolves when every write has drained (a failed write still drains). */
+/**
+ * Resolves when every write has drained (a failed write still drains).
+ *
+ * @returns Resolves once the write queue has drained.
+ */
 export function settingsWritesSettled(): Promise<void> {
   return writeQueue.then(() => undefined);
 }

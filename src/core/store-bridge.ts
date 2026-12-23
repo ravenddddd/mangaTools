@@ -13,6 +13,7 @@
  * has a defined (empty) answer rather than a module error.
  *
  * @param galleryId - Gallery id to look up, or absent
+ * @returns True when marked manga, false when not, or null while unknown
  */
 export type MarkedLookup = (
   galleryId: string | null | undefined
@@ -34,6 +35,7 @@ export function setMarkedLookup(next: MarkedLookup): void {
  * A gallery's mark, from the tools half's store; unknown while it has not loaded
  *
  * @param galleryId - Gallery id to look up, or absent
+ * @returns True when marked manga, false when not, or null while unknown
  */
 export function markedInStore(
   galleryId: string | null | undefined
@@ -45,6 +47,7 @@ export function markedInStore(
  * Runs `fn` whenever the store refreshes, and returns the way to stop
  *
  * @param fn - Called whenever the store refreshes
+ * @returns A function that removes the listener
  */
 export function watchStore(fn: () => void): () => void {
   watchers.add(fn);

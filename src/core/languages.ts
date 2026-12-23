@@ -50,6 +50,8 @@ import type {
  * common country and that one line can be changed if you disagree. Watch out
  * for the easy mistakes: Vietnam is `vn`, not `vi` (that one is the US Virgin
  * Islands).
+ *
+ * @returns The language entry for the given canonical code
  */
 export const LANGUAGES: { [code: string]: MangaToolsLanguage } = {
   ja: { flag: "jp" },
@@ -95,6 +97,7 @@ export const NO_LANGUAGE = "zxx";
  * no language for the no-language mark and the raw/original rule.
  *
  * @param raw - The stored custom-field value to test.
+ * @returns Whether the value resolves to `zxx`
  */
 export const isNoLanguage = (raw: unknown): boolean =>
   findCanonical(normalize(raw)) === NO_LANGUAGE;
@@ -138,6 +141,7 @@ const collatorCache = new Map<string, Intl.Collator>();
  * user-supplied custom locales, so an unusual tag is not hypothetical.
  *
  * @param locale - The UI locale tag to build the collator for.
+ * @returns A cached collator for the locale, falling back to English for a malformed tag
  */
 export function collatorFor(locale: string): Intl.Collator {
   const cached = collatorCache.get(locale);
@@ -204,6 +208,7 @@ function displayNamesFor(locale: string): MangaToolsDisplayNames | null {
 /** A locale tag's name in its own language, or the tag when unavailable.
  *
  * @param code - The locale tag to name.
+ * @returns The locale's name in its own language, or the tag itself when unavailable
  */
 export function localeName(code: string): string {
   return displayNamesFor(code)?.of(code) || code;
@@ -214,6 +219,7 @@ export function localeName(code: string): string {
  * nothing matches.
  *
  * @param code - The language code to look up.
+ * @returns The canonical code, or "" when nothing matches
  */
 export const findCanonical = (code?: string | null): string => {
   if (!code) return "";
@@ -235,6 +241,7 @@ export const findCanonical = (code?: string | null): string => {
  * your library.
  *
  * @param raw - The stored value to normalise.
+ * @returns The canonical code, the trimmed raw value when unrecognised, or "" when empty
  */
 export const normalize = (raw: unknown): string => {
   if (raw === null || raw === undefined) return "";
@@ -269,6 +276,7 @@ export const normalize = (raw: unknown): string => {
  *
  * @param code - The language code to name.
  * @param locale - The UI locale for the name, or null/undefined for the fallback.
+ * @returns The localised name, or the code when the engine cannot name it
  */
 export const name = (code: unknown, locale?: string | null): string => {
   // Go through normalize rather than findCanonical directly, so that
@@ -317,6 +325,7 @@ export const name = (code: unknown, locale?: string | null): string => {
  *
  * @param raw - The stored custom-field value to describe.
  * @param locale - The UI locale for the name, or null/undefined for the fallback.
+ * @returns The description, or null for an empty value
  */
 export const describe = (
   raw: unknown,
@@ -358,6 +367,7 @@ export const describe = (
  * plain-text label).
  *
  * @param locale - The UI locale to name and order the options by.
+ * @returns The options ordered by displayed name, with the no-language option last
  */
 export const languageOptions = (locale?: string | null): MangaToolsOption[] => {
   const uiLocale = locale || FALLBACK_LOCALE;
@@ -395,6 +405,7 @@ export const languageOptions = (locale?: string | null): MangaToolsOption[] => {
  * and duplicates collapse to one entry.
  *
  * @param raw - The stored setting value.
+ * @returns The canonical codes, or null for an empty/unset value
  */
 export const parseEnabledLanguages = (raw: unknown): Set<string> | null => {
   if (raw === null || raw === undefined) return null;
@@ -421,6 +432,7 @@ export const parseEnabledLanguages = (raw: unknown): Set<string> | null => {
  * ("de,en,ja").
  *
  * @param codes - The enabled canonical language codes.
+ * @returns The comma-separated codes in code order, or "" for an empty set
  */
 export const serializeEnabledLanguages = (codes: Iterable<string>): string =>
   Array.from(codes).sort().join(",");

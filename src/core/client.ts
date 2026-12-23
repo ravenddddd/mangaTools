@@ -19,6 +19,8 @@ function pluginApi() {
  * exists, so the failure is a real one and every caller wants the same thing
  * from it: a log they can grep, and no request. Consolidating it here keeps that
  * log one line rather than four copies that have to stay identical.
+ *
+ * @returns The client, or null when it cannot be obtained
  */
 export function stashClient(): MangaToolsApolloClient | null {
   try {
@@ -47,6 +49,7 @@ export function lazyGqlDoc(text: string): () => unknown {
  * A GraphQL document's operation name, or "" when it cannot be read.
  *
  * @param document - GraphQL document to inspect
+ * @returns The operation name, or "" when none can be read
  */
 export function operationName(document: unknown): string {
   const definitions = (
@@ -68,6 +71,7 @@ export function operationName(document: unknown): string {
  *
  * @param name - Operation name of the mutation
  * @param variables - Mutation variables, checked for a custom-fields or URLs change
+ * @returns True when the mutation should refresh the store
  */
 export function refreshesStoreAfter(
   name: string | null,
@@ -101,6 +105,7 @@ const GRID_INVALIDATING = new Set([
  * affect what the cache holds.
  *
  * @param name - Operation name of the mutation
+ * @returns True when the cached physical grid must be forgotten
  */
 export function forgetsGridAfter(name: string | null): boolean {
   return name !== null && GRID_INVALIDATING.has(name);
@@ -119,6 +124,7 @@ const GALLERY_MEMBERSHIP_MUTATIONS = new Set([
  *
  * @param name - Operation name of the mutation
  * @param input - Mutation input, checked for a gallery list on image updates
+ * @returns True when the mutation can change a gallery's images
  */
 export function changesGalleryImages(
   name: string | null,

@@ -154,6 +154,7 @@ export function clearPreviousPendingFields(galleryId: string): void {
  * @param values - Current form or gallery values
  * @param extra - Additional overrides ahead of pending values
  * @param rememberPrevious - Record prior values for failed-write rollback
+ * @typeParam T - Type of the form or gallery values being updated
  * @returns The updated values and whether anything changed
  */
 export function applyPendingFields<T>(

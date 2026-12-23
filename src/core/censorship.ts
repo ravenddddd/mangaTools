@@ -23,6 +23,7 @@ export type CensorshipValue = (typeof CENSORSHIP_VALUES)[number];
  * read as "not marked" without rewriting the gallery.
  *
  * @param raw - The stored value to normalize.
+ * @returns The canonical value, or "" when unrecognised.
  */
 export const normalizeCensorship = (raw: unknown): CensorshipValue | "" => {
   const s = String(raw ?? "")

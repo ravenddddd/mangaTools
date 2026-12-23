@@ -202,6 +202,7 @@ export function clearPendingChapter(galleryId: string, value: string): void {
  * say which field they mean rather than repeating its name.
  *
  * @param customFields - Gallery custom fields to read from
+ * @returns The stored language code, or the empty string when absent
  */
 export function pickLanguage(customFields: unknown): string {
   return pickField(customFields, FIELD_NAME);
@@ -215,6 +216,7 @@ export function pickLanguage(customFields: unknown): string {
  * rather than being shown or guessed at.
  *
  * @param customFields - Gallery custom fields to read from
+ * @returns The normalized censorship value, or the "not marked" value
  */
 export function censorshipOf(customFields: unknown): string {
   return normalizeCensorship(pickField(customFields, CENSORSHIP_FIELD_NAME));
@@ -715,6 +717,7 @@ let translationGroupsProvider: ((locale?: string) => string[]) | null = null;
  * Test seam for the group list, which otherwise comes from the gallery store
  *
  * @param provider - Group list provider, or null to use the store
+ * @returns When the provider is called, the translation group names for the locale
  */
 export function setTranslationGroupsProvider(
   provider: ((locale?: string) => string[]) | null
@@ -759,6 +762,7 @@ export function translationGroups(locale?: string): string[] {
  * plugin's fallback is used, which is still a collation.
  *
  * @param locale - Locale used for sorting
+ * @returns The known group names sorted in the reader's collation
  */
 export function knownTranslationGroups(locale?: string): string[] {
   const tally = translationGroupTally();
@@ -774,6 +778,7 @@ export function knownTranslationGroups(locale?: string): string[] {
  * the one these options come from. Recomputed per call for the reason above.
  *
  * @param locale - Locale used for sorting
+ * @returns The known group names, most used first
  */
 export function knownTranslationGroupsByUse(locale?: string): string[] {
   const tally = translationGroupTally();
@@ -792,6 +797,7 @@ export function knownTranslationGroupsByUse(locale?: string): string[] {
  *
  * @param names - Group names to sort
  * @param locale - Locale used for sorting
+ * @returns The names sorted in the reader's collation
  */
 export function orderGroupNames(names: string[], locale?: string): string[] {
   const collator = collatorFor(locale || FALLBACK_LOCALE);
@@ -807,6 +813,7 @@ export function orderGroupNames(names: string[], locale?: string): string[] {
  * @param names - Group names to sort
  * @param tally - Usage count per group name
  * @param locale - Locale used for sorting
+ * @returns The names ordered by usage count, ties in the reader's collation
  */
 export function orderGroupNamesByUse(
   names: string[],
@@ -852,6 +859,7 @@ function translationGroupTally(): { [name: string]: number } | null {
  * string was manga to one and not to the other.
  *
  * @param galleryId - Gallery id to check
+ * @returns True when the filled store holds the gallery
  */
 export function storedIsManga(galleryId: string): boolean {
   // `?? false` is the null store: something it cannot answer is not a yes.
@@ -866,6 +874,7 @@ export function storedIsManga(galleryId: string): boolean {
  * from it.
  *
  * @param galleryId - Gallery id whose links are read
+ * @returns The gallery's URLs, or an empty list when unknown
  */
 export function storedUrls(galleryId: string | null | undefined): string[] {
   return galleryId ? galleryUrls?.get(String(galleryId)) || [] : [];
@@ -883,6 +892,7 @@ export function storedUrls(galleryId: string | null | undefined): string[] {
  * on in the second before the answer arrives.
  *
  * @param galleryId - Gallery id to look up, or absent
+ * @returns True or false once the store has answered, or null before that or without an id
  */
 export const markedInStore = (
   galleryId: string | null | undefined

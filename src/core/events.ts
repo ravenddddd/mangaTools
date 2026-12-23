@@ -42,7 +42,11 @@ export function subscribe(fn: () => void): () => void {
   };
 }
 
-/** Subscribes to global state (data or route) and re-renders on change. */
+/**
+ * Subscribes to global state (data or route) and re-renders on change.
+ *
+ * @returns The current version counter, incremented on each change
+ */
 export function useGlobalVersion(): number {
   const state = React.useState(0);
   const version = state[0];

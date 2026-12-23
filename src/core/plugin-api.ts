@@ -43,6 +43,7 @@ export interface MangaToolsDisplayNames {
   /** Echoes the code back when it cannot resolve it
    *
    * @param code - The BCP 47 code to name.
+   * @returns The display name, or undefined when the code cannot be resolved.
    */
   of(code: string): string | undefined;
 }
@@ -94,6 +95,8 @@ export interface MangaToolsUsualLanguage {
  * Result of MangaTools.usualLanguagesOf(): one entry per group that has something
  * to say, keyed by groupKey. A group with no majority is absent rather than
  * present-and-null.
+ *
+ * @returns For each group key, that group's usual language.
  */
 export interface MangaToolsUsualLanguageMap {
   [key: string]: MangaToolsUsualLanguage;
@@ -103,6 +106,8 @@ export interface MangaToolsUsualLanguageMap {
  * A gallery's custom_fields, as Stash's GraphQL Map scalar gives it: string keys,
  * arbitrary values. This plugin only ever writes strings, but it does not get to
  * decide what is already in there.
+ *
+ * @returns The value stored under each custom field name.
  */
 export interface MangaToolsCustomFields {
   [key: string]: unknown;
@@ -164,11 +169,17 @@ export interface MangaToolsIntl {
    */
   formatMessage(
     descriptor: { id: string; defaultMessage?: string },
+    /**
+     * Values substituted into the message.
+     *
+     * @returns For each placeholder name, the value substituted for it.
+     */
     values?: { [name: string]: unknown }
   ): string;
   /** The line above an image list uses the locale's own digits and separators.
    *
    * @param value - The number to format.
+   * @returns The number formatted for the active locale.
    */
   formatNumber(value: number): string;
 }
@@ -178,6 +189,7 @@ export interface MangaToolsApolloClient {
   /** Runs one GraphQL query.
    *
    * @param options - The query document, variables and fetch policy.
+   * @returns The query result with its response data.
    */
   query(options: {
     query: unknown;
@@ -188,7 +200,11 @@ export interface MangaToolsApolloClient {
     variables?: Record<string, unknown>;
     fetchPolicy?: string;
   }): Promise<{
-    /** The GraphQL response data */
+    /**
+     * The GraphQL response data
+     *
+     * @returns For each response key, its value.
+     */
     data?: { [key: string]: unknown };
   }>;
 
@@ -198,12 +214,17 @@ export interface MangaToolsApolloClient {
    * `MARK_QUERY_TEXT` in `core/mark.ts`.
    *
    * @param options - The mutation document and its variables.
+   * @returns The mutation result with its response data.
    */
   mutate(options: {
     mutation: unknown;
     variables?: Record<string, unknown>;
   }): Promise<{
-    /** The GraphQL response data */
+    /**
+     * The GraphQL response data
+     *
+     * @returns For each response key, its value.
+     */
     data?: { [key: string]: unknown };
   }>;
 
@@ -229,6 +250,7 @@ export interface MangaToolsApolloObservable {
   /** Subscribes to the observable's values and completion.
    *
    * @param observer - Callbacks for values, errors and completion.
+   * @returns A subscription whose `unsubscribe` stops receiving values.
    */
   subscribe(observer: {
     next?(value: unknown): void;
@@ -245,6 +267,7 @@ export interface MangaToolsApolloObservableClass {
   /** Creates an observable from its subscriber function.
    *
    * @param subscriber - Receives the observer and returns the teardown.
+   * @returns For the `subscriber` callback, the teardown as a function, subscription or undefined.
    */
   new (
     subscriber: (observer: {
@@ -258,6 +281,7 @@ export interface MangaToolsApolloObservableClass {
 /** What a link calls to pass the operation further down the chain
  *
  * @param operation - The operation to forward.
+ * @returns The observable of the forwarded operation's result.
  */
 export type MangaToolsApolloForward = (
   operation: MangaToolsApolloOperation
@@ -272,6 +296,7 @@ export interface MangaToolsApolloLinkClass {
   /** Creates a link from its request handler.
    *
    * @param request - Handles each operation and forwards it down the chain.
+   * @returns For the `request` callback, the observable that delivers the operation's result.
    */
   new (
     request: (
@@ -283,6 +308,7 @@ export interface MangaToolsApolloLinkClass {
   /** Composes links into one chain.
    *
    * @param links - The links to compose.
+   * @returns The composed link chain.
    */
   from(links: unknown[]): unknown;
 }
@@ -318,7 +344,10 @@ export interface MangaToolsFilterCriterion {
   };
   /** The custom-field conditions this criterion carries */
   value?: MangaToolsCustomFieldCondition[];
-  /** How the criterion writes itself into the URL */
+  /** How the criterion writes itself into the URL
+   *
+   * @returns The criterion type name and its encoded value.
+   */
   toQueryParams?(): {
     /** The criterion type name in the query string */
     type: string;
@@ -339,7 +368,10 @@ export interface MangaToolsCriterionOption {
   type: string;
   /** The message id Stash uses as the card's label */
   messageID: string;
-  /** Builds the criterion this option represents. */
+  /** Builds the criterion this option represents.
+   *
+   * @returns The criterion this option represents.
+   */
   makeCriterion(): MangaToolsFilterCriterion;
 }
 
@@ -361,11 +393,20 @@ export interface MangaToolsFilterModel {
   };
   /** The list's own search text, when it has one */
   searchTerm?: string;
-  /** Copies the filter model for the dialog's working state. */
+  /** Copies the filter model for the dialog's working state.
+   *
+   * @returns A copy of the filter model.
+   */
   clone(): MangaToolsFilterModel;
-  /** Encodes the current criteria as a URL query string. */
+  /** Encodes the current criteria as a URL query string.
+   *
+   * @returns The criteria encoded as a URL query string.
+   */
   makeQueryParameters(): string;
-  /** The criteria as Stash's `findGalleries` filter input expects them */
+  /** The criteria as Stash's `findGalleries` filter input expects them
+   *
+   * @returns The criteria as a `findGalleries` filter input.
+   */
   makeFilter?(): Record<string, unknown>;
 }
 
@@ -382,7 +423,10 @@ export interface MangaToolsHistory {
     pathname?: string;
     /** The entry's query string */
     search?: string;
-    /** The history entry's own state */
+    /** The history entry's own state
+     *
+     * @returns For each state key, its stored value.
+     */
     state?: { [key: string]: unknown };
   };
   /** Replaces the current history entry.
@@ -392,6 +436,11 @@ export interface MangaToolsHistory {
   replace(location: {
     pathname?: string;
     search?: string;
+    /**
+     * The new entry's own state.
+     *
+     * @returns For each state key, its stored value.
+     */
     state?: { [key: string]: unknown };
   }): void;
 }
@@ -399,6 +448,7 @@ export interface MangaToolsHistory {
 /** The GraphQL document tag exposed by the plugin API.
  *
  * @param source - The GraphQL source text of the document.
+ * @returns The GraphQL document built from the source.
  */
 export type MangaToolsGql = (source: string) => unknown;
 
@@ -412,6 +462,7 @@ export type MangaToolsGql = (source: string) => unknown;
  * callback is expected to return it (see resultFrom).
  *
  * @param args - The arguments Stash passes to the patch callback.
+ * @returns The value the patch callback produces.
  */
 export type MangaToolsPatchFn = (...args: unknown[]) => unknown;
 
@@ -498,7 +549,10 @@ export interface IPluginApi {
 
   /** Lazy route chunks, for loading components they register. */
   loadableComponents: {
-    /** Loads the lazy Galleries route chunk. */
+    /** Loads the lazy Galleries route chunk.
+     *
+     * @returns The lazy Galleries module once loaded.
+     */
     Galleries?: () => Promise<unknown>;
   };
 
@@ -509,6 +563,7 @@ export interface IPluginApi {
      * @param children - The node to render into the portal.
      * @param container - The DOM container to render into.
      * @param key - The optional portal key.
+     * @returns The portal rendering the children into the container.
      */
     createPortal(
       children: ReactNode,
@@ -530,6 +585,7 @@ export interface IPluginApi {
     /** Creates a React root for a plugin-hosted container.
      *
      * @param container - The host element to mount the root into.
+     * @returns The root, with `render` and `unmount` methods.
      */
     createRoot(container: Element): {
       /** Renders a node into the root.
@@ -608,16 +664,28 @@ export interface IPluginApi {
     };
     /** react-intl, as Stash exposes it */
     Intl: {
-      /** Reads the current react-intl context. */
+      /** Reads the current react-intl context.
+       *
+       * @returns The current react-intl context.
+       */
       useIntl(): MangaToolsIntl;
     };
-    /** FontAwesome's icon definitions, looked up by name */
+    /** FontAwesome's icon definitions, looked up by name
+     *
+     * @returns For each icon name, its icon definition.
+     */
     FontAwesomeSolid?: { [iconName: string]: unknown };
-    /** FontAwesome's regular icon definitions, looked up by name */
+    /** FontAwesome's regular icon definitions, looked up by name
+     *
+     * @returns For each icon name, its icon definition.
+     */
     FontAwesomeRegular?: { [iconName: string]: unknown };
     /** react-router-dom, used to push the filter URL the way Stash itself does */
     ReactRouterDOM: {
-      /** Returns the router history. */
+      /** Returns the router history.
+       *
+       * @returns The router history.
+       */
       useHistory(): MangaToolsHistory;
       /** The router's link, for the plugin card's settings link. */
       NavLink?: ComponentType<Record<string, unknown>>;
@@ -634,11 +702,15 @@ export interface IPluginApi {
     /** Loads lazy route chunks so their registered components exist.
      *
      * @param components - The chunk loaders to await.
+     * @returns Resolves when the chunks have loaded; each loader resolves to its chunk.
      */
     loadComponents(components: Array<() => Promise<unknown>>): Promise<void>;
     /** Access to Stash's GraphQL service */
     StashService: {
-      /** Returns Stash's shared Apollo client. */
+      /** Returns Stash's shared Apollo client.
+       *
+       * @returns Stash's shared Apollo client.
+       */
       getClient(): MangaToolsApolloClient;
     };
   };
@@ -661,9 +733,13 @@ export interface IPluginApi {
     /** Returns the lightbox state setter.
      *
      * @param state - The initial lightbox state, if any.
+     * @returns The function that sets the lightbox state.
      */
     useLightbox(state?: unknown): MangaToolsLightboxShow;
-    /** Stash's toast API */
+    /** Stash's toast API
+     *
+     * @returns The toast API.
+     */
     useToast(): MangaToolsToast;
   };
 
@@ -719,6 +795,8 @@ declare global {
  * while — and since a bundled entry point has no early `return` to gracefully
  * bail with, throwing is both the honest and the simplest signal. The message
  * is the only thing the user gets, so it names the plugin and the cause.
+ *
+ * @returns Stash's PluginApi.
  */
 export function requirePluginApi(): IPluginApi {
   const api = window.PluginApi;
@@ -747,6 +825,7 @@ export function requirePluginApi(): IPluginApi {
  * query. It was the tools half's until the two were bundled.
  *
  * @param text - The GraphQL source text to turn into a document.
+ * @returns The GraphQL document built from the source.
  */
 export function gqlDoc(text: string): unknown {
   return requirePluginApi().libraries.Apollo.gql(text);

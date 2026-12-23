@@ -68,6 +68,7 @@ let editForm: {
  * The published form, if it is the one for this gallery.
  *
  * @param galleryId - The gallery whose open edit form is wanted
+ * @returns The open edit form for that gallery, or null
  */
 export function editFormFor(galleryId: string): typeof editForm {
   return editForm && editForm.galleryId === galleryId ? editForm : null;
@@ -168,6 +169,7 @@ function forgetQuietly(galleryId: string, fields: unknown): void {
  *
  * @param galleryId - The gallery to ask about, or null/undefined when there is no single gallery
  * @param values - Custom-field values from Stash, used only before the store has an answer
+ * @returns True when the gallery is marked as manga
  */
 export function isMarkedNow(
   galleryId: string | null | undefined,
@@ -187,6 +189,8 @@ export function isMarkedNow(
  * Save button is disabled while there is nothing to save — GalleryEditPanel
  * renders it with `disabled={!formik.dirty || …}` — and the panel exists only
  * while its tab is open, so no button means nothing to lose.
+ *
+ * @returns True when the open edit form has unsaved changes
  */
 export function editFormIsDirty(): boolean {
   const save = document.querySelector(".edit-buttons-container .edit-button");
@@ -282,6 +286,7 @@ function sendQuietly(
  *
  * @param galleryId - Gallery whose custom fields change
  * @param fields - The `custom_fields` input sent with the mutation
+ * @returns The mutation's promise
  */
 export function writeQuietly(
   galleryId: string,
@@ -327,6 +332,7 @@ export function writeQuietly(
  *
  * @param galleryId - Gallery whose chapters are written
  * @param json - The chapter list, already serialised in the reader's format
+ * @returns A promise that resolves once the write settles
  */
 export const writeChapters = (
   galleryId: string,

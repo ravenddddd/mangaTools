@@ -17,6 +17,8 @@ import type { MangaToolsHistory } from "./plugin-api";
  *
  * A Stash whose routes lived after a `#` would answer "/" and would be inert
  * rather than wrong.
+ *
+ * @returns The current URL's pathname, or "" when it cannot be read
  */
 export function pathNow(): string {
   return window.location?.pathname || "";
@@ -40,6 +42,8 @@ export function pathNow(): string {
  *
  * A gallery detail page is `/galleries/{id}` and the plain list is `/galleries`;
  * both still answer yes.
+ *
+ * @returns True when the current path has a "galleries" segment
  */
 export function isGalleryContext(): boolean {
   return pathNow().split("/").indexOf("galleries") !== -1;
@@ -58,6 +62,8 @@ function galleryRoute(): { id: string; tab: string } | null {
  * handed no id, so the URL is the only place to read it from. isGalleryContext
  * is the same test, one segment coarser: this one needs the id, that one only
  * needs to know the plugin is on a gallery page at all.
+ *
+ * @returns The gallery id, or "" when the path is not a gallery detail page
  */
 export function currentGalleryId(): string {
   return galleryRoute()?.id || "";
@@ -68,6 +74,8 @@ export function currentGalleryId(): string {
  *
  * `/galleries/{id}/add` is the same gallery's Add panel, where currentGalleryId
  * also answers; physical pages belong only to the Images tab.
+ *
+ * @returns The gallery id when on the Images tab, or "" elsewhere
  */
 export function currentGalleryImagesId(): string {
   const route = galleryRoute();

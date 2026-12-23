@@ -62,6 +62,7 @@ export function registerPatch(
  * in its place.
  *
  * @param args - The arguments Stash passed to the after callback.
+ * @returns The result the original component or an `instead` patch produced.
  */
 export function resultFrom(args: unknown[]): ReactNode {
   return args[args.length - 1] as ReactNode;
@@ -70,6 +71,7 @@ export function resultFrom(args: unknown[]): ReactNode {
 /** Prepends a child inside Stash's App, where its providers' hooks can run.
  *
  * @param render - Renders the child to prepend.
+ * @returns For the `render` callback, the child node to prepend.
  */
 export function prependAppChild(render: () => ReactNode): void {
   registerPatch("before", "App", (...args: unknown[]) => {

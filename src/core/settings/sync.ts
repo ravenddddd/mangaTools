@@ -174,6 +174,7 @@ function rawValueOf(key: keyof WritableSettings): unknown {
  * and the promise still settles — so callers have no rejection to catch.
  *
  * @param patch - The settings to change and their new values.
+ * @returns A promise that resolves once the write has settled
  */
 export function saveSettings(patch: SettingsPatch): Promise<void> {
   const keys = Object.keys(patch) as Array<keyof WritableSettings>;

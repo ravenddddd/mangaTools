@@ -254,6 +254,7 @@ let countQueryDoc: unknown = null;
  * The folder or zip a gallery's physical membership is built from.
  *
  * @param gallery - The gallery's folder and files, as the scope query returns them.
+ * @returns The folder and zip file ids that form the gallery's scope.
  */
 export function galleryScopeOf(
   gallery:
@@ -275,6 +276,7 @@ export function galleryScopeOf(
  * neither (and so no physical list).
  *
  * @param galleryId - The gallery whose scope is read.
+ * @returns The gallery's scope, or null when it has none or the query is unavailable.
  */
 export async function fetchGalleryScope(
   galleryId: string
@@ -330,6 +332,7 @@ export interface GalleryFileList {
  *
  * @param galleryId - The gallery whose images are read.
  * @param withImages - Whether to include the grid's card fields on each image.
+ * @returns The gallery's image-file occurrences in path order.
  */
 export async function fetchGalleryEntries(
   galleryId: string,
@@ -416,6 +419,7 @@ export async function fetchGalleryEntries(
  * Full card metadata for a small set of image ids, keyed by image id.
  *
  * @param imageIds - The image ids to fetch metadata for.
+ * @returns The card metadata keyed by image id.
  */
 export async function fetchImageCards(
   imageIds: string[]
@@ -459,6 +463,7 @@ export async function fetchImageCards(
  *
  * @param entries - The file occurrences to filter.
  * @param scope - The gallery's folder or zip scope.
+ * @returns The matching files in path order, with their count.
  */
 export function filesInScope(
   entries: GalleryFileEntry[],
@@ -485,6 +490,7 @@ export function filesInScope(
  * @param galleryId - The gallery whose files are read.
  * @param scope - The gallery's scope, as a value or a pending promise.
  * @param withImages - Whether to include the grid's card fields on each image.
+ * @returns The gallery's files in scope, in path order.
  */
 export async function fetchGalleryFilesForGallery(
   galleryId: string,
@@ -521,6 +527,7 @@ function byPath(a: GalleryFileEntry, b: GalleryFileEntry): number {
  *
  * @param galleryId - The gallery whose file count is read.
  * @param scope - The gallery's folder or zip scope.
+ * @returns The file count, or null when the server did not say.
  */
 export async function fetchGalleryFileCount(
   galleryId: string,
@@ -563,6 +570,7 @@ export async function fetchGalleryFileCount(
  * The first occurrence of each image, in the order the files came in.
  *
  * @param entries - The file occurrences to group by image.
+ * @returns A map from image id to its first occurrence.
  */
 export function firstFileByImage(
   entries: GalleryFileEntry[]
