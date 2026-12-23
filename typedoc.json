@@ -21,6 +21,7 @@
     "Interface",
     "Method",
     "Module",
+    "Parameter",
     "Property",
     "TypeAlias",
     "Variable"
