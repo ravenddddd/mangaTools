@@ -56,11 +56,7 @@ function SettingsLink(): ReactElement | null {
 
   const label = t("native.settings");
   return (
-    <NavLink
-      to={SETTINGS_PATH}
-      className="btn btn-primary btn-sm"
-      title={label}
-    >
+    <NavLink to={SETTINGS_PATH} className="btn btn-primary btn-sm">
       <Icon icon={solidGlyph("faCog")} />
       <span>{label}</span>
     </NavLink>

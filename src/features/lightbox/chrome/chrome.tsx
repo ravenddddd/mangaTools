@@ -8,6 +8,7 @@
 import { t } from "@/i18n";
 import { cx, Icon, solidGlyph } from "@/native/stash";
 import { mountRoot, React } from "@/ui/react";
+import { Tip } from "@/ui/tip";
 import type { ReactRoot } from "@/ui/react";
 import { inFullscreen } from "@/features/lightbox/stash/stash-lightbox";
 import { chapterName, chapterNameIn } from "./chapter-name";
@@ -206,6 +207,14 @@ function Chrome(props: {
     action();
   };
 
+  const resetZoomLabel = state.zoomed
+    ? t("mangaTools.reader.chrome.resetZoom")
+    : "";
+  const fullscreenLabel = document.fullscreenEnabled
+    ? t("mangaTools.reader.chrome.toggleFullscreen")
+    : "";
+  const closeLabel = t("mangaTools.reader.chrome.closeLightbox");
+
   const rows =
     open === "chapters"
       ? state.placed.map((chapter, index) => ({
@@ -310,38 +319,44 @@ function Chrome(props: {
         </div>
 
         {state.zoomed ? (
-          <button
-            type="button"
-            className="btn btn-link manga-reader-zoom"
-            title={t("mangaTools.reader.chrome.resetZoom")}
-            onClick={act(handlers.onResetZoom)}
-          >
-            {glyph("faSearchMinus")}
-          </button>
+          <Tip label={resetZoomLabel}>
+            <button
+              type="button"
+              className="btn btn-link manga-reader-zoom"
+              aria-label={resetZoomLabel}
+              onClick={act(handlers.onResetZoom)}
+            >
+              {glyph("faSearchMinus")}
+            </button>
+          </Tip>
         ) : null}
 
         {document.fullscreenEnabled ? (
-          <button
-            type="button"
-            className="btn btn-link manga-reader-fullscreen"
-            title={t("mangaTools.reader.chrome.toggleFullscreen")}
-            onClick={act(() => {
-              if (inFullscreen(props.lightbox)) document.exitFullscreen();
-              else props.lightbox.requestFullscreen();
-            })}
-          >
-            {glyph("faExpand")}
-          </button>
+          <Tip label={fullscreenLabel}>
+            <button
+              type="button"
+              className="btn btn-link manga-reader-fullscreen"
+              aria-label={fullscreenLabel}
+              onClick={act(() => {
+                if (inFullscreen(props.lightbox)) document.exitFullscreen();
+                else props.lightbox.requestFullscreen();
+              })}
+            >
+              {glyph("faExpand")}
+            </button>
+          </Tip>
         ) : null}
 
-        <button
-          type="button"
-          className="btn btn-link manga-reader-close"
-          title={t("mangaTools.reader.chrome.closeLightbox")}
-          onClick={act(handlers.onClose)}
-        >
-          {glyph("faTimes")}
-        </button>
+        <Tip label={closeLabel}>
+          <button
+            type="button"
+            className="btn btn-link manga-reader-close"
+            aria-label={closeLabel}
+            onClick={act(handlers.onClose)}
+          >
+            {glyph("faTimes")}
+          </button>
+        </Tip>
       </div>
     </>
   );

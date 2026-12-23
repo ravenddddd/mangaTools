@@ -22,6 +22,7 @@
 import { React } from "@/ui/react";
 import type { ReactElement, ReactNode } from "react";
 import { t } from "@/i18n";
+import { Tip } from "@/ui/tip";
 import { useLocale as useI18nLocale } from "@/ui/use-locale";
 import { pickLanguage, store, storedIsManga } from "@/core/store";
 import { languageChip } from "@/features/fields/language";
@@ -55,18 +56,21 @@ const MARK_KEY = "manga-tools-mark";
 /** The manga icon at the end of a card's popover row */
 function MangaPopoverMark() {
   useI18nLocale();
+  const label = t("mangaTools.fields.manga.marked");
   return (
     // Wrapped because the row is a Bootstrap `.btn-group`: a direct `.btn`
     // child gets `flex: 1 1 auto` and stretches across the rest of the card.
     // Stash's own buttons sit inside anchors or wrapper divs for the same reason.
     <span className="manga-tools-popover-slot">
-      <button
-        type="button"
-        className="minimal btn btn-primary manga-tools-mark"
-        title={t("mangaTools.fields.manga.marked")}
-      >
-        <MangaIcon />
-      </button>
+      <Tip label={label} placement="bottom">
+        <button
+          type="button"
+          className="minimal btn btn-primary manga-tools-mark"
+          aria-label={label}
+        >
+          <MangaIcon />
+        </button>
+      </Tip>
     </span>
   );
 }

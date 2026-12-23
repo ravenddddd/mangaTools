@@ -11,6 +11,7 @@ import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useHost } from "@/ui/use-host";
+import { Tip } from "@/ui/tip";
 import {
   censorshipOptions,
   formatCensorshipOption,
@@ -286,22 +287,27 @@ export function BulkFieldsRow() {
   const offeredInfo = offered ? describe(offered.code, intl.locale) : null;
 
   const wandIcon = solidGlyph("faWandMagicSparkles", "faMagic", "faLanguage");
+  const suggestionTitle =
+    offered && offeredInfo
+      ? suggestedLanguageTitle(offeredInfo.name, offered.count)
+      : "";
   const suggestionButton =
     offered && offeredInfo ? (
-      <button
-        type="button"
-        className="btn btn-secondary manga-tools-chip"
-        aria-label={offeredInfo.name}
-        title={suggestedLanguageTitle(offeredInfo.name, offered.count)}
-        disabled={applying}
-        onClick={() =>
-          edit(() => {
-            bulkState.language = { kind: "set", value: offered.code };
-          })
-        }
-      >
-        {wandIcon ? <Icon icon={wandIcon} /> : null}
-      </button>
+      <Tip label={suggestionTitle}>
+        <button
+          type="button"
+          className="btn btn-secondary manga-tools-chip"
+          aria-label={offeredInfo.name}
+          disabled={applying}
+          onClick={() =>
+            edit(() => {
+              bulkState.language = { kind: "set", value: offered.code };
+            })
+          }
+        >
+          {wandIcon ? <Icon icon={wandIcon} /> : null}
+        </button>
+      </Tip>
     ) : null;
 
   const languageRow = (
@@ -537,26 +543,33 @@ export function BulkFieldsRow() {
           ? "mangaTools.fields.original.mixed"
           : "mangaTools.fields.original.on"
   );
+  const originalDisabled =
+    noLanguage || applying || bulkState.group?.kind === "set";
   const originalChip = (
-    <button
-      type="button"
-      className={
-        "btn btn-secondary manga-tools-chip manga-tools-original" +
-        (rawState === "raw" ? " active" : "") +
-        (rawState === "mixed" ? " mixed" : "")
-      }
-      // A button's third state has a name in ARIA, and `mixed` is it — the same
-      // thing the mark's checkbox says with `indeterminate`.
-      aria-pressed={
-        noLanguage ? true : rawState === "mixed" ? "mixed" : rawState === "raw"
-      }
-      aria-label={t("mangaTools.fields.original.raw")}
-      title={originalTitle}
-      disabled={noLanguage || applying || bulkState.group?.kind === "set"}
-      onClick={cycleOriginal}
-    >
-      {steakIcon}
-    </button>
+    <Tip label={originalTitle}>
+      <button
+        type="button"
+        className={
+          "btn btn-secondary manga-tools-chip manga-tools-original" +
+          (rawState === "raw" ? " active" : "") +
+          (rawState === "mixed" ? " mixed" : "")
+        }
+        // A button's third state has a name in ARIA, and `mixed` is it — the same
+        // thing the mark's checkbox says with `indeterminate`.
+        aria-pressed={
+          noLanguage
+            ? true
+            : rawState === "mixed"
+              ? "mixed"
+              : rawState === "raw"
+        }
+        aria-label={t("mangaTools.fields.original.raw")}
+        disabled={originalDisabled}
+        onClick={cycleOriginal}
+      >
+        {steakIcon}
+      </button>
+    </Tip>
   );
 
   const groupRow = (
@@ -625,17 +638,18 @@ export function BulkFieldsRow() {
       </label>
       <div className={cls.control}>
         <div className="form-check form-switch">
-          <input
-            className="form-check-input"
-            type="checkbox"
-            role="switch"
-            id="manga_tools_original"
-            ref={setOriginalIndeterminate}
-            checked={rawState === "raw"}
-            disabled={noLanguage || applying}
-            title={originalTitle}
-            onChange={cycleOriginal}
-          />
+          <Tip label={originalTitle}>
+            <input
+              className="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="manga_tools_original"
+              ref={setOriginalIndeterminate}
+              checked={rawState === "raw"}
+              disabled={noLanguage || applying}
+              onChange={cycleOriginal}
+            />
+          </Tip>
         </div>
       </div>
     </div>

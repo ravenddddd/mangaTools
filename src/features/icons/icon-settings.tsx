@@ -11,6 +11,7 @@
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
+import { Tip } from "@/ui/tip";
 import {
   iconAssetPaths,
   pruneFieldIcons,
@@ -42,6 +43,18 @@ const LABEL_OF: { [slot in IconSlot]: string } = {
   censored: "mangaTools.fields.censorship.censored",
   uncensored: "mangaTools.fields.censorship.uncensored",
 };
+
+/** Whether a slot must keep an icon and cannot be cleared. */
+function isRequired(slot: IconSlot): boolean {
+  return slot === "mark";
+}
+
+/** The message for a required slot left empty, or "" for an optional one. */
+function requiredMessage(slot: IconSlot): string {
+  return isRequired(slot)
+    ? t("mangaTools.settings.interface.icons.markRequired")
+    : "";
+}
 
 /** The three blocks of the dialog, each with the slots it holds. */
 const BLOCKS: { heading: string; slots: IconSlot[] }[] = [
@@ -110,6 +123,10 @@ function IconLine(props: {
   const Content = Popover ? Popover.Content : null;
 
   const upload = isUpload(props.value);
+  const clearDisabled = isRequired(props.slot);
+  const clearLabel = clearDisabled
+    ? requiredMessage(props.slot)
+    : t("mangaTools.settings.interface.icons.clear");
 
   const suggestions =
     Overlay && Popover && Content ? (
@@ -231,19 +248,17 @@ function IconLine(props: {
             ) : null}
           </>
         ) : null}
-        <Button
-          variant="secondary"
-          className="manga-tools-icon-clear"
-          disabled={props.slot === "mark"}
-          title={
-            props.slot === "mark"
-              ? t("mangaTools.settings.interface.icons.markRequired")
-              : t("mangaTools.settings.interface.icons.clear")
-          }
-          onClick={props.onClear}
-        >
-          <Icon icon={solidGlyph("faTrashCan")} />
-        </Button>
+        <Tip label={clearLabel}>
+          <Button
+            variant="secondary"
+            className="manga-tools-icon-clear"
+            disabled={clearDisabled}
+            aria-label={clearLabel}
+            onClick={props.onClear}
+          >
+            <Icon icon={solidGlyph("faTrashCan")} />
+          </Button>
+        </Tip>
       </div>
       {props.problem ? (
         <div className="invalid-feedback d-block">{props.problem}</div>
@@ -295,11 +310,7 @@ export function IconsDialog(props: {
     if (refused) return refused;
 
     const value = draft[slot] || "";
-    if (!value) {
-      return slot === "mark"
-        ? t("mangaTools.settings.interface.icons.markRequired")
-        : "";
-    }
+    if (!value) return requiredMessage(slot);
     if (isUpload(value)) return "";
     return iconDefinition(value)
       ? ""

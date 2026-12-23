@@ -133,6 +133,10 @@ describe("the badges", () => {
     expect(badges[0].getAttribute("href")).toBe(
       "https://www.dlsite.com/books/work/=/product_id/BJ03044888.html"
     );
+    expect(
+      badges.map((badge) => badge.getAttribute("title")),
+      "the tooltip names the shop only"
+    ).toStrictEqual(["DLsite", "FANZA"]);
   });
 
   it("draw nothing for a gallery with no shop links", () => {

@@ -22,6 +22,7 @@ import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useHost } from "@/ui/use-host";
 import { useDefaultOpen } from "@/ui/use-default-open";
+import { Tip } from "@/ui/tip";
 import {
   type MangaToolsGroupOption,
   buildGroupOptions,
@@ -272,21 +273,22 @@ export function MangaFieldBlock(props: {
       : "";
   const suggestionButton =
     offered && offeredInfo ? (
-      <button
-        type="button"
-        className="btn btn-secondary manga-tools-chip"
-        aria-label={chipTitle}
-        title={chipTitle}
-        onClick={() => writeLanguage(offered.code)}
-      >
-        {settings.showFlags && offeredInfo.flag ? (
-          <Flag flag={offeredInfo.flag} className="manga-tools-flag" />
-        ) : chipIcon ? (
-          <Icon icon={chipIcon} />
-        ) : (
-          <span>{offeredInfo.name}</span>
-        )}
-      </button>
+      <Tip label={chipTitle}>
+        <button
+          type="button"
+          className="btn btn-secondary manga-tools-chip"
+          aria-label={chipTitle}
+          onClick={() => writeLanguage(offered.code)}
+        >
+          {settings.showFlags && offeredInfo.flag ? (
+            <Flag flag={offeredInfo.flag} className="manga-tools-flag" />
+          ) : chipIcon ? (
+            <Icon icon={chipIcon} />
+          ) : (
+            <span>{offeredInfo.name}</span>
+          )}
+        </button>
+      </Tip>
     ) : null;
 
   // Column widths come from the native field; this is the fallback.
@@ -400,20 +402,21 @@ export function MangaFieldBlock(props: {
 
   const originalLabel = t("mangaTools.fields.original.raw");
   const originalChip = (
-    <button
-      type="button"
-      className={
-        "btn btn-secondary manga-tools-chip manga-tools-original" +
-        (isOriginal ? " active" : "")
-      }
-      aria-pressed={isOriginal}
-      aria-label={originalLabel}
-      title={originalTitle}
-      disabled={noLanguage}
-      onClick={toggleOriginal}
-    >
-      <SteakIcon raw={isOriginal} />
-    </button>
+    <Tip label={originalTitle}>
+      <button
+        type="button"
+        className={
+          "btn btn-secondary manga-tools-chip manga-tools-original" +
+          (isOriginal ? " active" : "")
+        }
+        aria-pressed={isOriginal}
+        aria-label={originalLabel}
+        disabled={noLanguage}
+        onClick={toggleOriginal}
+      >
+        <SteakIcon raw={isOriginal} />
+      </button>
+    </Tip>
   );
 
   // Standalone raw switch, used when the group field is off. Raw markup matches
@@ -425,16 +428,17 @@ export function MangaFieldBlock(props: {
       </label>
       <div className={cls.control}>
         <div className="form-check form-switch">
-          <input
-            className="form-check-input"
-            type="checkbox"
-            role="switch"
-            id="manga_tools_original"
-            checked={isOriginal}
-            disabled={noLanguage}
-            title={originalTitle}
-            onChange={toggleOriginal}
-          />
+          <Tip label={originalTitle}>
+            <input
+              className="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="manga_tools_original"
+              checked={isOriginal}
+              disabled={noLanguage}
+              onChange={toggleOriginal}
+            />
+          </Tip>
         </div>
       </div>
     </div>

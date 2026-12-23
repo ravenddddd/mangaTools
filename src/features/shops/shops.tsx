@@ -23,6 +23,7 @@
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
+import { Tip } from "@/ui/tip";
 import { Badge } from "@/native/stash";
 import { assetPathOf, assetUrl } from "@/core/assets";
 import { assetBase } from "@/core/store";
@@ -60,12 +61,15 @@ function patternsFor(shop: Shop): RegExp[] {
   return patterns;
 }
 
-/** The shop a link belongs to, and its code, or null for any other link.
+/**
+ * The shop a link belongs to, or null for any other link.
+ *
+ * Host matching only: unlike `shopOf`, this does not parse the product code.
  *
  * @param raw - The link URL to match.
- * @returns The matched shop link, or null for any other link
+ * @returns The matched shop, or null for any other link
  */
-export function shopOf(raw: string): ShopLink | null {
+export function shopFor(raw: string): Shop | null {
   let url: URL;
   try {
     url = new URL(String(raw));
@@ -83,15 +87,24 @@ export function shopOf(raw: string): ShopLink | null {
     const matched = shop.domains.some(
       (domain) => host === domain || host.endsWith("." + domain)
     );
-    if (!matched) continue;
-
-    return {
-      shop,
-      code: codeOf(patternsFor(shop), String(raw)),
-      url: String(raw),
-    };
+    if (matched) return shop;
   }
   return null;
+}
+
+/** The shop a link belongs to, and its code, or null for any other link.
+ *
+ * @param raw - The link URL to match.
+ * @returns The matched shop link, or null for any other link
+ */
+export function shopOf(raw: string): ShopLink | null {
+  const shop = shopFor(raw);
+  if (!shop) return null;
+  return {
+    shop,
+    code: codeOf(patternsFor(shop), String(raw)),
+    url: String(raw),
+  };
 }
 
 /** The recognised links among a gallery's `urls`, in their own order.
@@ -214,7 +227,7 @@ export function ShopIcon(props: { shop: Shop; alt?: string }) {
  * Each is Stash's native tag pill (a Bootstrap Badge with `tag-item tag-link`),
  * so the theme paints the shell and only the icon and code layout is ours. No
  * shop name: the icon says which shop, and the code is what a reader actually
- * needs to find the work there. The name lives in the `title`.
+ * needs to find the work there. The name lives in the tooltip.
  *
  * @param props - The component props, carrying the recognised shop links.
  * @returns The badges element
@@ -222,19 +235,12 @@ export function ShopIcon(props: { shop: Shop; alt?: string }) {
 export function ShopBadges(props: { links: ShopLink[] }) {
   return (
     <span className="manga-tools-shop-badges">
-      {props.links.map((link) => {
-        const title = link.shop.name + (link.code ? " · " + link.code : "");
-
-        return (
-          <Badge
-            key={link.url}
-            variant="secondary"
-            className="tag-item tag-link"
-          >
+      {props.links.map((link) => (
+        <Badge key={link.url} variant="secondary" className="tag-item tag-link">
+          <Tip label={link.shop.name}>
             <a
               className="manga-tools-shop-badge"
               href={link.url}
-              title={title}
               target="_blank"
               rel="noreferrer"
             >
@@ -243,9 +249,9 @@ export function ShopBadges(props: { links: ShopLink[] }) {
                 <span className="manga-tools-shop-code">{link.code}</span>
               ) : null}
             </a>
-          </Badge>
-        );
-      })}
+          </Tip>
+        </Badge>
+      ))}
     </span>
   );
 }

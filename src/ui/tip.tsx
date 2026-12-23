@@ -6,8 +6,10 @@
  * shows the tooltip with no hover-out to dismiss it — so the wrapper builds an
  * overlay only where `(hover: hover) and (pointer: fine)` matches and falls
  * back to the plain `title` attribute everywhere else (including the test DOM,
- * which has no `matchMedia`). The accessible name still comes from the
- * caller's `aria-label`, never from the tooltip.
+ * which has no `matchMedia`). Disabled children always take the `title`
+ * fallback, because they never fire the hover or focus events the overlay
+ * listens for. The accessible name still comes from the caller's
+ * `aria-label`, never from the tooltip.
  *
  * @packageDocumentation
  */
@@ -31,21 +33,26 @@ function hoverCapable(): boolean {
 /**
  * Wraps a control with a tooltip where hover and fine pointers are available.
  *
- * @param props - Tooltip label and the control to wrap
+ * @param props - Tooltip label, optional placement and the control to wrap
  * @returns The wrapped control with a tooltip, or the control itself.
  */
 export function Tip(props: {
   label: string;
-  children: ReactElement<{ title?: string }>;
+  placement?: "top" | "right" | "bottom" | "left";
+  children: ReactElement<{ title?: string; disabled?: boolean }>;
 }): ReactElement {
   const id = React.useId();
-  if (!props.label) return props.children;
-  if (!hoverCapable() || !hasTooltip()) {
-    return React.cloneElement(props.children, { title: props.label });
+  const child = props.children;
+  if (!props.label) return child;
+  if (child.props.disabled || !hoverCapable() || !hasTooltip()) {
+    return React.cloneElement(child, { title: props.label });
   }
   return (
-    <OverlayTrigger overlay={<Tooltip id={id}>{props.label}</Tooltip>}>
-      {props.children}
+    <OverlayTrigger
+      placement={props.placement}
+      overlay={<Tooltip id={id}>{props.label}</Tooltip>}
+    >
+      {child}
     </OverlayTrigger>
   );
 }

@@ -26,6 +26,7 @@ import { createPortal } from "@/ui/react-dom";
 import { t } from "@/i18n";
 import { useHost } from "@/ui/use-host";
 import { useLocale } from "@/ui/use-locale";
+import { Tip } from "@/ui/tip";
 import { requirePluginApi } from "@/core/plugin-api";
 import { replaceSearch } from "@/core/location";
 import { Button, Icon, solidGlyph } from "@/native/stash";
@@ -187,21 +188,24 @@ export function PhysicalPagesButton(props: {
 
   const pressed = isPhysicalView(props.filter) && !!props.files?.length;
   const repeats = pressed ? repeatingPages(props.files) : 0;
+  const label = titleFor(pressed, repeats);
 
   return createPortal(
-    <Button
-      variant="secondary"
-      active={pressed}
-      title={titleFor(pressed, repeats)}
-      aria-pressed={pressed}
-      className="manga-tools-physical-button"
-      onClick={() => {
-        props.onRetry?.();
-        replaceSearch(history, physicalQuery(history.location.search));
-      }}
-    >
-      <Icon icon={solidGlyph("faLayerGroup")} />
-    </Button>,
+    <Tip label={label}>
+      <Button
+        variant="secondary"
+        active={pressed}
+        aria-label={label}
+        aria-pressed={pressed}
+        className="manga-tools-physical-button"
+        onClick={() => {
+          props.onRetry?.();
+          replaceSearch(history, physicalQuery(history.location.search));
+        }}
+      >
+        <Icon icon={solidGlyph("faLayerGroup")} />
+      </Button>
+    </Tip>,
     host
   );
 }

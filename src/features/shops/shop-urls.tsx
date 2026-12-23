@@ -25,22 +25,17 @@
  * @packageDocumentation
  */
 import { flushSyncWork, mountRoot, React, type ReactRoot } from "@/ui/react";
+import { Tip } from "@/ui/tip";
 import type { Shop } from "./shop-model";
-import { ShopIcon, shopOf } from "./shops";
+import { ShopIcon, shopFor } from "./shops";
 import { settings } from "@/core/settings";
 import { useGlobalVersion } from "@/core/store";
 
 const PREFIX = "manga-tools-shop-prefix";
 
-interface ShopHead {
-  key: string;
-  shop: Shop;
-  title: string;
-}
-
 interface HeadEntry {
   root: ReactRoot;
-  head?: ShopHead;
+  head?: Shop;
 }
 
 const roots = new Map<HTMLElement, HeadEntry>();
@@ -54,36 +49,19 @@ function ownPrefix(group: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/** The head, as it should be for one row, or null when there should be none. */
-function headFor(input: HTMLInputElement): ShopHead | null {
-  const found = shopOf(input.value || "");
-  if (!found) return null;
-
-  return {
-    // The shop's name is its identity — there is no id. It is only used to tell
-    // "already the right head" from "a different shop", so a rename simply
-    // rewrites the attribute on the next pass.
-    key: found.shop.name,
-    shop: found.shop,
-    title: found.shop.name + (found.code ? " · " + found.code : ""),
-  };
+/** The shop a link row should show, or null when it should show none. */
+function headFor(input: HTMLInputElement): Shop | null {
+  return shopFor(input.value || "");
 }
 
-function sameHead(a: ShopHead | undefined, b: ShopHead): boolean {
+function ShopHeadView(props: { shop: Shop }) {
+  const { shop } = props;
   return (
-    a !== undefined &&
-    a.key === b.key &&
-    a.title === b.title &&
-    a.shop === b.shop
-  );
-}
-
-function ShopHeadView(props: { head: ShopHead }) {
-  const { head } = props;
-  return (
-    <span className="input-group-text" title={head.title}>
-      <ShopIcon shop={head.shop} alt={head.title} />
-    </span>
+    <Tip label={shop.name}>
+      <span className="input-group-text">
+        <ShopIcon shop={shop} alt={shop.name} />
+      </span>
+    </Tip>
   );
 }
 
@@ -146,16 +124,15 @@ export function decorateShopUrls(form: Element, sync = true): void {
     }
 
     if (!entry) continue;
-    if (sameHead(entry.head, want)) continue;
-    // **The whole head's state is compared, not the shop alone.** The title
-    // carries the product code, so a link changed to another product of the
-    // same shop changes nothing in `data-shop` and everything the reader sees
-    // on hover.
+    if (entry.head === want) continue;
+    // A shop object is replaced when settings are edited, so comparing the
+    // object redraws the head for a renamed shop or another icon while leaving
+    // a link to another product of the same shop alone.
     entry.head = want;
-    if (host.getAttribute("data-shop") !== want.key) {
-      host.setAttribute("data-shop", want.key);
+    if (host.getAttribute("data-shop") !== want.name) {
+      host.setAttribute("data-shop", want.name);
     }
-    const draw = () => entry?.root.render(<ShopHeadView head={want} />);
+    const draw = () => entry?.root.render(<ShopHeadView shop={want} />);
     if (sync) flushSyncWork(draw);
     else draw();
   }

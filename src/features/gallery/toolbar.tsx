@@ -28,6 +28,7 @@ import type { CustomFieldsMap } from "@/core/store";
 import { editFormIsDirty, isMarkedNow, writeQuietly } from "@/core/fields/mark";
 import { MangaIcon } from "@/features/icons/icons";
 import { useHost } from "@/ui/use-host";
+import { Tip } from "@/ui/tip";
 import { ensureToolbarHost } from "./hosts";
 import { settings } from "@/core/settings";
 import { MANGA_VALUE, fieldsToClear, setField } from "@/core/fields";
@@ -248,25 +249,27 @@ export function GalleryToolbar(props: {
     });
   };
 
+  const toggleLabel = t(
+    marked ? "mangaTools.fields.manga.marked" : "mangaTools.fields.manga.mark"
+  );
+
   return createPortal(
     <>
-      <button
-        type="button"
-        className={
-          "minimal manga-tools-manga-toggle btn btn-secondary" +
-          (marked ? " is-manga" : "")
-        }
-        title={t(
-          marked
-            ? "mangaTools.fields.manga.marked"
-            : "mangaTools.fields.manga.mark"
-        )}
-        aria-pressed={marked}
-        disabled={busy}
-        onClick={onToggle}
-      >
-        <MangaIcon />
-      </button>
+      <Tip label={toggleLabel}>
+        <button
+          type="button"
+          className={
+            "minimal manga-tools-manga-toggle btn btn-secondary" +
+            (marked ? " is-manga" : "")
+          }
+          aria-label={toggleLabel}
+          aria-pressed={marked}
+          disabled={busy}
+          onClick={onToggle}
+        >
+          <MangaIcon />
+        </button>
+      </Tip>
       {confirming ? (
         <ConfirmUnmark
           onCancel={() => setConfirming(false)}

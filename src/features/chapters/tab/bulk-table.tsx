@@ -151,17 +151,18 @@ export function BulkTable<Row extends BulkTableRow>(
                 {blank ? null : (
                   <>
                     <PagePreview gallery={props.gallery} value={row.page} />
-                    <Button
-                      type="button"
-                      variant="danger"
-                      size="sm"
-                      aria-label={removeLabel}
-                      title={removeLabel}
-                      disabled={props.busy}
-                      onClick={() => props.onRemove(row)}
-                    >
-                      {trashIcon ? <Icon icon={trashIcon} /> : null}
-                    </Button>
+                    <Tip label={removeLabel}>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        aria-label={removeLabel}
+                        disabled={props.busy}
+                        onClick={() => props.onRemove(row)}
+                      >
+                        {trashIcon ? <Icon icon={trashIcon} /> : null}
+                      </Button>
+                    </Tip>
                   </>
                 )}
               </td>

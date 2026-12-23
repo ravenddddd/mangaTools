@@ -39,7 +39,6 @@ export function PagePreview(props: { gallery: ChaptersInHand; value: string }) {
         size="sm"
         className="manga-reader-page-peek"
         aria-label={label}
-        title={label}
         onMouseEnter={() => {
           const found = target();
           if (!found?.src) return;

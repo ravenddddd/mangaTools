@@ -63,7 +63,7 @@ describe("the head on a link row", () => {
     ).toBeNull();
   });
 
-  it("names the shop, and the product code on hover", () => {
+  it("names the shop on hover", () => {
     const form = editForm();
     decorateShopUrls(form);
 
@@ -71,7 +71,7 @@ describe("the head on a link row", () => {
     expect(head?.getAttribute("data-shop")).toBe("DLsite");
     expect(
       head?.querySelector(".input-group-text")?.getAttribute("title")
-    ).toBe("DLsite · BJ03044888");
+    ).toBe("DLsite");
   });
 
   it("does not insert again on a second pass", () => {
@@ -94,7 +94,7 @@ describe("the head on a link row", () => {
     expect(head?.getAttribute("data-shop")).toBe("FANZA");
     expect(
       head?.querySelector(".input-group-text")?.getAttribute("title")
-    ).toBe("FANZA · d_790745");
+    ).toBe("FANZA");
     expect(form.querySelectorAll(".manga-tools-shop-prefix").length).toBe(1);
   });
 
