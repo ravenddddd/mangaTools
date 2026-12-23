@@ -89,7 +89,28 @@ describe("handing the reader's list to Stash's lightbox", () => {
       ["HeaderImage", "after"],
       ["GalleryList", "after"],
       ["MainNavBar.UtilityItems", "after"],
+      ["FilteredImageList", "before"],
     ]);
+  });
+
+  it("wraps FilteredImageList's filter hook with one stable identity", () => {
+    installBridge();
+    const patch = patches.find(
+      (entry) =>
+        entry.target === "FilteredImageList" && entry.order === "before"
+    );
+    const filterHook = (filter: unknown) => filter;
+    const first = (patch?.fn as (...args: unknown[]) => unknown[])({
+      filterHook,
+      chapters: [],
+    })[0] as { filterHook: unknown };
+    const second = (patch?.fn as (...args: unknown[]) => unknown[])({
+      filterHook,
+      chapters: [],
+    })[0] as { filterHook: unknown };
+
+    expect(first.filterHook).not.toBe(filterHook);
+    expect(second.filterHook).toBe(first.filterHook);
   });
 
   it("publishes a handle from the GalleryList patch", () => {

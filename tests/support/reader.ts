@@ -18,6 +18,11 @@ import {
 import { install } from "../../src/features/lightbox/reader";
 import { isScenePath } from "../../src/core/location";
 import { reader } from "../../src/features/lightbox/reader-state";
+import {
+  publishImageListProps,
+  resetImageListCapture,
+  wrapImageListFilterHook,
+} from "../../src/features/lightbox/stash/image-list";
 import { storeOf } from "../unit/fakes/store";
 import { emit } from "../../src/core/store";
 import { settings } from "../../src/core/settings";
@@ -186,6 +191,20 @@ export function setReadingMode(
   );
 }
 
+/** A filtered gallery list captured from Stash's ImageList and FilteredImageList */
+export interface ReaderFilteredList {
+  /** The full filtered result, in list order */
+  pages: FakeReaderPage[];
+  /** The raw filter Stash handed ImageList */
+  filter: unknown;
+  /** The effective filter Stash's query used */
+  effectiveFilter: unknown;
+  /** Images on the Stash list page the lightbox opened from; defaults to the carousel ids */
+  images?: Array<{ id: string }>;
+  /** The filtered total Stash reports */
+  totalCount: number;
+}
+
 export interface ReaderOptions {
   galleryId?: string;
   ids?: string[];
@@ -219,6 +238,8 @@ export interface ReaderOptions {
   path?: string;
   /** Starts as the bridge does for a canonical Chapters-tab opening */
   canonicalOpening?: boolean;
+  /** Captures a filtered Images-tab list before the lightbox is built */
+  filtered?: ReaderFilteredList;
 }
 
 export interface ReaderWorld {
@@ -248,6 +269,7 @@ export async function startReader(
   } = options;
 
   document.body.innerHTML = "";
+  resetImageListCapture();
   // The reader's settings panel changes settings that the app has already read.
   settings.settingsLoaded = true;
   const route =
@@ -265,6 +287,24 @@ export async function startReader(
     },
     pages: ids.map((id): FakeReaderPage => ({ id })),
   };
+  answers.readerFilteredGallery = null;
+  if (options.filtered) {
+    const filtered = options.filtered;
+    answers.readerFilteredGallery = {
+      ...answers.readerGallery,
+      pages: filtered.pages,
+    };
+    const images =
+      filtered.images ??
+      (options.carousel?.ids ?? []).map((id) => ({ id: String(id) }));
+    publishImageListProps({
+      filter: filtered.filter,
+      images,
+      totalCount: filtered.totalCount,
+    });
+    const hook = wrapImageListFilterHook(() => filtered.effectiveFilter);
+    hook(filtered.filter);
+  }
   if (options.marked !== false) {
     // The reader draws for a gallery the server says is manga; that answer is the
     // store, so it has to be in place before the lightbox is looked at.

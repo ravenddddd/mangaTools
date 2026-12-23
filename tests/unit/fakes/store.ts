@@ -67,6 +67,7 @@ export function resetClient(): void {
   answers.galleries = [];
   answers.pluginConfig = {};
   answers.readerGallery = null;
+  answers.readerFilteredGallery = null;
   answers.readerImageCount = null;
   answers.physicalGallery = null;
   answers.failQueries = false;

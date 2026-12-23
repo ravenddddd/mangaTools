@@ -64,6 +64,11 @@ export interface MangaReaderGallery {
   canonical: boolean;
   /** Whether physical pages were in effect when these pages were read */
   physicalMode: boolean;
+  /**
+   * Identity of the filtered list these pages came from, when the gallery was
+   * opened through a filtered Images tab. Absent for a full-gallery read.
+   */
+  filterKey?: string;
   /** The pages grouped into screens by the pairing rules */
   screens: MangaReaderScreen[];
   /**

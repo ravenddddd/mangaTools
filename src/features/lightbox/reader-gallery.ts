@@ -24,16 +24,22 @@ import {
   SELECTOR_LIGHTBOX,
   carouselImage,
   carouselSlides,
+  fetchFilteredGallery,
   fetchGallery,
   fetchImageCount,
   imageGalleryIds,
   isPathAscending,
+  lightboxCounter,
   lightboxIsFiltered,
   lightboxIsLoading,
   lightboxOrder,
   pathOrder,
   sceneGalleryViewer,
 } from "./stash/stash-lightbox";
+import {
+  type StashImageListSnapshot,
+  filteredQueryFor,
+} from "./stash/image-list";
 import type { MangaReaderGallery, MangaReaderOrder } from "./types";
 import type { MangaReaderPage, MangaReaderScreen } from "./layout/spreads";
 import type { GalleryFileScope } from "@/core/gallery-files";
@@ -374,16 +380,141 @@ export function pairingKey(): string {
 }
 
 /**
+ * Whether the lightbox's own counter and slides are showing the captured list page.
+ *
+ * Filtered-list capture can outlive the Images tab it came from, so the source is
+ * checked before it is trusted: the counter must have the captured total and
+ * global position, and the carousel must hold the captured page's images in the
+ * same order.
+ *
+ * @param snapshot - The captured list page to verify
+ * @param lightbox - The open lightbox
+ * @returns True when the lightbox was opened from this list page
+ */
+function snapshotMatchesLightbox(
+  snapshot: StashImageListSnapshot,
+  lightbox: Element
+): boolean {
+  const slides = carouselSlides(lightbox);
+  if (!slides || slides.total !== snapshot.imageIds.length) return false;
+  if (
+    !slides.slides.every((slide) => snapshot.imageIds[slide.at] === slide.id)
+  ) {
+    return false;
+  }
+  if (!slides.slides.some((slide) => slide.at === slides.current)) return false;
+
+  const offset = (snapshot.currentPage - 1) * snapshot.itemsPerPage;
+  const counter = lightboxCounter(lightbox);
+  if (counter) {
+    return (
+      counter.total === snapshot.totalCount &&
+      counter.current === offset + slides.current + 1
+    );
+  }
+
+  return snapshot.totalCount <= 1;
+}
+
+interface GalleryLoad {
+  /** The gallery being loaded. */
+  id: string;
+  /** The lightbox that asked for it. */
+  lightbox: Element;
+  /** The order the list is expected in. */
+  requestedOrder: MangaReaderOrder;
+  /** Identity of a filtered list, when the load is for one. */
+  filterKey?: string;
+  /** Performs the read and returns its answer and actual order. */
+  read: () => Promise<{ answer: GalleryAnswer; order: MangaReaderOrder }>;
+  /** Failure description used in the console error. */
+  failure: string;
+}
+
+/**
+ * Runs one gallery read and commits its answer to the reader.
+ *
+ * Both the full-gallery read and the filtered-list read share the one-read-per-
+ * opening guard, stale-answer checks and failure cleanup through this helper.
+ *
+ * @param load - The read request and its metadata
+ */
+function startGalleryLoad(load: GalleryLoad): void {
+  const { id, lightbox } = load;
+  reader.pending = { id, lightbox };
+
+  load
+    .read()
+    .then(({ answer, order }) => {
+      // Another opening was asked for while this was in flight: its answer is the
+      // one that matters, and this one must not be drawn over it. Matching the
+      // lightbox as well as the gallery is what keeps an old answer from consuming
+      // and so silencing a new read for the same gallery.
+      if (
+        !reader.pending ||
+        reader.pending.id !== id ||
+        reader.pending.lightbox !== lightbox
+      ) {
+        return;
+      }
+      reader.pending = null;
+
+      // The lightbox can have been closed or another opened while that was in
+      // flight, and an answer for the previous one must not be drawn over this one.
+      if (reader.root !== lightbox) return;
+
+      remember(
+        id,
+        galleryFrom(id, answer, order, load.requestedOrder, load.filterKey)
+      );
+
+      reader.galleryId = id;
+      reader.failedGallery = null;
+      reader.shownAt = -1;
+      reader.place = -1;
+      step();
+    })
+    .catch((e) => {
+      if (
+        reader.pending &&
+        reader.pending.id === id &&
+        reader.pending.lightbox === lightbox
+      ) {
+        reader.pending = null;
+      }
+      // A failure for a lightbox that is gone must not turn the new one off.
+      if (reader.root !== lightbox) return;
+      console.error(
+        "[mangaReader] " + load.failure + ", turning the spread view off:",
+        e
+      );
+      reader.failedGallery = id;
+      deactivate();
+    });
+}
+
+/**
  * Asks Stash for the gallery's pages, unless they are already in hand.
  *
  * @param id - The gallery id to load
  */
 export function loadGallery(id: string): void {
   const forLightbox = reader.root;
+  // One read per opening: a second pass over the same lightbox drops the ask. A
+  // *different* lightbox asking for the same gallery is a new opening, so its read
+  // must start even while the old one is still out.
+  if (
+    forLightbox &&
+    reader.pending?.id === id &&
+    reader.pending.lightbox === forLightbox
+  ) {
+    return;
+  }
+
   const already = reader.loaded.get(id);
   // **The list Stash itself would ask for, which depends on where the lightbox came
   // from.** A gallery card's preview belongs to the gallery and is path whatever the
-  // galleries list is sorted by — Stash's own `useGalleriesLightbox` asks for
+  // galleries list is sorted by. Stash's own `useGalleriesLightbox` asks for
   // `sort: "path"` outright, and the address bar there describes the galleries, not
   // the images. Every other entry point holds the list under it, and the address bar
   // is that list's sort and filter state. Read here rather than remembered: opening
@@ -398,6 +529,40 @@ export function loadGallery(id: string): void {
     requested.galleryId === id &&
     requested.imageId === shownImage?.id;
   reader.openingCanonical = null;
+
+  if (forLightbox && !canonicalOpening) {
+    const filtered = filteredQueryFor(id);
+    if (filtered && snapshotMatchesLightbox(filtered.snapshot, forLightbox)) {
+      if (
+        already &&
+        already.filterKey === filtered.key &&
+        orderAgrees(already, forLightbox)
+      ) {
+        reader.galleryId = id;
+        reader.shownAt = -1;
+        step();
+        return;
+      }
+      if (already) reader.loaded.delete(id);
+      startGalleryLoad({
+        id,
+        lightbox: forLightbox,
+        requestedOrder: filtered.order,
+        filterKey: filtered.key,
+        read: async () => ({
+          answer: await fetchFilteredGallery(
+            id,
+            filtered.findFilter,
+            filtered.imageFilter
+          ),
+          order: filtered.order,
+        }),
+        failure: "could not read this filtered gallery's pages",
+      });
+      return;
+    }
+  }
+
   const order: MangaReaderOrder =
     canonicalOpening || source === "card"
       ? pathOrder()
@@ -414,7 +579,8 @@ export function loadGallery(id: string): void {
   if (
     already &&
     (!forLightbox ||
-      (already.canonical === canonical &&
+      (!already.filterKey &&
+        already.canonical === canonical &&
         already.physicalMode === chapterManagementActive() &&
         already.requestedOrder.sort === order.sort &&
         already.requestedOrder.direction === order.direction &&
@@ -435,59 +601,13 @@ export function loadGallery(id: string): void {
   if (already) reader.loaded.delete(id);
 
   if (!forLightbox) return;
-  // One read per opening: a second pass over the same lightbox drops the ask. A
-  // *different* lightbox asking for the same gallery is a new opening — its read
-  // must start even while the old one is still out.
-  if (reader.pending?.id === id && reader.pending.lightbox === forLightbox)
-    return;
-  reader.pending = { id, lightbox: forLightbox };
-
-  loadPages(id, order, forLightbox, canonical)
-    .then(({ answer, order: fetchedOrder }) => {
-      // Another opening was asked for while this was in flight: its answer is the
-      // one that matters, and this one must not be drawn over it. Matching the
-      // lightbox as well as the gallery is what keeps an old answer from consuming
-      // — and so silencing — a new read for the same gallery.
-      if (
-        !reader.pending ||
-        reader.pending.id !== id ||
-        reader.pending.lightbox !== forLightbox
-      ) {
-        return;
-      }
-      reader.pending = null;
-
-      // The lightbox can have been closed — or another opened — while that was in
-      // flight, and an answer for the previous one must not be drawn over this one.
-      if (reader.root !== forLightbox) return;
-
-      const gallery = galleryFrom(id, answer, fetchedOrder, order);
-      remember(id, gallery);
-
-      reader.galleryId = id;
-      reader.failedGallery = null;
-      reader.shownAt = -1;
-      reader.place = -1;
-      step();
-    })
-    .catch((e) => {
-      if (
-        reader.pending &&
-        reader.pending.id === id &&
-        reader.pending.lightbox === forLightbox
-      ) {
-        reader.pending = null;
-      }
-      // A failure for a lightbox that is gone must not turn the new one off.
-      if (reader.root !== forLightbox) return;
-      console.error(
-        "[mangaReader] could not read this gallery's pages, turning the spread " +
-          "view off:",
-        e
-      );
-      reader.failedGallery = id;
-      deactivate();
-    });
+  startGalleryLoad({
+    id,
+    lightbox: forLightbox,
+    requestedOrder: order,
+    read: () => loadPages(id, order, forLightbox, canonical),
+    failure: "could not read this gallery's pages",
+  });
 }
 
 /**
@@ -501,13 +621,15 @@ export function loadGallery(id: string): void {
  * @param answer - Stash's answer with the gallery's pages and chapters
  * @param order - The order the pages were read in
  * @param requestedOrder - The order originally asked of Stash
+ * @param filterKey - Identity of the filtered list, when the read is for one
  * @returns The reader's gallery
  */
 export function galleryFrom(
   id: string,
   answer: GalleryAnswer,
   order: MangaReaderOrder,
-  requestedOrder: MangaReaderOrder
+  requestedOrder: MangaReaderOrder,
+  filterKey?: string
 ): MangaReaderGallery {
   return {
     id,
@@ -519,7 +641,8 @@ export function galleryFrom(
     order,
     requestedOrder,
     canonical: answer.canonical,
-    physicalMode: chapterManagementActive(),
+    physicalMode: filterKey ? false : chapterManagementActive(),
+    ...(filterKey ? { filterKey } : {}),
     pairedWith: pairingKey(),
     screens: laidOut(answer.pages),
     chapters: placeForGallery(
@@ -549,10 +672,13 @@ export function galleryFrom(
  * @param id - The cached gallery id to check
  */
 export function revalidate(id: string): void {
+  const cached = reader.loaded.get(id);
+  // A filtered list's page count is the filtered count, not the gallery's image
+  // count, so the gallery count cannot validate it. Its cache entry is matched by
+  // filter identity on opening instead.
+  if (cached?.filterKey) return;
   if (reader.counting.has(id)) return;
   reader.counting.add(id);
-
-  const cached = reader.loaded.get(id);
 
   // The question follows the list: physical pages are revalidated by the file
   // count, where the deduped list is revalidated by the image count. A duplicate
@@ -598,6 +724,9 @@ export function refresh(id: string): void {
 
   const old = reader.loaded.get(id);
   if (!old) return;
+  // A filtered list is refetched by its own query on the next opening, not
+  // re-read through the full-gallery query this refresh uses.
+  if (old.filterKey) return;
   const seq = ++reader.refreshing;
 
   // `fetchGallery` rather than `loadPages`: the pairing checks there ask whether

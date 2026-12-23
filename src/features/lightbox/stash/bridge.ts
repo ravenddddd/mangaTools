@@ -24,6 +24,7 @@ import { requirePluginApi } from "@/core/plugin-api";
 import { registerPatch, resultFrom } from "@/core/patches";
 import { reader } from "../reader-state";
 import type { LightboxImage } from "./stash-lightbox";
+import { publishImageListProps, wrapImageListFilterHook } from "./image-list";
 
 /**
  * What the reader asks the lightbox to show: its images, and where to start.
@@ -132,16 +133,35 @@ function LightboxBridge(): null {
 }
 
 /**
+ * The component that hands the current `ImageList` props to the list capture.
+ *
+ * It runs in a layout effect with the props of the render that produced them.
+ * Publishing a snapshot has no React state to update, so it never causes a
+ * render.
+ */
+function ImageListBridge({ listProps }: { listProps: unknown }): null {
+  React.useLayoutEffect(() => {
+    publishImageListProps(listProps);
+  }, [listProps]);
+
+  return null;
+}
+
+/**
  * Registers the bridge against a component Stash renders wherever a gallery's
  * images are.
  *
- * `ImageList` because it is the list a gallery lightbox is opened from — the one
+ * `ImageList` because it is the list a gallery lightbox is opened from: the one
  * place a reader can be looking at a gallery's images when the lightbox appears
  * over them. It is also a component the gallery page's Images tab, the Images
  * page and a gallery's own lightbox all pass through, so one patch covers them.
  * `HeaderImage` covers detail pages without an image list. `GalleryList` covers
  * card previews on the galleries list, which open Stash's own paged lightbox
  * (and can autostart the slideshow) without either of the other two mounted.
+ *
+ * `FilteredImageList` is patched `before` only to wrap its `filterHook`, where the
+ * effective filter including the gallery scope exists. The wrapper keeps Stash's
+ * hook identity stable and records what its query used.
  *
  * `after`, so the original output is untouched: this adds a sibling that renders
  * nothing, and a component with hooks inside it cannot be broken by a patch that
@@ -155,12 +175,29 @@ export function installBridge(): void {
       resultFrom(args),
       React.createElement(LightboxBridge)
     );
+  registerPatch("after", "ImageList", (...args: unknown[]) =>
+    React.createElement(
+      React.Fragment,
+      null,
+      resultFrom(args),
+      React.createElement(LightboxBridge),
+      React.createElement(ImageListBridge, { listProps: args[0] })
+    )
+  );
   for (const target of [
-    "ImageList",
     "HeaderImage",
     "GalleryList",
     "MainNavBar.UtilityItems",
   ]) {
     registerPatch("after", target, after);
   }
+  registerPatch("before", "FilteredImageList", (...args: unknown[]) => {
+    const props = args[0] as { filterHook?: unknown } | undefined;
+    if (!props || typeof props.filterHook !== "function") return args;
+
+    const filterHook = wrapImageListFilterHook(
+      props.filterHook as (filter: unknown) => unknown
+    );
+    return [{ ...props, filterHook }, ...args.slice(1)];
+  });
 }

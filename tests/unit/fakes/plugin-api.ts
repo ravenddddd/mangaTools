@@ -278,6 +278,8 @@ export const answers: {
   galleries: FakeGallery[];
   pluginConfig: { [id: string]: unknown };
   readerGallery: FakeReaderGallery | null;
+  /** The full filtered result the reader's filtered query answers with */
+  readerFilteredGallery: FakeReaderGallery | null;
   /** The count the reader's revalidation asks about; null means "as many as the pages" */
   readerImageCount: number | null;
   /** The gallery as a set of files, for the physical-page mode */
@@ -317,6 +319,7 @@ export const answers: {
   galleries: [],
   pluginConfig: {},
   readerGallery: null,
+  readerFilteredGallery: null,
   readerImageCount: null,
   physicalGallery: null,
   failQueries: false,
@@ -371,6 +374,55 @@ export const patches: {
 
 const textOf = (document: unknown) => String(document);
 
+/** The reader's gallery query answer for one list of pages */
+function readerPayload(
+  gallery: FakeReaderGallery | null | undefined,
+  pages: FakeReaderPage[]
+): unknown {
+  const stamp = answers.pageQuery ? "?" + answers.pageQuery : "";
+  const images = pages.map((page) => ({
+    id: page.id,
+    title: "",
+    paths: { image: "/image/" + page.id + "/image" + stamp },
+    visual_files: [
+      {
+        __typename: "ImageFile",
+        path: page.path || "/data/" + page.id + ".jpg",
+        width: page.width ?? 1000,
+        height: page.height ?? 1500,
+      },
+    ],
+    galleries: [
+      {
+        id: gallery?.id || "",
+        title: gallery?.title || "",
+        folder: gallery?.folder ?? null,
+        studio: null,
+        tags: [],
+        performers: [],
+      },
+    ],
+  }));
+  return {
+    data: {
+      findGallery: {
+        id: gallery?.id || "",
+        files: gallery?.files || [],
+        custom_fields: gallery?.custom_fields || {},
+        // Stash's own chapter rows: the reader's gallery answer carries them,
+        // and so does the map's answer, one server, one set of rows.
+        chapters:
+          gallery?.chapters ??
+          answers.galleries.find(
+            (known) => String(known.id) === String(gallery?.id)
+          )?.chapters ??
+          [],
+      },
+      pages: { images },
+    },
+  };
+}
+
 export const client = {
   /** Stash's own link chain, which the bulk dialog replaces with one of its own */
   link: { __previous: true } as unknown,
@@ -389,6 +441,10 @@ export const client = {
       fetchPolicy: options.fetchPolicy,
     });
     if (answers.failQueries) return Promise.reject(new Error("no answer"));
+    const reply = (payload: unknown): Promise<unknown> =>
+      answers.holdReaderGallery
+        ? answers.holdReaderGallery.then(() => payload)
+        : Promise.resolve(payload);
 
     // The reader's revalidation asks for one number, not the gallery.
     if (text.includes("image_count")) {
@@ -491,6 +547,10 @@ export const client = {
       });
       return Promise.resolve({ data: { findImages: { images } } });
     }
+    if (text.includes("MangaReaderFilteredGallery")) {
+      const gallery = answers.readerFilteredGallery ?? answers.readerGallery;
+      return reply(readerPayload(gallery, gallery?.pages || []));
+    }
     if (text.includes("findGallery(")) {
       const gallery = answers.readerGallery;
       const sort = (options.variables as { sort?: string } | undefined)?.sort;
@@ -501,52 +561,7 @@ export const client = {
         sort && sort !== "path"
           ? [...(gallery?.pages || [])].reverse()
           : gallery?.pages || [];
-      const stamp = answers.pageQuery ? "?" + answers.pageQuery : "";
-      const pages = ordered.map((page) => ({
-        id: page.id,
-        title: "",
-        paths: { image: "/image/" + page.id + "/image" + stamp },
-        visual_files: [
-          {
-            __typename: "ImageFile",
-            path: page.path || "/data/" + page.id + ".jpg",
-            width: page.width ?? 1000,
-            height: page.height ?? 1500,
-          },
-        ],
-        galleries: [
-          {
-            id: gallery?.id || "",
-            title: gallery?.title || "",
-            folder: gallery?.folder ?? null,
-            studio: null,
-            tags: [],
-            performers: [],
-          },
-        ],
-      }));
-      const payload = {
-        data: {
-          findGallery: {
-            id: gallery?.id || "",
-            files: gallery?.files || [],
-            custom_fields: gallery?.custom_fields || {},
-            // Stash's own chapter rows: the reader's gallery answer carries them,
-            // and so does the map's answer — one server, one set of rows.
-            chapters:
-              gallery?.chapters ??
-              answers.galleries.find(
-                (known) => String(known.id) === String(gallery?.id)
-              )?.chapters ??
-              [],
-          },
-          pages: { images: pages },
-        },
-      };
-      if (answers.holdReaderGallery) {
-        return answers.holdReaderGallery.then(() => payload);
-      }
-      return Promise.resolve(payload);
+      return reply(readerPayload(gallery, ordered));
     }
     if (text.includes("findGalleries")) {
       return Promise.resolve({

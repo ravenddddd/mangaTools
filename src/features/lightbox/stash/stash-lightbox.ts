@@ -21,6 +21,7 @@ import {
   type GalleryFileScope,
 } from "@/core/gallery-files";
 import { chapterManagementActive } from "@/core/fields";
+import { lazyGqlDoc } from "@/core/client";
 import { isScenePath } from "@/core/location";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import type { MangaReaderOrder } from "@/features/lightbox/types";
@@ -260,24 +261,7 @@ export function lightboxIsFiltered(search: string): boolean {
   return query.length > 0 || params.getAll("c").some((value) => value !== "");
 }
 
-/**
- * One query for everything opening a gallery needs.
- *
- * One query, one round trip: the gallery and its pages.
- *
- * The image filter is copied from GalleryViewer, which is the list the lightbox is
- * opened with: `per_page: -1` and the order the lightbox is being shown in. **The
- * sort has to match**, because the pairing is only meaningful against that order —
- * see lightboxOrder for where it comes from.
- *
- * The sort and the direction are *variables* rather than text spliced into the
- * query, because they come from the URL: a `sortby` with a quote in it would
- * otherwise be able to write GraphQL. Both are always sent — the server's default
- * when `sort` is unset is `title`, not `path`, so leaving one out would silently
- * ask for an order the lightbox is not showing.
- */
-export const GALLERY_QUERY_TEXT = [
-  "query MangaReaderGallery($galleryId: ID!, $sort: String, $direction: SortDirectionEnum) {",
+const GALLERY_META_SELECTION = [
   "  findGallery(id: $galleryId) {",
   "    id",
   "    files {",
@@ -289,10 +273,9 @@ export const GALLERY_QUERY_TEXT = [
   "      image_index",
   "    }",
   "  }",
-  "  pages: findImages(",
-  "    image_filter: { galleries: { value: [$galleryId], modifier: INCLUDES } }",
-  "    filter: { per_page: -1, sort: $sort, direction: $direction }",
-  "  ) {",
+].join("\n");
+
+const GALLERY_IMAGES_SELECTION = [
   "    images {",
   "      id",
   "      title",
@@ -319,11 +302,55 @@ export const GALLERY_QUERY_TEXT = [
   "        }",
   "      }",
   "    }",
+].join("\n");
+
+/**
+ * One query for everything opening a gallery needs.
+ *
+ * One query, one round trip: the gallery and its pages.
+ *
+ * The image filter is copied from GalleryViewer, which is the list the lightbox is
+ * opened with: `per_page: -1` and the order the lightbox is being shown in. **The
+ * sort has to match**, because the pairing is only meaningful against that order —
+ * see lightboxOrder for where it comes from.
+ *
+ * The sort and the direction are *variables* rather than text spliced into the
+ * query, because they come from the URL: a `sortby` with a quote in it would
+ * otherwise be able to write GraphQL. Both are always sent — the server's default
+ * when `sort` is unset is `title`, not `path`, so leaving one out would silently
+ * ask for an order the lightbox is not showing.
+ */
+export const GALLERY_QUERY_TEXT = [
+  "query MangaReaderGallery($galleryId: ID!, $sort: String, $direction: SortDirectionEnum) {",
+  GALLERY_META_SELECTION,
+  "  pages: findImages(",
+  "    image_filter: { galleries: { value: [$galleryId], modifier: INCLUDES } }",
+  "    filter: { per_page: -1, sort: $sort, direction: $direction }",
+  "  ) {",
+  GALLERY_IMAGES_SELECTION,
   "  }",
   "}",
 ].join("\n");
 
-let galleryQuery: unknown = null;
+/**
+ * The query for a filtered gallery list, using Stash's own effective filter
+ * variables so membership and order match what the Images tab showed.
+ *
+ * `$filter` carries the list's page size and sort, and is set to one page of
+ * everything by the caller. `$image_filter` carries the gallery scope and the
+ * user's criteria exactly as Stash built them.
+ */
+export const FILTERED_GALLERY_QUERY_TEXT = [
+  "query MangaReaderFilteredGallery($galleryId: ID!, $filter: FindFilterType, $image_filter: ImageFilterType) {",
+  GALLERY_META_SELECTION,
+  "  pages: findImages(filter: $filter, image_filter: $image_filter) {",
+  GALLERY_IMAGES_SELECTION,
+  "  }",
+  "}",
+].join("\n");
+
+const galleryQuery = lazyGqlDoc(GALLERY_QUERY_TEXT);
+const filteredGalleryQuery = lazyGqlDoc(FILTERED_GALLERY_QUERY_TEXT);
 
 /**
  * Where the lightbox is and which image is there, read from its carousel.
@@ -424,7 +451,7 @@ function carouselOf(
  * tell does not get to conclude anything, which is the rule this whole file follows.
  *
  * @param lightbox - The lightbox whose carousel is read
- * @returns The drawn slides and total slide count, or null
+ * @returns The drawn slides, current index and total slide count, or null
  */
 export function carouselSlides(lightbox: Element): {
   /** The slides the carousel has drawn, by its own index. */
@@ -434,6 +461,8 @@ export function carouselSlides(lightbox: Element): {
     /** The id of the image the slide shows. */
     id: string;
   }>;
+  /** The carousel's own index for the image on screen. */
+  current: number;
   /** The carousel's total slide count. */
   total: number;
 } | null {
@@ -448,8 +477,68 @@ export function carouselSlides(lightbox: Element): {
   }
 
   return slides.length > 0
-    ? { slides, total: carousel.element.children.length }
+    ? {
+        slides,
+        current: carousel.at,
+        total: carousel.element.children.length,
+      }
     : null;
+}
+
+/** The current and total counts Stash's lightbox header shows. */
+export interface LightboxCounter {
+  /** One-based position of the shown image in the list */
+  current: number;
+  /** Total number of images in the list */
+  total: number;
+}
+
+/**
+ * Stash's own lightbox page counter, read from its header.
+ *
+ * Stash shows the global position within the list, so it is the one part of its
+ * markup that says which list and which page the lightbox opened with. The
+ * plugin's own header is excluded: it is drawn later and uses the reader's
+ * already-filtered list.
+ *
+ * Null when the counter is not drawn, which Stash does for a one-image list.
+ *
+ * @param lightbox - The lightbox whose header is read
+ * @returns The current and total counts, or null
+ */
+export function lightboxCounter(lightbox: Element): LightboxCounter | null {
+  const counter = lightbox.querySelector(
+    ".Lightbox-header:not(.manga-reader-chrome) .Lightbox-header-indicator b"
+  );
+  const match = /(\d+)\s*\/\s*(\d+)/.exec(counter?.textContent || "");
+  if (!match) return null;
+
+  const current = Number(match[1]);
+  const total = Number(match[2]);
+  if (!Number.isFinite(current) || !Number.isFinite(total)) return null;
+  return { current, total };
+}
+
+interface GalleryImage {
+  id: string | number;
+  title?: string | null;
+  visual_files?: Array<{
+    __typename?: string;
+    path?: string;
+    video_codec?: string;
+    width?: number;
+    height?: number;
+  }> | null;
+  paths?: {
+    image?: string;
+    thumbnail?: string;
+    preview?: string;
+  } | null;
+  galleries?: Array<{
+    id: string | number;
+    title?: string | null;
+    folder?: { path?: string } | null;
+  }> | null;
 }
 
 interface GalleryPayload {
@@ -460,24 +549,70 @@ interface GalleryPayload {
     chapters?: Array<{ title?: string; image_index?: number }>;
   };
   pages?: {
-    images?: Array<{
-      id: string;
-      title?: string;
-      visual_files?: Array<{
-        __typename?: string;
-        path?: string;
-        video_codec?: string;
-        width?: number;
-        height?: number;
-      }>;
-      paths?: { image?: string };
-      galleries?: Array<{
-        id: string;
-        title?: string;
-        folder?: { path?: string } | null;
-      }>;
-    }>;
+    images?: GalleryImage[] | null;
   };
+}
+
+function pagesFromGalleryImages(images: GalleryImage[]): MangaReaderPage[] {
+  return images.map((image) => {
+    const file = (image.visual_files || []).find(
+      (f) => typeof f?.width === "number" && typeof f?.height === "number"
+    );
+
+    return {
+      id: String(image.id),
+      width: file?.width || 0,
+      height: file?.height || 0,
+      // Stash's own URL for the image, kept for the query on it, which is a
+      // version stamp and is the whole reason this field is fetched at all. See
+      // pageUrl in spreads.ts.
+      url: image.paths?.image || "",
+    };
+  });
+}
+
+function lightboxImagesFromGalleryImages(
+  images: GalleryImage[],
+  galleryId: string,
+  files?: Array<{ path?: string }> | null
+): LightboxImage[] {
+  return images.map((image) => {
+    const visualFiles = image.visual_files || [];
+    const sized = visualFiles.find(
+      (f) => typeof f?.width === "number" && typeof f?.height === "number"
+    );
+    // A file with no size still names the image, so the name comes from whichever
+    // file the API listed first, not from the one that was measured.
+    const file = visualFiles[0];
+
+    return {
+      id: String(image.id),
+      // Passed through as it came: Stash's lightbox shows a title when there is one
+      // and the file's name when there is not, and telling it which is which is the
+      // whole of this plugin's part in that.
+      title: String(image.title ?? ""),
+      paths: { image: image.paths?.image || "" },
+      visual_files: [
+        {
+          __typename: String(
+            sized?.__typename || file?.__typename || "ImageFile"
+          ),
+          path: String(sized?.path ?? file?.path ?? ""),
+          video_codec: sized?.video_codec ?? file?.video_codec,
+          width: sized?.width || 0,
+          height: sized?.height || 0,
+        },
+      ],
+      // As they came, and always a list: Stash asks whether there are any, so an image
+      // with none and an image nobody asked about have to look the same to it.
+      galleries: (image.galleries || []).map((gallery) =>
+        toLightboxGallery({
+          ...gallery,
+          files: String(gallery.id) === galleryId ? files : undefined,
+        })
+      ),
+    };
+  });
 }
 
 /**
@@ -844,15 +979,33 @@ export async function fetchGallery(
   return fetchImageGallery(galleryId, order, canonical);
 }
 
+function galleryAnswerFrom(
+  data: GalleryPayload | undefined,
+  galleryId: string,
+  canonical: boolean
+): GalleryAnswer {
+  const list = data?.pages?.images || [];
+  return {
+    pages: pagesFromGalleryImages(list),
+    images: lightboxImagesFromGalleryImages(
+      list,
+      galleryId,
+      data?.findGallery?.files
+    ),
+    customFields: data?.findGallery?.custom_fields || {},
+    physical: false,
+    canonical,
+    stashChapters: data?.findGallery?.chapters || [],
+    pathIds: null,
+  };
+}
+
 async function fetchImageGallery(
   galleryId: string,
   order: MangaReaderOrder,
   canonical: boolean
 ): Promise<GalleryAnswer> {
-  if (!galleryQuery) {
-    galleryQuery = gqlDoc(GALLERY_QUERY_TEXT);
-  }
-  const query = galleryQuery;
+  const query = galleryQuery();
   if (!query) throw new Error("[mangaReader] no gallery query document");
 
   const data = await requirePluginApi()
@@ -872,72 +1025,44 @@ async function fetchImageGallery(
     })
     .then((res) => res?.data as GalleryPayload | undefined);
 
-  const pages: MangaReaderPage[] = (data?.pages?.images || []).map((image) => {
-    const file = (image.visual_files || []).find(
-      (f) => typeof f?.width === "number" && typeof f?.height === "number"
-    );
+  return galleryAnswerFrom(data, galleryId, canonical);
+}
 
-    return {
-      id: String(image.id),
-      width: file?.width || 0,
-      height: file?.height || 0,
-      // Stash's own URL for the image, kept for the query on it — which is a
-      // version stamp, and is the whole reason this field is fetched at all. See
-      // pageUrl in spreads.ts.
-      url: image.paths?.image || "",
-    };
-  });
+/**
+ * Reads all pages of a filtered gallery list in one query.
+ *
+ * The variables come from the effective filter Stash used for its own list, with
+ * the page size changed to everything. The answer is marked non-canonical, as it
+ * is not the gallery's full path list, and stays on deduplicated images.
+ *
+ * @param galleryId - The gallery id to read
+ * @param filter - The find filter carrying the list's sort and full page size
+ * @param imageFilter - The image filter carrying the gallery scope and criteria
+ * @returns The filtered gallery's pages and images
+ */
+export async function fetchFilteredGallery(
+  galleryId: string,
+  filter: Record<string, unknown>,
+  imageFilter: Record<string, unknown>
+): Promise<GalleryAnswer> {
+  const query = filteredGalleryQuery();
+  if (!query)
+    throw new Error("[mangaReader] no filtered gallery query document");
 
-  const images: LightboxImage[] = (data?.pages?.images || []).map((image) => {
-    const files = image.visual_files || [];
-    const sized = files.find(
-      (f) => typeof f?.width === "number" && typeof f?.height === "number"
-    );
-    // A file with no size still names the image, so the name comes from whichever
-    // file the API listed first, not from the one that was measured.
-    const file = files[0];
+  const data = await requirePluginApi()
+    .utils.StashService.getClient()
+    .query({
+      query,
+      variables: {
+        galleryId,
+        filter,
+        image_filter: imageFilter,
+      },
+      fetchPolicy: "no-cache",
+    })
+    .then((res) => res?.data as GalleryPayload | undefined);
 
-    return {
-      id: String(image.id),
-      // Passed through as it came: Stash's lightbox shows a title when there is one
-      // and the file's name when there is not, and telling it which is which is the
-      // whole of this plugin's part in that.
-      title: String(image.title ?? ""),
-      paths: { image: image.paths?.image || "" },
-      visual_files: [
-        {
-          __typename: String(
-            sized?.__typename || file?.__typename || "ImageFile"
-          ),
-          path: String(sized?.path ?? file?.path ?? ""),
-          video_codec: sized?.video_codec ?? file?.video_codec,
-          width: sized?.width || 0,
-          height: sized?.height || 0,
-        },
-      ],
-      // As they came, and always a list: Stash asks whether there are any, so an image
-      // with none and an image nobody asked about have to look the same to it.
-      galleries: (image.galleries || []).map((gallery) =>
-        toLightboxGallery({
-          ...gallery,
-          files:
-            String(gallery.id) === galleryId
-              ? data?.findGallery?.files
-              : undefined,
-        })
-      ),
-    };
-  });
-
-  return {
-    pages,
-    images,
-    customFields: data?.findGallery?.custom_fields || {},
-    physical: false,
-    canonical,
-    stashChapters: data?.findGallery?.chapters || [],
-    pathIds: null,
-  };
+  return galleryAnswerFrom(data, galleryId, false);
 }
 
 /**
