@@ -20,6 +20,9 @@ import {
 } from "../../src/features/settings/clear-fields";
 
 const DIST = path.resolve("dist");
+const pkg = JSON.parse(
+  fs.readFileSync(path.resolve("package.json"), "utf8")
+) as { version: string };
 const read = (name: string) => fs.readFileSync(path.join(DIST, name), "utf8");
 const exists = (name: string) => fs.existsSync(path.join(DIST, name));
 
@@ -104,6 +107,12 @@ describe("the manifest", () => {
     // The publishing repository appends the commit to it, and Stash compares the
     // two to decide whether an update is available.
     expect(/^\d+\.\d+\.\d+$/.test(manifest.version)).toBe(true);
+  });
+
+  it("matches the version in package.json", () => {
+    // Both files are bumped together at release, so a mismatch means one of
+    // them was missed.
+    expect(manifest.version).toBe(pkg.version);
   });
 
   it("names the task script Stash runs, and the package carries it", () => {
