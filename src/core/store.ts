@@ -116,6 +116,7 @@ export let store: Map<string, CustomFieldsMap> | null = null;
 export let galleryUrls: Map<string, string[]> | null = null;
 
 let inFlight: Promise<unknown> | null = null;
+/** Whether the store's startup hook has run. */
 export let started = false;
 let lastLoggedSize = -1;
 let storeGeneration = 0;

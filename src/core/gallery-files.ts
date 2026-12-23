@@ -66,6 +66,7 @@ export interface GalleryFileEntry {
   image?: Record<string, unknown>;
 }
 
+/** Query for a gallery's physical folder and zip file scope. */
 export const GALLERY_SCOPE_QUERY_TEXT = [
   "query MangaToolsGalleryScope($id: ID!) {",
   "  findGallery(id: $id) {",
@@ -225,6 +226,7 @@ export const IMAGE_CARDS_QUERY_TEXT = [
   "}",
 ].join("\n");
 
+/** Query for the number of files in a gallery's scope. */
 export const GALLERY_FILE_COUNT_QUERY_TEXT = [
   "query MangaToolsGalleryFileCount($fileFilter: FileFilterType) {",
   "  findFiles(file_filter: $fileFilter, filter: { per_page: 1 }) {",

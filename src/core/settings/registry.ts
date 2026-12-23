@@ -20,8 +20,10 @@ interface SettingSpec {
 /** Every setting key registered in settings.json. */
 export type SettingKey = keyof typeof registry.keys;
 
+/** Every registered setting specification by key. */
 export const SETTINGS = registry.keys as Record<SettingKey, SettingSpec>;
 
+/** Registered setting keys in declaration order. */
 export const SETTING_KEYS = Object.keys(registry.keys) as SettingKey[];
 
 /**

@@ -230,11 +230,14 @@ export const DEFAULT_DURATION: MangaAnimationDuration = {
 
 /** The range each animation duration slider offers, in milliseconds. */
 export const ANIMATION_MIN_MS = 50;
+/** Largest animation duration offered by the slider, in milliseconds. */
 export const ANIMATION_MAX_MS = 2000;
+/** Step between animation durations offered by the slider, in milliseconds. */
 export const ANIMATION_STEP_MS = 50;
 
 /** The two ends of the progress bar's idle slider, neither a length of time. */
 export const PROGRESS_HOLD_MS = 0;
+/** Progress-bar idle value that keeps the bar permanently visible. */
 export const PROGRESS_NEVER = -1;
 
 /** The longest progress-bar idle duration the slider offers. */
