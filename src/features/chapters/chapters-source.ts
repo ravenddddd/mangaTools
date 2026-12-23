@@ -32,11 +32,7 @@ export type ChaptersAnswer = Pick<
  */
 export function chaptersOf(answer: ChaptersAnswer): MangaReaderChapter[] {
   const own = chapterManagementActive()
-    ? readChapters(
-        pickField(answer.customFields, CHAPTER_FIELD_NAME) || null,
-        answer.pages,
-        answer.physical
-      )
+    ? readChapters(pickField(answer.customFields, CHAPTER_FIELD_NAME) || null)
     : null;
 
   // An empty list written by this plugin is a cleared gallery and wins over

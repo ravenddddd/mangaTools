@@ -471,7 +471,7 @@ describe("the Chapters tab", () => {
     )?.input?.custom_fields?.partial;
     expect(
       JSON.parse(partial?.["plugin.mangaTools.chapters"] || "{}").chapters
-    ).toStrictEqual([{ title: "Stash edited", files: IDS, images: IDS }]);
+    ).toStrictEqual([{ title: "Stash edited", files: IDS }]);
   });
 
   it("requests a gallery's chapters once while the first read is in flight", async () => {
@@ -645,8 +645,8 @@ describe("the Chapters tab", () => {
       }
     )?.input?.custom_fields?.partial;
     expect(partial?.["plugin.mangaTools.chapters"]).toBe(
-      '{"v":1,"chapters":[{"title":"A","files":["f1"],"images":["901"]},' +
-        '{"title":"Beta","files":["f3","f4"],"images":["901","903"]}]}'
+      '{"v":1,"chapters":[{"title":"A","files":["f1"]},' +
+        '{"title":"Beta","files":["f3","f4"]}]}'
     );
   });
 

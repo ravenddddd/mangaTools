@@ -5,7 +5,6 @@
  * @packageDocumentation
  */
 import { type MangaReaderChapter, serializeChapters } from "./chapters";
-import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 import { writeChapters as writeFieldChapters } from "@/core/fields/mark";
 
 /** Who wants to hear that a gallery's chapters have changed, and what to */
@@ -22,19 +21,15 @@ const listeners: ((
  *
  * @param galleryId - The gallery whose chapters are written
  * @param next - The chapters to store
- * @param pages - The gallery's pages, used to serialize page ranges
  * @returns Resolves when the chapters are stored and announced
  */
 export function writeChapters(
   galleryId: string,
-  next: MangaReaderChapter[],
-  pages: MangaReaderPage[]
+  next: MangaReaderChapter[]
 ): Promise<void> {
-  return writeFieldChapters(galleryId, serializeChapters(next, pages)).then(
-    () => {
-      announce(galleryId, next);
-    }
-  );
+  return writeFieldChapters(galleryId, serializeChapters(next)).then(() => {
+    announce(galleryId, next);
+  });
 }
 
 /**

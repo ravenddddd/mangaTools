@@ -23,7 +23,7 @@ export function applyEdit(
   if (store.busy) return;
   store.beginWrite();
 
-  writeChapters(gallery.id, next, gallery.pages).then(
+  writeChapters(gallery.id, next).then(
     () => {
       useChaptersTab.getState().finishWrite(gallery.id);
     },

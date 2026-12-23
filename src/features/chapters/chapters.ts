@@ -34,14 +34,8 @@ export interface MangaReaderPlacedChapter extends MangaReaderChapter {
   to: number;
 }
 
-/**
- * Stored shape version. This build writes only the new v1 shape, whose rows
- * carry both `files` (canonical page ids) and derived `images`.
- */
+/** Stored shape version. Rows carry `files` (canonical page ids). */
 export const CHAPTERS_VERSION = 1;
-
-/** Old file-identity version; read only, never written, for pre-release data. */
-const LEGACY_FILES_VERSION = 2;
 
 /** What a chapters field holds, once it has been read. */
 interface StoredChapters {
@@ -49,29 +43,21 @@ interface StoredChapters {
   chapters?: unknown;
 }
 
-/** A stored chapter row, as far as either version's keys go. */
+/** A stored chapter row. */
 interface StoredChapterRow {
   title?: unknown;
-  images?: unknown;
   files?: unknown;
 }
 
 /**
  * A stored chapters field as the current canonical pages read it, or null when
- * unreadable. Entries are kept as far as they can be read. New rows read
- * `files`; legacy image-only rows read `images` and are converted to the first
- * occurrence when the pages are file occurrences.
+ * unreadable. Entries are kept as far as they can be read. Rows without `files`
+ * are skipped.
  *
  * @param raw - Stored chapters field JSON, or null when unset
- * @param pages - Gallery pages in reading order
- * @param physical - Whether pages are file occurrences rather than image ids
  * @returns The stored chapters, or null when the field is unset or unreadable
  */
-export function readChapters(
-  raw: string | null,
-  pages: MangaReaderPage[],
-  physical: boolean
-): MangaReaderChapter[] | null {
+export function readChapters(raw: string | null): MangaReaderChapter[] | null {
   if (!raw) return null;
 
   let stored: StoredChapters | null = null;
@@ -84,31 +70,18 @@ export function readChapters(
   }
 
   if (!stored || typeof stored !== "object") return null;
-  if (stored.v !== CHAPTERS_VERSION && stored.v !== LEGACY_FILES_VERSION) {
-    return null;
-  }
+  if (stored.v !== CHAPTERS_VERSION) return null;
   if (!Array.isArray(stored.chapters)) return null;
 
-  let fileIds: Map<string, string> | null = null;
   const chapters: MangaReaderChapter[] = [];
-
   for (const entry of stored.chapters) {
     if (!entry || typeof entry !== "object") continue;
     const row = entry as StoredChapterRow;
-
-    const hasFiles = Array.isArray(row.files);
-    const source = hasFiles ? row.files : row.images;
-    if (!Array.isArray(source)) continue;
-
-    let ids = stringIds(source);
-    if (!hasFiles && physical) {
-      fileIds ??= fileIdsByImage(pages);
-      ids = firstOccurrences(ids, fileIds);
-    }
+    if (!Array.isArray(row.files)) continue;
 
     chapters.push({
       title: typeof row.title === "string" ? row.title : "",
-      pages: ids,
+      pages: stringIds(row.files),
     });
   }
 
@@ -179,37 +152,15 @@ export function toFileChapters(
  * are written in a fixed order so the same chapters always produce the same bytes.
  *
  * @param chapters - Chapters to serialize
- * @param pages - Gallery pages resolving page ids to image ids
  * @returns The stored chapters field JSON string
  */
-export function serializeChapters(
-  chapters: MangaReaderChapter[],
-  pages: MangaReaderPage[]
-): string {
-  const imageOf = new Map<string, string>();
-  for (const page of pages) imageOf.set(page.id, pageImageId(page));
-
+export function serializeChapters(chapters: MangaReaderChapter[]): string {
   return JSON.stringify({
     v: CHAPTERS_VERSION,
-    chapters: chapters.map((chapter) => {
-      const files = chapter.pages.map((id) => String(id));
-      // `files` is the precise membership; `images` is the deduplicated view
-      // derived from it at write time. A page id the current page list cannot
-      // resolve contributes no image.
-      const images = [
-        ...new Set(
-          files
-            .map((id) => imageOf.get(id))
-            .filter((imageId): imageId is string => imageId !== undefined)
-        ),
-      ];
-
-      return {
-        title: typeof chapter.title === "string" ? chapter.title : "",
-        files,
-        images,
-      };
-    }),
+    chapters: chapters.map((chapter) => ({
+      title: typeof chapter.title === "string" ? chapter.title : "",
+      files: chapter.pages.map((id) => String(id)),
+    })),
   });
 }
 

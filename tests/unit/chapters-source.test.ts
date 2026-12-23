@@ -49,20 +49,6 @@ describe("a gallery's chapters from an answer", () => {
     expect(got).toStrictEqual([{ title: "a", pages: ["901", "904"] }]);
   });
 
-  it("converts legacy image-only rows to first occurrences", () => {
-    const got = chaptersOf({
-      customFields: fields({
-        v: 1,
-        chapters: [{ title: "legacy", images: ["901", "903"] }],
-      }),
-      stashChapters: [],
-      pages: PAGES,
-      pathIds: null,
-      physical: true,
-    });
-    expect(got).toStrictEqual([{ title: "legacy", pages: ["f1", "f4"] }]);
-  });
-
   it("translates Stash's rows when there is no plugin field", () => {
     const got = chaptersOf({
       customFields: {},
