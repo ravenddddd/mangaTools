@@ -1,4 +1,8 @@
-/** Mutable reader state shared by the reader modules and the Chapters tab. */
+/**
+ * Mutable reader state shared by the reader modules and the Chapters tab.
+ *
+ * @packageDocumentation
+ */
 import type { MangaReaderTap } from "./input/touch";
 import type { MangaReaderPage } from "./layout/spreads";
 import { fitView } from "./layout/zoom";

@@ -12,6 +12,8 @@
  * If Stash renames something here, the reader stops working — so everything that
  * reads the lightbox returns null rather than guessing, and the caller turns the
  * mode off. A reader that cannot tell where it is must not draw anything.
+ *
+ * @packageDocumentation
  */
 import {
   fetchGalleryFilesForGallery,

@@ -16,6 +16,8 @@
  *
  * Everything here is inert until the reader asks for something: the component
  * renders null, so a Stash with a thousand galleries looks exactly as it did.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";

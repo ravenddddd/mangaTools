@@ -1,4 +1,8 @@
-/** Gallery lookup, loading, revalidation and the per-pass decision in the reader. */
+/**
+ * Gallery lookup, loading, revalidation and the per-pass decision in the reader.
+ *
+ * @packageDocumentation
+ */
 import { fetchGalleryFileCount } from "@/core/gallery-files";
 import { settings as pluginSettings } from "@/core/settings";
 import { markedInStore } from "@/core/store-bridge";

@@ -9,8 +9,11 @@
  * across turns, and shadows are painted on a reused low-resolution layer;
  * without a 2D context the turn falls back to a fade. Sheet model follows
  * StPageFlip's landscape book.
+ *
+ * @packageDocumentation
  */
 
+/** Bounding box of a page in CSS pixels. */
 export interface CurlBox {
   /** Left edge of the box, in CSS pixels */
   x: number;

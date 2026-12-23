@@ -17,6 +17,8 @@
  * gallery answer carries that shape, so the column is the right height before a single
  * picture has arrived. Which is what keeps a reader halfway down a long gallery from
  * having the page move under their eyes as the images land.
+ *
+ * @packageDocumentation
  */
 import type { MangaReaderPage } from "./spreads";
 import { CLASS_SCROLL_PAGE, renderStage, type ColumnRow } from "../stage";

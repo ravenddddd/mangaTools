@@ -1,4 +1,8 @@
-/** The header's public state and callbacks. */
+/**
+ * The header's public state and callbacks.
+ *
+ * @packageDocumentation
+ */
 import type { MangaReaderPlacedChapter } from "@/features/chapters/chapters";
 import type { MangaReaderSettings } from "@/core/settings/reader";
 

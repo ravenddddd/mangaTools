@@ -19,6 +19,8 @@
  *
  * The view arithmetic a pinch needs is in zoom.ts (zoomedAbout); this file only says
  * what the fingers asked for.
+ *
+ * @packageDocumentation
  */
 import { settledZoom } from "@/features/lightbox/layout/zoom";
 

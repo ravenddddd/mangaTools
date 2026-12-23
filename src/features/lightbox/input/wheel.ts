@@ -14,6 +14,8 @@
  * Nothing in this module touches the DOM or the settings: `reader-input.ts` asks it what a
  * wheel event should do and then does it, and `chrome/settings-panel.tsx` asks it for
  * the table the panel draws.
+ *
+ * @packageDocumentation
  */
 import type {
   MangaReaderWheelAction,

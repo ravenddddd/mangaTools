@@ -34,6 +34,8 @@
  * that this is a *degradable* feature: everything that reads Stash's markup returns
  * null rather than guessing, and a null turns the mode off and says so. The worst
  * case is a reader who has to press a switch again, never a blank screen.
+ *
+ * @packageDocumentation
  */
 import { LOCALE_CHANGED_EVENT } from "@/i18n";
 import { reader } from "./reader-state";

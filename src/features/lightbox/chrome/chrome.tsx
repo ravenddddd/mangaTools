@@ -2,6 +2,8 @@
  * The lightbox's own header, menus and controls, rendered by React into a root
  * beside Stash's own header. The rest of the reader stays DOM-driven; this root
  * is mounted and updated by `ensureChrome`.
+ *
+ * @packageDocumentation
  */
 import { t } from "@/i18n";
 import { cx, Icon, solidGlyph } from "@/native/stash";

@@ -11,6 +11,8 @@
  * runs on every pass. A router link navigates by the destination it was rendered
  * with, not the href in the DOM, so the click is stopped in the capture phase and
  * the browser follows the corrected href.
+ *
+ * @packageDocumentation
  */
 import { t } from "@/i18n";
 import type { LightboxImage } from "@/features/lightbox/stash/stash-lightbox";

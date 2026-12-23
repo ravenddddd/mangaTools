@@ -10,6 +10,8 @@
  *
  * This file is the types' home only; the reader's modules export the functions
  * themselves and import each other directly.
+ *
+ * @packageDocumentation
  */
 import type { GalleryFileScope } from "@/core/gallery-files";
 import type { MangaReaderPlacedChapter } from "@/features/chapters/chapters";

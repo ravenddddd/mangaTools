@@ -1,4 +1,8 @@
-/** The reader's options panel: a React view of the reading settings. */
+/**
+ * The reader's options panel: a React view of the reading settings.
+ *
+ * @packageDocumentation
+ */
 import { t } from "@/i18n";
 import { cx, FormSwitch, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";

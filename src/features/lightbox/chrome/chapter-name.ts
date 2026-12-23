@@ -1,3 +1,8 @@
+/**
+ * Chapter name formatting helpers for the reader chrome.
+ *
+ * @packageDocumentation
+ */
 import { t } from "@/i18n";
 import type { MangaReaderPlacedChapter } from "@/features/chapters/chapters";
 

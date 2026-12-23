@@ -9,6 +9,8 @@
  * A chapter is a tick at its first page. Column mode swaps the axis.
  *
  * The fraction, snap and tick arithmetic are pure functions tested directly.
+ *
+ * @packageDocumentation
  */
 import { flushSyncWork, mountRoot, React, type ReactRoot } from "@/ui/react";
 import { cx } from "@/native/stash";

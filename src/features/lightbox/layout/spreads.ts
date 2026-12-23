@@ -11,6 +11,8 @@
  * screen is drawn: right-to-left reverses the pair in CSS, left-to-right keeps the
  * DOM order. Keeping direction out of this file means the pairing rules have no
  * direction in them to get wrong.
+ *
+ * @packageDocumentation
  */
 
 /** One page, as far as pairing cares. Dimensions come from Stash's image rows. */

@@ -1,4 +1,8 @@
-/** Keyboard, pointer, wheel and touch input for the reader takeover. */
+/**
+ * Keyboard, pointer, wheel and touch input for the reader takeover.
+ *
+ * @packageDocumentation
+ */
 import type {
   MangaReaderWheelAction,
   MangaReaderWheelGesture,

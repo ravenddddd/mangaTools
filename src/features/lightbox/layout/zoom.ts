@@ -24,6 +24,8 @@
  * Pure: no DOM, no state, and every function is a function of its arguments, so the
  * arithmetic — which is the part that can be wrong in a way nothing else notices — is
  * tested by calling it, and the wiring in reader-render.ts is left with applying it.
+ *
+ * @packageDocumentation
  */
 
 /** Where the pages are drawn: the fitted size, moved, and nothing else */

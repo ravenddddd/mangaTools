@@ -24,6 +24,12 @@
  * SOFTWARE.
  */
 
+/**
+ * Page-turn book validation and orchestration over the canvas curl renderers.
+ *
+ * @packageDocumentation
+ */
+
 import {
   BOX_TOLERANCE,
   boxSizesClose,

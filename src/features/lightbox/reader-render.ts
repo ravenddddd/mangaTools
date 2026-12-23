@@ -1,3 +1,8 @@
+/**
+ * Reader rendering: keeps Stash's lightbox DOM, chrome and progress in sync with reader state.
+ *
+ * @packageDocumentation
+ */
 import { getLocale } from "@/i18n";
 import { chapterAt } from "@/features/chapters/chapters";
 import { watchChapters } from "@/features/chapters/chapters-write";

@@ -1,4 +1,8 @@
-/** The reader's pages and column rows, rendered by React inside the spread container. */
+/**
+ * The reader's pages and column rows, rendered by React inside the spread container.
+ *
+ * @packageDocumentation
+ */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React, flushSyncWork, mountRoot, type ReactRoot } from "@/ui/react";
 
