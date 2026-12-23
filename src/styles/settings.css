@@ -486,11 +486,11 @@
 }
 
 /*
- * The action row under the Python guard's message. The panel itself is Stash's
+ * The action row under a settings guard's message. The panel itself is Stash's
  * native ErrorMessage, so only this row needs layout; Bootstrap 4 has no flex
  * gap utility.
  */
-.manga-tools-python-guard-links {
+.manga-tools-guard-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;

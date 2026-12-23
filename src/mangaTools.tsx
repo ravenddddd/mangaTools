@@ -30,11 +30,12 @@
  * which is why neither half resolves Stash's API there: see `guardedBlock` in
  * `src/ui/guarded-block.ts`.
  *
- * **The Python backend gates both halves.** Stash mounts its app children after
- * plugin scripts load, so `BackendGate` holds that first mount until a startup
- * probe reports whether Python 3.10+ is available. When it is not, the plugin
- * halves are never imported or installed, Stash's native pages remain untouched,
- * and the settings page shows the Python guard instead of the settings sections.
+ * **The Stash version and Python backend gate both halves.** Stash mounts its
+ * app children after plugin scripts load, so `BackendGate` holds that first
+ * mount until the startup checks report whether the server is Stash v0.32+ and
+ * whether Python 3.10+ is available. When either check fails, the plugin halves
+ * are never imported or installed, Stash's native pages remain untouched, and
+ * the settings page shows the matching guard instead of the settings sections.
  *
  * @packageDocumentation
  */
@@ -45,7 +46,9 @@ import { installBackendGate } from "./ui/backend-gate";
 import { installSettingsRoute } from "./features/settings/route";
 import { installSettingsCardLink } from "./features/settings/settings-card";
 import { probeBackend } from "./api/backend-probe";
+import { probeStashVersion } from "./api/stash-version";
 import { setBackendHealth, type BackendHealth } from "./core/backend-health";
+import { setStashVersionHealth } from "./core/stash-version-health";
 
 // Throws if Stash has not injected its API, and that one is worth being loud
 // about: it is the only failure both halves share, and a plugin that quietly did
@@ -120,4 +123,15 @@ async function startAfterBackendCheck(): Promise<void> {
   setBackendHealth(result);
 }
 
-void startAfterBackendCheck();
+/**
+ * Checks the Stash server version before probing Python, so an unsupported
+ * server never reaches an API probe it might not have.
+ */
+async function startAfterVersionCheck(): Promise<void> {
+  const version = await probeStashVersion();
+  setStashVersionHealth(version);
+  if (version.status !== "ok") return;
+  await startAfterBackendCheck();
+}
+
+void startAfterVersionCheck();

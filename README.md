@@ -36,7 +36,9 @@ so Stash upgrades do not produce merge conflicts.
 
 ## Requirements
 
-- **Stash 0.32 or later.**
+- **Stash 0.32 or later.** When Stash reports an older version, plugin features
+  are paused and the settings page explains the minimum version. If the version
+  cannot be read, plugin features are paused with a retryable notice as well.
 - **Python 3.10 or later** for the plugin's backend (icon upload/fetch and the
   Stash task for surveying and clearing the plugin's fields). When Stash cannot
   run a suitable Python, plugin features are paused and the settings page shows

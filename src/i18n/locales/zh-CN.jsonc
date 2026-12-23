@@ -130,6 +130,21 @@
   "mangaTools.settings.fields.translationGroup.groupOrder.hint": "编辑表单里用得多的组排在前面；与该画廊常用语言一致的组仍然优先。",
   "mangaTools.settings.fields.translationGroup.groupOrder.name": "按名称",
   "mangaTools.settings.fields.translationGroup.groupOrder.use": "按使用次数",
+  // The settings page's startup guards: shared actions, the Python guard and the
+  // Stash version guard.
+  "mangaTools.settings.guard.common.paused": "插件功能已暂停",
+  "mangaTools.settings.guard.common.retry": "重试",
+  "mangaTools.settings.guard.common.settings": "打开 Stash 设置",
+  "mangaTools.settings.guard.python.error": "无法检查 Python。请查看浏览器控制台了解详情，然后重试。",
+  "mangaTools.settings.guard.python.missing": "Stash 无法启动 Python。请安装 Python 3.10 或更高版本，并在 Stash 设置中配置 Python Path，然后重试。",
+  "mangaTools.settings.guard.python.path": "Stash 的 Python Path：{path}",
+  "mangaTools.settings.guard.python.pathUnset": "Stash 的 Python Path 未设置。",
+  "mangaTools.settings.guard.python.title": "Python 不可用",
+  "mangaTools.settings.guard.python.unsupported": "Stash 检测到的 Python 版本是 {found}，需要 {minimum} 或更高版本。请更新 Stash 的 Python Path，然后重试。",
+  "mangaTools.settings.guard.python.unsupportedUnknown": "Stash 使用的 Python 版本低于 {minimum}。请更新 Stash 的 Python Path，然后重试。",
+  "mangaTools.settings.guard.stashVersion.error": "无法检查 Stash 版本。请查看浏览器控制台了解详情，然后重试。",
+  "mangaTools.settings.guard.stashVersion.title": "Stash 版本过低",
+  "mangaTools.settings.guard.stashVersion.unsupported": "本插件需要 Stash {minimum} 或更高版本，当前服务器运行的是 {found}。请升级 Stash，然后重试。",
   // The settings page's Interface section: page-display rows, the icon
   // dialog and the interface language picker.
   "mangaTools.settings.interface.hideFileGalleryTabs": "文件画廊隐藏图片/新增标签栏",
@@ -171,16 +186,6 @@
   "mangaTools.settings.maintenance.clearFields.queued": "已加入 Stash 任务队列——进度和日志见「设置 → 任务」。",
   "mangaTools.settings.maintenance.clearFields.scanFailed": "无法统计带有这些字段的画廊数量。",
   "mangaTools.settings.maintenance.clearFields.total": "将会影响 {n} 个画廊",
-  "mangaTools.settings.pythonGuard.error": "无法检查 Python。请查看浏览器控制台了解详情，然后重试。",
-  "mangaTools.settings.pythonGuard.missing": "Stash 无法启动 Python。请安装 Python 3.10 或更高版本，并在 Stash 设置中配置 Python Path，然后重试。",
-  "mangaTools.settings.pythonGuard.path": "Stash 的 Python Path：{path}",
-  "mangaTools.settings.pythonGuard.pathUnset": "Stash 的 Python Path 未设置。",
-  "mangaTools.settings.pythonGuard.paused": "插件功能已暂停",
-  "mangaTools.settings.pythonGuard.retry": "重试",
-  "mangaTools.settings.pythonGuard.settings": "打开 Stash 设置",
-  "mangaTools.settings.pythonGuard.title": "Python 不可用",
-  "mangaTools.settings.pythonGuard.unsupported": "Stash 检测到的 Python 版本是 {found}，需要 {minimum} 或更高版本。请更新 Stash 的 Python Path，然后重试。",
-  "mangaTools.settings.pythonGuard.unsupportedUnknown": "Stash 使用的 Python 版本低于 {minimum}。请更新 Stash 的 Python Path，然后重试。",
   // The settings page's Reader section: the lightbox takeover, physical pages
   // and chapter management.
   "mangaTools.settings.reader.manageChapters": "接管 Stash 的章节系统",

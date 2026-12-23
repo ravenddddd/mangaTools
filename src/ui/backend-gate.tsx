@@ -1,32 +1,50 @@
 /**
- * Holds Stash's app content until the Python probe has answered.
+ * Holds Stash's app content until the startup checks have answered.
  *
- * The probe runs at plugin script load, before Stash mounts the AppContainer
- * children. Holding those children briefly keeps the first mount consistent:
- * when the probe reports unusable Python, the tools and reader patches are never
- * installed and Stash's native pages render untouched.
+ * The version query and Python probe run at plugin script load, before Stash
+ * mounts the AppContainer children. Holding those children briefly keeps the
+ * first mount consistent: when either check says the plugin cannot run, the
+ * tools and reader patches are never installed and Stash's native pages render
+ * untouched.
  *
  * @packageDocumentation
  */
-import { getBackendHealth } from "@/core/backend-health";
+import { getBackendHealth, type BackendHealth } from "@/core/backend-health";
+import {
+  getStashVersionHealth,
+  type StashVersionHealth,
+} from "@/core/stash-version-health";
 import { registerPatch, resultFrom } from "@/core/patches";
-import { useBackendHealth } from "./use-backend-health";
+import { useBackendHealth, useStashVersionHealth } from "./health-hooks";
 import { React } from "./react";
 import type { ReactElement, ReactNode } from "react";
 
+function startupPending(
+  version: StashVersionHealth,
+  backend: BackendHealth
+): boolean {
+  return (
+    version.status === "unknown" ||
+    (version.status === "ok" && backend.status === "unknown")
+  );
+}
+
 function BackendGate(props: { children?: ReactNode }): ReactElement | null {
-  const health = useBackendHealth();
-  if (health.status === "unknown") return null;
+  const version = useStashVersionHealth();
+  const backend = useBackendHealth();
+  if (startupPending(version, backend)) return null;
   return React.createElement(React.Fragment, null, props.children);
 }
 
 /**
- * Wraps Stash's App output in the backend startup gate.
+ * Wraps Stash's App output in the startup gate.
  */
 export function installBackendGate(): void {
   registerPatch("after", "App", (...args: unknown[]) => {
     const result = resultFrom(args);
-    if (getBackendHealth().status !== "unknown") return result;
+    if (!startupPending(getStashVersionHealth(), getBackendHealth())) {
+      return result;
+    }
     return React.createElement(BackendGate, null, result);
   });
 }

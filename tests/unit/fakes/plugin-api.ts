@@ -309,6 +309,8 @@ export const answers: {
   strict: boolean;
   /** Stash's configured Python Path, null when unset */
   pythonPath: string | null;
+  /** The Stash server version the version query answers with */
+  stashVersion: string | null;
   /** Holds the reader's gallery query open while pending */
   holdReaderGallery: Promise<void> | null;
   /**
@@ -332,6 +334,7 @@ export const answers: {
   imageCards: {},
   strict: true,
   pythonPath: "",
+  stashVersion: "v0.32.0",
   holdReaderGallery: null,
   pluginOperation: null,
 };
@@ -578,6 +581,11 @@ export const client = {
         (galleryId) => ({ id: galleryId })
       );
       return Promise.resolve({ data: { findImage: { galleries } } });
+    }
+    if (text.includes("MangaToolsStashVersion")) {
+      return Promise.resolve({
+        data: { version: { version: answers.stashVersion } },
+      });
     }
     if (text.includes("pythonPath")) {
       return Promise.resolve({

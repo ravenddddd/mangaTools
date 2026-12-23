@@ -22,8 +22,10 @@ import {
 import { SidebarFiltersSetting } from "./sidebar-filters-setting";
 import { ClearFieldsSetting } from "./clear-fields";
 import { PythonGuard } from "./python-guard";
+import { StashVersionGuard } from "./stash-version-guard";
 import { isBackendPaused } from "@/core/backend-health";
-import { useBackendHealth } from "@/ui/use-backend-health";
+import { isStashVersionPaused } from "@/core/stash-version-health";
+import { useBackendHealth, useStashVersionHealth } from "@/ui/health-hooks";
 import { saveSettings, useGlobalVersion } from "@/core/store";
 import { formatLanguageOption } from "@/features/fields/language";
 import { fieldLabel } from "@/features/filters/filter-labels";
@@ -74,9 +76,13 @@ export function MangaToolsSettings() {
   useGlobalVersion();
   const locale = useLocale();
   const health = useBackendHealth();
+  const stashVersion = useStashVersionHealth();
 
   const persist = saveSettings;
 
+  if (isStashVersionPaused(stashVersion)) {
+    return <StashVersionGuard health={stashVersion} />;
+  }
   if (isBackendPaused(health)) {
     return <PythonGuard health={health} />;
   }

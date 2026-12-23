@@ -77,6 +77,7 @@ export function resetClient(): void {
   answers.imageCards = {};
   answers.strict = true;
   answers.pythonPath = "";
+  answers.stashVersion = "v0.32.0";
   answers.pluginOperation = null;
   queries.length = 0;
   mutations.length = 0;

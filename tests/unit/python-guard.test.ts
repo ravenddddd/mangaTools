@@ -5,21 +5,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { answers, patches } from "./fakes/plugin-api";
+import { answers } from "./fakes/plugin-api";
+import { renderAppGate } from "./fakes/gate";
 import { resetClient } from "./fakes/store";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { probeBackend } from "../../src/api/backend-probe";
 import { setBackendHealth } from "../../src/core/backend-health";
 import { settings } from "../../src/core/settings";
+import { setStashVersionHealth } from "../../src/core/stash-version-health";
 import { MangaToolsSettings } from "../../src/features/settings/settings-page";
-import { installBackendGate } from "../../src/ui/backend-gate";
 
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   resetClient();
   setBackendHealth({ status: "unknown" as const });
+  setStashVersionHealth({ status: "unknown" as const });
   settings.settingsLoaded = false;
 });
 
@@ -78,26 +80,11 @@ describe("the Python probe", () => {
 
 describe("the startup gate", () => {
   it("holds App content until the probe settles", () => {
-    patches.length = 0;
-    installBackendGate();
-    const patch = patches.find(
-      (entry) => entry.target === "App" && entry.order === "after"
-    );
-    expect(patch).toBeTruthy();
-    const fn = patch?.fn as (
-      props: unknown,
-      result: React.ReactNode
-    ) => React.ReactNode;
-    function Host() {
-      return fn(
-        {},
-        React.createElement("span", null, "ready")
-      ) as React.ReactElement;
-    }
-    const view = render(React.createElement(Host));
+    const view = renderAppGate();
     expect(view.container.textContent).toBe("");
 
     act(() => {
+      setStashVersionHealth({ status: "ok", version: "v0.32.0" });
       setBackendHealth({ status: "ok", python: "3.13.7" });
     });
     expect(view.container.textContent).toBe("ready");

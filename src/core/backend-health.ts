@@ -7,6 +7,7 @@
  *
  * @packageDocumentation
  */
+import { createHealthStore } from "./health-store";
 
 /** The states the Python backend probe can report. */
 export type BackendStatus =
@@ -28,8 +29,7 @@ export interface BackendHealth {
   message?: string;
 }
 
-let health: BackendHealth = { status: "unknown" };
-const listeners = new Set<() => void>();
+const store = createHealthStore<BackendHealth>({ status: "unknown" });
 
 /**
  * The latest backend health state.
@@ -37,7 +37,7 @@ const listeners = new Set<() => void>();
  * @returns The current health record
  */
 export function getBackendHealth(): BackendHealth {
-  return health;
+  return store.get();
 }
 
 /**
@@ -56,10 +56,7 @@ export function isBackendPaused(health: BackendHealth): boolean {
  * @param next - The new health record
  */
 export function setBackendHealth(next: BackendHealth): void {
-  health = next;
-  listeners.forEach((listener) => {
-    listener();
-  });
+  store.set(next);
 }
 
 /**
@@ -69,8 +66,5 @@ export function setBackendHealth(next: BackendHealth): void {
  * @returns A function that removes the subscription
  */
 export function subscribeBackendHealth(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return store.subscribe(listener);
 }

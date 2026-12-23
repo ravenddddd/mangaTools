@@ -131,6 +131,21 @@
   "mangaTools.settings.fields.translationGroup.groupOrder.hint": "Most-used groups first in the edit form's list. A group whose usual language matches the gallery still comes first.",
   "mangaTools.settings.fields.translationGroup.groupOrder.name": "By name",
   "mangaTools.settings.fields.translationGroup.groupOrder.use": "By use",
+  // The settings page's startup guards: shared actions, the Python guard and the
+  // Stash version guard.
+  "mangaTools.settings.guard.common.paused": "Plugin features are paused",
+  "mangaTools.settings.guard.common.retry": "Retry",
+  "mangaTools.settings.guard.common.settings": "Open Stash settings",
+  "mangaTools.settings.guard.python.error": "Python could not be checked. See the browser console for details and retry.",
+  "mangaTools.settings.guard.python.missing": "Stash could not start Python. Install Python 3.10 or later and set Stash's Python Path, then retry.",
+  "mangaTools.settings.guard.python.path": "Stash's Python Path: {path}",
+  "mangaTools.settings.guard.python.pathUnset": "Stash's Python Path is unset.",
+  "mangaTools.settings.guard.python.title": "Python is unavailable",
+  "mangaTools.settings.guard.python.unsupported": "Stash found Python {found}, but Python {minimum} or later is required. Update Stash's Python Path, then retry.",
+  "mangaTools.settings.guard.python.unsupportedUnknown": "Stash's Python is older than {minimum}. Update Stash's Python Path, then retry.",
+  "mangaTools.settings.guard.stashVersion.error": "The Stash version could not be checked. See the browser console for details and retry.",
+  "mangaTools.settings.guard.stashVersion.title": "Stash is too old",
+  "mangaTools.settings.guard.stashVersion.unsupported": "This plugin requires Stash {minimum} or later, but this server is running {found}. Upgrade Stash, then retry.",
   // The settings page's Interface section: page-display rows, the icon
   // dialog and the interface language picker.
   "mangaTools.settings.interface.hideFileGalleryTabs": "Hide the Images/Add tabs on file galleries",
@@ -172,16 +187,6 @@
   "mangaTools.settings.maintenance.clearFields.queued": "Added to Stash's task queue — progress and the log are on the Tasks page.",
   "mangaTools.settings.maintenance.clearFields.scanFailed": "Could not count the galleries carrying these fields.",
   "mangaTools.settings.maintenance.clearFields.total": "This would affect {n} gallery(ies)",
-  "mangaTools.settings.pythonGuard.error": "Python could not be checked. See the browser console for details and retry.",
-  "mangaTools.settings.pythonGuard.missing": "Stash could not start Python. Install Python 3.10 or later and set Stash's Python Path, then retry.",
-  "mangaTools.settings.pythonGuard.path": "Stash's Python Path: {path}",
-  "mangaTools.settings.pythonGuard.pathUnset": "Stash's Python Path is unset.",
-  "mangaTools.settings.pythonGuard.paused": "Plugin features are paused",
-  "mangaTools.settings.pythonGuard.retry": "Retry",
-  "mangaTools.settings.pythonGuard.settings": "Open Stash settings",
-  "mangaTools.settings.pythonGuard.title": "Python is unavailable",
-  "mangaTools.settings.pythonGuard.unsupported": "Stash found Python {found}, but Python {minimum} or later is required. Update Stash's Python Path, then retry.",
-  "mangaTools.settings.pythonGuard.unsupportedUnknown": "Stash's Python is older than {minimum}. Update Stash's Python Path, then retry.",
   // The settings page's Reader section: the lightbox takeover, physical pages
   // and chapter management.
   "mangaTools.settings.reader.manageChapters": "Take over the Chapters tab",

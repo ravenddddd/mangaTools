@@ -10,14 +10,8 @@
 import { fetchPythonPath, MIN_PYTHON } from "@/api/backend-probe";
 import type { BackendHealth } from "@/core/backend-health";
 import { t } from "@/i18n";
-import { ErrorMessage } from "@/native/components/Shared/ErrorMessage";
-import { Button } from "@/native/stash";
 import { React } from "@/ui/react";
-
-function stashSettingsUrl(): string {
-  const base = document.baseURI || window.location.origin + "/";
-  return new URL("settings?tab=system", base).toString();
-}
+import { SettingsGuard } from "./settings-guard";
 
 /**
  * The explanation shown under the guard's heading.
@@ -28,17 +22,17 @@ function stashSettingsUrl(): string {
  */
 function guardMessage(health: BackendHealth, minimum: string): string {
   if (health.status === "missing") {
-    return t("mangaTools.settings.pythonGuard.missing");
+    return t("mangaTools.settings.guard.python.missing");
   }
   if (health.status === "unsupported") {
     return health.python
-      ? t("mangaTools.settings.pythonGuard.unsupported", {
+      ? t("mangaTools.settings.guard.python.unsupported", {
           found: health.python,
           minimum,
         })
-      : t("mangaTools.settings.pythonGuard.unsupportedUnknown", { minimum });
+      : t("mangaTools.settings.guard.python.unsupportedUnknown", { minimum });
   }
-  return t("mangaTools.settings.pythonGuard.error");
+  return t("mangaTools.settings.guard.python.error");
 }
 
 /**
@@ -67,32 +61,13 @@ export function PythonGuard(props: { health: BackendHealth }) {
     pythonPath === null
       ? null
       : pythonPath
-        ? t("mangaTools.settings.pythonGuard.path", { path: pythonPath })
-        : t("mangaTools.settings.pythonGuard.pathUnset");
+        ? t("mangaTools.settings.guard.python.path", { path: pythonPath })
+        : t("mangaTools.settings.guard.python.pathUnset");
 
   return (
-    <ErrorMessage message={t("mangaTools.settings.pythonGuard.title")}>
-      <div>{t("mangaTools.settings.pythonGuard.paused")}</div>
+    <SettingsGuard title={t("mangaTools.settings.guard.python.title")}>
       <div>{body}</div>
       {pathText ? <div>{pathText}</div> : null}
-      <div className="manga-tools-python-guard-links">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => window.location.reload()}
-        >
-          {t("mangaTools.settings.pythonGuard.retry")}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          href={stashSettingsUrl()}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {t("mangaTools.settings.pythonGuard.settings")}
-        </Button>
-      </div>
-    </ErrorMessage>
+    </SettingsGuard>
   );
 }
