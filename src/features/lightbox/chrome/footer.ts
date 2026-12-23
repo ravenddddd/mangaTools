@@ -27,6 +27,9 @@ const CLAIMED = "data-manga-reader-link";
  * lightbox's own counter would be counting if it were counting this half's position.
  * A screen with no image at all — a lightbox this plugin cannot read — leaves the
  * footer exactly as Stash drew it.
+ *
+ * @param lightbox - The lightbox element holding Stash's footer
+ * @param image - The image at the front of the screen, or null
  */
 export function syncFooter(
   lightbox: Element,

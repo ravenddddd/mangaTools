@@ -61,6 +61,8 @@ export interface MangaReaderPage {
  * proxy whose URLs name a host the browser cannot resolve still serves its pages.
  * Every page this plugin draws comes through here — the column, the screens, and the
  * bulk editor's preview — so there is one URL per page rather than one per caller.
+ *
+ * @param page - The page to build a URL for
  */
 export function pageUrl(page: MangaReaderPage): string {
   const query = /\?.*$/.exec(page.url || "");
@@ -111,7 +113,11 @@ export const DEFAULT_SPREAD_OPTIONS: MangaReaderSpreadOptions = {
  */
 const SPREAD_RATIO = 1;
 
-/** Whether a page takes a screen of its own because it spans two of them. */
+/**
+ * Whether a page takes a screen of its own because it spans two of them.
+ *
+ * @param page - The page to test
+ */
 export function isWideSpreadPage(page: MangaReaderPage): boolean {
   // A page whose size Stash did not report is not evidence of anything, so it
   // pairs like an ordinary page rather than standing alone.
@@ -131,6 +137,9 @@ export function isWideSpreadPage(page: MangaReaderPage): boolean {
  *   - two ordinary pages share a screen;
  *   - a page whose neighbour is a spread stands alone, which is the case that
  *     leaves a screen with one page in the middle of a book.
+ *
+ * @param pages - The gallery's pages, in reading order
+ * @param options - Overrides for the default pairing options
  */
 export function layout(
   pages: MangaReaderPage[],
@@ -173,6 +182,9 @@ export function layout(
  *
  * Takes a page index rather than a screen index: `place` is a page while screens
  * hold one or two, and this is the conversion between them.
+ *
+ * @param screens - The screens to search
+ * @param pageIndex - Index of the page in the page list
  */
 export function screenAt(
   screens: MangaReaderScreen[],
@@ -199,6 +211,11 @@ export function screenAt(
  * right in left-to-right reading, left in right-to-left. A trailing single page
  * sits on the half where that leaf lands. A wide spread is left centred: it is
  * one image spanning both halves, not a page standing on either side.
+ *
+ * @param screens - The screens the page belongs to
+ * @param at - Index of the screen holding the lone page
+ * @param direction - Reading direction
+ * @param detectSpreads - Whether wide pages are treated as spreads
  */
 export function singleSide(
   screens: MangaReaderScreen[],
@@ -238,6 +255,10 @@ export function singleSide(
  * Signed, and counted from the page the reader is actually on: forward from the
  * first page of a pair is two, and from the second is one. Zero means there is no
  * screen that way, which is the end of the book.
+ *
+ * @param screens - The screens the page belongs to
+ * @param pageIndex - Index of the page the reader is on
+ * @param direction - 1 for forward, -1 for backward
  */
 export function stepsToAdjacent(
   screens: MangaReaderScreen[],

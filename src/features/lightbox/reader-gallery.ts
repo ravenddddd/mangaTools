@@ -82,7 +82,12 @@ function markedGalleryOf(galleryIds: string[]): string | null {
   return null;
 }
 
-/** Identifies the gallery for an open lightbox. */
+/**
+ * Identifies the gallery for an open lightbox.
+ *
+ * @param lightbox - The open lightbox element
+ * @returns The gallery id, or null when nothing says yet
+ */
 export function galleryOf(lightbox: Element): string | null {
   const fromPath = galleryIdFromPath(window.location.pathname);
   if (fromPath) {
@@ -145,6 +150,8 @@ function onImageAnswered(): void {
  * Cheap by construction — a `querySelector` and a string compare in the common
  * case, since this runs on every DOM change in the page. Everything expensive
  * happens once per gallery, in `loadGallery`.
+ *
+ * @param silent - True to skip the arrival animation when drawing
  */
 export function step(silent = false): void {
   // The gallery page's own Chapters tab, which is a different surface with the same
@@ -256,12 +263,18 @@ export function step(silent = false): void {
  * takes to answer, and `deactivate` hands it all back if the answer never comes: the
  * worst case is a reader who waits and then has Stash's own lightbox, not one left
  * with no lightbox at all.
+ *
+ * @param lightbox - The lightbox to claim
  */
 export function claim(lightbox: Element): void {
   lightbox.classList.add(CLASS_ACTIVE, CLASS_TAKEOVER);
 }
 
-/** Takes the claim back off a lightbox */
+/**
+ * Takes the claim back off a lightbox.
+ *
+ * @param lightbox - The lightbox to unclaim
+ */
 export function unclaim(lightbox: Element): void {
   lightbox.classList.remove(CLASS_ACTIVE, CLASS_TAKEOVER);
 }
@@ -288,6 +301,8 @@ export function wanted(): boolean {
  * A lightbox that is not the reader's current one is only unclaimed, because
  * deactivating acts on the current reader. The current one is deactivated if
  * claimed or drawing, which hands it back to Stash.
+ *
+ * @param lightbox - The lightbox whose gallery is not marked or whose takeover is off
  */
 export function leaveUnmarked(lightbox: Element): void {
   if (reader.root !== lightbox) {
@@ -314,6 +329,9 @@ export function current(): MangaReaderGallery | null {
  * One place rather than three. The call sites differ only in which gallery they are
  * laying out, and an option written in one of them and forgotten in another is a
  * gallery that reads differently depending on how it was opened.
+ *
+ * @param pages - The gallery's pages
+ * @returns The pages laid out into screens
  */
 export function laidOut(pages: MangaReaderPage[]): MangaReaderScreen[] {
   const settings = readSettings();
@@ -341,7 +359,11 @@ export function pairingKey(): string {
   ].join("|");
 }
 
-/** Asks Stash for the gallery's pages, unless they are already in hand */
+/**
+ * Asks Stash for the gallery's pages, unless they are already in hand.
+ *
+ * @param id - The gallery id to load
+ */
 export function loadGallery(id: string): void {
   const forLightbox = reader.root;
   const already = reader.loaded.get(id);
@@ -459,6 +481,12 @@ export function loadGallery(id: string): void {
  * One place rather than two: the first read and a re-read (see refresh) have to
  * build exactly the same thing, or one of them would be missing a chapter, a
  * pairing, or the layout the settings in hand ask for.
+ *
+ * @param id - The gallery id
+ * @param answer - Stash's answer with the gallery's pages and chapters
+ * @param order - The order the pages were read in
+ * @param requestedOrder - The order originally asked of Stash
+ * @returns The reader's gallery
  */
 export function galleryFrom(
   id: string,
@@ -501,6 +529,8 @@ export function galleryFrom(
  * A question that could not be answered is silence: the cached list is what the
  * reader would have had without this check at all, and a background check has no
  * business turning a reader off.
+ *
+ * @param id - The cached gallery id to check
  */
 export function revalidate(id: string): void {
   if (reader.counting.has(id)) return;
@@ -543,6 +573,8 @@ export function revalidate(id: string): void {
  * lightbox that has closed would cache a list in whatever order the address bar
  * happened to name, and the next opening would draw it without ever checking that
  * order against the carousel — that check belongs to `loadPages`.
+ *
+ * @param id - The cached gallery id to re-read
  */
 export function refresh(id: string): void {
   const forLightbox = reader.root;
@@ -594,7 +626,13 @@ export function refresh(id: string): void {
     });
 }
 
-/** Where an image sits in a list of pages, or -1 when it is in none of them */
+/**
+ * Where an image sits in a list of pages, or -1 when it is in none of them.
+ *
+ * @param pages - The pages to search
+ * @param id - The image or file id to find, if known
+ * @returns The index of the page, or -1
+ */
 export function nextIndex(
   pages: MangaReaderPage[],
   id: string | undefined
@@ -706,6 +744,10 @@ async function loadPages(
  * A carousel that cannot be read answers yes: the check exists to catch a list the
  * lightbox is not showing, and a reader that cannot tell is not entitled to
  * conclude against the list it has.
+ *
+ * @param list - The gallery's pages and optional file scope
+ * @param lightbox - The lightbox whose carousel is read
+ * @returns True when the carousel agrees with the list's order
  */
 export function orderAgrees(
   list: { pages: MangaReaderPage[]; fileScope?: GalleryFileScope },
@@ -733,7 +775,14 @@ export function orderAgrees(
   return false;
 }
 
-/** Chapters placed for a gallery, or none when its list is projected. */
+/**
+ * Chapters placed for a gallery, or none when its list is projected.
+ *
+ * @param canonical - Whether the page list is the gallery's canonical one
+ * @param pages - The gallery's pages
+ * @param chapters - The chapters to place
+ * @returns The placed chapters, or an empty list when projected
+ */
 export function placeForGallery(
   canonical: boolean,
   pages: MangaReaderPage[],
@@ -742,7 +791,13 @@ export function placeForGallery(
   return canonical ? placeChapters(chapters, pages) : [];
 }
 
-/** Resolves the reader's place once per lightbox from what Stash is showing. */
+/**
+ * Resolves the reader's place once per lightbox from what Stash is showing.
+ *
+ * @param gallery - The gallery being read
+ * @param lightbox - The open lightbox element
+ * @returns The resolved page index, or -1
+ */
 export function ensurePlace(
   gallery: MangaReaderGallery,
   lightbox: Element
@@ -758,7 +813,13 @@ export function ensurePlace(
   return reader.place;
 }
 
-/** Where the image the lightbox is showing sits in a gallery's pages, or -1 */
+/**
+ * Where the image the lightbox is showing sits in a gallery's pages, or -1.
+ *
+ * @param gallery - The gallery being read
+ * @param lightbox - The open lightbox element
+ * @returns The page index of the shown image, or -1
+ */
 export function placeOf(
   gallery: MangaReaderGallery,
   lightbox: Element
@@ -783,7 +844,12 @@ export function placeOf(
   return -1;
 }
 
-/** Caches a loaded gallery in the bounded LRU. */
+/**
+ * Caches a loaded gallery in the bounded LRU.
+ *
+ * @param id - The gallery id
+ * @param gallery - The loaded gallery to cache
+ */
 export function remember(id: string, gallery: MangaReaderGallery): void {
   reader.loaded.delete(id);
   reader.loaded.set(id, gallery);
@@ -804,6 +870,9 @@ export function remember(id: string, gallery: MangaReaderGallery): void {
  * a moment later. The server's gallery ids stay cached for the session; the marked
  * gallery is chosen against the current store when read, so a late store answer
  * needs no further query.
+ *
+ * @param imageId - The image to look up
+ * @param whenAnswered - Called once the answer is in hand
  */
 export function askAboutImage(
   imageId: string,
@@ -856,6 +925,9 @@ export function askAboutImage(
  *
  * **Only once per lightbox, gallery and image list**, and only when a bridge is
  * mounted to receive it.
+ *
+ * @param lightbox - The lightbox receiving the reader
+ * @param gallery - The gallery being handed over
  */
 export function handOverChapters(
   lightbox: Element,

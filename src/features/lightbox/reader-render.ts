@@ -201,7 +201,12 @@ function sameSync(a: SyncSnapshot, b: SyncSnapshot): boolean {
   );
 }
 
-/** Reconciles the reader UI with the current gallery and state. */
+/**
+ * Reconciles the reader UI with the current gallery and state.
+ *
+ * @param lightbox - The lightbox element to reconcile
+ * @param silent - Whether to draw without an arrival animation
+ */
 export function sync(lightbox: Element, silent = false): void {
   const gallery = current();
   if (!gallery) return;
@@ -344,6 +349,11 @@ function scrollColumnFraction(fraction: number): number {
  * Everything the progress bar draws from, gathered as it is drawn.
  * `chapterNameAt` uses the same chapterAt membership rule as the header, so the
  * bar cannot name a different chapter than the header does.
+ *
+ * @param gallery - The gallery being read
+ * @param at - The screen index currently on show
+ * @param lightbox - The lightbox root element
+ * @param relaid - Whether the pass just re-cut the gallery's screens
  */
 export function progressState(
   gallery: MangaReaderGallery,
@@ -410,6 +420,9 @@ export function progressState(
  * in no chapter is in none, and the header says so rather than naming the chapter
  * before it. That is the answer Stash's own header could not give, and one of the
  * reasons this one is the plugin's.
+ *
+ * @param gallery - The gallery being read
+ * @param lightbox - The lightbox root element
  */
 export function chromeState(
   gallery: MangaReaderGallery,
@@ -479,6 +492,8 @@ export function chromeState(
  * In the capture phase on the lightbox itself, which is what puts this in front of
  * Stash's own React handler: React listens on the root container, and an event that
  * has already been stopped on the way down never reaches it.
+ *
+ * @param lightbox - The lightbox to attach the click listener to
  */
 export function watchClicks(lightbox: Element): void {
   if (reader.clickRoot === lightbox) return;
@@ -495,6 +510,8 @@ export function watchClicks(lightbox: Element): void {
  *
  * Called only when there is something to draw, which is what makes a gallery with
  * nothing to show harmless: no container, and the carousel never hidden.
+ *
+ * @param lightbox - The lightbox to create the container in
  */
 export function ensureContainer(lightbox: Element): void {
   const display = lightbox.querySelector(SELECTOR_DISPLAY);
@@ -569,6 +586,9 @@ export function ensureContainer(lightbox: Element): void {
  * cannot be transformed (`clientX` stops meaning what it meant, and the scrolled
  * content moves with it). What zooms instead is the pages' own width — see setColumnZoom
  * in scroll.ts, where the fit and its cap live.
+ *
+ * @param lightbox - The lightbox the column belongs to
+ * @param gallery - The gallery whose pages the column shows
  */
 export function ensureColumn(
   lightbox: Element,
@@ -879,6 +899,11 @@ function startFlip(
  * settings in the options panel. Skipped entirely for a reader who has asked their
  * system for less motion: this is decoration, and decoration does not get to
  * overrule that.
+ *
+ * @param element - The incoming screen element to animate
+ * @param forward - Whether the turn goes forward in reading order
+ * @param animation - The arrival animation to play
+ * @param outgoing - The cloned outgoing screen for the slide's exit half, if any
  */
 export function animateScreen(
   element: HTMLElement,
@@ -933,6 +958,8 @@ export function animateScreen(
  * `decode()` rejects for an image that failed, which is a settle too — a screen
  * must never be held back by a page that is not coming. A DOM without `decode` has
  * no loading state to report, so there is nothing to wait for.
+ *
+ * @param image - The image element to decode
  */
 export function decodedImage(image: HTMLImageElement): Promise<unknown> {
   return typeof image.decode === "function"
@@ -966,6 +993,10 @@ function cancelPendingScreen(): void {
  *
  * A `silent` screen arrives without an animation: changing the reading mode or
  * pairing re-cuts the layout, and a gallery refresh is not a page turn.
+ *
+ * @param screen - The screen to draw
+ * @param at - The screen's index in the gallery
+ * @param silent - Whether to draw without an arrival animation
  */
 export function draw(
   screen: MangaReaderScreen,
@@ -1103,6 +1134,8 @@ function preloadedImage(url: string): HTMLImageElement | null {
  * decoded again, and with the version stamp on the URL (see pageUrl) what
  * preload fills is the same entry Stash's own lightbox reads, so the next turn
  * is a cache hit rather than a fetch.
+ *
+ * @param at - The screen index currently on show
  */
 export function preload(at: number): void {
   const gallery = current();
@@ -1143,6 +1176,8 @@ export function preload(at: number): void {
  *
  * A screen is what the reader draws; `place` is a page. This is the one conversion
  * between them, and the only thing a turn has to know.
+ *
+ * @param gallery - The gallery whose screens are searched
  */
 export function screenNow(gallery: MangaReaderGallery): number {
   if (reader.place < 0) return -1;
@@ -1231,6 +1266,8 @@ export function closeLightbox(): void {
  * side of the picture area, and a page fitted to the area's full width has its
  * right-hand edge under it. The reserve is measured rather than written down, so the
  * stylesheet's own numbers stay in the stylesheet.
+ *
+ * @param next - The column zoom factor to fit at
  */
 export function refitColumn(next: number): void {
   if (!reader.container) return;

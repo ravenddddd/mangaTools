@@ -78,7 +78,11 @@ function closestGalleryCard(target: Element): Element | null {
     : null;
 }
 
-/** Records the gallery card a click opened from. */
+/**
+ * Records the gallery card a click opened from.
+ *
+ * @param event - The click event whose target is checked for a gallery card
+ */
 export function noteClickedCard(event: Event): void {
   const target = event.target as Element | null;
   if (!target || typeof target.closest !== "function") return;
@@ -103,6 +107,8 @@ export function noteClickedCard(event: Event): void {
  * gesture, where the query takes a moment.
  *
  * Nothing happens on a gallery's own page, where the path already answers.
+ *
+ * @param event - The pointerdown event on the image being clicked
  */
 export function prefetchImage(event: Event): void {
   if (galleryIdFromPath(window.location.pathname)) return;
@@ -129,6 +135,8 @@ function ownsInput(): boolean {
  * on `document`, and consumes every arrow the reader owns, even at the edges so
  * Stash's hidden carousel cannot move. Synthetic events are ignored via
  * `isTrusted`.
+ *
+ * @param event - The keydown event to handle
  */
 export function onKeyDown(event: KeyboardEvent): void {
   if (!event.isTrusted || !ownsInput() || !reader.root) return;
@@ -172,6 +180,9 @@ export function onKeyDown(event: KeyboardEvent): void {
  * about what a turn is. `false` means there is no screen that way, which is
  * deliberately not the same as having moved: a caller that says something happened
  * when nothing did is worse than one that says nothing.
+ *
+ * @param lightbox - The lightbox root element to sync
+ * @param direction - 1 to turn forward, -1 to turn back
  */
 export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
   const gallery = current();
@@ -216,6 +227,8 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
  * the span from leftmost to rightmost image. Returns 0 when a screen has not
  * fully sized yet or the container still shows another layout's rows: a partial
  * or stale measurement makes the bar jump. See `lastWidth` in progress.tsx.
+ *
+ * @param pages - How many pages are on the screen; 0 when there are none
  */
 export function pictureWidth(pages: number): number {
   if (!reader.container || pages <= 0) return 0;
@@ -254,6 +267,9 @@ export function pictureWidth(pages: number): number {
  * counter in the header counts the page the reader chose, which is the page the bar
  * named all the while it was being dragged, and `screenNow` is what turns the page
  * into the screen to draw.
+ *
+ * @param lightbox - The lightbox root element to sync
+ * @param at - The page index to move to
  */
 export function seekTo(lightbox: Element, at: number): void {
   const gallery = current();
@@ -274,6 +290,8 @@ export function seekTo(lightbox: Element, at: number): void {
  * Walked rather than queried, and by hand: the two buttons are the same component
  * twice, so this is what tells them apart, and `data-icon` is Font Awesome's own
  * attribute rather than a class of Stash's that could be renamed.
+ *
+ * @param button - Stash's nav button element to read the icon from
  */
 export function navIcon(button: Element): string {
   for (const child of Array.from(button.children)) {
@@ -283,7 +301,11 @@ export function navIcon(button: Element): string {
   return "";
 }
 
-/** Which way a click on Stash's nav buttons goes, or 0 for anything else */
+/**
+ * Which way a click on Stash's nav buttons goes, or 0 for anything else.
+ *
+ * @param target - The click target, walked up to find a nav button
+ */
 export function navDirection(target: Element | null): 1 | -1 | 0 {
   let el: Element | null = target;
   while (el && !el.classList?.contains(CLASS_NAVBUTTON)) el = el.parentElement;
@@ -309,6 +331,8 @@ export function navDirection(target: Element | null): 1 | -1 | 0 {
  * On the lightbox in the capture phase, because the buttons are Stash's and may be
  * re-rendered at any time: one listener that survives that is worth more than two
  * on elements that do not.
+ *
+ * @param event - The click event on Stash's nav buttons
  */
 export function onNavClick(event: Event): void {
   if (!ownsInput() || !reader.container || !reader.root) return;
@@ -331,6 +355,8 @@ export function onNavClick(event: Event): void {
  * it, and a **press** on the letterbox is nothing at all — Stash's drag is the image's
  * own handler, so dragging from beside a page does not move the book there, and it did
  * here for as long as this listener was on the whole picture area.
+ *
+ * @param event - The event whose target is tested
  */
 export function isOnPage(event: Event): boolean {
   return (event.target as HTMLElement | null)?.tagName === "IMG";
@@ -381,6 +407,8 @@ function pageAtClick(event: MouseEvent): HTMLElement | null {
  *     reaches the slide, and the whole slide is behind these pages — unless the
  *     lightbox is filling the screen, where a click on the margin asks for nothing
  *     and is given nothing.
+ *
+ * @param event - The click on the pages or the space around them
  */
 export function onSpreadClick(event: Event): void {
   const lightbox = reader.root;
@@ -459,6 +487,8 @@ export const WHEEL_REST_MS = 250;
  * Out of the set for the mode in hand, which is what `settings` *is*: the three sets are kept
  * apart in the settings' own storage, and what a reader of them reads is the one that belongs
  * to the way they are reading. See core/settings/reader.ts.
+ *
+ * @param gesture - The wheel gesture whose bound action is read
  */
 export function actionOf(
   gesture: MangaReaderWheelGesture
@@ -476,6 +506,8 @@ export function actionOf(
  * In the column it resizes the pages in place, keeping the reader's position.
  * The event is consumed even when the chord is off, so ctrl+wheel cannot zoom
  * the interface.
+ *
+ * @param event - The wheel event over the pages
  */
 export function onSpreadWheel(event: Event): void {
   const lightbox = reader.root;
@@ -567,6 +599,8 @@ function turnWithWheel(lightbox: Element): void {
  * where Stash's rule lives — so both are watched from here. The move and the release
  * are on the document rather than on the pages: a drag that leaves the pages, or the
  * lightbox, is still a drag, and it has to end somewhere.
+ *
+ * @param event - The mousedown event that starts a press
  */
 export function onSpreadPress(event: Event): void {
   const press = event as MouseEvent;
@@ -616,7 +650,11 @@ export function onSpreadPress(event: Event): void {
   document.addEventListener("mouseup", onSpreadRelease);
 }
 
-/** Tracks pointer movement during a spread pan gesture. */
+/**
+ * Tracks pointer movement during a spread pan gesture.
+ *
+ * @param event - The mousemove event during the drag
+ */
 export function onSpreadMove(event: Event): void {
   if (!reader.container) return;
 
@@ -654,7 +692,11 @@ export function onSpreadMove(event: Event): void {
   applyView();
 }
 
-/** Finishes a spread pan gesture and decides whether it was a click. */
+/**
+ * Finishes a spread pan gesture and decides whether it was a click.
+ *
+ * @param event - The mouseup event that ends the gesture
+ */
 export function onSpreadRelease(event: Event): void {
   detachMouseDrag();
 
@@ -675,6 +717,9 @@ const TOUCH_CLICK_GRACE_MS = 500;
 /**
  * A screen point in the pages' own space — from the container's middle, before the
  * transform. What a zoom about a point needs: see zoomedAbout in zoom.ts.
+ *
+ * @param x - Horizontal position in client pixels
+ * @param y - Vertical position in client pixels
  */
 export function localPoint(
   x: number,
@@ -694,7 +739,11 @@ export function localPoint(
   };
 }
 
-/** The zoom the column should be drawn at, keeping the reader where they were */
+/**
+ * The zoom the column should be drawn at, keeping the reader where they were.
+ *
+ * @param next - The new column zoom factor
+ */
 export function zoomColumnTo(next: number): void {
   const lightbox = reader.root;
   if (!reader.container || !(next > 0)) return;
@@ -740,6 +789,8 @@ export function zoomColumnTo(next: number): void {
  * A click follows a tap, always. Each gesture answers for itself and records that it
  * did; the click handler swallows the click that follows — one touch, one page. See
  * answeredByTouch.
+ *
+ * @param event - The pointerdown event on a touch pointer
  */
 export function onTouchDown(event: Event): void {
   const down = event as PointerEvent;
@@ -787,7 +838,11 @@ export function onTouchDown(event: Event): void {
   document.addEventListener("pointercancel", onTouchUp);
 }
 
-/** The fingers moved: a pinch, or a pan when the pages are zoomed */
+/**
+ * The fingers moved: a pinch, or a pan when the pages are zoomed.
+ *
+ * @param event - The pointermove event for a tracked touch
+ */
 export function onTouchMove(event: Event): void {
   const move = event as PointerEvent;
   if (!reader.touches.has(move.pointerId)) return;
@@ -871,7 +926,11 @@ export function cancelGestures(): void {
   reader.held = false;
 }
 
-/** The last finger lifted, or was cancelled: what the gesture was is decided here */
+/**
+ * The last finger lifted, or was cancelled: what the gesture was is decided here.
+ *
+ * @param event - The pointerup or pointercancel event that ends a touch
+ */
 export function onTouchUp(event: Event): void {
   const up = event as PointerEvent;
   if (!reader.touches.has(up.pointerId)) return;
@@ -929,7 +988,12 @@ export function onTouchUp(event: Event): void {
   turnBy(lightbox, turnSign(gesture === "forward"));
 }
 
-/** A tap on a third of the screen: one page, or nothing in the middle */
+/**
+ * A tap on a third of the screen: one page, or nothing in the middle.
+ *
+ * @param lightbox - The lightbox root element
+ * @param x - The tap's horizontal position in client pixels
+ */
 export function tapAt(lightbox: Element, x: number): void {
   if (!reader.container) return;
 
@@ -947,7 +1011,12 @@ export function tapAt(lightbox: Element, x: number): void {
   turnBy(lightbox, turnSign(zone === 1));
 }
 
-/** A double tap: the fit and TOUCH_ZOOM, about the place tapped */
+/**
+ * A double tap: the fit and TOUCH_ZOOM, about the place tapped.
+ *
+ * @param x - Horizontal position of the double tap, in client pixels
+ * @param y - Vertical position of the double tap, in client pixels
+ */
 export function toggleZoomAt(x: number, y: number): void {
   if (readSettings().readingMode === "scroll") {
     zoomColumnTo(columnZoom() === 1 ? TOUCH_ZOOM : 1);
@@ -961,7 +1030,11 @@ export function toggleZoomAt(x: number, y: number): void {
   redrawChrome();
 }
 
-/** Whether the click in hand is the one a touch already answered for */
+/**
+ * Whether the click in hand is the one a touch already answered for.
+ *
+ * @param event - The click event being checked
+ */
 export function answeredByTouch(event: Event): boolean {
   if (reader.touchAnsweredAt === 0) return false;
 

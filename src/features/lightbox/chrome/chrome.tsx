@@ -60,7 +60,12 @@ function sameChromeState(a: ChromeState, b: ChromeState): boolean {
   );
 }
 
-/** Mounts or updates the reader chrome host for a lightbox. */
+/**
+ * Mounts or updates the reader chrome host for a lightbox.
+ *
+ * @param lightbox - The lightbox element whose chrome is mounted
+ * @param state - The state to render into the chrome
+ */
 export function ensureChrome(
   lightbox: Element,
   state: ChromeState
@@ -93,7 +98,11 @@ export function ensureChrome(
   return host;
 }
 
-/** Removes the reader chrome host for a lightbox. */
+/**
+ * Removes the reader chrome host for a lightbox.
+ *
+ * @param lightbox - The lightbox element whose chrome is removed
+ */
 export function removeChrome(lightbox: Element): void {
   if (active?.lightbox === lightbox) cleanup();
   else {

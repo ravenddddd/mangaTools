@@ -25,7 +25,11 @@ import type {
 import type { MangaReaderWheelEffect } from "@/features/lightbox/types";
 import { VIEW_PAN_STEP, VIEW_STEP } from "@/features/lightbox/layout/zoom";
 
-/** Which of the three chords a wheel event is, ctrl taking precedence over shift */
+/**
+ * Which of the three chords a wheel event is, ctrl taking precedence over shift.
+ *
+ * @param wheel - The wheel event, read for its modifier keys
+ */
 export function wheelGesture(wheel: {
   shiftKey: boolean;
   ctrlKey: boolean;
@@ -55,6 +59,8 @@ const WHEEL_PAN_FACTOR = 2;
  * How far a wheel event travelled, in pixels, and which way. Prefer `deltaY`.
  * Some browsers put shift-wheel travel on `deltaX`, and a trackpad sending both
  * is vertical. `deltaMode` 1 is lines (Firefox), 2 is whole pages.
+ *
+ * @param wheel - The wheel event whose deltas and delta mode are read
  */
 export function wheelDelta(wheel: {
   deltaX: number;
@@ -67,13 +73,21 @@ export function wheelDelta(wheel: {
   return delta;
 }
 
-/** The zoom multiplier for one wheel event's normalised delta */
+/**
+ * The zoom multiplier for one wheel event's normalised delta
+ *
+ * @param delta - The wheel event's normalised delta in pixels
+ */
 export function wheelZoomFactor(delta: number): number {
   if (Math.abs(delta) < WHEEL_FINE_DELTA) return 1 - delta / WHEEL_ZOOM_FACTOR;
   return delta < 0 ? VIEW_STEP : 1 / VIEW_STEP;
 }
 
-/** The pan distance for one wheel event's normalised delta */
+/**
+ * The pan distance for one wheel event's normalised delta
+ *
+ * @param delta - The wheel event's normalised delta in pixels
+ */
 export function wheelPanDistance(delta: number): number {
   if (Math.abs(delta) < WHEEL_FINE_DELTA) return -delta / WHEEL_PAN_FACTOR;
   return delta < 0 ? VIEW_PAN_STEP : -VIEW_PAN_STEP;
@@ -93,6 +107,9 @@ export function wheelPanDistance(delta: number): number {
  * screen where a screen is read and the next page's row in the column. A wheel is a
  * continuous device, which is why the column's *plain* wheel is bound to scrolling rather
  * than to this; a reader who binds a chord to it there has asked for pages, and gets them.
+ *
+ * @param action - The action the active mode binds this chord to
+ * @param scrolling - Whether the active mode scrolls a column rather than fitted pages
  */
 export function wheelEffect(
   action: MangaReaderWheelAction,
@@ -104,7 +121,13 @@ export function wheelEffect(
   return scrolling ? "scroll" : "pan";
 }
 
-/** The three chords with one of them rebound, which is how the panel writes a choice */
+/**
+ * The three chords with one of them rebound, which is how the panel writes a choice
+ *
+ * @param wheel - The current bindings
+ * @param gesture - The chord being rebound
+ * @param action - The action to bind it to
+ */
 export function withWheelAction(
   wheel: MangaReaderWheelBindings,
   gesture: MangaReaderWheelGesture,

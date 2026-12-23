@@ -48,6 +48,10 @@ export type MangaReaderTouchGesture = "tap" | "forward" | "back" | "none";
  * `ms` is how long the finger was down: a tap that lasted longer than TOUCH_TAP_MS is
  * `none`, because a finger resting on a page is a reader looking at it, not asking for
  * the next one.
+ *
+ * @param dx - Horizontal movement from press to release, in pixels
+ * @param dy - Vertical movement from press to release, in pixels
+ * @param ms - How long the finger was down, in milliseconds
  */
 export function touchGesture(
   dx: number,
@@ -78,6 +82,10 @@ export function touchGesture(
  * only to touch the page — or to stop a menu from closing, or to have nothing happen —
  * should not be given a page turn for it. A width that cannot be measured (a box not
  * laid out) is the middle: doing nothing is the honest answer to "where was that".
+ *
+ * @param x - The tap's horizontal position, in client pixels
+ * @param left - The page area's left edge, in client pixels
+ * @param width - The page area's width, in pixels
  */
 export function tapZone(x: number, left: number, width: number): -1 | 0 | 1 {
   if (!(width > 0)) return 0;
@@ -104,6 +112,9 @@ export interface MangaReaderTap {
  * Close in time and in place. A second tap far away is a new gesture — the reader
  * moved their hand — and turning it into a zoom would zoom something they were not
  * looking at.
+ *
+ * @param previous - The previous tap, or null when there is none
+ * @param next - The tap being tested
  */
 export function isDoubleTap(
   previous: MangaReaderTap | null,
@@ -126,6 +137,10 @@ export function isDoubleTap(
  * reason (see VIEW_SNAP in zoom.ts): a pinch that comes back is a reader who has
  * changed their mind, not one who left the pages a fraction of a percent off and a
  * reset button offering to undo nothing.
+ *
+ * @param startZoom - The zoom when the pinch began
+ * @param startDistance - The distance between the fingers when the pinch began, in pixels
+ * @param distance - The distance between the fingers now, in pixels
  */
 export function pinched(
   startZoom: number,
@@ -142,6 +157,9 @@ export function pinched(
  *
  * The pinch's two measurements in one place, because a caller that computed one and
  * not the other would be a zoom with no centre or a centre with no scale.
+ *
+ * @param a - The first touch
+ * @param b - The second touch
  */
 export function pinchPoints(
   a: MangaReaderTap,

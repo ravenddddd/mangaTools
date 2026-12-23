@@ -59,7 +59,11 @@ export function bridged(): boolean {
   return handles.length > 0;
 }
 
-/** Asks the lightbox to show this plugin's list instead; does nothing without a bridge. */
+/**
+ * Asks the lightbox to show this plugin's list instead; does nothing without a bridge.
+ *
+ * @param request - The images to show and where to start
+ */
 export function openReader(request: OpenReaderRequest): void {
   handles[handles.length - 1]?.open(request);
 }

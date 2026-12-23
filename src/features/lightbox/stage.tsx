@@ -132,7 +132,11 @@ function ReaderStage(props: { view: StageView }) {
 
 let active: { container: HTMLElement; root: ReactRoot } | null = null;
 
-/** Mounts the root on the reader's container, or reuses the one already there */
+/**
+ * Mounts the root on the reader's container, or reuses the one already there.
+ *
+ * @param container - The reader's spread container element
+ */
 export function mountStage(container: HTMLElement): ReactRoot {
   if (active?.container === container) return active.root;
   unmountStage();
@@ -153,6 +157,9 @@ export function unmountStage(): void {
  *
  * Synchronous, because callers read layout and set scroll positions immediately after
  * changing the screen or the column window.
+ *
+ * @param container - The reader's spread container element
+ * @param view - Stage view to render
  */
 export function renderStage(container: HTMLElement, view: StageView): void {
   const root = mountStage(container);

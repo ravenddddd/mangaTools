@@ -265,6 +265,8 @@ export const reader = {
  * The page the reader is on in a gallery, by id, or null when they are not in it.
  * The Chapters tab uses it to default a new chapter to the page being read; an id
  * survives the two halves counting in different orders.
+ *
+ * @param galleryKey - The id of the gallery being read.
  */
 export const readingPageIdNow = (galleryKey: string): string | null => {
   const gallery = reader.loaded.get(galleryKey);

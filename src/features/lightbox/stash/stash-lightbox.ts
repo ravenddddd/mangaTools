@@ -57,12 +57,20 @@ const STASH_SHORTCUT_KEYS = "dDrR`0123456789";
 /**
  * Keys Stash's lightbox binds to its carousel: `d d` delete (Lightbox.tsx) and
  * `r`, digits, backtick rating (hooks/keybinds.ts useRatingKeybinds).
+ *
+ * @param key - The keyboard event's key value
+ * @returns True when Stash's lightbox binds this key
  */
 export function isStashShortcutKey(key: string): boolean {
   return key.length === 1 && STASH_SHORTCUT_KEYS.includes(key);
 }
 
-/** The gallery a path belongs to, or null for any other page. */
+/**
+ * The gallery a path belongs to, or null for any other page.
+ *
+ * @param pathname - The page pathname to read
+ * @returns The gallery id, or null when the path is not a gallery page
+ */
 export function galleryIdFromPath(pathname: string): string | null {
   const match = /^\/galleries\/(\d+)/.exec(pathname);
   return match ? match[1] : null;
@@ -94,7 +102,12 @@ export const IMAGE_GALLERIES_QUERY_TEXT = [
 
 let imageGalleriesQuery: unknown = null;
 
-/** Asks Stash which galleries contain an image. */
+/**
+ * Asks Stash which galleries contain an image.
+ *
+ * @param imageId - The image id to look up
+ * @returns The gallery ids, or null when the query cannot run
+ */
 export async function imageGalleryIds(
   imageId: string
 ): Promise<string[] | null> {
@@ -134,6 +147,9 @@ export async function imageGalleryIds(
  * element is the container, or something inside it — because fullscreen can be the
  * browser's own too (F11 sets no element at all), and that is not this lightbox's
  * business to leave.
+ *
+ * @param lightbox - The lightbox element to check
+ * @returns True when this lightbox fills the screen
  */
 export function inFullscreen(lightbox: Element): boolean {
   const element = document.fullscreenElement as Element | null | undefined;
@@ -171,6 +187,9 @@ export function pressEscape(): void {
  * A guess only: a card preview is path and never comes here (see gallerySource
  * in reader-state.ts), and every other answer is verified against the lightbox's
  * own slides and replaced with path when they disagree (see orderAgrees).
+ *
+ * @param search - The URL query string, with or without its leading "?"
+ * @returns The order the URL names, defaulting to path
  */
 export function lightboxOrder(search: string): MangaReaderOrder {
   const params = new URLSearchParams(search || "");
@@ -191,13 +210,23 @@ export function pathOrder(): MangaReaderOrder {
   return { sort: "path", direction: "ASC" };
 }
 
-/** Whether an order is the one physical page positions are defined in. */
+/**
+ * Whether an order is the one physical page positions are defined in.
+ *
+ * @param order - The order to check
+ * @returns True when the order is path ascending
+ */
 export function isPathAscending(order: MangaReaderOrder): boolean {
   const path = pathOrder();
   return order.sort === path.sort && order.direction === path.direction;
 }
 
-/** Whether the address bar's filter narrows or searches the list behind it. */
+/**
+ * Whether the address bar's filter narrows or searches the list behind it.
+ *
+ * @param search - The URL query string, with or without its leading "?"
+ * @returns True when a search term or criterion is present
+ */
 export function lightboxIsFiltered(search: string): boolean {
   const params = new URLSearchParams(search || "");
   const query = (params.get("q") || "").trim();
@@ -285,6 +314,9 @@ let galleryQuery: unknown = null;
  * Null when any of it cannot be read — no carousel, a `left` that is not the shape
  * expected, nothing rendered where the offset points. A reader that cannot tell
  * which image it is looking at does not get to conclude anything from it.
+ *
+ * @param lightbox - The lightbox whose carousel is read
+ * @returns The shown slide and its image and file ids, or null
  */
 export function carouselImage(lightbox: Element): {
   /** The carousel's own slide index for the image on screen. */
@@ -309,7 +341,12 @@ export function carouselImage(lightbox: Element): {
   return { at: carousel.at, id: image.id, fileId };
 }
 
-/** The image id in a Stash image URL, if it names one */
+/**
+ * The image id in a Stash image URL, if it names one.
+ *
+ * @param src - The image URL
+ * @returns The image id, or null when the URL does not name one
+ */
 export function imageIdFromSrc(src: string): string | null {
   return /\/image\/([^/]+)\//.exec(src)?.[1] || null;
 }
@@ -358,6 +395,9 @@ function carouselOf(
  *
  * Null when the carousel cannot be read, or has drawn nothing: a reader that cannot
  * tell does not get to conclude anything, which is the rule this whole file follows.
+ *
+ * @param lightbox - The lightbox whose carousel is read
+ * @returns The drawn slides and total slide count, or null
  */
 export function carouselSlides(lightbox: Element): {
   /** The slides the carousel has drawn, by its own index. */
@@ -569,6 +609,9 @@ let galleryImageCountQuery: unknown = null;
  * Null is the same answer as a server that could not be asked: the caller's cached
  * pages stand, because they are what the reader would have had anyway and a
  * background check has no business turning a reader off.
+ *
+ * @param galleryId - The gallery id to count
+ * @returns The image count, or null when Stash did not say
  */
 export async function fetchImageCount(
   galleryId: string
@@ -751,6 +794,11 @@ async function fetchPhysicalGallery(
  * none still counts, because dropping it would shift every pair after it. That is
  * the one place a missing size matters, and it is why spreads.ts treats an unknown
  * size as an ordinary page rather than as a spread.
+ *
+ * @param galleryId - The gallery id to read
+ * @param order - The order the lightbox is showing
+ * @param canonical - Whether the list is the gallery's full canonical one
+ * @returns The gallery's pages and images
  */
 export async function fetchGallery(
   galleryId: string,
@@ -872,6 +920,9 @@ async function fetchImageGallery(
  * carousel" is this rather than a change in its markup. The reader waits it out
  * instead of concluding anything — the screen it drew a moment ago is still the right
  * one, and the lightbox will be back.
+ *
+ * @param lightbox - The lightbox element to check
+ * @returns True while the lightbox is showing its loading spinner
  */
 export function lightboxIsLoading(lightbox: Element): boolean {
   return lightbox.querySelector("." + CLASS_LOADING) !== null;

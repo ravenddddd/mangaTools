@@ -59,11 +59,17 @@ export interface ProgressState {
   column?: {
     /** The current scroll offset as a fraction of the column's scroll range */
     fraction(): number;
-    /** Where a page starts in the scroll range, for chapter ticks */
+    /** Where a page starts in the scroll range, for chapter ticks
+     *
+     * @param page - The page index to place.
+     */
     pageFraction(page: number): number;
     /** Changes whenever the column geometry changes, so ticks are re-placed */
     layoutKey(): number;
-    /** Scrolls to a fraction, returning the page there */
+    /** Scrolls to a fraction, returning the page there
+     *
+     * @param fraction - The scroll offset as a fraction of the scroll range.
+     */
     scrollToFraction(fraction: number): number;
     /** Reads the page at the top again after a drag */
     settle(): void;
@@ -95,11 +101,16 @@ export interface ProgressState {
    *
    * Asked of the reader rather than worked out here: whether an image is in a
    * chapter is its own list's answer, and this half has page *numbers* only.
+   *
+   * @param page - The page index to name.
    */
   chapterNameAt(page: number): string;
   /** Callbacks the bar asks the reader to perform */
   handlers: {
-    /** The page the reader picked, by dragging the bar or clicking a chapter's tick */
+    /** The page the reader picked, by dragging the bar or clicking a chapter's tick
+     *
+     * @param at - The page index to seek to.
+     */
     onSeek(at: number): void;
   };
 }
@@ -130,13 +141,20 @@ const CLICK_SLOP_PX = 4;
  * `(total - 1) / total` — a mark short of the end, with the bar's last slice left
  * empty in the one place the reader is certainly at the end of the book (visible
  * at four pages, where the marks sat at 0, 25, 50 and 75 per cent).
+ *
+ * @param page - The page index to place.
+ * @param total - The number of pages in the gallery.
  */
 export function fractionOfPage(page: number, total: number): number {
   if (total <= 1) return 0;
   return Math.min(Math.max(page, 0), total - 1) / (total - 1);
 }
 
-/** The page a point on the bar is nearest to, which is the boundary at the half */
+/** The page a point on the bar is nearest to, which is the boundary at the half
+ *
+ * @param fraction - The point on the bar as a fraction of the track.
+ * @param total - The number of pages in the gallery.
+ */
 export function pageAtFraction(fraction: number, total: number): number {
   if (total <= 1) return 0;
   const page = Math.round(fraction * (total - 1));
@@ -164,7 +182,12 @@ const pageFractions =
   (page: number): number =>
     fractionOfPage(page, total);
 
-/** Builds the chapter and page markers for the progress bar. */
+/** Builds the chapter and page markers for the progress bar.
+ *
+ * @param chapters - The placed chapters, one tick each.
+ * @param total - The number of pages in the gallery.
+ * @param fractionOf - Maps a page index to its fraction of the track.
+ */
 export function progressNodes(
   chapters: MangaReaderPlacedChapter[],
   total: number,
@@ -453,6 +476,9 @@ let owed = false;
  * Built on demand and sent to React on each pass; React reconciles the bar's inner
  * markup and only touches what changed, so no DOM write here can feed the observer
  * into another pass.
+ *
+ * @param lightbox - The lightbox element the bar belongs to.
+ * @param state - Everything the bar draws from.
  */
 export function ensureProgress(
   lightbox: Element,
@@ -487,7 +513,10 @@ export function ensureProgress(
   return bar ?? barHost;
 }
 
-/** Takes the bar away, with the lightbox it belonged to */
+/** Takes the bar away, with the lightbox it belonged to
+ *
+ * @param lightbox - The lightbox element losing its bar.
+ */
 export function removeProgress(lightbox: Element): void {
   const node = lightbox.querySelector("." + CLASS_BAR);
   if (node && node !== bar) {
@@ -587,7 +616,12 @@ export function barReserve(): number {
   return width + 2 * verticalGap;
 }
 
-/** How far left the vertical bar moves from its stylesheet edge to sit beside the page */
+/** How far left the vertical bar moves from its stylesheet edge to sit beside the page
+ *
+ * @param areaWidth - Width of the picture area in pixels.
+ * @param pageWidth - Width of the fitted page or column in pixels.
+ * @param reserve - Width the vertical bar and its air take, in pixels.
+ */
 export function verticalBarShift(
   areaWidth: number,
   pageWidth: number,
@@ -662,6 +696,10 @@ export function refreshScrollProgress(): void {
  * The bar's default `right` gap already leaves the same air on either side of the
  * fitted column, so the adjustment is only the extra room a height-capped or narrower
  * page leaves in the middle. When the pages fill the width the shift is zero.
+ *
+ * @param areaWidth - Width of the picture area in pixels.
+ * @param pageWidth - Width of the fitted page or column in pixels.
+ * @param reserve - Width the vertical bar and its air take, in pixels.
  */
 export function placeVerticalBar(
   areaWidth: number,

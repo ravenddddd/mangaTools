@@ -62,7 +62,13 @@ export const VIEW_PAN_STEP = 75;
  */
 export const VIEW_SNAP = 0.015;
 
-/** Clamp to the zoom range and snap to 1 when returning near the fit */
+/**
+ * Clamp to the zoom range and snap to 1 when returning near the fit
+ *
+ * @param from - The zoom before the change
+ * @param wanted - The zoom the change asks for
+ * @param snapFromFit - Whether to snap near the fit even when starting from the fitted size
+ */
 export function settledZoom(
   from: number,
   wanted: number,
@@ -94,12 +100,18 @@ export function fitView(): MangaReaderView {
  * What a turn does: Stash resets the *position* on every image change and only
  * resets the zoom if its own `resetZoomOnNav` says so, which it does not by default.
  * Reading small print at 3x and turning the page keeps the 3x.
+ *
+ * @param view - The view whose zoom is kept and whose position is reset
  */
 export function centred(view: MangaReaderView): MangaReaderView {
   return { zoom: view.zoom, x: 0, y: 0 };
 }
 
-/** Whether the pages are at the fitted size, which is when there is nothing to reset */
+/**
+ * Whether the pages are at the fitted size, which is when there is nothing to reset
+ *
+ * @param view - The view to test
+ */
 export function isZoomed(view: MangaReaderView): boolean {
   return view.zoom !== 1;
 }
@@ -110,6 +122,9 @@ export function isZoomed(view: MangaReaderView): boolean {
  * Bounded at both ends, and snapped to 1 near it — see VIEW_SNAP. The pan is not
  * touched here: where the pages are looking is a place in the picture, and changing
  * the scale does not move the middle of it.
+ *
+ * @param view - The view to zoom
+ * @param factor - The multiplier applied to the current zoom
  */
 export function zoomed(view: MangaReaderView, factor: number): MangaReaderView {
   return { ...view, zoom: settledZoom(view.zoom, view.zoom * factor) };
@@ -122,6 +137,10 @@ export function zoomed(view: MangaReaderView, factor: number): MangaReaderView {
  * pointer past the edge of the screen and stays there until the next image puts it
  * back in the middle. A pan that stopped at the edge would be this plugin's idea of
  * where the reader meant to stop, and it is not one worth having.
+ *
+ * @param view - The view to move
+ * @param dx - Horizontal movement in pixels
+ * @param dy - Vertical movement in pixels
  */
 export function panned(
   view: MangaReaderView,
@@ -143,6 +162,10 @@ export function panned(
  *
  * `local` is in that untransformed space, which is what the caller has to compute
  * from the screen point and the view in hand — see localPoint in reader-input.ts.
+ *
+ * @param view - The view before the zoom
+ * @param zoom - The new zoom level
+ * @param local - The point to keep fixed, in the pages' untransformed pixels from the middle
  */
 export function zoomedAbout(
   view: MangaReaderView,

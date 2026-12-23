@@ -68,7 +68,12 @@ export interface FlipBook {
 
 const MIN_BOOK_HEIGHT_PX = 80;
 
-/** Maps a logical page turn to the physical leaf direction. */
+/**
+ * Maps a logical page turn to the physical leaf direction.
+ *
+ * @param forward - Whether the turn moves to the next logical screen
+ * @param reading - Horizontal reading direction of the book
+ */
 export function physicalDirection(
   forward: boolean,
   reading: ReadingDirection
@@ -76,7 +81,11 @@ export function physicalDirection(
   return forward === (reading === "ltr") ? "forward" : "back";
 }
 
-/** Validates previous and next page boxes into a book shape. */
+/**
+ * Validates previous and next page boxes into a book shape.
+ *
+ * @param params - Previous and next page boxes, reading direction and turn direction
+ */
 export function buildBook(params: {
   previous: PageBox[];
   next: PageBox[];
@@ -214,7 +223,11 @@ function playMixedCanvas(options: PageCurlOptions): PageCurlHandle | null {
   );
 }
 
-/** Plays the best available animation for the page turn. */
+/**
+ * Plays the best available animation for the page turn.
+ *
+ * @param options - Page boxes, reading direction and turn direction for the turn
+ */
 export function playPageCurl(options: PageCurlOptions): PageCurlHandle | null {
   const book = prepareBook(options);
   if (!book) return playMixedCanvas(options);

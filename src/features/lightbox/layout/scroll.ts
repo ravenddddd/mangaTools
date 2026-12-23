@@ -107,6 +107,10 @@ export function columnWidth(): number {
  * box has not been measured — a container not in the document yet, or the unit
  * tests' DOM, which has no layout — and the caller fills the box instead, as it
  * always did.
+ *
+ * @param width - Picture area's width, in pixels
+ * @param height - Picture area's height, in pixels
+ * @param reserved - Room kept for the progress bar on each side, in pixels
  */
 export function columnFitted(
   width: number,
@@ -127,12 +131,20 @@ export function columnFitted(
  *
  * Pure, so that the range and the step are testable without a DOM: see zoom.ts for
  * the three numbers.
+ *
+ * @param current - Current zoom multiplier
+ * @param factor - Multiplier applied to the zoom for one notch
  */
 export function zoomedBy(current: number, factor: number): number {
   return settledZoom(current, current * factor);
 }
 
-/** Draws the rows at the zoom in hand — the width, and the cap that keeps them sharp */
+/**
+ * Draws the rows at the zoom in hand — the width, and the cap that keeps them sharp
+ *
+ * @param next - Zoom multiplier to apply
+ * @param reserved - Room kept for the progress bar on each side, in pixels
+ */
 export function setColumnZoom(next: number, reserved = 0): number {
   // Where the reader is, read before anything changes size. A zoom multiplies every
   // height by the same factor, so the page at this position is the page at the same
@@ -183,7 +195,12 @@ const COLUMN_LEAD = 3;
 /** Flex gap between column children, matching `.manga-reader-spread.is-scroll` */
 export const COLUMN_GAP = 2;
 
-/** The width a page row is drawn at at zoom 1: the fit, capped by the page's pixels */
+/**
+ * The width a page row is drawn at at zoom 1: the fit, capped by the page's pixels
+ *
+ * @param page - Page whose row is measured
+ * @param fitted - Fitted width for the column, in pixels
+ */
 export function columnRowWidth(page: MangaReaderPage, fitted: number): number {
   const natural = page.width > 0 ? page.width : 0;
   return Math.min(natural > 0 ? natural : fitted, fitted);
@@ -203,6 +220,9 @@ export function columnRowWidth(page: MangaReaderPage, fitted: number): number {
  * capped by the page's own pixels — the same two numbers the row itself is given.
  * Zoom is not in here: every height scales with it, so the plan is kept at zoom 1 and
  * multiplied where it is used.
+ *
+ * @param pages - Pages in reading order
+ * @param fitted - Fitted width for the column, in pixels
  */
 export function columnPlan(
   pages: MangaReaderPage[],
@@ -247,7 +267,14 @@ function columnOffset(
   return scale * offsets[index] + gap * (index + 1);
 }
 
-/** Finds the page at a scroll offset by bisecting column positions. */
+/**
+ * Finds the page at a scroll offset by bisecting column positions.
+ *
+ * @param offsets - Cumulative row offsets at zoom 1, as built by columnPlan
+ * @param at - Scroll offset, in pixels
+ * @param scale - Zoom multiplier applied to the offsets
+ * @param gap - Gap between rows, in pixels
+ */
 export function pageAtOffset(
   offsets: number[],
   at: number,
@@ -282,6 +309,10 @@ export function pageAtOffset(
  * `count - size` at the end of the book rather than shrinking, because an image's
  * height is not known to the pixel until it lands and a window that changed size near
  * the end would move the bottom of the scroll range under the reader.
+ *
+ * @param count - Total number of rows
+ * @param page - Page index at the top of the view
+ * @param size - Number of rows to keep in the window
  */
 export function columnWindow(
   count: number,
@@ -451,6 +482,10 @@ function replan(fitted: number): void {
  * only a window of it is drawn; anything else — a box not laid out yet, a page Stash
  * did not measure — is the full build this always was. Both paths render the same
  * React rows with the same width rule.
+ *
+ * @param into - Container element that will hold the column
+ * @param pages - Pages to draw, in reading order
+ * @param urlOf - Returns the image URL for a page at an index
  */
 export function buildColumn(
   into: HTMLElement,
@@ -477,7 +512,12 @@ export function buildColumn(
   renderColumn();
 }
 
-/** How far down a page's row begins, or null when the column has no such row */
+/**
+ * How far down a page's row begins, or null when the column has no such row
+ *
+ * @param into - Container element holding the column
+ * @param index - Row index to locate
+ */
 export function rowOffset(into: HTMLElement, index: number): number | null {
   if (virtual && into === column) {
     if (index < 0 || index >= columnPages.length) return null;
@@ -506,7 +546,11 @@ function virtualPageAt(at: number): number {
   return pageAtOffset(offsets, Math.max(0, at), zoom, COLUMN_GAP);
 }
 
-/** Finds the page currently at the top of a scroll column. */
+/**
+ * Finds the page currently at the top of a scroll column.
+ *
+ * @param into - Container element holding the column
+ */
 export function columnPageAt(into: HTMLElement): number {
   if (virtual && into === column) return virtualPageAt(into.scrollTop || 0);
 
@@ -545,14 +589,23 @@ function columnScrollMax(into: HTMLElement): number {
   return Math.max(0, (into.scrollHeight || 0) - (into.clientHeight || 0));
 }
 
-/** Where the column is scrolled, as a fraction of its scroll range */
+/**
+ * Where the column is scrolled, as a fraction of its scroll range
+ *
+ * @param into - Container element holding the column
+ */
 export function columnScrollFraction(into: HTMLElement): number {
   const max = columnScrollMax(into);
   if (!(max > 0)) return 0;
   return clamp01((into.scrollTop || 0) / max);
 }
 
-/** Where a page begins, as a fraction of the column's scroll range */
+/**
+ * Where a page begins, as a fraction of the column's scroll range
+ *
+ * @param into - Container element holding the column
+ * @param page - Row index whose start is measured
+ */
 export function columnPageScrollFraction(
   into: HTMLElement,
   page: number
@@ -577,7 +630,12 @@ function pageAtScrollTop(into: HTMLElement, at: number): number {
   return rows.length - 1;
 }
 
-/** Scrolls the column to a fraction of its range, returning the page there */
+/**
+ * Scrolls the column to a fraction of its range, returning the page there
+ *
+ * @param into - Container element holding the column
+ * @param fraction - Target position as a fraction of the scroll range
+ */
 export function scrollColumnToFraction(
   into: HTMLElement,
   fraction: number
@@ -594,6 +652,9 @@ export function scrollColumnToFraction(
  * The scroll position is set while the window that contains the page is in the
  * document — a scroll to an offset no drawn row covers would be clamped to what the
  * pads happen to say, and the browser would put the reader somewhere else.
+ *
+ * @param into - Container element holding the column
+ * @param page - Row index to scroll to
  */
 export function scrollColumnTo(into: HTMLElement, page: number): void {
   const offset = rowOffset(into, page);
@@ -610,6 +671,8 @@ export function scrollColumnTo(into: HTMLElement, page: number): void {
  * Near the edge rather than past it: one row of margin each way, so a scroll that is
  * still inside the window draws nothing, and one that has nearly left it has its next
  * pages already there.
+ *
+ * @param into - Container element holding the column
  */
 export function columnScrolled(into: HTMLElement): void {
   if (!virtual || into !== column) return;

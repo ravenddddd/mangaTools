@@ -8,9 +8,17 @@ import type { MangaReaderSettings } from "@/core/settings/reader";
 
 /** What the header shows, and what its buttons do */
 export interface ChromeHandlers {
-  /** The chapter the reader asked for, by its place in the gallery's pages */
+  /**
+   * The chapter the reader asked for, by its place in the gallery's pages
+   *
+   * @param at - The chapter's place in the gallery's pages
+   */
   onChapter(at: number): void;
-  /** A setting changed — written by the caller, which owns them */
+  /**
+   * A setting changed — written by the caller, which owns them
+   *
+   * @param next - The settings to change
+   */
   onSetting(next: Partial<MangaReaderSettings>): void;
   /** Back to the fitted size, from whatever the pages have been zoomed to */
   onResetZoom(): void;

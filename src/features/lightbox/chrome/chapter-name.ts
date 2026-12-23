@@ -6,7 +6,12 @@
 import { t } from "@/i18n";
 import type { MangaReaderPlacedChapter } from "@/features/chapters/chapters";
 
-/** A chapter's name, falling back to its place when the list names none */
+/**
+ * A chapter's name, falling back to its place when the list names none
+ *
+ * @param chapter - Placed chapter to name
+ * @param index - Zero-based position of the chapter in the list
+ */
 export function chapterName(
   chapter: MangaReaderPlacedChapter,
   index: number
@@ -14,7 +19,12 @@ export function chapterName(
   return chapter.title || t("mangaTools.chapters.number", { n: index + 1 });
 }
 
-/** Name a placed chapter by its position in the list, falling back by place */
+/**
+ * Name a placed chapter by its position in the list, falling back by place
+ *
+ * @param chapters - Placed chapters in reading order
+ * @param chapter - Chapter to name, or null for no chapter
+ */
 export function chapterNameIn(
   chapters: MangaReaderPlacedChapter[],
   chapter: MangaReaderPlacedChapter | null

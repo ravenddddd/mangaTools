@@ -205,7 +205,12 @@ interface Point3 {
   z: number;
 }
 
-/** Computes the curl shape parameters at a normalized position. */
+/**
+ * Computes the curl shape parameters at a normalized position.
+ *
+ * @param t - Normalized turn progress from 0 to 1
+ * @param tuning - Curl shape tuning; defaults to the standard tuning
+ */
 export function shapeAt(
   t: number,
   tuning: CurlTuning = CURL_TUNING
@@ -224,7 +229,14 @@ export function shapeAt(
   return { alpha, phi, thetaMax: alpha + phi };
 }
 
-/** Maps a sheet coordinate to local 3D space for a curl shape. */
+/**
+ * Maps a sheet coordinate to local 3D space for a curl shape.
+ *
+ * @param u - Position along the leaf from the hinge, from 0 to 1
+ * @param alpha - Hinge rotation angle in radians
+ * @param phi - Curl wrap angle in radians
+ * @param width - Leaf width in CSS pixels
+ */
 export function localAt(
   u: number,
   alpha: number,
@@ -1307,7 +1319,11 @@ export interface CanvasCurlInput {
   baseTransform: string;
   /** CSS transform origin matching the container's */
   transformOrigin: string;
-  /** A decoded copy of a page image, when preload already prepared one */
+  /**
+   * A decoded copy of a page image, when preload already prepared one.
+   *
+   * @param url - Page image URL to resolve
+   */
   resolveImage?: (url: string) => HTMLImageElement | null;
   /** Page boxes and elements before the turn */
   previous: CurlPages;
@@ -1378,6 +1394,12 @@ export const CURL_PIXEL_BUDGET = 16_000_000;
  * The backing-store scale for a curl: device pixels times the overlay's zoom,
  * capped so the GL canvas and each role texture (2D source plus GL copy) fit
  * the pixel budget.
+ *
+ * @param canvasWidth - Canvas width in CSS pixels
+ * @param canvasHeight - Canvas height in CSS pixels
+ * @param textureBoxes - Page boxes whose textures count against the budget
+ * @param devicePixelRatio - Device pixel ratio of the screen
+ * @param zoomScale - Overlay zoom scale
  */
 export function curlDeviceScale(
   canvasWidth: number,
@@ -1634,7 +1656,11 @@ export const MAX_GAP = 8;
 const SIZE_TOLERANCE_RATIO = 0.05;
 const SIZE_TOLERANCE_MIN_PX = 2;
 
-/** Whether every box position and size is finite. */
+/**
+ * Whether every box position and size is finite.
+ *
+ * @param box - Page box to validate
+ */
 export function isFiniteBox(box: CurlBox): boolean {
   return (
     Number.isFinite(box.x) &&
@@ -1652,6 +1678,9 @@ export function isFiniteBox(box: CurlBox): boolean {
  * Repeated scans in a volume can differ a little in aspect ratio, so their
  * laid-out widths drift by a few pixels. That drift is absorbed by morphing
  * the leaf between the old and new boxes instead of falling back to a fade.
+ *
+ * @param a - First page box
+ * @param b - Second page box
  */
 export function boxSizesClose(a: CurlBox, b: CurlBox): boolean {
   const widthTolerance = Math.max(
@@ -1668,7 +1697,12 @@ export function boxSizesClose(a: CurlBox, b: CurlBox): boolean {
   );
 }
 
-/** Whether two boxes occupy the same page slot. */
+/**
+ * Whether two boxes occupy the same page slot.
+ *
+ * @param a - First page box
+ * @param b - Second page box
+ */
 export function boxesShareSlot(a: CurlBox, b: CurlBox): boolean {
   if (Math.abs(a.y - b.y) > BOX_TOLERANCE) return false;
   const centerDistance = Math.abs(a.x + a.w / 2 - (b.x + b.w / 2));
@@ -1775,7 +1809,11 @@ function resolveRoles(input: {
   };
 }
 
-/** Plays a canvas page curl, or returns null without a 2D context. */
+/**
+ * Plays a canvas page curl, or returns null without a 2D context.
+ *
+ * @param input - Page boxes, images and timing for the turn
+ */
 export function playCanvasCurl(
   input: CanvasCurlInput
 ): CanvasCurlHandle | null {
@@ -2148,6 +2186,8 @@ export function playCanvasCurl(
  * to the spine across a half turn and the next page DOM is revealed beneath it.
  * The sheet carries the same image on both faces, and only the part inside this
  * page's own rectangle is drawn.
+ *
+ * @param input - Page box, images and timing for the turn
  */
 export function playCanvasSingleCurl(
   input: CanvasCurlInput
