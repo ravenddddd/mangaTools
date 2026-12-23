@@ -13,7 +13,15 @@
     "notDocumented": true,
     "unusedMergeModuleWith": true
   },
-  "requiredToBeDocumented": ["Class", "Enum", "Interface", "TypeAlias"],
+  "requiredToBeDocumented": [
+    "Class",
+    "Enum",
+    "Constructor",
+    "Function",
+    "Interface",
+    "Method",
+    "TypeAlias"
+  ],
   "treatWarningsAsErrors": true,
   "treatValidationWarningsAsErrors": true
 }
