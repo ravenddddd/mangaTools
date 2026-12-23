@@ -36,8 +36,11 @@ export type { Shop };
 
 /** One recognised link: the shop, the code ("" when unparsed), and the URL. */
 export interface ShopLink {
+  /** Shop whose domain the link matched. */
   shop: Shop;
+  /** Product code parsed from the link, or "" when no pattern captures it. */
   code: string;
+  /** The original link URL. */
   url: string;
 }
 
@@ -138,7 +141,9 @@ export function shopIconUrl(shop: Shop, base = assetBase): string {
  * theme.
  */
 export interface ShopLetter {
+  /** Uppercase first character of the shop's name. */
   letter: string;
+  /** Background colour derived from the shop's name. */
   color: string;
 }
 

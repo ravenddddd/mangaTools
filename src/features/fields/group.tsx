@@ -10,7 +10,9 @@ import type { MangaToolsUsualLanguageMap } from "@/core/plugin-api";
 
 /** One option in the translation-group menu. */
 export type MangaToolsGroupOption = {
+  /** Group name passed as the selected value. */
   value: string;
+  /** Group name shown in the input and the menu. */
   label: string;
   /** The wording for the create entry, already localised. */
   createLabel?: string;
@@ -19,7 +21,12 @@ export type MangaToolsGroupOption = {
    * null when there is nothing to say. Both forms because "Show flags" is read
    * while react-select renders.
    */
-  hint?: { flag: string | null; name: string } | null;
+  hint?: {
+    /** Flag code of the usual language, or null when there is none. */
+    flag: string | null;
+    /** Localised name of the usual language, shown when flags are off. */
+    name: string;
+  } | null;
 };
 
 /**

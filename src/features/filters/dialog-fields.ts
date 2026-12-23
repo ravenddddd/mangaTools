@@ -47,8 +47,11 @@ export type PresenceName = "manga" | "original";
 
 /** Descriptor for a value-selecting filter field. */
 export type ValuedField = {
+  /** Discriminator for a field whose filter carries selected values. */
   kind: "valued";
+  /** Name the surfaces know the field by. */
   name: ValuedName;
+  /** Stored custom field key its conditions live under. */
   key: string;
   /** Reads this field's selection from the filter model. */
   read: (filter: MangaToolsFilterModel) => MangaToolsLanguageSelection;
@@ -56,16 +59,22 @@ export type ValuedField = {
   options: (selection: MangaToolsLanguageSelection) => MangaToolsOption[];
   /** The mark before a row's label, or nothing for fields without one */
   rowMark: (option: MangaToolsOption) => {
+    /** Flag code drawn before the label, if any */
     flag?: string | null;
+    /** Leading element drawn where a flag would go, if any */
     leading?: ReactElement | null;
   };
+  /** Whether the field's card offers a search box over its options */
   search: boolean;
 };
 
 /** Descriptor for a presence-only filter field. */
 export type PresenceField = {
+  /** Discriminator for a field whose filter is a presence state. */
   kind: "presence";
+  /** Name the surfaces know the field by. */
   name: PresenceName;
+  /** Stored custom field key its conditions live under. */
   key: string;
   /** Reads this field's presence state from the filter model. */
   read: (filter: MangaToolsFilterModel) => MangaToolsMangaState;
@@ -129,7 +138,12 @@ export type ValuedChoices = {
 /** Presence state per presence-only filter field. */
 export type PresenceChoices = { [K in PresenceName]: MangaToolsMangaState };
 /** All current filter-dialog choices. */
-export type Choices = { valued: ValuedChoices; presence: PresenceChoices };
+export type Choices = {
+  /** Selected values per value-selecting filter field. */
+  valued: ValuedChoices;
+  /** Presence state per presence-only filter field. */
+  presence: PresenceChoices;
+};
 
 /** Creates an empty choice set for every dialog field. */
 export function emptyChoices(): Choices {
@@ -199,7 +213,12 @@ export function fieldConditionOrder(
 }
 
 /** A custom tag label this plugin draws itself. */
-export type FieldTag = { part: string; label: string };
+export type FieldTag = {
+  /** The condition's modifier, or "" for the unmodified condition */
+  part: string;
+  /** The tag text shown in the dialog's row */
+  label: string;
+};
 
 /**
  * Splits a field's tag labels into Stash's existing tags and the ones this
@@ -215,7 +234,12 @@ export function fieldTagDisplay(
   choices: Choices,
   order: (string | null)[],
   existingTags: number
-): { labels: (string | null)[]; own: FieldTag[] } {
+): {
+  /** Labels for Stash's existing tags, in order; null hides a tag the card no longer holds */
+  labels: (string | null)[];
+  /** Tags this plugin draws itself, for conditions Stash has no tag for */
+  own: FieldTag[];
+} {
   const byPart = new Map<string, MangaToolsCustomFieldCondition>();
   for (const condition of choiceConditions(field, choices)) {
     const part = condition.modifier || "";

@@ -86,7 +86,9 @@ function hostIn(
 
 /** Mount points for open card bodies and card-title marks, by card type */
 export function dialogMounts(dialog: Element): {
+  /** Open card body mount points, by card type */
   hosts: { [type: string]: Element };
+  /** Card title mark mount points, by card type */
   marks: { [type: string]: Element };
 } {
   const hosts: { [type: string]: Element } = {};
@@ -232,9 +234,12 @@ export function manageDialogFieldTags(
  * Only the ✗: the tag's label is Stash's way into the card, and clicking it
  * changes nothing.
  */
-export function tagRemoveTarget(
-  target: Element | null
-): { name: string; index: number } | null {
+export function tagRemoveTarget(target: Element | null): {
+  /** Name the surfaces know the tag's field by */
+  name: string;
+  /** Place of the tag among that field's tags */
+  index: number;
+} | null {
   if (!target || typeof target.closest !== "function") return null;
   if (!target.closest(".edit-filter-dialog")) return null;
 

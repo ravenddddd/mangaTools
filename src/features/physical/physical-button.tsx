@@ -35,9 +35,13 @@ const HOST_CLASS = "manga-tools-physical-host";
 
 /** The handful of filter fields this module asks about */
 export interface MangaToolsPhysicalFilter {
+  /** Sort field Stash's list is using. */
   sortBy?: string;
+  /** Sort direction; ascending is either absent or "asc". */
   sortDirection?: string;
+  /** Free-text search term, absent when none is set. */
   searchTerm?: string;
+  /** Active filter criteria. */
   criteria?: unknown[];
 }
 

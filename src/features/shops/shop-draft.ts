@@ -94,7 +94,9 @@ export function rowHasIssues(issues: RowIssues): boolean {
 
 /** One row of the draft: a stable id, and the shop being edited. */
 export interface DraftRow {
+  /** Stable row id for list keys, never shown. */
   id: string;
+  /** Draft copy of the shop being edited. */
   shop: Shop;
 }
 

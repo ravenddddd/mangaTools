@@ -85,9 +85,12 @@ export function exportName(raw: string): string {
  * prefix picks the style explicitly), or null for anything else. Brands are not
  * accepted: the plugin draws marks, not logos.
  */
-export function parseChoice(
-  value: string
-): { style: "solid" | "regular"; name: string } | null {
+export function parseChoice(value: string): {
+  /** Font Awesome style the name is drawn from */
+  style: "solid" | "regular";
+  /** Font Awesome export name of the icon */
+  name: string;
+} | null {
   if (!value || isUpload(value)) return null;
 
   if (value.startsWith("regular:")) {

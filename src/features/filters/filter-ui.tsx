@@ -84,7 +84,12 @@ export function isChosen(
  * Narrows a list to the values the current filter's galleries carry, keeping
  * whatever the surface must still show — a chosen value, or the current state.
  */
-export function narrowOptions<T extends { value: string }>(
+export function narrowOptions<
+  T extends {
+    /** Option value compared against the available set */
+    value: string;
+  },
+>(
   options: T[],
   available: Set<string> | null,
   keep: (option: T) => boolean
@@ -133,7 +138,9 @@ export function flagOf(option: MangaToolsOption): string | null {
  * such a value has always got. See noLanguageMark in fields/language.tsx.
  */
 export function languageMark(option: MangaToolsOption): {
+  /** Flag code for the language, or null when there is none or flags are off */
   flag?: string | null;
+  /** Plugin mark for a value that is not a place, drawn where the flag would go */
   leading?: ReactElement | null;
 } {
   const mark = noLanguageMark(option.value);
@@ -187,7 +194,9 @@ export function translationGroupOptions(
 
 /** The two values a presence field offers, from the synced native messages */
 export function presenceFilterOptions(): {
+  /** Presence state the option selects */
   value: MangaToolsMangaState;
+  /** Localised label shown for the option */
   label: string;
 }[] {
   return [
@@ -388,8 +397,11 @@ type TaggedFieldName = MangaToolsFieldName | "manga";
 
 /** One filterable field offered to Stash's tag list. */
 export type TaggedField = {
+  /** Name the surfaces know the field by. */
   name: TaggedFieldName;
+  /** Stored custom field key Stash puts in the tag. */
   key: string;
+  /** Data attribute that records the wording written into the tag. */
   mark: string;
 };
 
@@ -449,7 +461,14 @@ export function isTagOf(name: string, tag: Element): boolean {
 export function tagPosition(
   tag: Element,
   tagsOf: (name: string) => Element[]
-): { name: string; key: string; index: number } | null {
+): {
+  /** Name the surfaces know the field by */
+  name: string;
+  /** Stored custom field key of the field */
+  key: string;
+  /** Place of the tag among that field's tags */
+  index: number;
+} | null {
   for (const field of TAGGED_FIELDS) {
     if (!isTagOf(field.name, tag)) continue;
     const index = tagsOf(field.name).indexOf(tag);

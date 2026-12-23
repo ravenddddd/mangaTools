@@ -237,7 +237,9 @@ export function chaptersFromStash(
 
 /** Chapters that can be placed, with their positions in the current order. */
 export interface PlacedChapterList {
+  /** The placed chapters in their input order. */
   baseChapters: MangaReaderChapter[];
+  /** The placed chapters sorted by earliest page, with their positions. */
   chapters: MangaReaderPlacedChapter[];
 }
 
@@ -544,6 +546,7 @@ function unwrapped(line: string): string {
 export interface ParsedChapterLine {
   /** Zero-based raw line index in the pasted text, including blank lines */
   line: number;
+  /** Chapter title with leading bullets and wrapper pairs removed */
   title: string;
 }
 

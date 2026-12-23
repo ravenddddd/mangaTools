@@ -16,21 +16,28 @@ import {
 
 /** Gallery pages and chapter state held for the Chapters tab. */
 export interface ChaptersInHand {
+  /** Gallery id this chapter state belongs to. */
   id: string;
+  /** The gallery's images, in display order. */
   images: LightboxImage[];
+  /** The gallery's pages, used to place chapters in screen order. */
   pages: MangaReaderPage[];
   /**
    * The chapter list edits start from: the plugin field, or Stash's rows
    * translated for these pages when there is no readable plugin field.
    */
   baseChapters: MangaReaderChapter[];
+  /** The base chapters placed in the current page order. */
   chapters: MangaReaderPlacedChapter[];
 }
 
 /** Draft values when adding or editing a chapter. */
 export interface ChapterFormState {
+  /** Page id of the chapter being edited, or null when adding a chapter. */
   startPageId: string | null;
+  /** Title the form opens with. */
   initialTitle: string;
+  /** One-based index the form opens with, as entered in the form. */
   initialIndex: string;
 }
 

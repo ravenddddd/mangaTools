@@ -1,22 +1,42 @@
 /** Mutable state shared by the bulk rows and the Apollo link that sends them. */
 export type BulkValuePending =
-  | { kind: "set"; value: string }
-  | { kind: "remove" };
+  | {
+      /** Sets the field to the given value. */
+      kind: "set";
+      /** The value to write into the field. */
+      value: string;
+    }
+  | {
+      /** Removes the field's value. */
+      kind: "remove";
+    };
 
 const EMPTY_PENDING = {
+  /** Pending language change, or null when none. */
   language: null as BulkValuePending | null,
+  /** Pending censorship change, or null when none. */
   censorship: null as BulkValuePending | null,
+  /** Pending translation group change, or null when none. */
   group: null as BulkValuePending | null,
+  /** Pending manga mark change, or null when none. */
   manga: null as "mark" | "unmark" | null,
+  /** Pending original-text change, or null when none. */
   original: null as "raw" | "notRaw" | null,
-  groupBeforeRaw: null as { pending: BulkValuePending | null } | null,
+  /** The group change a pending raw change took away, to restore when raw is turned off. */
+  groupBeforeRaw: null as {
+    /** Pending group change saved before raw removed it, or null when none was pending. */
+    pending: BulkValuePending | null;
+  } | null,
 };
 
 /** Mutable pending state shared by the bulk dialog and write link. */
 export const bulkState = {
   ...EMPTY_PENDING,
+  /** Gallery ids selected for bulk editing. */
   selectedIds: [] as string[],
+  /** Whether the Apollo link that sends pending fields has been installed. */
   linkInstalled: false,
+  /** Whether a bulk update is currently being applied. */
   applying: false,
 };
 

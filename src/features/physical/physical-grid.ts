@@ -314,7 +314,12 @@ export function physicalPagePlan(
   imagePages: number,
   userPerPage: number,
   fileCount: number
-): { pages: number; perPage: number } {
+): {
+  /** Number of pages in the plan */
+  pages: number;
+  /** Files held by each page, at least 1 */
+  perPage: number;
+} {
   const perPage = Math.max(1, userPerPage);
   const stashed = Math.max(1, Math.floor(imagePages) || 1);
   const fillable = Math.max(1, Math.ceil(Math.max(0, fileCount) / perPage));
@@ -348,7 +353,12 @@ export function physicalIndexRange(
   perPage: number,
   total: number,
   pages: number
-): { first: number; last: number } {
+): {
+  /** First file number shown on the page, one-based and capped at `total` */
+  first: number;
+  /** Last file number shown on the page */
+  last: number;
+} {
   const size = Math.max(1, Math.floor(perPage) || 1);
   const count = Math.max(0, Math.floor(total) || 0);
   const at = Math.max(1, Math.floor(page) || 1);
@@ -597,9 +607,11 @@ function realImageOf(
 
 /** One physical page, as the list needs it. */
 export interface PhysicalPage {
+  /** Occurrence cards for this page, in path order. */
   images: Occurrence[];
   /** Real image objects for this page, one per distinct image in first-occurrence order. */
   realImages: RealImage[];
+  /** Selection ids: the selected images' ids plus the occurrence ids shown for them. */
   selectedIds: Set<string>;
   /** Called when a physical image selection changes. */
   onSelectChange?: (id: string, selected: boolean, shiftKey: boolean) => void;
