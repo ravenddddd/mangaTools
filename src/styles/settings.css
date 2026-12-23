@@ -484,3 +484,15 @@
 .manga-tools-icon-clear .fa-icon {
   margin: 0;
 }
+
+/*
+ * The action row under the Python guard's message. The panel itself is Stash's
+ * native ErrorMessage, so only this row needs layout; Bootstrap 4 has no flex
+ * gap utility.
+ */
+.manga-tools-python-guard-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}

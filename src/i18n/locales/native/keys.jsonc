@@ -20,6 +20,7 @@
   "native.criterion_modifier.not_null": "native.criterion_modifier.not_null",
   "native.criterion_modifier_values.any": "native.criterion_modifier_values.any",
   "native.criterion_modifier_values.none": "native.criterion_modifier_values.none",
+  "native.errors.header": "native.errors.header",
   "native.false": "native.false",
   "native.image_index": "native.image_index",
   "native.name": "native.name",

@@ -22,6 +22,7 @@ MODES: dict[str, tuple[str, str]] = {
     "asset.upload": ("backend.ops.assets", "upload"),
     "asset.prune": ("backend.ops.assets", "prune"),
     "icon.fetch": ("backend.ops.site_icon", "fetch"),
+    "probe": ("backend.ops.probe", "run"),
 }
 
 

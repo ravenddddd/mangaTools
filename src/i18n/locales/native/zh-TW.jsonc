@@ -17,6 +17,7 @@
   "native.criterion_modifier.not_null": "不為空",
   "native.criterion_modifier_values.any": "任意",
   "native.criterion_modifier_values.none": "不存在",
+  "native.errors.header": "錯誤",
   "native.false": "否",
   "native.image_index": "圖片#",
   "native.name": "名稱",

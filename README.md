@@ -37,8 +37,10 @@ so Stash upgrades do not produce merge conflicts.
 ## Requirements
 
 - **Stash 0.32 or later.**
-- **Python 3.10 or later** for the plugin's Stash task (surveying and clearing
-  the plugin's fields). The plugin itself has no Python package dependencies.
+- **Python 3.10 or later** for the plugin's backend (icon upload/fetch and the
+  Stash task for surveying and clearing the plugin's fields). When Stash cannot
+  run a suitable Python, plugin features are paused and the settings page shows
+  how to configure it. The plugin itself has no Python package dependencies.
 - Node.js and pnpm are only needed for development.
 
 ## Installation
@@ -112,5 +114,5 @@ tests. The previous long-form README is preserved in git history.
 - The page-curl sheet and layout model were originally adapted from
   [StPageFlip](https://github.com/Nodlik/StPageFlip) (MIT); the current
   canvas/WebGL renderer is this plugin's own.
-- A few sidebar filter components are copied from Stash (AGPL-3.0); see the
-  headers of the files under `src/native/`.
+- Components under `src/native/` are copied from Stash (AGPL-3.0); see the
+  headers of the files for their sources and revisions.

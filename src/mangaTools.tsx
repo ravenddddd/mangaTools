@@ -30,14 +30,22 @@
  * which is why neither half resolves Stash's API there: see `guardedBlock` in
  * `src/ui/guarded-block.ts`.
  *
+ * **The Python backend gates both halves.** Stash mounts its app children after
+ * plugin scripts load, so `BackendGate` holds that first mount until a startup
+ * probe reports whether Python 3.10+ is available. When it is not, the plugin
+ * halves are never imported or installed, Stash's native pages remain untouched,
+ * and the settings page shows the Python guard instead of the settings sections.
+ *
  * @packageDocumentation
  */
 import { installIntlBridge } from "./core/i18n-bridge";
 import { requirePluginApi } from "./core/plugin-api";
 import { installToastBridge } from "./ui/toast";
-import { install as installReader } from "./features/lightbox/reader";
-import { install as installTools } from "./manage";
+import { installBackendGate } from "./ui/backend-gate";
 import { installSettingsRoute } from "./features/settings/route";
+import { installSettingsCardLink } from "./features/settings/settings-card";
+import { probeBackend } from "./api/backend-probe";
+import { setBackendHealth, type BackendHealth } from "./core/backend-health";
 
 // Throws if Stash has not injected its API, and that one is worth being loud
 // about: it is the only failure both halves share, and a plugin that quietly did
@@ -64,6 +72,52 @@ function isolate(half: string, install: () => void): void {
 // first English frame. A failure here still lets both halves start in English.
 isolate("interface language", installIntlBridge);
 isolate("toast bridge", installToastBridge);
-isolate("tools half", installTools);
-isolate("reader half", installReader);
+isolate("settings card", installSettingsCardLink);
 isolate("settings page", installSettingsRoute);
+isolate("backend gate", installBackendGate);
+
+/**
+ * Turns a thrown value into the error health record the guard explains.
+ *
+ * @param error - The value that was thrown
+ * @returns The backend health record for the failure
+ */
+function failureHealth(error: unknown): BackendHealth {
+  return {
+    status: "error",
+    message: error instanceof Error ? error.message : String(error),
+  };
+}
+
+/**
+ * Probes Python, installs the plugin halves only when it is usable, then
+ * releases the app gate. A failed probe leaves Stash's native UI running and
+ * makes the settings page show the Python guard.
+ */
+async function startAfterBackendCheck(): Promise<void> {
+  let result: BackendHealth;
+  try {
+    result = await probeBackend();
+    if (result.status === "ok") {
+      try {
+        const tools = await import("./manage");
+        isolate("tools half", tools.install);
+        const reader = await import("./features/lightbox/reader");
+        isolate("reader half", reader.install);
+      } catch (e) {
+        console.error(
+          "[mangaTools] the Python backend answered, but the plugin UI " +
+            "could not be installed:",
+          e
+        );
+        result = failureHealth(e);
+      }
+    }
+  } catch (e) {
+    console.error("[mangaTools] the backend startup check failed:", e);
+    result = failureHealth(e);
+  }
+  setBackendHealth(result);
+}
+
+void startAfterBackendCheck();

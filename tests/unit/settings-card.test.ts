@@ -8,9 +8,11 @@ import "./fakes/plugin-api";
 import { render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import * as React from "react";
-import "../../src/manage";
+import { installSettingsCardLink } from "../../src/features/settings/settings-card";
 import { SETTINGS_PATH } from "../../src/features/settings/paths";
 import { patches } from "./fakes/plugin-api";
+
+installSettingsCardLink();
 
 function cardOf(pluginID: string): Record<string, unknown> {
   return {

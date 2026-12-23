@@ -76,6 +76,7 @@ export function resetClient(): void {
   answers.imageGalleries = {};
   answers.imageCards = {};
   answers.strict = true;
+  answers.pythonPath = "";
   answers.pluginOperation = null;
   queries.length = 0;
   mutations.length = 0;

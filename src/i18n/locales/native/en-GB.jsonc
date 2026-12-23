@@ -17,6 +17,7 @@
   "native.criterion_modifier.not_null": "is not null",
   "native.criterion_modifier_values.any": "Any",
   "native.criterion_modifier_values.none": "None",
+  "native.errors.header": "Error",
   "native.false": "False",
   "native.image_index": "Image #",
   "native.name": "Name",

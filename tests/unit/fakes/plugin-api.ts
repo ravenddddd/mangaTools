@@ -229,6 +229,7 @@ const FontAwesomeSolid = {
   faWandMagicSparkles: "faWandMagicSparkles",
   faInfoCircle: "faInfoCircle",
   faTimes: "faTimes",
+  faWarning: "faWarning",
   faCog: "faCog",
   faCommentSlash: "faCommentSlash",
 };
@@ -306,6 +307,8 @@ export const answers: {
   imageCards: { [imageId: string]: Record<string, unknown> };
   /** Throw on a document the fake does not know, rather than answer `{}` */
   strict: boolean;
+  /** Stash's configured Python Path, null when unset */
+  pythonPath: string | null;
   /** Holds the reader's gallery query open while pending */
   holdReaderGallery: Promise<void> | null;
   /**
@@ -328,6 +331,7 @@ export const answers: {
   imageGalleries: {},
   imageCards: {},
   strict: true,
+  pythonPath: "",
   holdReaderGallery: null,
   pluginOperation: null,
 };
@@ -574,6 +578,15 @@ export const client = {
         (galleryId) => ({ id: galleryId })
       );
       return Promise.resolve({ data: { findImage: { galleries } } });
+    }
+    if (text.includes("pythonPath")) {
+      return Promise.resolve({
+        data: {
+          configuration: {
+            general: { pythonPath: answers.pythonPath },
+          },
+        },
+      });
     }
     if (text.includes("configuration")) {
       return Promise.resolve({

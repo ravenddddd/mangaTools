@@ -28,6 +28,7 @@ type AnyComponent = (props: AnyProps) => unknown;
 
 interface Libraries {
   Bootstrap?: {
+    Alert?: AnyComponent & { Heading?: AnyComponent };
     Button?: AnyComponent;
     Badge?: AnyComponent;
     Collapse?: AnyComponent;
@@ -114,6 +115,32 @@ export function Icon(props: AnyProps): ReactElement | null {
  */
 export function resolveSelect(): ComponentType<Record<string, unknown>> {
   return requirePluginApi().libraries.ReactSelect.default;
+}
+
+/**
+ * react-bootstrap's `Alert`.
+ *
+ * @param props - Props passed to the Alert component
+ * @returns The rendered Alert element, or null when unavailable.
+ */
+export function Alert(props: AnyProps): ReactElement | null {
+  const Component = libraries()?.Bootstrap?.Alert;
+  return Component
+    ? React.createElement(Component as never, props as never)
+    : null;
+}
+
+/**
+ * react-bootstrap's `Alert.Heading`.
+ *
+ * @param props - Props passed to the Alert heading component
+ * @returns The rendered Alert heading element, or null when unavailable.
+ */
+export function AlertHeading(props: AnyProps): ReactElement | null {
+  const Component = libraries()?.Bootstrap?.Alert?.Heading;
+  return Component
+    ? React.createElement(Component as never, props as never)
+    : null;
 }
 
 /**

@@ -11,6 +11,9 @@
 import { describe, expect, it } from "vitest";
 import { patches } from "./fakes/plugin-api";
 import "../../src/manage";
+import { installSettingsCardLink } from "../../src/features/settings/settings-card";
+
+installSettingsCardLink();
 
 const targetsOf = (order: "before" | "instead" | "after") =>
   patches.filter((patch) => patch.order === order).map((patch) => patch.target);

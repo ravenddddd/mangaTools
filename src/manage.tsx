@@ -58,7 +58,6 @@ import {
   useGlobalVersion,
 } from "./core/store";
 import type { CustomFieldsMap } from "./core/store";
-import { installSettingsCardLink } from "./features/settings/settings-card";
 import { MangaFieldBlock } from "./features/gallery/edit-page";
 import { MangaDetailsPanel } from "./features/gallery/details";
 import { guardedBlock } from "./ui/guarded-block";
@@ -343,12 +342,6 @@ registerPatch("instead", "CustomFields", (...args: unknown[]) => {
     </>
   );
 });
-
-// 5. The settings page lives on the plugin's own page now, so Stash's plugin card
-//    gets one thing: a link in its header row, spliced in after the manifest
-//    link and before Enable/Disable. The card's body stays Stash's own (empty,
-//    since the manifest declares no settings).
-installSettingsCardLink();
 
 // 6. Bulk edit: records which galleries are selected. `before` only observes —
 //    the props are handed straight back, so GalleryList renders exactly as it

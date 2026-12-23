@@ -21,6 +21,9 @@ import {
 } from "./settings-controls";
 import { SidebarFiltersSetting } from "./sidebar-filters-setting";
 import { ClearFieldsSetting } from "./clear-fields";
+import { PythonGuard } from "./python-guard";
+import { isBackendPaused } from "@/core/backend-health";
+import { useBackendHealth } from "@/ui/use-backend-health";
 import { saveSettings, useGlobalVersion } from "@/core/store";
 import { formatLanguageOption } from "@/features/fields/language";
 import { fieldLabel } from "@/features/filters/filter-labels";
@@ -70,8 +73,13 @@ function enumOptions(
 export function MangaToolsSettings() {
   useGlobalVersion();
   const locale = useLocale();
+  const health = useBackendHealth();
 
   const persist = saveSettings;
+
+  if (isBackendPaused(health)) {
+    return <PythonGuard health={health} />;
+  }
 
   /** Writes one boolean setting. */
   function writeFlag(key: BooleanSettingKey) {
