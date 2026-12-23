@@ -20,6 +20,7 @@ import {
   galleryScopeOf,
   type GalleryFileScope,
 } from "@/core/gallery-files";
+import { chapterManagementActive } from "@/core/fields";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import type { MangaReaderOrder } from "@/features/lightbox/types";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
@@ -811,9 +812,9 @@ export async function fetchGallery(
 ): Promise<GalleryAnswer> {
   // Physical pages are a question about *which occurrence* an image is, and an
   // occurrence only has a position in path order — the order Stash's own chapter
-  // numbers count in. Any other sort, or a list known to be narrowed by a filter,
-  // keeps the deduped projection.
-  if (canonical && isPathAscending(order)) {
+  // numbers count in. Any other sort, a filtered list, or an inactive chapter
+  // management keeps the deduped projection.
+  if (chapterManagementActive() && canonical && isPathAscending(order)) {
     const physical = await fetchPhysicalGallery(galleryId);
     if (physical) return physical;
   }

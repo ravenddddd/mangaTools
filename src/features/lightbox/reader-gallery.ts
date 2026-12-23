@@ -3,6 +3,7 @@
  *
  * @packageDocumentation
  */
+import { chapterManagementActive } from "@/core/fields";
 import { fetchGalleryFileCount } from "@/core/gallery-files";
 import { settings as pluginSettings } from "@/core/settings";
 import { markedInStore } from "@/core/store-bridge";
@@ -409,6 +410,7 @@ export function loadGallery(id: string): void {
     already &&
     (!forLightbox ||
       (already.canonical === canonical &&
+        already.physicalMode === chapterManagementActive() &&
         already.requestedOrder.sort === order.sort &&
         already.requestedOrder.direction === order.direction &&
         orderAgrees(already, forLightbox)))
@@ -512,6 +514,7 @@ export function galleryFrom(
     order,
     requestedOrder,
     canonical: answer.canonical,
+    physicalMode: chapterManagementActive(),
     pairedWith: pairingKey(),
     screens: laidOut(answer.pages),
     chapters: placeForGallery(

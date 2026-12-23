@@ -65,9 +65,55 @@ async function openFromCard(galleryId: string, cardClick: string) {
 beforeEach(() => {
   resetClient();
   settings.readerTakeover = true;
+  settings.manageChapters = true;
 });
 
 describe("a gallery of files", () => {
+  it("uses deduplicated images when chapter management is off", async () => {
+    settings.manageChapters = false;
+    const world = await startReader({
+      galleryId: "77",
+      ids: ["901", "902", "903"],
+      at: 2,
+      total: 3,
+      physical: FILES,
+    });
+
+    expect(
+      world.box.lightbox.querySelector(".manga-reader-counter")?.textContent,
+      "three deduplicated images, not four files"
+    ).toBe("2 / 3");
+    expect(drawn()).toStrictEqual(["/image/902/image"]);
+  });
+
+  it("re-reads a cached physical gallery when chapter management turns off", async () => {
+    const first = await startReader({
+      galleryId: "78",
+      ids: ["901", "902", "903", "904"],
+      at: 1,
+      total: 4,
+      physical: FILES,
+    });
+    expect(
+      first.box.lightbox.querySelector(".manga-reader-counter")?.textContent
+    ).toBe("1 / 4");
+
+    settings.manageChapters = false;
+    const second = await startReader({
+      galleryId: "78",
+      ids: ["901", "902", "903"],
+      at: 1,
+      total: 3,
+      physical: FILES,
+    });
+    await settle();
+
+    expect(
+      second.box.lightbox.querySelector(".manga-reader-counter")?.textContent,
+      "the cached physical pages are replaced by the deduplicated list"
+    ).toBe("1 / 3");
+  });
+
   it("counts the files, and finds the occurrence on screen exactly", async () => {
     const world = await startReader({
       galleryId: "74",

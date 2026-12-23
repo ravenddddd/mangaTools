@@ -175,7 +175,7 @@
   "mangaTools.settings.reader.manageChapters.hint": "Creating and editing chapters is this plugin's job, and writing them stores this plugin's own chapter field. Stash's existing chapters are read as a fallback until the first edit writes the plugin's own list.",
   "mangaTools.settings.reader.manageChapters.note": "From here on, editing chapters does not touch Stash's own chapter rows.",
   "mangaTools.settings.reader.physicalPages": "Read by physical pages",
-  "mangaTools.settings.reader.physicalPages.hint": "A gallery's pages are the files it contains, not the images Stash deduplicates. Content that appears several times is shown each time, and chapters are stored by file occurrence. Physical pages are always on; they apply to an unfiltered list sorted by path, ascending.",
+  "mangaTools.settings.reader.physicalPages.hint": "A gallery's pages are the files it contains, not the images Stash deduplicates. Content that appears several times is shown each time, and chapters are stored by file occurrence. While the Chapters tab is taken over, physical pages are always on; they apply to an unfiltered list sorted by path, ascending.",
   "mangaTools.settings.reader.physicalPages.note": "Chapters already stored by image are read at their first occurrence. Chapters are always written by file occurrence.",
   "mangaTools.settings.reader.readerTakeover": "Take over Stash's lightbox",
   "mangaTools.settings.reader.readerTakeover.hint": "A gallery marked as manga is read in this plugin's own lightbox, redesigned from the ground up. Nothing about Stash's own lightbox settings is changed.",

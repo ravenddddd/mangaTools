@@ -174,7 +174,7 @@
   "mangaTools.settings.reader.manageChapters.hint": "标签页的创建和编辑由插件接管，写入插件自己的章节字段。在首次编辑写入插件章节之前，会直接读取 Stash 原生章节作为回退。",
   "mangaTools.settings.reader.manageChapters.note": "开启后，对章节的任何编辑都不会修改 Stash 的原生章节。",
   "mangaTools.settings.reader.physicalPages": "按物理页阅读",
-  "mangaTools.settings.reader.physicalPages.hint": "画廊的页数是它实际包含的文件，而不是 Stash 去重后的图片。重复出现的内容会分别显示，章节按文件出现位置存储。物理页现已始终开启，适用于没有筛选并按路径升序的完整列表。",
+  "mangaTools.settings.reader.physicalPages.hint": "画廊的页数是它实际包含的文件，而不是 Stash 去重后的图片。重复出现的内容会分别显示，章节按文件出现位置存储。接管 Stash 的章节系统后物理页始终开启，适用于没有筛选并按路径升序的完整列表。",
   "mangaTools.settings.reader.physicalPages.note": "已有的按图片存储的章节会在读取时落到第一次出现的位置；章节写入统一使用文件级身份。",
   "mangaTools.settings.reader.readerTakeover": "接管 Stash 原生灯箱",
   "mangaTools.settings.reader.readerTakeover.hint": "标记为漫画的画廊，灯箱由本插件重新设计，不会更改原生灯箱设置。",

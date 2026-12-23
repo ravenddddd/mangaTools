@@ -91,6 +91,7 @@ describe("the settings page", () => {
     settings.readerTakeover = true;
     const container = page();
     clickCaret(container, "mangaTools-readerTakeover");
+    clickCaret(container, "mangaTools-manageChapters");
     const notes = [...container.querySelectorAll(".sub-heading .text-muted")];
     expect(notes, "the three setting notes").toHaveLength(3);
     expect(notes[0]?.textContent).toContain("lightbox");
@@ -243,10 +244,15 @@ describe("the settings page", () => {
     expect(buttonAt, "and sits before the switch").toBeLessThan(switchAt);
   });
 
-  it("shows physical pages as on and disabled under the reader takeover switch", () => {
+  it("shows physical pages as on and disabled under the chapter takeover switch", () => {
     settings.readerTakeover = true;
     const container = page();
     clickCaret(container, "mangaTools-readerTakeover");
+    expect(
+      container.querySelector("#mangaTools-physicalPages"),
+      "hidden until chapter management is opened"
+    ).toBeNull();
+    clickCaret(container, "mangaTools-manageChapters");
     const input = container.querySelector(
       "#mangaTools-physicalPages"
     ) as HTMLInputElement;

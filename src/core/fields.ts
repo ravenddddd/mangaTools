@@ -268,20 +268,13 @@ export const isRaw = (customFields: unknown): boolean =>
   isOriginal(customFields) || isNoLanguage(pickField(customFields, FIELD_NAME));
 
 /**
- * Whether physical pages are in effect. Physical page identity is mandatory;
- * taking over Stash's lightbox is the remaining gate because an occurrence grid
- * beside Stash's deduplicated lightbox is the state this guards against.
+ * Whether this plugin manages chapters and reads by physical pages. Both
+ * switches are needed: the chapter system belongs to the plugin lightbox, and
+ * turning the lightbox takeover off must restore Stash's own Chapters tab
+ * without losing the stored preference. Physical pages are only in effect while
+ * this is on, so an occurrence grid and file-identity chapters stay together.
  *
- * @returns true when the reader takeover is enabled
- */
-export const physicalPageMode = (): boolean => settings.readerTakeover === true;
-
-/**
- * Whether this plugin manages chapters. Both switches are needed: the chapter
- * system belongs to the plugin lightbox, and turning the lightbox takeover off
- * must restore Stash's own Chapters tab without losing the stored preference.
- *
- * @returns true when chapter management is in effect
+ * @returns true when chapter management and physical pages are in effect
  */
 export const chapterManagementActive = (): boolean =>
   settings.readerTakeover === true && settings.manageChapters === true;

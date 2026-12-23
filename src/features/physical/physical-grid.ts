@@ -56,7 +56,7 @@ import {
   isPhysicalView,
   type MangaToolsPhysicalFilter,
 } from "./physical-button";
-import { physicalPageMode } from "@/core/fields";
+import { chapterManagementActive } from "@/core/fields";
 
 const cache = new Map<string, GalleryFileList>();
 const inFlight = new Map<string, Promise<GalleryFileList>>();
@@ -804,7 +804,7 @@ function registerListPatch(): void {
     // The Images tab's gallery whether or not the expansion is in force: a mode
     // turned off while the tab is open still has to hand the count line back.
     const routeGalleryId = currentGalleryImagesId();
-    const mode = physicalPageMode();
+    const mode = chapterManagementActive();
     const galleryId = mode ? routeGalleryId : "";
     const revision = useGridRevision();
     const grid = usePhysicalGrid(galleryId, revision);
@@ -1067,7 +1067,7 @@ function registerPaginationPatch(): void {
   registerPatch("instead", "Pagination", (...args: unknown[]) => {
     const props = args[0] as PaginationProps;
     const next = args[args.length - 1] as (p: PaginationProps) => unknown;
-    const galleryId = physicalPageMode() ? currentGalleryImagesId() : "";
+    const galleryId = chapterManagementActive() ? currentGalleryImagesId() : "";
     if (!galleryId) return next(props);
     return React.createElement(PhysicalPagination, {
       props,

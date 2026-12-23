@@ -62,6 +62,8 @@ export interface MangaReaderGallery {
   requestedOrder: MangaReaderOrder;
   /** Whether these pages are the gallery's full canonical path-ordered list. */
   canonical: boolean;
+  /** Whether physical pages were in effect when these pages were read */
+  physicalMode: boolean;
   /** The pages grouped into screens by the pairing rules */
   screens: MangaReaderScreen[];
   /**

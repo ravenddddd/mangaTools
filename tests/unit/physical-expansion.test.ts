@@ -130,6 +130,7 @@ beforeEach(() => {
   document.body.innerHTML = "";
   window.history.replaceState({}, "", "/galleries/801");
   settings.readerTakeover = true;
+  settings.manageChapters = true;
 });
 
 describe("one physical page", () => {
@@ -488,11 +489,14 @@ describe("the expansion's memo", () => {
     ).toStrictEqual([{ id: "candidate" }]);
   });
 
-  it("hides the physical button while the reader takeover is off", () => {
+  it.each([
+    "readerTakeover",
+    "manageChapters",
+  ] as const)("hides the physical button while %s is off", (off) => {
     document.body.innerHTML =
       '<div class="filtered-list-toolbar"><div class="zoom-slider-container"></div></div>';
     primePhysicalGrid("801", { total: 4, files: GRID.files });
-    settings.readerTakeover = false;
+    settings[off] = false;
     renderList(listProps());
     expect(document.querySelector(".manga-tools-physical-button")).toBeNull();
   });

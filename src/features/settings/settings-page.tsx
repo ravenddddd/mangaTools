@@ -291,8 +291,6 @@ export function MangaToolsSettings() {
       </SettingSection>
 
       <SettingSection heading={t("mangaTools.settings.section.reader")}>
-        {/* Physical pages changes what a page is, so it lives under the
-            lightbox takeover. It is mandatory and drawn as a fixed on switch. */}
         <SettingSwitch
           id="mangaTools-readerTakeover"
           heading={t("mangaTools.settings.reader.readerTakeover")}
@@ -307,21 +305,6 @@ export function MangaToolsSettings() {
           checked={settings.readerTakeover}
           onChange={writeFlag("readerTakeover")}
         >
-          <BooleanSetting
-            id="mangaTools-physicalPages"
-            heading={t("mangaTools.settings.reader.physicalPages")}
-            subHeading={
-              <>
-                {t("mangaTools.settings.reader.physicalPages.hint")}
-                <SettingNote>
-                  {t("mangaTools.settings.reader.physicalPages.note")}
-                </SettingNote>
-              </>
-            }
-            checked
-            disabled
-            onChange={() => undefined}
-          />
           <SettingSwitch
             id="mangaTools-manageChapters"
             heading={t("mangaTools.settings.reader.manageChapters")}
@@ -335,7 +318,26 @@ export function MangaToolsSettings() {
             }
             checked={settings.manageChapters}
             onChange={writeFlag("manageChapters")}
-          />
+          >
+            {/* Physical pages changes what a page is, so it lives under chapter
+                management. It is mandatory while chapters are managed and drawn
+                as a fixed on switch. */}
+            <BooleanSetting
+              id="mangaTools-physicalPages"
+              heading={t("mangaTools.settings.reader.physicalPages")}
+              subHeading={
+                <>
+                  {t("mangaTools.settings.reader.physicalPages.hint")}
+                  <SettingNote>
+                    {t("mangaTools.settings.reader.physicalPages.note")}
+                  </SettingNote>
+                </>
+              }
+              checked
+              disabled
+              onChange={() => undefined}
+            />
+          </SettingSwitch>
         </SettingSwitch>
       </SettingSection>
 
