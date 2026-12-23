@@ -25,14 +25,14 @@ ui:
     # if this entry and its own name disagree.
     - mangaTools.css
   # The things this plugin serves that are not code: the favicon of each shop the
-  # link list can recognise, and shop icons uploaded through the Python backend
-  # into `assets/shops/`. Stash serves this directory at
-  # /plugin/{pluginId}/assets/<path>, so `assets/shops/x.ico` is fetched from
-  # /plugin/mangaTools/assets/shops/x.ico.
+  # link list can recognise, shop icons uploaded through the Python backend into
+  # `assets/shops/`, and the field icons uploaded into `assets/icons/`. Stash
+  # serves this directory at /plugin/{pluginId}/assets/<path>, so
+  # `assets/shops/x.ico` is fetched from /plugin/mangaTools/assets/shops/x.ico.
   #
   # The plugin's own five icons — the mark, the two states of the original text,
-  # the two of censorship — are **not** here yet: they are Font Awesome names or
-  # SVGs the reader uploads, chosen in the icons dialog and kept in the settings.
+  # the two of censorship — are Font Awesome names or uploaded SVGs referenced as
+  # `asset:icons/...`.
   #
   # `build.mjs` copies the repository's `assets` directory under this mapping;
   # uploaded files survive an update from the same package source because Stash

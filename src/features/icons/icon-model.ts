@@ -4,15 +4,24 @@
  * button fixes its meaning and stays in the code.
  *
  * A value is `""` (draw nothing, and the mark may not be empty), an uploaded SVG
- * data URI drawn as a mask in the surrounding colour (no colours of its own, and
- * no script or fetching), or a Font Awesome name Stash ships, in any spelling
- * parseChoice accepts. Absent reads as the default, so a library that never opens
- * the settings draws what it always drew. `""` is a deliberate choice and
+ * stored under `assets/icons/` as `asset:icons/...` (drawn as a mask in the
+ * surrounding colour), or a Font Awesome name Stash ships, in any spelling
+ * parseChoice accepts. Absent reads as the default, so a library that never
+ * opened the settings draws what it always drew. `""` is a deliberate choice and
  * survives a restart.
  *
  * @packageDocumentation
  */
+import {
+  ASSET_PREFIX,
+  assetPathUnder,
+  assetUrl,
+  isAssetPath,
+} from "@/core/assets";
 import { settingDefault } from "@/core/settings/registry";
+
+/** Folder under `assets/` holding uploaded field icons. */
+const ICON_ASSET_FOLDER = "icons";
 
 /** The five slots, in the order the dialog lists them. */
 export const ICON_SLOTS = [
@@ -55,13 +64,45 @@ export const ICON_SUGGESTIONS: { [slot in IconSlot]: string[] } = {
 };
 
 /**
+ * Reads the icons path of an `asset:` icon.
+ *
+ * @param value - Stored icon slot value
+ * @returns The path under `icons/`, or null for any other value
+ */
+export function iconAssetPathOf(value: string): string | null {
+  return assetPathUnder(value, ICON_ASSET_FOLDER);
+}
+
+/**
+ * Whether an assets path names an uploaded field icon.
+ *
+ * @param path - Relative path under `assets/`
+ * @returns True when the path is safe and under `icons/`
+ */
+export function isIconAssetPath(path: string): boolean {
+  return path.startsWith(ICON_ASSET_FOLDER + "/") && isAssetPath(path);
+}
+
+/**
  * Whether a slot's value is an uploaded SVG rather than a Font Awesome name.
  *
  * @param value - Stored icon slot value
- * @returns Whether the value is an uploaded SVG data URI.
+ * @returns Whether the value is an uploaded asset icon.
  */
 export function isUpload(value: string): boolean {
-  return value.startsWith("data:image/");
+  return iconAssetPathOf(value) !== null;
+}
+
+/**
+ * Resolves the CSS mask URL for an uploaded icon.
+ *
+ * @param value - Stored icon slot value
+ * @param base - Plugin asset root, or "" when it is not known yet
+ * @returns The URL for the mask, or "" when the value is not an upload
+ */
+export function iconMaskUrl(value: string, base: string): string {
+  const path = iconAssetPathOf(value);
+  return path ? assetUrl(path, base) : "";
 }
 
 /**
@@ -104,7 +145,9 @@ export function parseChoice(value: string): {
   /** Font Awesome export name of the icon */
   name: string;
 } | null {
-  if (!value || isUpload(value)) return null;
+  if (!value || value.startsWith("data:") || value.startsWith(ASSET_PREFIX)) {
+    return null;
+  }
 
   if (value.startsWith("regular:")) {
     const name = exportName(value.slice("regular:".length));
@@ -145,7 +188,9 @@ export function iconsFromJson(raw: unknown): IconChoices {
   const record = parsed as { [key: string]: unknown };
   for (const slot of ICON_SLOTS) {
     const value = record[slot];
-    if (typeof value === "string") icons[slot] = value.trim();
+    if (typeof value !== "string") continue;
+    const trimmed = value.trim();
+    icons[slot] = trimmed.startsWith("data:") ? DEFAULT_ICONS[slot] : trimmed;
   }
   return icons;
 }

@@ -2,14 +2,20 @@
  * The icons dialog: five slots, one row each, opened from a single settings row.
  *
  * A slot holds a Font Awesome name checked against Stash's library or an SVG
- * uploaded as a data URI. The mark cannot be cleared (an empty toggle would be
- * unfindable). Other slots accept `""`, which stays empty rather than reverting.
+ * uploaded into the plugin's `assets/icons/` directory. The mark cannot be
+ * cleared (an empty toggle would be unfindable). Other slots accept `""`, which
+ * stays empty rather than reverting.
  *
  * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
+import {
+  iconAssetPaths,
+  pruneFieldIcons,
+  uploadFieldIcon,
+} from "@/api/icon-assets";
 import { IconView, iconDefinition } from "./icons";
 import {
   DEFAULT_ICONS,
@@ -51,15 +57,12 @@ const BLOCKS: { heading: string; slots: IconSlot[] }[] = [
 ];
 
 /**
- * Reads an SVG file and answers it as a data URI, or null when it is not one this
+ * Reads an SVG file and answers its text, or null when it is not one this
  * dialog will keep.
- *
- * The text is what gets encoded, not base64: `encodeURIComponent` on source is
- * smaller than base64 for typical SVGs, and the mask reads it either way.
  */
-function svgDataUri(
+function readSvg(
   file: File,
-  done: (value: string | null, tooLarge: boolean) => void
+  done: (text: string | null, tooLarge: boolean) => void
 ): void {
   if (file.size > MAX_SVG) {
     done(null, true);
@@ -73,7 +76,7 @@ function svgDataUri(
       done(null, false);
       return;
     }
-    done("data:image/svg+xml;charset=utf-8," + encodeURIComponent(text), false);
+    done(text, false);
   };
   reader.onerror = () => done(null, false);
   reader.readAsText(file);
@@ -87,6 +90,7 @@ function IconLine(props: {
   problem: string;
   onChange: (next: string) => void;
   onProblem: (message: string) => void;
+  onUploading?: (pending: boolean) => void;
   onClear: () => void;
 }) {
   useLocale();
@@ -99,6 +103,7 @@ function IconLine(props: {
   const uploadToken = React.useRef(0);
   React.useEffect(() => {
     uploadToken.current += 1;
+    props.onUploading?.(false);
   }, [props.value]);
   const Overlay = Bootstrap ? Bootstrap.Overlay : null;
   const Popover = Bootstrap ? Bootstrap.Popover : null;
@@ -175,16 +180,33 @@ function IconLine(props: {
             input.value = "";
             if (!file) return;
             const token = ++uploadToken.current;
-            svgDataUri(file, (value, tooLarge) => {
+            props.onUploading?.(true);
+            readSvg(file, (text, tooLarge) => {
               if (token !== uploadToken.current) return;
-              if (value) {
-                props.onChange(value);
+              if (text === null) {
+                props.onUploading?.(false);
+                props.onProblem(
+                  tooLarge
+                    ? t("mangaTools.settings.interface.icons.tooLarge")
+                    : t("mangaTools.settings.interface.icons.notSvg")
+                );
                 return;
               }
-              props.onProblem(
-                tooLarge
-                  ? t("mangaTools.settings.interface.icons.tooLarge")
-                  : t("mangaTools.settings.interface.icons.notSvg")
+              const dataUri =
+                "data:image/svg+xml;charset=utf-8," + encodeURIComponent(text);
+              void uploadFieldIcon(dataUri).then(
+                (value) => {
+                  if (token !== uploadToken.current) return;
+                  props.onUploading?.(false);
+                  props.onChange(value);
+                },
+                () => {
+                  if (token !== uploadToken.current) return;
+                  props.onUploading?.(false);
+                  props.onProblem(
+                    t("mangaTools.settings.interface.icons.uploadFailed")
+                  );
+                }
               );
             });
           }}
@@ -252,6 +274,9 @@ export function IconsDialog(props: {
   const [problems, setProblems] = React.useState<
     Partial<Record<IconSlot, string>>
   >({});
+  const [uploading, setUploading] = React.useState<
+    Partial<Record<IconSlot, boolean>>
+  >({});
 
   const updateSlot = (slot: IconSlot, next: string) => {
     setProblems((previous) => ({ ...previous, [slot]: "" }));
@@ -281,7 +306,11 @@ export function IconsDialog(props: {
       : t("mangaTools.settings.interface.icons.badName");
   };
 
-  const broken = ICON_SLOTS.some((slot) => problemOf(slot) !== "");
+  const slotProblems = Object.fromEntries(
+    ICON_SLOTS.map((slot) => [slot, problemOf(slot)])
+  ) as Record<IconSlot, string>;
+  const broken = ICON_SLOTS.some((slot) => slotProblems[slot] !== "");
+  const anyUploading = ICON_SLOTS.some((slot) => uploading[slot]);
 
   const Modal = Bootstrap ? Bootstrap.Modal : null;
   if (!Bootstrap || !Modal) return null;
@@ -315,9 +344,16 @@ export function IconsDialog(props: {
                   slot={slot}
                   label={block.slots.length === 1 ? "" : t(LABEL_OF[slot])}
                   value={draft[slot] || ""}
-                  problem={problemOf(slot)}
+                  problem={slotProblems[slot]}
                   onChange={(next) => updateSlot(slot, next)}
                   onProblem={(message) => reportProblem(slot, message)}
+                  onUploading={(pending) =>
+                    setUploading((previous) =>
+                      Boolean(previous[slot]) === pending
+                        ? previous
+                        : { ...previous, [slot]: pending }
+                    )
+                  }
                   onClear={() => updateSlot(slot, "")}
                 />
               ))}
@@ -334,7 +370,7 @@ export function IconsDialog(props: {
           <Button
             className="ml-2"
             variant="primary"
-            disabled={broken}
+            disabled={broken || anyUploading}
             onClick={() => props.onSave(draft)}
           >
             {t("native.actions.save")}
@@ -352,7 +388,7 @@ export function IconsDialog(props: {
  * @returns The settings row, with the dialog while it is open.
  */
 export function IconsSetting(props: {
-  persist: (patch: SettingsPatch) => void;
+  persist: (patch: SettingsPatch) => Promise<void> | void;
 }) {
   useLocale();
   const [open, setOpen] = React.useState(false);
@@ -374,8 +410,26 @@ export function IconsSetting(props: {
         <IconsDialog
           onClose={() => setOpen(false)}
           onSave={(icons) => {
-            props.persist({ icons });
+            const before = iconAssetPaths(settings.icons);
+            const after = iconAssetPaths(icons);
+            let removed = false;
+            for (const path of before) {
+              if (!after.has(path)) {
+                removed = true;
+                break;
+              }
+            }
+            const saved = props.persist({ icons });
             setOpen(false);
+            if (!removed) return;
+            void Promise.resolve(saved)
+              .then(() => pruneFieldIcons(settings.icons))
+              .catch((error: unknown) => {
+                console.warn(
+                  "[mangaTools] could not prune field icons:",
+                  error
+                );
+              });
           }}
         />
       ) : null}

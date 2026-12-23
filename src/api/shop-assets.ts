@@ -9,8 +9,8 @@
  * @packageDocumentation
  */
 import { runPluginOp } from "@/api/plugin-op";
+import { ASSET_PREFIX } from "@/core/assets";
 import {
-  ASSET_PREFIX,
   isShopAssetPath,
   shopAssetPathOf,
   type Shop,

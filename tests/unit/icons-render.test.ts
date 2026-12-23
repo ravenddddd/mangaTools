@@ -8,9 +8,15 @@
  * which is why this is the first file with a real React: the tree is what the
  * old stub could show and a real element object shows the same way.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("../../src/core/store", () => ({
+  assetBase: "/plugin/mangaTools/",
+}));
 import { IconView, SlotIcon } from "../../src/features/icons/icons";
-import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
+import {
+  DEFAULT_ICONS,
+  iconMaskUrl,
+} from "../../src/features/icons/icon-model";
 import { settings } from "../../src/core/settings";
 
 /** A React element, as much of one as these assertions read */
@@ -91,7 +97,7 @@ describe("a value is drawn as a glyph, a mask, or nothing", () => {
   });
 
   it("draws an upload as a bare masked svg carrying the same slot classes as a glyph", () => {
-    const upload = "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E";
+    const upload = "asset:icons/uploaded-a.svg";
     settings.icons = { ...DEFAULT_ICONS, mark: upload };
     const mask = top(
       SlotIcon({ slot: "mark", className: "manga-tools-manga-icon" })
@@ -111,7 +117,21 @@ describe("a value is drawn as a glyph, a mask, or nothing", () => {
     );
     expect(
       (mask.props.style as { [key: string]: string })["--manga-tools-icon"]
-    ).toBe(`url("${upload}")`);
+    ).toBe('url("/plugin/mangaTools/assets/icons/uploaded-a.svg")');
+  });
+
+  it("resolves an asset icon token against the plugin asset base", () => {
+    expect(
+      iconMaskUrl("asset:icons/uploaded-a.svg", "/plugin/mangaTools/")
+    ).toBe("/plugin/mangaTools/assets/icons/uploaded-a.svg");
+    expect(iconMaskUrl("asset:icons/uploaded-a.svg", "")).toBe("");
+    expect(
+      iconMaskUrl(
+        "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E",
+        "/plugin/mangaTools/"
+      ),
+      "legacy data URIs are not drawn"
+    ).toBe("");
   });
 
   it("draws nothing at all for an empty slot", () => {

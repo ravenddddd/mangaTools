@@ -9,8 +9,9 @@
  * Testing Library is the renderer; the assertions are about what the dialog
  * draws, which is what the old ones were about too.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
+import { answers } from "./fakes/plugin-api";
 import { act, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import {
@@ -23,7 +24,15 @@ import {
   IconsSetting,
 } from "../../src/features/icons/icon-settings";
 
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+beforeEach(() => {
+  answers.pluginOperation = { path: "icons/uploaded-icon.svg" };
+});
+
 afterEach(() => {
+  answers.failMutations = false;
+  answers.pluginOperation = null;
   vi.unstubAllGlobals();
 });
 
@@ -93,7 +102,7 @@ describe("the dialog", () => {
     ).toBe(1);
   });
 
-  it("keeps edits made while an SVG upload is still reading", () => {
+  it("keeps edits made while an SVG upload is still reading", async () => {
     const pending = pendingFileReader();
     const previous = settings.icons;
     settings.icons = { ...DEFAULT_ICONS };
@@ -115,7 +124,10 @@ describe("the dialog", () => {
 
       fireEvent.change(inputs[1], { target: { value: "crow" } });
       pending[0].result = "<svg></svg>";
-      pending[0].onload?.();
+      await act(async () => {
+        pending[0].onload?.();
+        await settle();
+      });
 
       expect(
         inputs[1].value,
@@ -174,7 +186,38 @@ describe("the dialog", () => {
     }
   });
 
-  it("accepts a self-closing SVG root", () => {
+  it("accepts a self-closing SVG root and saves its asset token", async () => {
+    const pending = pendingFileReader();
+    const previous = settings.icons;
+    settings.icons = { ...DEFAULT_ICONS };
+    const saved: IconChoices[] = [];
+    try {
+      const container = dialog((icons) => saved.push(icons));
+      const markFile = container.querySelector(
+        'input[type="file"]'
+      ) as HTMLInputElement;
+      Object.defineProperty(markFile, "files", {
+        configurable: true,
+        value: [{ size: 64 }],
+      });
+      fireEvent.change(markFile);
+      pending[0].result = "<svg/>";
+      await act(async () => {
+        pending[0].onload?.();
+        await settle();
+      });
+
+      fireEvent.click(
+        container.querySelector(".modal-footer .btn-primary") as HTMLElement
+      );
+      expect(saved[0].mark).toBe("asset:icons/uploaded-icon.svg");
+    } finally {
+      settings.icons = previous;
+    }
+  });
+
+  it("reports an upload failure without changing the slot", async () => {
+    answers.failMutations = true;
     const pending = pendingFileReader();
     const previous = settings.icons;
     settings.icons = { ...DEFAULT_ICONS };
@@ -188,13 +231,17 @@ describe("the dialog", () => {
         value: [{ size: 64 }],
       });
       fireEvent.change(markFile);
-      pending[0].result = "<svg/>";
-      act(() => pending[0].onload?.());
+      pending[0].result = "<svg></svg>";
+      await act(async () => {
+        pending[0].onload?.();
+        await settle();
+      });
 
-      expect(
-        container.querySelector("svg.manga-tools-slot-icon.is-mask"),
-        "the self-closing document is kept and drawn"
-      ).toBeTruthy();
+      expect(container.textContent).toContain("Could not save that icon");
+      const save = container.querySelector(
+        ".modal-footer .btn-primary"
+      ) as HTMLButtonElement;
+      expect(save.disabled, "the refused upload blocks saving").toBe(true);
     } finally {
       settings.icons = previous;
     }

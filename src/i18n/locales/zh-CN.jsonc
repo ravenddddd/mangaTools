@@ -147,6 +147,7 @@
   "mangaTools.settings.interface.icons.suggestions": "推荐",
   "mangaTools.settings.interface.icons.tooLarge": "SVG 太大了（最多 64 KB）",
   "mangaTools.settings.interface.icons.upload": "上传",
+  "mangaTools.settings.interface.icons.uploadFailed": "无法保存该图标。",
   "mangaTools.settings.interface.language": "界面语言",
   "mangaTools.settings.interface.language.auto": "自动",
   "mangaTools.settings.interface.language.hint": "本插件自身文字使用的语言。自动跟随 Stash 的界面语言。",

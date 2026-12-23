@@ -148,6 +148,7 @@
   "mangaTools.settings.interface.icons.suggestions": "Suggestions",
   "mangaTools.settings.interface.icons.tooLarge": "That SVG is too large (64 KB at most)",
   "mangaTools.settings.interface.icons.upload": "Upload",
+  "mangaTools.settings.interface.icons.uploadFailed": "Could not save that icon.",
   "mangaTools.settings.interface.language": "Interface language",
   "mangaTools.settings.interface.language.auto": "Automatic",
   "mangaTools.settings.interface.language.hint": "The language this plugin's own text is drawn in. Automatic follows Stash's interface language.",

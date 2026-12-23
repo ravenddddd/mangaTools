@@ -6,6 +6,7 @@ import struct
 import tempfile
 import time
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest import mock
 
@@ -26,6 +27,10 @@ def png_bytes(width: int = 64, height: int = 64) -> bytes:
 
 def data_uri(data: bytes) -> str:
     return assets.DATA_URI_PREFIX + base64.b64encode(data).decode("ascii")
+
+
+def svg_data_uri(source: str) -> str:
+    return assets.SVG_CHARSET_PREFIX + urllib.parse.quote(source, safe="")
 
 
 class FakeCtx:
@@ -83,6 +88,54 @@ class StoreIconTest(unittest.TestCase):
             self.assertEqual(caught.exception.code, "assets.badKind")
 
 
+class StoreFieldIconTest(unittest.TestCase):
+    def test_writes_a_sanitized_svg(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "assets"
+            source = (
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">'
+                '<script>alert(1)</script><path d="M0 0h16v16H0z" '
+                'onclick="alert(1)"/></svg>'
+            )
+            path = assets.store_icon(svg_data_uri(source), "icon", root)
+
+            self.assertRegex(path, r"^icons/uploaded-[0-9a-f]{16}\.svg$")
+            saved = (root / path).read_text(encoding="utf-8")
+            self.assertIn("<svg", saved)
+            self.assertIn("<path", saved)
+            self.assertNotIn("script", saved)
+            self.assertNotIn("onclick", saved)
+
+            again = assets.store_icon(svg_data_uri(source), "icon", root)
+            self.assertEqual(again, path)
+
+    def test_rejects_invalid_svg_uploads(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "assets"
+            cases: list[tuple[object, str]] = [
+                ("", "assets.badImage"),
+                (data_uri(png_bytes()), "assets.badImage"),
+                (svg_data_uri("<div>not svg</div>"), "assets.badImage"),
+                (
+                    svg_data_uri('<!DOCTYPE svg [<!ENTITY x "y">]><svg/>'),
+                    "assets.badImage",
+                ),
+                (
+                    svg_data_uri(
+                        '<svg xmlns="http://www.w3.org/2000/svg">'
+                        + (" " * (assets.MAX_DATA_URI))
+                        + "</svg>"
+                    ),
+                    "assets.tooLarge",
+                ),
+            ]
+            for value, code in cases:
+                with self.subTest(value=str(value)[:24]):
+                    with self.assertRaises(PluginError) as caught:
+                        assets.store_icon(value, "icon", root)
+                    self.assertEqual(caught.exception.code, code)
+
+
 class PruneIconsTest(unittest.TestCase):
     def test_removes_only_old_unreferenced_uploads(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -133,6 +186,34 @@ class PruneIconsTest(unittest.TestCase):
             self.assertEqual(count, 1)
             self.assertFalse(path.exists())
 
+    def test_removes_only_old_unreferenced_uploaded_svgs(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "assets"
+            directory = root / "icons"
+            directory.mkdir(parents=True)
+            now = time.time()
+            old = now - assets.PRUNE_GRACE_SECONDS - 60
+
+            def make(name: str) -> Path:
+                path = directory / name
+                path.write_bytes(b"x")
+                os.utime(path, (old, old))
+                return path
+
+            kept = make("uploaded-keep.svg")
+            removed = make("uploaded-old.svg")
+            other = make("uploaded-old.png")
+            file = make("notes.svg")
+
+            count = assets.prune_icons(
+                root, "icon", ["icons/uploaded-keep.svg"], now=now
+            )
+            self.assertEqual(count, 1)
+            self.assertTrue(kept.exists())
+            self.assertFalse(removed.exists())
+            self.assertTrue(other.exists())
+            self.assertTrue(file.exists())
+
     def test_a_missing_directory_removes_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             self.assertEqual(
@@ -155,6 +236,27 @@ class HandlerTest(unittest.TestCase):
             self.assertRegex(
                 str(result.get("path")),
                 r"^shops/uploaded-[0-9a-f]{16}\.png$",
+            )
+
+    def test_upload_of_a_field_icon_returns_the_svg_path(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            with mock.patch.object(
+                assets, "plugin_assets_dir", return_value=root / "assets"
+            ):
+                result = assets.upload(
+                    FakeCtx(  # type: ignore[arg-type]
+                        {
+                            "kind": "icon",
+                            "data": svg_data_uri(
+                                '<svg xmlns="http://www.w3.org/2000/svg"/>'
+                            ),
+                        }
+                    )
+                )
+            self.assertRegex(
+                str(result.get("path")),
+                r"^icons/uploaded-[0-9a-f]{16}\.svg$",
             )
 
     def test_prune_answers_the_removed_count(self) -> None:

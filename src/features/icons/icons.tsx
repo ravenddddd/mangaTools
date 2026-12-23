@@ -2,12 +2,11 @@
  * The five icons the settings page lets a reader choose, drawn.
  *
  * **One renderer for two kinds of picture.** A slot holds either a Font Awesome
- * name or an uploaded SVG, and every surface draws a single `svg.fa-icon` in the
- * surrounding colour, 1em square by default. A glyph puts Font Awesome's path in
- * it; an upload masks the file's shape onto the svg itself. The mask is how the
- * uploaded file is coloured — the file supplies the shape and `background-color`
- * supplies the colour, which is also what makes an SVG safe to accept: a mask is
- * an image, and an image cannot run script.
+ * name or a sanitized SVG uploaded as an asset, and every surface draws a single
+ * `svg.fa-icon` in the surrounding colour, 1em square by default. A glyph puts
+ * Font Awesome's path in it; an upload masks the file's shape onto the svg
+ * itself. The mask is how the uploaded file is coloured — the file supplies the
+ * shape and `background-color` supplies the colour.
  *
  * The current values live in `settings.icons`, refreshed with the rest of the settings,
  * so a change made in the dialog reaches every surface on the next redraw.
@@ -15,10 +14,12 @@
  * @packageDocumentation
  */
 import { React } from "@/ui/react";
+import { assetBase } from "@/core/store";
 import { settings } from "@/core/settings";
 import { Icon, cx, regularGlyph, solidGlyph } from "@/native/stash";
 import {
   DEFAULT_ICONS,
+  iconMaskUrl,
   isUpload,
   parseChoice,
   type IconSlot,
@@ -71,7 +72,8 @@ export function IconView(props: { value: string; className?: string }) {
   if (!value) return null;
 
   const className = slotClassName(props.className);
-  if (isUpload(value)) {
+  const src = iconMaskUrl(value, assetBase);
+  if (src) {
     return (
       <svg
         className={cx("svg-inline--fa fa-icon is-mask", className)}
@@ -79,9 +81,7 @@ export function IconView(props: { value: string; className?: string }) {
         focusable="false"
         role="img"
         xmlns="http://www.w3.org/2000/svg"
-        style={
-          { "--manga-tools-icon": `url("${value}")` } as React.CSSProperties
-        }
+        style={{ "--manga-tools-icon": `url("${src}")` } as React.CSSProperties}
       />
     );
   }
@@ -105,7 +105,7 @@ export function IconView(props: { value: string; className?: string }) {
 export function SlotIcon(props: { slot: IconSlot; className?: string }) {
   const value = settings.icons[props.slot];
   const upload = isUpload(value);
-  const definition = iconDefinition(value);
+  const definition = upload ? null : iconDefinition(value);
   // A name this Stash does not have falls back to the slot's default rather than
   // disappearing: the editor refuses such a name, so a stored one came from a
   // hand-edited config, and the default is what that slot is supposed to look

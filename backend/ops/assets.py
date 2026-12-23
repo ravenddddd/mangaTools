@@ -1,10 +1,10 @@
 """Uploading and pruning the plugin's static assets.
 
 Stash serves the plugin directory's `assets` folder at `/plugin/<id>/assets`, so
-a shop icon is stored there as a content-addressed PNG and referenced from the
-settings by its path. Uploads are validated before writing; pruning removes only
-files this module wrote that the saved settings no longer reference and that are
-older than a grace period.
+a shop icon is stored there as a content-addressed PNG and a field icon as a
+sanitized SVG, each referenced from the settings by its path. Uploads are
+validated before writing; pruning removes only files this module wrote that the
+saved settings no longer reference and that are older than a grace period.
 """
 
 from __future__ import annotations
@@ -17,15 +17,18 @@ import stat
 import struct
 import tempfile
 import time
+import urllib.parse
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..core.errors import PluginError
+from .svg_sanitize import SvgTooLarge, sanitize_svg
 
 if TYPE_CHECKING:
     from ..entry.context import Ctx
 
 SHOP_DIR = "shops"
+ICON_DIR = "icons"
 
 ICON_SIZE = 64
 MAX_ICON_BYTES = 512 * 1024
@@ -33,11 +36,18 @@ MAX_DATA_URI = 1024 * 1024
 PRUNE_GRACE_SECONDS = 24 * 60 * 60
 
 UPLOADED_PREFIX = "uploaded-"
-UPLOADED_SUFFIX = ".png"
+PNG_SUFFIX = ".png"
+SVG_SUFFIX = ".svg"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 DATA_URI_PREFIX = "data:image/png;base64,"
+SVG_BASE64_PREFIX = "data:image/svg+xml;base64,"
+SVG_CHARSET_PREFIX = "data:image/svg+xml;charset=utf-8,"
+SVG_PREFIX = "data:image/svg+xml,"
 
-KINDS = {"shop": SHOP_DIR}
+KINDS = {
+    "shop": (SHOP_DIR, PNG_SUFFIX),
+    "icon": (ICON_DIR, SVG_SUFFIX),
+}
 
 
 def plugin_dir() -> Path:
@@ -50,23 +60,22 @@ def plugin_assets_dir() -> Path:
     return plugin_dir() / "assets"
 
 
-def folder_for(kind: Any) -> str:
-    """Map an asset kind to its folder under assets.
+def kind_of(kind: Any) -> str:
+    """Normalize and validate one asset kind.
 
     Args:
         kind: Asset kind name from the operation arguments.
 
     Returns:
-        The folder name for the kind.
+        The canonical kind name.
 
     Raises:
         PluginError: When the kind is unknown.
     """
     name = str(kind or "").strip()
-    folder = KINDS.get(name)
-    if folder is None:
+    if name not in KINDS:
         raise PluginError("assets.badKind", kind=name)
-    return folder
+    return name
 
 
 def valid_png(data: bytes) -> bool:
@@ -107,12 +116,56 @@ def decode_icon(raw: Any) -> bytes:
     return data
 
 
+def decode_svg_icon(raw: Any) -> bytes:
+    """Validate, sanitize and encode an SVG data URI.
+
+    Args:
+        raw: Data URI value from the operation arguments.
+
+    Returns:
+        The sanitized SVG bytes.
+
+    Raises:
+        PluginError: When the data URI is malformed, oversized or invalid SVG.
+    """
+    text = str(raw or "").strip()
+    if len(text) > MAX_DATA_URI:
+        raise PluginError("assets.tooLarge")
+
+    source = ""
+    if text.startswith(SVG_BASE64_PREFIX):
+        payload = text[len(SVG_BASE64_PREFIX) :]
+        try:
+            decoded = base64.b64decode(payload, validate=True)
+            source = decoded.decode("utf-8")
+        except (binascii.Error, UnicodeDecodeError, ValueError) as error:
+            raise PluginError("assets.badImage") from error
+    elif text.startswith(SVG_CHARSET_PREFIX):
+        source = urllib.parse.unquote(text[len(SVG_CHARSET_PREFIX) :])
+    elif text.startswith(SVG_PREFIX):
+        source = urllib.parse.unquote(text[len(SVG_PREFIX) :])
+    else:
+        raise PluginError("assets.badImage")
+
+    try:
+        sanitized = sanitize_svg(source)
+    except SvgTooLarge as error:
+        raise PluginError("assets.tooLarge") from error
+    except ValueError as error:
+        raise PluginError("assets.badImage") from error
+    return sanitized.encode("utf-8")
+
+
+DECODERS = {"shop": decode_icon, "icon": decode_svg_icon}
+
+
 def store_icon(data_uri: Any, kind: Any, assets_root: Path) -> str:
     """Writes a validated icon into `assets/<kind>/` and answers its path."""
-    folder = folder_for(kind)
-    data = decode_icon(data_uri)
+    name_kind = kind_of(kind)
+    folder, suffix = KINDS[name_kind]
+    data = DECODERS[name_kind](data_uri)
     digest = hashlib.sha256(data).hexdigest()[:16]
-    name = UPLOADED_PREFIX + digest + UPLOADED_SUFFIX
+    name = UPLOADED_PREFIX + digest + suffix
     directory = assets_root / folder
     target = directory / name
     if target.is_file():
@@ -148,7 +201,7 @@ def prune_icons(
     now: float | None = None,
 ) -> int:
     """Deletes old unreferenced uploaded icons and answers how many went."""
-    folder = folder_for(kind)
+    folder, suffix = KINDS[kind_of(kind)]
     directory = assets_root / folder
     if not directory.is_dir():
         return 0
@@ -167,7 +220,7 @@ def prune_icons(
     removed = 0
     for entry in directory.iterdir():
         name = entry.name
-        if not (name.startswith(UPLOADED_PREFIX) and name.endswith(UPLOADED_SUFFIX)):
+        if not (name.startswith(UPLOADED_PREFIX) and name.endswith(suffix)):
             continue
         if name in keep_names:
             continue

@@ -24,15 +24,10 @@
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { Badge } from "@/native/stash";
+import { assetPathOf, assetUrl } from "@/core/assets";
 import { assetBase } from "@/core/store";
 import { settings } from "@/core/settings";
-import {
-  assetPathOf,
-  builtinKeyOf,
-  codeOf,
-  patternsOf,
-  type Shop,
-} from "./shop-model";
+import { builtinKeyOf, codeOf, patternsOf, type Shop } from "./shop-model";
 
 export type { Shop };
 
@@ -133,7 +128,7 @@ export function shopsIn(urls: string[]): ShopLink[] {
 export function shopIconUrl(shop: Shop, base = assetBase): string {
   const icon = shop.icon || "";
   const path = assetPathOf(icon);
-  if (path) return base ? base + "assets/" + path : "";
+  if (path) return assetUrl(path, base);
 
   const key = builtinKeyOf(icon);
   if (!key || !base) return "";

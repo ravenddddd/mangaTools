@@ -68,6 +68,17 @@ describe("a stored map", () => {
     });
   });
 
+  it("replaces legacy data-URI uploads with the slot default", () => {
+    const parsed = iconsFromJson(
+      JSON.stringify({
+        mark: "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E",
+        raw: "asset:icons/uploaded-a.svg",
+      })
+    );
+    expect(parsed.mark).toBe(DEFAULT_ICONS.mark);
+    expect(parsed.raw).toBe("asset:icons/uploaded-a.svg");
+  });
+
   it("writes every slot, so a cleared one round-trips", () => {
     const cleared = { ...DEFAULT_ICONS, raw: "" };
     expect(
@@ -115,8 +126,12 @@ describe("a slot's value", () => {
     });
   });
 
-  it("tells an upload from a name", () => {
-    expect(isUpload("data:image/svg+xml;charset=utf-8,%3Csvg%3E")).toBe(true);
+  it("tells an asset upload from a name and rejects legacy data URIs", () => {
+    expect(isUpload("asset:icons/uploaded-a.svg")).toBe(true);
+    expect(
+      isUpload("data:image/svg+xml;charset=utf-8,%3Csvg%3E"),
+      "legacy data URIs are no longer uploads"
+    ).toBe(false);
     expect(isUpload("faM")).toBe(false);
   });
 });

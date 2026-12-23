@@ -3,11 +3,12 @@
  * read it.
  *
  * Split from `shops.tsx` for one reason — **this half knows nothing about the
- * plugin.** `store.ts` parses the settings before any UI module has loaded, and a
+ * UI.** `store.ts` parses the settings before any UI module has loaded, and a
  * model that imported `assetBase` from `store.ts` would be a cycle: core would ask
- * this module for a default while this module was still waiting for core. Here
- * there is no import at all, so the settings reader can use it directly and the
- * React side (icons, badges, matching against `settings.shops`) stays in shops.tsx.
+ * this module for a default while this module was still waiting for core. It only
+ * imports the shared asset-token helpers, so the settings reader can use it
+ * directly and the React side (icons, badges, matching against `settings.shops`)
+ * stays in shops.tsx.
  *
  * **A shop has no id.** Its name is what it is called and how it is told apart:
  * two entries may not share a name, nor a domain, and that pair of rules is all
@@ -17,6 +18,7 @@
  *
  * @packageDocumentation
  */
+import { assetPathOf, assetPathUnder, isAssetPath } from "@/core/assets";
 
 /** One shop, as the settings store it. */
 export interface Shop {
@@ -45,40 +47,10 @@ export interface Shop {
 /** One of the icons the plugin ships with, for `icon`: "builtin:<key>". */
 export const BUILTIN_ICONS = ["dlsite", "fanza", "toranoana", "melonbooks"];
 
-/** Prefix of an icon stored under the plugin's `assets` directory. */
-export const ASSET_PREFIX = "asset:";
+const SHOP_ASSET_FOLDER = "shops";
 
 /** Folder under `assets/` holding uploaded shop icons. */
-export const SHOP_ASSET_PREFIX = "shops/";
-
-/**
- * Whether a path is a safe relative path under `assets/`.
- *
- * Each segment starts with a letter or digit and holds only letters, digits,
- * dots, underscores and hyphens: the value comes from settings, and it is
- * joined onto the plugin's asset URL.
- *
- * @param path - Relative path to check
- * @returns True when every segment is safe
- */
-export function isAssetPath(path: string): boolean {
-  if (!path) return false;
-  return path
-    .split("/")
-    .every((segment) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(segment));
-}
-
-/**
- * Reads the assets path of an `asset:` icon.
- *
- * @param icon - Stored icon value
- * @returns The path, or null for any other value
- */
-export function assetPathOf(icon: string): string | null {
-  if (!icon.startsWith(ASSET_PREFIX)) return null;
-  const path = icon.slice(ASSET_PREFIX.length);
-  return isAssetPath(path) ? path : null;
-}
+export const SHOP_ASSET_PREFIX = SHOP_ASSET_FOLDER + "/";
 
 /**
  * Whether an assets path names an uploaded shop icon.
@@ -97,9 +69,7 @@ export function isShopAssetPath(path: string): boolean {
  * @returns The path under `shops/`, or null for any other value
  */
 export function shopAssetPathOf(icon: string): string | null {
-  if (!icon.startsWith(ASSET_PREFIX)) return null;
-  const path = icon.slice(ASSET_PREFIX.length);
-  return isShopAssetPath(path) ? path : null;
+  return assetPathUnder(icon, SHOP_ASSET_FOLDER);
 }
 
 /**
