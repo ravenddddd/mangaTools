@@ -5,6 +5,7 @@
  */
 import { chapterManagementActive } from "@/core/fields";
 import { currentGalleryImagesId } from "@/core/location";
+import { rememberRecent, touchRecent } from "@/utils/lru";
 import { fetchGalleryFileCount } from "@/core/gallery-files";
 import { settings as pluginSettings } from "@/core/settings";
 import { markedInStore } from "@/core/store-bridge";
@@ -49,23 +50,6 @@ import { closeLightbox, deactivate, sync } from "./reader-render";
 
 const CACHE_LIMIT = 8;
 const IMAGE_GALLERY_LIMIT = 128;
-
-function touchImageGallery(imageId: string): void {
-  const found = reader.galleriesOfImage.get(imageId);
-  if (found === undefined) return;
-  reader.galleriesOfImage.delete(imageId);
-  reader.galleriesOfImage.set(imageId, found);
-}
-
-function rememberImageGallery(imageId: string, galleryIds: string[]): void {
-  reader.galleriesOfImage.delete(imageId);
-  reader.galleriesOfImage.set(imageId, galleryIds);
-  while (reader.galleriesOfImage.size > IMAGE_GALLERY_LIMIT) {
-    const oldest = reader.galleriesOfImage.keys().next();
-    if (oldest.done) break;
-    reader.galleriesOfImage.delete(oldest.value);
-  }
-}
 
 /**
  * The gallery a lightbox belongs to, or null when nothing says yet.
@@ -136,7 +120,7 @@ export function galleryOf(lightbox: Element): string | null {
   // The server's gallery list is cached; the marked one is chosen against the
   // current store, so a store that answers later settles it without a new query.
   if (reader.galleriesOfImage.has(image.id)) {
-    touchImageGallery(image.id);
+    touchRecent(reader.galleriesOfImage, image.id);
     const galleryId = markedGalleryOf(
       reader.galleriesOfImage.get(image.id) || []
     );
@@ -996,14 +980,7 @@ export function placeOf(
  * @param gallery - The loaded gallery to cache
  */
 export function remember(id: string, gallery: MangaReaderGallery): void {
-  reader.loaded.delete(id);
-  reader.loaded.set(id, gallery);
-
-  while (reader.loaded.size > CACHE_LIMIT) {
-    const oldest = reader.loaded.keys().next();
-    if (oldest.done) break;
-    reader.loaded.delete(oldest.value);
-  }
+  rememberRecent(reader.loaded, id, gallery, CACHE_LIMIT);
 }
 
 /**
@@ -1024,7 +1001,7 @@ export function askAboutImage(
   whenAnswered?: () => void
 ): void {
   if (reader.galleriesOfImage.has(imageId)) {
-    touchImageGallery(imageId);
+    touchRecent(reader.galleriesOfImage, imageId);
     whenAnswered?.();
     return;
   }
@@ -1040,7 +1017,12 @@ export function askAboutImage(
   reader.imageWaiters[imageId] = whenAnswered ? [whenAnswered] : [];
   imageGalleryIds(imageId).then(
     (galleryIds) => {
-      rememberImageGallery(imageId, galleryIds ?? []);
+      rememberRecent(
+        reader.galleriesOfImage,
+        imageId,
+        galleryIds ?? [],
+        IMAGE_GALLERY_LIMIT
+      );
 
       const waiting = reader.imageWaiters[imageId];
       delete reader.imageWaiters[imageId];

@@ -10,6 +10,7 @@
  * @packageDocumentation
  */
 import { currentGalleryImagesId } from "@/core/location";
+import { rememberRecent } from "@/utils/lru";
 import type { MangaReaderOrder } from "../types";
 
 /** The subset of a Stash filter model this module reads and calls. */
@@ -63,6 +64,7 @@ export interface StashFilteredQuery {
 type FilterHook = (filter: unknown) => unknown;
 type ImagePage = { id?: unknown }[];
 
+const EFFECTIVE_FILTER_LIMIT = 8;
 let lastList: StashImageListSnapshot | null = null;
 const effectiveFilters = new Map<string, StashListFilter>();
 const wrappedHooks = new WeakMap<FilterHook, FilterHook>();
@@ -81,13 +83,7 @@ function rememberEffectiveFilter(filter: StashListFilter): void {
   if (!galleryId) return;
   if (effectiveFilters.get(galleryId) === filter) return;
 
-  effectiveFilters.delete(galleryId);
-  effectiveFilters.set(galleryId, filter);
-  while (effectiveFilters.size > 8) {
-    const oldest = effectiveFilters.keys().next().value;
-    if (oldest === undefined) break;
-    effectiveFilters.delete(oldest);
-  }
+  rememberRecent(effectiveFilters, galleryId, filter, EFFECTIVE_FILTER_LIMIT);
 }
 
 /**

@@ -26,6 +26,7 @@ import {
   translationGroupOf,
 } from "@/core/fields";
 import { normalize } from "@/core/languages";
+import { rememberRecent, touchRecent } from "@/utils/lru";
 import type {
   MangaToolsCustomFields,
   MangaToolsFilterModel,
@@ -96,8 +97,7 @@ function fetchCandidates(
   const key = candidateRequestKey(epoch, q, scope);
   const cached = candidateCache.get(key);
   if (cached) {
-    candidateCache.delete(key);
-    candidateCache.set(key, cached);
+    touchRecent(candidateCache, key);
     return Promise.resolve(cached);
   }
   const pending = inFlightCandidates.get(key);
@@ -130,11 +130,7 @@ function fetchCandidates(
   request.then((galleries) => {
     inFlightCandidates.delete(key);
     if (epoch !== candidateEpoch || !galleries) return;
-    candidateCache.set(key, galleries);
-    for (const oldest of candidateCache.keys()) {
-      if (candidateCache.size <= CANDIDATE_CACHE_LIMIT) break;
-      candidateCache.delete(oldest);
-    }
+    rememberRecent(candidateCache, key, galleries, CANDIDATE_CACHE_LIMIT);
   });
   return request;
 }

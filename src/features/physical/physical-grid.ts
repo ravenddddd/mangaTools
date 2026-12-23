@@ -49,6 +49,7 @@ import {
 import type { MangaToolsIntl } from "@/core/plugin-api";
 import { useIntl } from "@/native/stash";
 import { currentGalleryImagesId } from "@/core/location";
+import { rememberRecent, touchRecent } from "@/utils/lru";
 import { useGlobalVersion, watchImageLists } from "@/core/store";
 import { noteFired, noteOnce, registerPatch } from "@/core/patches";
 import {
@@ -132,7 +133,7 @@ watchImageLists(forgetPhysicalGrids);
 const GRID_CACHE_LIMIT = 8;
 
 /**
- * Records a grid, evicting the oldest insertions past the cap.
+ * Records a grid, evicting the oldest entries past the cap.
  *
  * Exported for the unit tests: the cap is otherwise invisible from
  * outside the module, and a cache with no cap is a leak no assertion would catch.
@@ -140,21 +141,14 @@ const GRID_CACHE_LIMIT = 8;
  * @param into - The cache map to record the grid in.
  * @param galleryId - The gallery the grid belongs to.
  * @param grid - The grid value to cache.
- * @param limit - Maximum number of entries kept in the map.
  * @typeParam T - Type of the cached grid values.
  */
 export function rememberPhysicalGrid<T>(
   into: Map<string, T>,
   galleryId: string,
-  grid: T,
-  limit = GRID_CACHE_LIMIT
+  grid: T
 ): void {
-  into.set(galleryId, grid);
-  while (into.size > limit) {
-    const oldest = into.keys().next();
-    if (oldest.done) break;
-    into.delete(oldest.value);
-  }
+  rememberRecent(into, galleryId, grid, GRID_CACHE_LIMIT);
 }
 
 /**
@@ -226,21 +220,12 @@ function imageCardsKey(ids: string[]): string {
   return Array.from(new Set(ids)).sort().join(",");
 }
 
-function rememberImageCards(
-  key: string,
-  cards: Record<string, Record<string, unknown>>
-): void {
-  imageCardsCache.delete(key);
-  rememberPhysicalGrid(imageCardsCache, key, cards, IMAGE_CARDS_CACHE_LIMIT);
-}
-
 function loadImageCards(
   key: string
 ): Promise<Record<string, Record<string, unknown>>> {
   const cached = imageCardsCache.get(key);
   if (cached) {
-    imageCardsCache.delete(key);
-    imageCardsCache.set(key, cached);
+    touchRecent(imageCardsCache, key);
     return Promise.resolve(cached);
   }
   const pending = imageCardsInFlight.get(key);
@@ -254,7 +239,7 @@ function loadImageCards(
         imageCardsInFlight.delete(key);
       }
       if (generation === cacheGeneration && Object.keys(cards).length > 0) {
-        rememberImageCards(key, cards);
+        rememberRecent(imageCardsCache, key, cards, IMAGE_CARDS_CACHE_LIMIT);
       }
       return cards;
     },
