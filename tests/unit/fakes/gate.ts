@@ -9,9 +9,10 @@ import { patches } from "./plugin-api";
 /**
  * Installs the gate patch and renders a minimal Stash App around it.
  *
- * @returns The rendered view; its text becomes "ready" when the gate opens
+ * @param content - The App output the patch wraps; defaults to "ready"
+ * @returns The rendered view and a function that re-renders the App
  */
-export function renderAppGate() {
+export function renderAppGate(content: React.ReactNode = "ready") {
   patches.length = 0;
   installBackendGate();
   const patch = patches.find(
@@ -23,10 +24,11 @@ export function renderAppGate() {
     result: React.ReactNode
   ) => React.ReactNode;
   function Host() {
-    return fn(
-      {},
-      React.createElement("span", null, "ready")
-    ) as React.ReactElement;
+    return fn({}, content) as React.ReactElement;
   }
-  return render(React.createElement(Host));
+  const view = render(React.createElement(Host));
+  return {
+    ...view,
+    rerenderApp: () => view.rerender(React.createElement(Host)),
+  };
 }

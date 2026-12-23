@@ -112,6 +112,22 @@ describe("the startup gate with a version check", () => {
     });
     expect(view.container.textContent).toBe("ready");
   });
+
+  it("keeps the gate wrapper when App re-renders after startup", () => {
+    const view = renderAppGate(React.createElement("span", null, "ready"));
+    act(() => {
+      setStashVersionHealth({ status: "ok", version: "v0.32.0" });
+      setBackendHealth({ status: "ok", python: "3.13.7" });
+    });
+    expect(view.container.textContent).toBe("ready");
+    const node = view.container.firstChild;
+
+    view.rerenderApp();
+    expect(
+      view.container.firstChild,
+      "an App re-render does not remount the subtree"
+    ).toBe(node);
+  });
 });
 
 describe("the settings-page Stash version guard", () => {
