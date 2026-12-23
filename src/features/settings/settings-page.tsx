@@ -120,6 +120,15 @@ export function MangaToolsSettings() {
           checked={settings.hidePerformers}
           onChange={writeFlag("hidePerformers")}
         />
+        <BooleanSetting
+          id="mangaTools-hideFileGalleryTabs"
+          heading={t("mangaTools.settings.interface.hideFileGalleryTabs")}
+          subHeading={t(
+            "mangaTools.settings.interface.hideFileGalleryTabs.hint"
+          )}
+          checked={settings.hideFileGalleryTabs}
+          onChange={writeFlag("hideFileGalleryTabs")}
+        />
       </SettingSection>
 
       <SettingSection heading={t("mangaTools.settings.section.fields")}>

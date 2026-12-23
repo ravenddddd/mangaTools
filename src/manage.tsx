@@ -69,6 +69,7 @@ import { BulkFieldsRow, captureSelection } from "./features/gallery/bulk";
 import { isMarkedNow, setEditForm } from "./core/mark";
 import { applyPendingFields, settlePendingFields } from "./core/pending-fields";
 import { registerPhysicalPagePatches } from "./features/physical/physical-grid";
+import { registerFileGalleryTabPatches } from "./features/gallery/file-tabs";
 import { ShopUrlHeads } from "./features/shops/shop-urls";
 import { settings } from "./core/settings";
 import { fieldShowing, filterShowing, isOwnField } from "./core/fields";
@@ -527,6 +528,8 @@ registerPatch("after", "RatingSystem", (...args: unknown[]) => {
 //     Two patches: the shared image list and the card's link. The list is left to
 //     Stash while the setting is off.
 registerPhysicalPagePatches();
+
+registerFileGalleryTabPatches();
 
 /**
  * Starts the tools half: the asset base, the location and store listeners, the

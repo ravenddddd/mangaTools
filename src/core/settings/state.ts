@@ -65,6 +65,8 @@ export interface PluginSettings {
   openEditBlock: boolean;
   /** Whether the performers field is hidden on the edit page */
   hidePerformers: boolean;
+  /** Whether the Images/Add tabs are hidden on folder- and zip-based galleries */
+  hideFileGalleryTabs: boolean;
   /** Whether unmarking a gallery asks for confirmation first */
   confirmUnmark: boolean;
   /** Whether unmarking clears the plugin's custom fields */
@@ -110,6 +112,7 @@ export const settings: PluginSettings = {
   openDetailsBlock: settingBool(null, "openDetailsBlock"),
   openEditBlock: settingBool(null, "openEditBlock"),
   hidePerformers: settingBool(null, "hidePerformers"),
+  hideFileGalleryTabs: settingBool(null, "hideFileGalleryTabs"),
   confirmUnmark: settingBool(null, "confirmUnmark"),
   deleteOnUnmark: settingBool(null, "deleteOnUnmark"),
   coverIcon: settingBool(null, "coverIcon"),

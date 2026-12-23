@@ -133,6 +133,8 @@
   "mangaTools.settings.fields.translationGroup.groupOrder.use": "By use",
   // The settings page's Interface section: page-display rows, the icon
   // dialog and the interface language picker.
+  "mangaTools.settings.interface.hideFileGalleryTabs": "Hide the Images/Add tabs on file galleries",
+  "mangaTools.settings.interface.hideFileGalleryTabs.hint": "Folder-based and zip-based galleries take their images from a folder or archive, so Stash does not allow adding or removing images. Hide the right-hand tab bar on those galleries.",
   "mangaTools.settings.interface.hidePerformers": "Hide the performers field on the edit page",
   "mangaTools.settings.interface.hidePerformers.hint": "A manga gallery rarely has performers, so its edit page leaves the field out to make the form easier to fill in. Whatever a gallery already has stays on the gallery.",
   "mangaTools.settings.interface.icons": "Icons",

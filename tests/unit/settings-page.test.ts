@@ -44,6 +44,7 @@ beforeEach(() => {
   settings.sidebarFilters = null;
   settings.openDetailsBlock = true;
   settings.openEditBlock = true;
+  settings.hideFileGalleryTabs = true;
   settings.readerTakeover = true;
   settings.manageChapters = true;
   // What the page may assume once Stash has answered.
@@ -287,6 +288,22 @@ describe("the settings page", () => {
     expect(input.checked).toBe(true);
   });
 
+  it("writes the file-gallery tab switch", async () => {
+    const container = page();
+    const input = container.querySelector(
+      "#mangaTools-hideFileGalleryTabs"
+    ) as HTMLInputElement;
+    expect(input.checked).toBe(true);
+
+    fireEvent.click(input);
+    await settle();
+
+    expect(settings.hideFileGalleryTabs).toBe(false);
+    const payload = (write()?.variables as { input?: Record<string, unknown> })
+      ?.input;
+    expect(payload?.hideFileGalleryTabs).toBe(false);
+  });
+
   it("draws the rows in Stash's settings sections, one card each", () => {
     const container = page();
     const sections = [...container.querySelectorAll(".setting-section")];
@@ -326,6 +343,7 @@ describe("the settings page", () => {
     expect(sectionOf("#mangaTools-openDetailsBlock")).toBe("Interface");
     expect(sectionOf("#mangaTools-openEditBlock")).toBe("Interface");
     expect(sectionOf("#mangaTools-hidePerformers")).toBe("Interface");
+    expect(sectionOf("#mangaTools-hideFileGalleryTabs")).toBe("Interface");
   });
 
   it("folds the mark's switches under a plain heading above the custom fields", () => {

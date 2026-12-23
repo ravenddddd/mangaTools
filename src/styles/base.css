@@ -107,6 +107,13 @@
   margin: 0;
 }
 
+/* Hides Stash's right-hand Images/Add tab bar on folder- and zip-based
+   galleries, whose contents Stash does not allow changing. */
+
+.nav-tabs.manga-tools-hide-gallery-tabs {
+  display: none;
+}
+
 /* Not ordered by specificity: the row- and detail-specific flag rules live with
    their own surfaces, and the manifest's order — not this file's — is what
    settles a cascade between them. */
