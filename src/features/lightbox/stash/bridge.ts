@@ -54,7 +54,11 @@ export interface OpenReaderRequest {
  */
 const handles: { open(request: OpenReaderRequest): void }[] = [];
 
-/** Whether a bridge is mounted. The reader asks before handing over a list. */
+/**
+ * Whether a bridge is mounted. The reader asks before handing over a list.
+ *
+ * @returns Whether a bridge is mounted
+ */
 export function bridged(): boolean {
   return handles.length > 0;
 }

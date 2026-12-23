@@ -76,7 +76,11 @@ export const reader = {
    * the answer. Cleared when it arrives; answers are kept in galleriesOfImage.
    */
   imageWaiters: {} as {
-    /** Callers waiting for this image's gallery answer. */
+    /**
+     * Callers waiting for this image's gallery answer.
+     *
+     * @returns The waiters registered for the image
+     */
     [imageId: string]: (() => void)[];
   },
   /**
@@ -267,6 +271,7 @@ export const reader = {
  * survives the two halves counting in different orders.
  *
  * @param galleryKey - The id of the gallery being read.
+ * @returns The id of the page being read, or null when none is known
  */
 export const readingPageIdNow = (galleryKey: string): string | null => {
   const gallery = reader.loaded.get(galleryKey);

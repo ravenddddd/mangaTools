@@ -57,18 +57,26 @@ export interface ProgressState {
    * already a screenful and the bar is a fraction of the page index.
    */
   column?: {
-    /** The current scroll offset as a fraction of the column's scroll range */
+    /** The current scroll offset as a fraction of the column's scroll range
+     *
+     * @returns The current scroll offset as a fraction of the scroll range.
+     */
     fraction(): number;
     /** Where a page starts in the scroll range, for chapter ticks
      *
      * @param page - The page index to place.
+     * @returns Where the page starts, as a fraction of the scroll range.
      */
     pageFraction(page: number): number;
-    /** Changes whenever the column geometry changes, so ticks are re-placed */
+    /** Changes whenever the column geometry changes, so ticks are re-placed
+     *
+     * @returns A number that changes whenever the column geometry changes.
+     */
     layoutKey(): number;
     /** Scrolls to a fraction, returning the page there
      *
      * @param fraction - The scroll offset as a fraction of the scroll range.
+     * @returns The page index at that scroll position.
      */
     scrollToFraction(fraction: number): number;
     /** Reads the page at the top again after a drag */
@@ -103,6 +111,7 @@ export interface ProgressState {
    * chapter is its own list's answer, and this half has page *numbers* only.
    *
    * @param page - The page index to name.
+   * @returns The chapter's name, or "" when the page is in none.
    */
   chapterNameAt(page: number): string;
   /** Callbacks the bar asks the reader to perform */
@@ -144,6 +153,7 @@ const CLICK_SLOP_PX = 4;
  *
  * @param page - The page index to place.
  * @param total - The number of pages in the gallery.
+ * @returns The page's position on the bar, between 0 and 1.
  */
 export function fractionOfPage(page: number, total: number): number {
   if (total <= 1) return 0;
@@ -154,6 +164,7 @@ export function fractionOfPage(page: number, total: number): number {
  *
  * @param fraction - The point on the bar as a fraction of the track.
  * @param total - The number of pages in the gallery.
+ * @returns The nearest page index, clamped to the gallery.
  */
 export function pageAtFraction(fraction: number, total: number): number {
   if (total <= 1) return 0;
@@ -187,6 +198,7 @@ const pageFractions =
  * @param chapters - The placed chapters, one tick each.
  * @param total - The number of pages in the gallery.
  * @param fractionOf - Maps a page index to its fraction of the track.
+ * @returns One tick per chapter's first page.
  */
 export function progressNodes(
   chapters: MangaReaderPlacedChapter[],
@@ -479,6 +491,7 @@ let owed = false;
  *
  * @param lightbox - The lightbox element the bar belongs to.
  * @param state - Everything the bar draws from.
+ * @returns The bar element, or null when there is nothing to show.
  */
 export function ensureProgress(
   lightbox: Element,
@@ -600,6 +613,8 @@ function vertical(): boolean {
  * as on its near one. A zoom past the fit is free to run under it: the reader asked for
  * bigger, and the bar is a thin thing which by then is over the margin rather than over
  * the page.
+ *
+ * @returns The width reserved for the vertical bar and its gaps, or 0.
  */
 export function barReserve(): number {
   if (!vertical() || !bar) return 0;
@@ -621,6 +636,7 @@ export function barReserve(): number {
  * @param areaWidth - Width of the picture area in pixels.
  * @param pageWidth - Width of the fitted page or column in pixels.
  * @param reserve - Width the vertical bar and its air take, in pixels.
+ * @returns How far to shift the vertical bar left, in pixels.
  */
 export function verticalBarShift(
   areaWidth: number,
@@ -630,7 +646,11 @@ export function verticalBarShift(
   return Math.max(0, (areaWidth - pageWidth) / 2 - reserve);
 }
 
-/** Whether a drag on the bar is in progress */
+/**
+ * Whether a drag on the bar is in progress
+ *
+ * @returns Whether a pointer is dragging on the bar.
+ */
 export function progressScrubbing(): boolean {
   return pointer !== null;
 }

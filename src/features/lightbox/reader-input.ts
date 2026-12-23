@@ -183,6 +183,7 @@ export function onKeyDown(event: KeyboardEvent): void {
  *
  * @param lightbox - The lightbox root element to sync
  * @param direction - 1 to turn forward, -1 to turn back
+ * @returns Whether the reader moved
  */
 export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
   const gallery = current();
@@ -229,6 +230,7 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
  * or stale measurement makes the bar jump. See `lastWidth` in progress.tsx.
  *
  * @param pages - How many pages are on the screen; 0 when there are none
+ * @returns The picture width in pixels, or 0 when not measurable
  */
 export function pictureWidth(pages: number): number {
   if (!reader.container || pages <= 0) return 0;
@@ -292,6 +294,7 @@ export function seekTo(lightbox: Element, at: number): void {
  * attribute rather than a class of Stash's that could be renamed.
  *
  * @param button - Stash's nav button element to read the icon from
+ * @returns The icon name, or "" when none is found
  */
 export function navIcon(button: Element): string {
   for (const child of Array.from(button.children)) {
@@ -305,6 +308,7 @@ export function navIcon(button: Element): string {
  * Which way a click on Stash's nav buttons goes, or 0 for anything else.
  *
  * @param target - The click target, walked up to find a nav button
+ * @returns 1 for forward, -1 for back, or 0 for anything else
  */
 export function navDirection(target: Element | null): 1 | -1 | 0 {
   let el: Element | null = target;
@@ -357,6 +361,7 @@ export function onNavClick(event: Event): void {
  * here for as long as this listener was on the whole picture area.
  *
  * @param event - The event whose target is tested
+ * @returns Whether the event landed on a page image
  */
 export function isOnPage(event: Event): boolean {
   return (event.target as HTMLElement | null)?.tagName === "IMG";
@@ -489,6 +494,7 @@ export const WHEEL_REST_MS = 250;
  * to the way they are reading. See core/settings/reader.ts.
  *
  * @param gesture - The wheel gesture whose bound action is read
+ * @returns The action bound to the gesture in the active reading mode
  */
 export function actionOf(
   gesture: MangaReaderWheelGesture
@@ -720,6 +726,7 @@ const TOUCH_CLICK_GRACE_MS = 500;
  *
  * @param x - Horizontal position in client pixels
  * @param y - Vertical position in client pixels
+ * @returns The point relative to the container's centre in untransformed page space
  */
 export function localPoint(
   x: number,
@@ -1034,6 +1041,7 @@ export function toggleZoomAt(x: number, y: number): void {
  * Whether the click in hand is the one a touch already answered for.
  *
  * @param event - The click event being checked
+ * @returns Whether a recent touch already answered for this click
  */
 export function answeredByTouch(event: Event): boolean {
   if (reader.touchAnsweredAt === 0) return false;

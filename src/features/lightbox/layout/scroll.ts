@@ -67,17 +67,29 @@ let zoom = 1;
 let fit = 0;
 let layoutVersion = 0;
 
-/** How far the column is zoomed, as a multiplier of the picture area's width */
+/**
+ * How far the column is zoomed, as a multiplier of the picture area's width
+ *
+ * @returns The current zoom multiplier
+ */
 export function columnZoom(): number {
   return zoom;
 }
 
-/** Changes whenever the column's geometry changes, so derived ticks can refresh */
+/**
+ * Changes whenever the column's geometry changes, so derived ticks can refresh
+ *
+ * @returns The current layout version number
+ */
 export function columnLayoutVersion(): number {
   return layoutVersion;
 }
 
-/** The widest displayed page row in the column, for placing the vertical bar */
+/**
+ * The widest displayed page row in the column, for placing the vertical bar
+ *
+ * @returns The column's width in pixels at the current zoom
+ */
 export function columnWidth(): number {
   let width = 0;
   for (const page of columnPages) {
@@ -111,6 +123,7 @@ export function columnWidth(): number {
  * @param width - Picture area's width, in pixels
  * @param height - Picture area's height, in pixels
  * @param reserved - Room kept for the progress bar on each side, in pixels
+ * @returns The fitted width in pixels, or 0 when the box cannot be measured
  */
 export function columnFitted(
   width: number,
@@ -134,6 +147,7 @@ export function columnFitted(
  *
  * @param current - Current zoom multiplier
  * @param factor - Multiplier applied to the zoom for one notch
+ * @returns The clamped zoom after applying the factor
  */
 export function zoomedBy(current: number, factor: number): number {
   return settledZoom(current, current * factor);
@@ -144,6 +158,7 @@ export function zoomedBy(current: number, factor: number): number {
  *
  * @param next - Zoom multiplier to apply
  * @param reserved - Room kept for the progress bar on each side, in pixels
+ * @returns The zoom in effect after the change
  */
 export function setColumnZoom(next: number, reserved = 0): number {
   // Where the reader is, read before anything changes size. A zoom multiplies every
@@ -200,6 +215,7 @@ export const COLUMN_GAP = 2;
  *
  * @param page - Page whose row is measured
  * @param fitted - Fitted width for the column, in pixels
+ * @returns The row's pixel width at zoom 1
  */
 export function columnRowWidth(page: MangaReaderPage, fitted: number): number {
   const natural = page.width > 0 ? page.width : 0;
@@ -223,6 +239,7 @@ export function columnRowWidth(page: MangaReaderPage, fitted: number): number {
  *
  * @param pages - Pages in reading order
  * @param fitted - Fitted width for the column, in pixels
+ * @returns The per-row heights and cumulative offsets at zoom 1, or null when the column cannot be planned
  */
 export function columnPlan(
   pages: MangaReaderPage[],
@@ -274,6 +291,7 @@ function columnOffset(
  * @param at - Scroll offset, in pixels
  * @param scale - Zoom multiplier applied to the offsets
  * @param gap - Gap between rows, in pixels
+ * @returns The page index at the offset, or -1 when there are no pages
  */
 export function pageAtOffset(
   offsets: number[],
@@ -313,6 +331,7 @@ export function pageAtOffset(
  * @param count - Total number of rows
  * @param page - Page index at the top of the view
  * @param size - Number of rows to keep in the window
+ * @returns The window's inclusive start and exclusive end row indices
  */
 export function columnWindow(
   count: number,
@@ -486,6 +505,7 @@ function replan(fitted: number): void {
  * @param into - Container element that will hold the column
  * @param pages - Pages to draw, in reading order
  * @param urlOf - Returns the image URL for a page at an index
+ * @returns When urlOf is called, the image URL for the page at the index
  */
 export function buildColumn(
   into: HTMLElement,
@@ -517,6 +537,7 @@ export function buildColumn(
  *
  * @param into - Container element holding the column
  * @param index - Row index to locate
+ * @returns The row's top offset in pixels, or null when the row does not exist
  */
 export function rowOffset(into: HTMLElement, index: number): number | null {
   if (virtual && into === column) {
@@ -550,6 +571,7 @@ function virtualPageAt(at: number): number {
  * Finds the page currently at the top of a scroll column.
  *
  * @param into - Container element holding the column
+ * @returns The page index at the top of the column, or -1 when there are no rows
  */
 export function columnPageAt(into: HTMLElement): number {
   if (virtual && into === column) return virtualPageAt(into.scrollTop || 0);
@@ -593,6 +615,7 @@ function columnScrollMax(into: HTMLElement): number {
  * Where the column is scrolled, as a fraction of its scroll range
  *
  * @param into - Container element holding the column
+ * @returns The scroll position as a fraction between 0 and 1
  */
 export function columnScrollFraction(into: HTMLElement): number {
   const max = columnScrollMax(into);
@@ -605,6 +628,7 @@ export function columnScrollFraction(into: HTMLElement): number {
  *
  * @param into - Container element holding the column
  * @param page - Row index whose start is measured
+ * @returns The page start as a fraction between 0 and 1
  */
 export function columnPageScrollFraction(
   into: HTMLElement,
@@ -635,6 +659,7 @@ function pageAtScrollTop(into: HTMLElement, at: number): number {
  *
  * @param into - Container element holding the column
  * @param fraction - Target position as a fraction of the scroll range
+ * @returns The page index at the new scroll position
  */
 export function scrollColumnToFraction(
   into: HTMLElement,

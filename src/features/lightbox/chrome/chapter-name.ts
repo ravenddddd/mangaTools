@@ -11,6 +11,7 @@ import type { MangaReaderPlacedChapter } from "@/features/chapters/chapters";
  *
  * @param chapter - Placed chapter to name
  * @param index - Zero-based position of the chapter in the list
+ * @returns The chapter title, or a numbered fallback
  */
 export function chapterName(
   chapter: MangaReaderPlacedChapter,
@@ -24,6 +25,7 @@ export function chapterName(
  *
  * @param chapters - Placed chapters in reading order
  * @param chapter - Chapter to name, or null for no chapter
+ * @returns The chapter name by its list position, or "" for no chapter
  */
 export function chapterNameIn(
   chapters: MangaReaderPlacedChapter[],

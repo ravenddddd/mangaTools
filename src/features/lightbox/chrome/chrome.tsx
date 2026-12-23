@@ -65,6 +65,7 @@ function sameChromeState(a: ChromeState, b: ChromeState): boolean {
  *
  * @param lightbox - The lightbox element whose chrome is mounted
  * @param state - The state to render into the chrome
+ * @returns The chrome host element
  */
 export function ensureChrome(
   lightbox: Element,

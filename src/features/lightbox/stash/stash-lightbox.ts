@@ -205,7 +205,11 @@ export function lightboxOrder(search: string): MangaReaderOrder {
   };
 }
 
-/** The path-ascending order physical page positions are defined in. */
+/**
+ * The path-ascending order physical page positions are defined in.
+ *
+ * @returns The path-ascending reader order
+ */
 export function pathOrder(): MangaReaderOrder {
   return { sort: "path", direction: "ASC" };
 }

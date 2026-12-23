@@ -68,6 +68,7 @@ export const VIEW_SNAP = 0.015;
  * @param from - The zoom before the change
  * @param wanted - The zoom the change asks for
  * @param snapFromFit - Whether to snap near the fit even when starting from the fitted size
+ * @returns The clamped zoom, snapped to 1 near the fit
  */
 export function settledZoom(
   from: number,
@@ -89,7 +90,11 @@ export function settledZoom(
  */
 export const VIEW_CLICK_MS = 200;
 
-/** The fitted view: what a screen is drawn at, and what a zoom is reset to */
+/**
+ * The fitted view: what a screen is drawn at, and what a zoom is reset to.
+ *
+ * @returns The view at zoom 1, centred
+ */
 export function fitView(): MangaReaderView {
   return { zoom: 1, x: 0, y: 0 };
 }
@@ -102,6 +107,7 @@ export function fitView(): MangaReaderView {
  * Reading small print at 3x and turning the page keeps the 3x.
  *
  * @param view - The view whose zoom is kept and whose position is reset
+ * @returns The view with the same zoom, centred
  */
 export function centred(view: MangaReaderView): MangaReaderView {
   return { zoom: view.zoom, x: 0, y: 0 };
@@ -111,6 +117,7 @@ export function centred(view: MangaReaderView): MangaReaderView {
  * Whether the pages are at the fitted size, which is when there is nothing to reset
  *
  * @param view - The view to test
+ * @returns true when the zoom differs from the fitted size
  */
 export function isZoomed(view: MangaReaderView): boolean {
   return view.zoom !== 1;
@@ -125,6 +132,7 @@ export function isZoomed(view: MangaReaderView): boolean {
  *
  * @param view - The view to zoom
  * @param factor - The multiplier applied to the current zoom
+ * @returns The view with the zoom scaled and settled, pan untouched
  */
 export function zoomed(view: MangaReaderView, factor: number): MangaReaderView {
   return { ...view, zoom: settledZoom(view.zoom, view.zoom * factor) };
@@ -141,6 +149,7 @@ export function zoomed(view: MangaReaderView, factor: number): MangaReaderView {
  * @param view - The view to move
  * @param dx - Horizontal movement in pixels
  * @param dy - Vertical movement in pixels
+ * @returns The view moved by the given offsets
  */
 export function panned(
   view: MangaReaderView,
@@ -166,6 +175,7 @@ export function panned(
  * @param view - The view before the zoom
  * @param zoom - The new zoom level
  * @param local - The point to keep fixed, in the pages' untransformed pixels from the middle
+ * @returns The view at the new zoom with the local point kept fixed
  */
 export function zoomedAbout(
   view: MangaReaderView,

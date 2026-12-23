@@ -282,6 +282,8 @@ export function unclaim(lightbox: Element): void {
 /**
  * Whether the reader should be drawing: the takeover setting is on and the
  * lightbox's gallery is marked as manga.
+ *
+ * @returns True when the reader should take over the open lightbox
  */
 export function wanted(): boolean {
   // The one switch that turns *this half* off, asked wherever this half is about to do
@@ -318,7 +320,11 @@ export function leaveUnmarked(lightbox: Element): void {
   }
 }
 
-/** The pages of the gallery being read, if they are in hand */
+/**
+ * The pages of the gallery being read, if they are in hand
+ *
+ * @returns The loaded gallery, or null when it is not in hand
+ */
 export function current(): MangaReaderGallery | null {
   return reader.galleryId ? reader.loaded.get(reader.galleryId) || null : null;
 }
@@ -349,6 +355,8 @@ export function laidOut(pages: MangaReaderPage[]): MangaReaderScreen[] {
  * settings say" is a comparison rather than a list of flags to keep in step — and so
  * that a setting added to the layout changes the answer without anyone remembering to
  * come back here.
+ *
+ * @returns The layout-setting values as one comparison string
  */
 export function pairingKey(): string {
   const settings = readSettings();

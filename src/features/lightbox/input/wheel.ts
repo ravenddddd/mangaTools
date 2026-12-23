@@ -29,6 +29,7 @@ import { VIEW_PAN_STEP, VIEW_STEP } from "@/features/lightbox/layout/zoom";
  * Which of the three chords a wheel event is, ctrl taking precedence over shift.
  *
  * @param wheel - The wheel event, read for its modifier keys
+ * @returns The chord the event belongs to
  */
 export function wheelGesture(wheel: {
   shiftKey: boolean;
@@ -61,6 +62,7 @@ const WHEEL_PAN_FACTOR = 2;
  * is vertical. `deltaMode` 1 is lines (Firefox), 2 is whole pages.
  *
  * @param wheel - The wheel event whose deltas and delta mode are read
+ * @returns The signed travel in pixels
  */
 export function wheelDelta(wheel: {
   deltaX: number;
@@ -77,6 +79,7 @@ export function wheelDelta(wheel: {
  * The zoom multiplier for one wheel event's normalised delta
  *
  * @param delta - The wheel event's normalised delta in pixels
+ * @returns The zoom multiplier for the event
  */
 export function wheelZoomFactor(delta: number): number {
   if (Math.abs(delta) < WHEEL_FINE_DELTA) return 1 - delta / WHEEL_ZOOM_FACTOR;
@@ -87,6 +90,7 @@ export function wheelZoomFactor(delta: number): number {
  * The pan distance for one wheel event's normalised delta
  *
  * @param delta - The wheel event's normalised delta in pixels
+ * @returns The signed pan distance for the event
  */
 export function wheelPanDistance(delta: number): number {
   if (Math.abs(delta) < WHEEL_FINE_DELTA) return -delta / WHEEL_PAN_FACTOR;
@@ -110,6 +114,7 @@ export function wheelPanDistance(delta: number): number {
  *
  * @param action - The action the active mode binds this chord to
  * @param scrolling - Whether the active mode scrolls a column rather than fitted pages
+ * @returns The effect the chord has in the active mode
  */
 export function wheelEffect(
   action: MangaReaderWheelAction,
@@ -127,6 +132,7 @@ export function wheelEffect(
  * @param wheel - The current bindings
  * @param gesture - The chord being rebound
  * @param action - The action to bind it to
+ * @returns The bindings with the chord rebound
  */
 export function withWheelAction(
   wheel: MangaReaderWheelBindings,

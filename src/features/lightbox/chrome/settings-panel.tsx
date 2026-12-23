@@ -253,6 +253,7 @@ function Pair<T>(props: {
  * Renders the reader options panel.
  *
  * @param props - The panel's settings, handlers, open state and element ref
+ * @returns The options panel element
  */
 export function SettingsPanel(props: {
   settings: MangaReaderSettings;

@@ -136,6 +136,7 @@ let active: { container: HTMLElement; root: ReactRoot } | null = null;
  * Mounts the root on the reader's container, or reuses the one already there.
  *
  * @param container - The reader's spread container element
+ * @returns The mounted React root
  */
 export function mountStage(container: HTMLElement): ReactRoot {
   if (active?.container === container) return active.root;

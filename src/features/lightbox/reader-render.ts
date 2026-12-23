@@ -354,6 +354,7 @@ function scrollColumnFraction(fraction: number): number {
  * @param at - The screen index currently on show
  * @param lightbox - The lightbox root element
  * @param relaid - Whether the pass just re-cut the gallery's screens
+ * @returns The inputs for ensureProgress
  */
 export function progressState(
   gallery: MangaReaderGallery,
@@ -423,6 +424,7 @@ export function progressState(
  *
  * @param gallery - The gallery being read
  * @param lightbox - The lightbox root element
+ * @returns The inputs for ensureChrome
  */
 export function chromeState(
   gallery: MangaReaderGallery,
@@ -960,6 +962,7 @@ export function animateScreen(
  * no loading state to report, so there is nothing to wait for.
  *
  * @param image - The image element to decode
+ * @returns A promise that resolves when the image has settled
  */
 export function decodedImage(image: HTMLImageElement): Promise<unknown> {
   return typeof image.decode === "function"
@@ -1178,6 +1181,7 @@ export function preload(at: number): void {
  * between them, and the only thing a turn has to know.
  *
  * @param gallery - The gallery whose screens are searched
+ * @returns The screen index, or -1 when there is none yet
  */
 export function screenNow(gallery: MangaReaderGallery): number {
   if (reader.place < 0) return -1;
@@ -1356,7 +1360,11 @@ export function applyView(): void {
   reader.container.classList.toggle(CLASS_ZOOMED, zoomedNow());
 }
 
-/** Whether the pages are drawn larger than the size they fit at, in either mode */
+/**
+ * Whether the pages are drawn larger than the size they fit at, in either mode
+ *
+ * @returns True when the pages are zoomed past their fit
+ */
 export function zoomedNow(): boolean {
   if (readSettings().readingMode === "scroll") return columnZoom() !== 1;
   return isZoomed(reader.view);

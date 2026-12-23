@@ -73,6 +73,7 @@ const MIN_BOOK_HEIGHT_PX = 80;
  *
  * @param forward - Whether the turn moves to the next logical screen
  * @param reading - Horizontal reading direction of the book
+ * @returns The physical leaf direction for the turn
  */
 export function physicalDirection(
   forward: boolean,
@@ -85,6 +86,7 @@ export function physicalDirection(
  * Validates previous and next page boxes into a book shape.
  *
  * @param params - Previous and next page boxes, reading direction and turn direction
+ * @returns The book shape, or null when the boxes do not form one
  */
 export function buildBook(params: {
   previous: PageBox[];
@@ -227,6 +229,7 @@ function playMixedCanvas(options: PageCurlOptions): PageCurlHandle | null {
  * Plays the best available animation for the page turn.
  *
  * @param options - Page boxes, reading direction and turn direction for the turn
+ * @returns The animation handle, or null when the turn cannot be played
  */
 export function playPageCurl(options: PageCurlOptions): PageCurlHandle | null {
   const book = prepareBook(options);

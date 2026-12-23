@@ -52,6 +52,7 @@ export type MangaReaderTouchGesture = "tap" | "forward" | "back" | "none";
  * @param dx - Horizontal movement from press to release, in pixels
  * @param dy - Vertical movement from press to release, in pixels
  * @param ms - How long the finger was down, in milliseconds
+ * @returns The gesture the movement means
  */
 export function touchGesture(
   dx: number,
@@ -86,6 +87,7 @@ export function touchGesture(
  * @param x - The tap's horizontal position, in client pixels
  * @param left - The page area's left edge, in client pixels
  * @param width - The page area's width, in pixels
+ * @returns -1 for the left third, 1 for the right third, 0 for the middle
  */
 export function tapZone(x: number, left: number, width: number): -1 | 0 | 1 {
   if (!(width > 0)) return 0;
@@ -115,6 +117,7 @@ export interface MangaReaderTap {
  *
  * @param previous - The previous tap, or null when there is none
  * @param next - The tap being tested
+ * @returns Whether the two taps form a double tap
  */
 export function isDoubleTap(
   previous: MangaReaderTap | null,
@@ -141,6 +144,7 @@ export function isDoubleTap(
  * @param startZoom - The zoom when the pinch began
  * @param startDistance - The distance between the fingers when the pinch began, in pixels
  * @param distance - The distance between the fingers now, in pixels
+ * @returns The zoom the pinch asks for
  */
 export function pinched(
   startZoom: number,
@@ -160,6 +164,7 @@ export function pinched(
  *
  * @param a - The first touch
  * @param b - The second touch
+ * @returns The midpoint and distance between the two touches
  */
 export function pinchPoints(
   a: MangaReaderTap,

@@ -63,6 +63,7 @@ export interface MangaReaderPage {
  * bulk editor's preview — so there is one URL per page rather than one per caller.
  *
  * @param page - The page to build a URL for
+ * @returns The hostless image URL, keeping the page's query when present
  */
 export function pageUrl(page: MangaReaderPage): string {
   const query = /\?.*$/.exec(page.url || "");
@@ -117,6 +118,7 @@ const SPREAD_RATIO = 1;
  * Whether a page takes a screen of its own because it spans two of them.
  *
  * @param page - The page to test
+ * @returns True when the page is wider than it is tall
  */
 export function isWideSpreadPage(page: MangaReaderPage): boolean {
   // A page whose size Stash did not report is not evidence of anything, so it
@@ -140,6 +142,7 @@ export function isWideSpreadPage(page: MangaReaderPage): boolean {
  *
  * @param pages - The gallery's pages, in reading order
  * @param options - Overrides for the default pairing options
+ * @returns The screens in reading order
  */
 export function layout(
   pages: MangaReaderPage[],
@@ -185,6 +188,7 @@ export function layout(
  *
  * @param screens - The screens to search
  * @param pageIndex - Index of the page in the page list
+ * @returns Index of the screen holding the page, or -1 when it is not there
  */
 export function screenAt(
   screens: MangaReaderScreen[],
@@ -216,6 +220,7 @@ export function screenAt(
  * @param at - Index of the screen holding the lone page
  * @param direction - Reading direction
  * @param detectSpreads - Whether wide pages are treated as spreads
+ * @returns The half the lone page occupies, or null for a pair or a wide spread
  */
 export function singleSide(
   screens: MangaReaderScreen[],
@@ -259,6 +264,7 @@ export function singleSide(
  * @param screens - The screens the page belongs to
  * @param pageIndex - Index of the page the reader is on
  * @param direction - 1 for forward, -1 for backward
+ * @returns The signed page-index delta to the adjacent screen, or 0 at the end
  */
 export function stepsToAdjacent(
   screens: MangaReaderScreen[],

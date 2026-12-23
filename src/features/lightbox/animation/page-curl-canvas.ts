@@ -210,6 +210,7 @@ interface Point3 {
  *
  * @param t - Normalized turn progress from 0 to 1
  * @param tuning - Curl shape tuning; defaults to the standard tuning
+ * @returns The hinge rotation, curl wrap angle and final arc angle
  */
 export function shapeAt(
   t: number,
@@ -236,6 +237,7 @@ export function shapeAt(
  * @param alpha - Hinge rotation angle in radians
  * @param phi - Curl wrap angle in radians
  * @param width - Leaf width in CSS pixels
+ * @returns The horizontal offset, height above the page plane and tangent angle
  */
 export function localAt(
   u: number,
@@ -1323,6 +1325,7 @@ export interface CanvasCurlInput {
    * A decoded copy of a page image, when preload already prepared one.
    *
    * @param url - Page image URL to resolve
+   * @returns The decoded image copy, or null when none is prepared
    */
   resolveImage?: (url: string) => HTMLImageElement | null;
   /** Page boxes and elements before the turn */
@@ -1400,6 +1403,7 @@ export const CURL_PIXEL_BUDGET = 16_000_000;
  * @param textureBoxes - Page boxes whose textures count against the budget
  * @param devicePixelRatio - Device pixel ratio of the screen
  * @param zoomScale - Overlay zoom scale
+ * @returns The backing-store scale, capped by the pixel budget
  */
 export function curlDeviceScale(
   canvasWidth: number,
@@ -1660,6 +1664,7 @@ const SIZE_TOLERANCE_MIN_PX = 2;
  * Whether every box position and size is finite.
  *
  * @param box - Page box to validate
+ * @returns True when every value is finite and the box has positive size
  */
 export function isFiniteBox(box: CurlBox): boolean {
   return (
@@ -1681,6 +1686,7 @@ export function isFiniteBox(box: CurlBox): boolean {
  *
  * @param a - First page box
  * @param b - Second page box
+ * @returns True when the widths and heights differ within tolerance
  */
 export function boxSizesClose(a: CurlBox, b: CurlBox): boolean {
   const widthTolerance = Math.max(
@@ -1702,6 +1708,7 @@ export function boxSizesClose(a: CurlBox, b: CurlBox): boolean {
  *
  * @param a - First page box
  * @param b - Second page box
+ * @returns True when the boxes share a top edge and horizontal center
  */
 export function boxesShareSlot(a: CurlBox, b: CurlBox): boolean {
   if (Math.abs(a.y - b.y) > BOX_TOLERANCE) return false;
@@ -1813,6 +1820,7 @@ function resolveRoles(input: {
  * Plays a canvas page curl, or returns null without a 2D context.
  *
  * @param input - Page boxes, images and timing for the turn
+ * @returns The animation handle, or null when the turn cannot be rendered
  */
 export function playCanvasCurl(
   input: CanvasCurlInput
@@ -2188,6 +2196,7 @@ export function playCanvasCurl(
  * page's own rectangle is drawn.
  *
  * @param input - Page box, images and timing for the turn
+ * @returns The animation handle, or null when the turn cannot be rendered
  */
 export function playCanvasSingleCurl(
   input: CanvasCurlInput
