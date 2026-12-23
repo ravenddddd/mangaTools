@@ -12,6 +12,8 @@
  * AGPL-3.0. Two small helpers the copies need live here too, each saying what
  * it was copied from: `useFocus` (Stash's `src/utils/focus.ts`) and `cx` (the
  * `classnames` package Stash imports).
+ *
+ * @packageDocumentation
  */
 import type { ComponentType, ReactElement, ReactNode, RefObject } from "react";
 import { requirePluginApi } from "@/core/plugin-api";

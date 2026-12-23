@@ -7,6 +7,8 @@
  * surrounding markup, the state update asks React to portal into the new node.
  * When the node is unchanged no update is scheduled; the effect still re-runs on
  * every render so a moved host is put back where it belongs.
+ *
+ * @packageDocumentation
  */
 import { React } from "./react";
 

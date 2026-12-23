@@ -1,4 +1,8 @@
-/** One SortableJS drag list attached to a handle inside the surface. */
+/**
+ * One SortableJS drag list attached to a handle inside the surface.
+ *
+ * @packageDocumentation
+ */
 import Sortable from "sortablejs";
 import { React } from "./react";
 

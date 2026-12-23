@@ -1,4 +1,8 @@
-/** A disclosure's open state, following its default until the reader toggles it. */
+/**
+ * A disclosure's open state, following its default until the reader toggles it.
+ *
+ * @packageDocumentation
+ */
 import { React } from "./react";
 
 /** Tracks a disclosure's open state, following its default until toggled. */

@@ -3,6 +3,8 @@
  *
  * Built on first use rather than at module scope: a class body is evaluated where
  * it stands, so `extends React.Component` resolves the API while the bundle loads.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import type { ReactNode } from "react";

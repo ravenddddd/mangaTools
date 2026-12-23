@@ -15,6 +15,8 @@
  * component is not copied: the plugin has its own section shell (the manga
  * mark in the heading, open state written to Stash's history state). The lists
  * and the rows are Stash's.
+ *
+ * @packageDocumentation
  */
 import type { ReactElement, ReactNode, RefObject } from "react";
 import {

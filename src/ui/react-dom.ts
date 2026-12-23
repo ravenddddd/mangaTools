@@ -3,6 +3,8 @@
  *
  * Third-party UI code that imports `react-dom` resolves here through the build
  * alias; the members are read from `PluginApi.ReactDOM` at call time.
+ *
+ * @packageDocumentation
  */
 import type { ReactNode, ReactPortal } from "react";
 

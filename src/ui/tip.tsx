@@ -8,6 +8,8 @@
  * back to the plain `title` attribute everywhere else (including the test DOM,
  * which has no `matchMedia`). The accessible name still comes from the
  * caller's `aria-label`, never from the tooltip.
+ *
+ * @packageDocumentation
  */
 import { hasTooltip, OverlayTrigger, Tooltip } from "@/native/stash";
 import { React } from "@/ui/react";

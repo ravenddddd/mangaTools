@@ -10,6 +10,8 @@
  * confirming the candidate list, not the field. The composition handlers track
  * it for callers that need to know, and the keydown checks both that flag and
  * the event's own `isComposing` (Safari's 229 covers the rest).
+ *
+ * @packageDocumentation
  */
 import type { ReactElement, RefObject } from "react";
 import {

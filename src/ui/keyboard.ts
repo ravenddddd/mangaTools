@@ -1,4 +1,11 @@
-/** Whether a key event belongs to a focused editable control. */
+/**
+ * Keyboard focus helpers for the plugin's editable controls.
+ *
+ * @packageDocumentation
+ */
+/**
+ * Whether a key event belongs to a focused editable control.
+ */
 export function keysBelongTo(target: HTMLElement | null): boolean {
   if (!target) return false;
   if (target.isContentEditable) return true;

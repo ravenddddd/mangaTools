@@ -5,6 +5,8 @@
  * Stash's own instance is what the rest of the page renders with. The accessor
  * is lazy, so a TSX file can import `React` at module scope and still work when
  * the plugin script runs before `PluginApi` is assigned.
+ *
+ * @packageDocumentation
  */
 import type * as ReactTypes from "react";
 

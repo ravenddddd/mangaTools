@@ -5,6 +5,8 @@
  * component tree. A bridge component is patched into `App` (inside its
  * `ToastProvider`) and hands the hook's object here; the rest of the plugin
  * calls the imperative `toast()` below.
+ *
+ * @packageDocumentation
  */
 import { prependAppChild } from "@/core/patches";
 import { requirePluginApi, type MangaToolsToast } from "@/core/plugin-api";
