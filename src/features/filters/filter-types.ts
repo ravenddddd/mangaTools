@@ -56,6 +56,7 @@ const FILTER_FIELD_KEYS = new Set([
   ORIGINAL_FIELD_NAME,
 ]);
 
+/** Whether a key names one of the plugin's filterable fields. */
 export function isFilterFieldKey(key: string): boolean {
   return FILTER_FIELD_KEYS.has(key);
 }

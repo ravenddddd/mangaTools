@@ -50,7 +50,9 @@ export type ValuedField = {
   kind: "valued";
   name: ValuedName;
   key: string;
+  /** Reads this field's selection from the filter model. */
   read: (filter: MangaToolsFilterModel) => MangaToolsLanguageSelection;
+  /** Options offered for this field's selection. */
   options: (selection: MangaToolsLanguageSelection) => MangaToolsOption[];
   /** The mark before a row's label, or nothing for fields without one */
   rowMark: (option: MangaToolsOption) => {
@@ -65,6 +67,7 @@ export type PresenceField = {
   kind: "presence";
   name: PresenceName;
   key: string;
+  /** Reads this field's presence state from the filter model. */
   read: (filter: MangaToolsFilterModel) => MangaToolsMangaState;
 };
 
@@ -113,6 +116,7 @@ export const DIALOG_FIELDS: DialogField[] = [
   },
 ];
 
+/** Returns the field's filter-card type key. */
 export function fieldType(field: DialogField): string {
   return FIELD_CARD_TYPES[field.name];
 }
@@ -126,6 +130,7 @@ export type PresenceChoices = { [K in PresenceName]: MangaToolsMangaState };
 /** All current filter-dialog choices. */
 export type Choices = { valued: ValuedChoices; presence: PresenceChoices };
 
+/** Creates an empty choice set for every dialog field. */
 export function emptyChoices(): Choices {
   const choices: Choices = {
     valued: {} as ValuedChoices,
@@ -138,6 +143,7 @@ export function emptyChoices(): Choices {
   return choices;
 }
 
+/** Reads the dialog choices from a Stash filter model. */
 export function readChoices(filter: MangaToolsFilterModel): Choices {
   const choices: Choices = {
     valued: {} as ValuedChoices,
@@ -151,6 +157,7 @@ export function readChoices(filter: MangaToolsFilterModel): Choices {
   return choices;
 }
 
+/** Whether two choice sets select the same conditions. */
 export function sameChoices(a: Choices, b: Choices): boolean {
   for (const field of DIALOG_FIELDS) {
     if (
@@ -164,6 +171,7 @@ export function sameChoices(a: Choices, b: Choices): boolean {
   return true;
 }
 
+/** Builds the custom-field conditions for one field's choices. */
 export function choiceConditions(
   field: DialogField,
   choices: Choices
@@ -174,6 +182,7 @@ export function choiceConditions(
   return presenceConditions(field.key, choices.presence[field.name]);
 }
 
+/** Finds a dialog field by its name. */
 export function fieldByName(name: string): DialogField | undefined {
   return DIALOG_FIELDS.find((field) => field.name === name);
 }
@@ -294,6 +303,7 @@ export function removeConditionPart(
   };
 }
 
+/** Clears one field's selection in a choice set. */
 export function clearFieldInChoices(choices: Choices, name: string): Choices {
   const field = fieldByName(name);
   if (!field) return choices;

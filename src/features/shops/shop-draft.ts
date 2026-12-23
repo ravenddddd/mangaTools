@@ -82,6 +82,7 @@ export function issuesOf(
   return issues;
 }
 
+/** Whether a draft row has any validation message. */
 export function rowHasIssues(issues: RowIssues): boolean {
   return (
     issues.name !== "" ||
@@ -100,6 +101,7 @@ export interface DraftRow {
 /** Ids are compared and never shown; a counter is enough. */
 let rowSeq = 0;
 
+/** Allocates the next stable draft row id. */
 export function nextRowId(): string {
   rowSeq += 1;
   return "shop-" + rowSeq;

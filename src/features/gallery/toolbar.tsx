@@ -125,6 +125,7 @@ function restoreFormFields(
   form.onChange(next);
 }
 
+/** Renders the manga toolbar for one gallery. */
 export function GalleryToolbar(props: {
   galleryId: string;
   values: CustomFieldsMap;

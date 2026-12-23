@@ -37,6 +37,7 @@ import {
  */
 const ownedOptions: MangaToolsCriterionOption[] = [];
 
+/** Registers the plugin's Language criterion in Stash's filter dialog. */
 export function registerLanguageCriterionOption(
   filter: MangaToolsFilterModel,
   locale: string = getLocale()

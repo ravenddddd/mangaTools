@@ -17,6 +17,7 @@ const cache = new WeakMap<
   { group: string; classes: NativeFieldClasses | null }
 >();
 
+/** Reads and caches Stash form-row classes around an anchor element. */
 export function readNativeFieldClasses(
   anchor: Element | null
 ): NativeFieldClasses | null {

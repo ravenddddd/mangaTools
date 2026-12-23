@@ -484,6 +484,7 @@ interface ImageListProps {
   totalCount?: number;
   pageCount?: number;
   selectedIds?: Set<string>;
+  /** Called when a physical image selection changes. */
   onSelectChange?: (id: string, selected: boolean, shiftKey: boolean) => void;
 }
 
@@ -600,6 +601,7 @@ export interface PhysicalPage {
   /** Real image objects for this page, one per distinct image in first-occurrence order. */
   realImages: RealImage[];
   selectedIds: Set<string>;
+  /** Called when a physical image selection changes. */
   onSelectChange?: (id: string, selected: boolean, shiftKey: boolean) => void;
   /** Every file in the gallery — the pagination's total */
   total: number;

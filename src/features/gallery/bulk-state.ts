@@ -38,6 +38,7 @@ export function subscribeBulk(listener: () => void): () => void {
   };
 }
 
+/** Returns the current bulk-state revision number. */
 export function bulkRevision(): number {
   return revision;
 }

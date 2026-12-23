@@ -142,6 +142,7 @@ export interface ShopLetter {
   color: string;
 }
 
+/** Derives the initial-letter fallback icon for a shop. */
 export function shopLetter(shop: Shop): ShopLetter | null {
   if (shopIconUrl(shop)) return null;
 

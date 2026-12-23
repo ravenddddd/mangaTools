@@ -4,6 +4,7 @@ import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { Button, Icon, solidGlyph } from "@/native/stash";
 
+/** Renders the collapsible header shared by manga panels. */
 export function MangaPanelHeader(props: {
   open: boolean;
   onToggle: () => void;

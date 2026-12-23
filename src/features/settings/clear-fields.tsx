@@ -162,6 +162,7 @@ function SwitchRow(props: {
   );
 }
 
+/** Settings row for clearing the plugin's fields. */
 export function ClearFieldsSetting() {
   useLocale();
 

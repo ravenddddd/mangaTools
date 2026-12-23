@@ -607,13 +607,23 @@ const GROUP_OPS = valuedFieldOps(
 const MANGA_OPS = presenceFieldOps(MANGA_FIELD_NAME, "manga");
 const ORIGINAL_OPS = presenceFieldOps(ORIGINAL_FIELD_NAME, "raw");
 
+/** Encodes a language selection into a filter query string. */
 export const languageFilterQuery = LANGUAGE_OPS.query;
+/** Applies a language selection to the list's URL. */
 export const applyLanguage = LANGUAGE_OPS.apply;
+/** Encodes a censorship selection into a filter query string. */
 export const censorshipFilterQuery = CENSORSHIP_OPS.query;
+/** Applies a censorship selection to the list's URL. */
 export const applyCensorship = CENSORSHIP_OPS.apply;
+/** Encodes a translation-group selection into a filter query string. */
 export const groupFilterQuery = GROUP_OPS.query;
+/** Applies a translation-group selection to the list's URL. */
 export const applyGroup = GROUP_OPS.apply;
+/** Encodes a manga-mark selection into a filter query string. */
 export const mangaFilterQuery = MANGA_OPS.query;
+/** Applies a manga-mark selection to the list's URL. */
 export const applyManga = MANGA_OPS.apply;
+/** Encodes an original-text selection into a filter query string. */
 export const originalFilterQuery = ORIGINAL_OPS.query;
+/** Applies an original-text selection to the list's URL. */
 export const applyOriginal = ORIGINAL_OPS.apply;

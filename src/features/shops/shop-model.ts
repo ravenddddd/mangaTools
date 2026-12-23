@@ -234,6 +234,7 @@ export function isValidHost(host: string): boolean {
   );
 }
 
+/** Whether a raw domain normalizes to a valid host. */
 export function isValidDomain(raw: string): boolean {
   return isValidHost(normalizeDomain(raw));
 }
