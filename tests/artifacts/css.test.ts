@@ -418,6 +418,10 @@ describe("rules that must not be written", () => {
     const row =
       /\.manga-tools-chip-row\s*\{([^}]*)\}/.exec(styles())?.[1] ?? "";
     expect(/display:\s*flex/.test(row)).toBe(true);
+    expect(
+      /align-self:\s*center/.test(row),
+      "a wrapped label centers the chip row without stretching it"
+    ).toBe(true);
   });
 
   it("leaves the shared option row unspread", () => {

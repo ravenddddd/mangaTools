@@ -90,10 +90,16 @@
  * other rows, because that floor would otherwise push the chip out of the column
  * on a narrow screen. The chip never shrinks: it is a control, and half a button
  * is not a control.
+ *
+ * The row is also the control column of Bootstrap's `.row`, so `align-self:
+ * center` keeps its height from the select and centers it against a wrapped
+ * field label. Without the size, the chip's `align-self: stretch` follows the
+ * taller column and grows past the select.
  */
 
 .manga-tools-chip-row {
   align-items: center;
+  align-self: center;
   display: flex;
   gap: 0.5rem;
 }
