@@ -31,7 +31,7 @@ import { type ChaptersInHand, editorsOpen, useChaptersTab } from "./tab/store";
 import { bridged } from "@/features/lightbox/stash/bridge";
 import { chaptersOf } from "./chapters-source";
 import { watchChapters } from "./chapters-write";
-import { settings } from "@/core/settings";
+import { chapterManagementActive } from "@/core/fields";
 import { changesGalleryImages } from "@/core/client";
 import { watchImageLists } from "@/core/store";
 import { markedInStore } from "@/core/store-bridge";
@@ -131,9 +131,10 @@ function cleanupBulk(): void {
  */
 export function syncChaptersTab(): void {
   const id = galleryIdFromPath(window.location.pathname);
-  // Management turned off puts Stash's own tab back: whatever this half drew there is
-  // forgotten, which is the same errand as leaving a page with no gallery on it.
-  if (!id || !settings.manageChapters) {
+  // Either reader takeover or chapter management off puts Stash's own tab back:
+  // whatever this half drew there is forgotten, the same errand as leaving a page
+  // with no gallery on it.
+  if (!id || !chapterManagementActive()) {
     forgetChaptersTab();
     return;
   }

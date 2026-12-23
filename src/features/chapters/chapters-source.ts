@@ -3,7 +3,11 @@
  *
  * @packageDocumentation
  */
-import { CHAPTER_FIELD_NAME, pickField } from "@/core/fields";
+import {
+  CHAPTER_FIELD_NAME,
+  chapterManagementActive,
+  pickField,
+} from "@/core/fields";
 import type { GalleryAnswer } from "@/features/lightbox/stash/stash-lightbox";
 import {
   type MangaReaderChapter,
@@ -27,11 +31,13 @@ export type ChaptersAnswer = Pick<
  * @returns The gallery's chapters for the reader
  */
 export function chaptersOf(answer: ChaptersAnswer): MangaReaderChapter[] {
-  const own = readChapters(
-    pickField(answer.customFields, CHAPTER_FIELD_NAME) || null,
-    answer.pages,
-    answer.physical
-  );
+  const own = chapterManagementActive()
+    ? readChapters(
+        pickField(answer.customFields, CHAPTER_FIELD_NAME) || null,
+        answer.pages,
+        answer.physical
+      )
+    : null;
 
   // An empty list written by this plugin is a cleared gallery and wins over
   // Stash's rows; only null (no field or an unreadable one) falls through.

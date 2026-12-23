@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { CHAPTER_FIELD_NAME } from "../../src/core/fields";
+import { settings } from "../../src/core/settings";
 import { chaptersOf } from "../../src/features/chapters/chapters-source";
 import type { MangaReaderPage } from "../../src/features/lightbox/layout/spreads";
 import { PAGES } from "../support/chapters";
@@ -88,5 +89,36 @@ describe("a gallery's chapters from an answer", () => {
       physical: false,
     });
     expect(got).toStrictEqual([]);
+  });
+
+  it("ignores the plugin field when chapter management is off", () => {
+    const previous = {
+      readerTakeover: settings.readerTakeover,
+      manageChapters: settings.manageChapters,
+    };
+    const answer = {
+      customFields: fields({
+        v: 1,
+        chapters: [{ title: "plugin", files: ["f1"], images: ["901"] }],
+      }),
+      stashChapters: [{ title: "stash", image_index: 1 }],
+      pages: PAGES,
+      pathIds: ["901", "902", "903"],
+      physical: true,
+    };
+    const stash = [{ title: "stash", pages: ["f1", "f2", "f4"] }];
+    try {
+      for (const [readerTakeover, manageChapters, why] of [
+        [false, true, "without the lightbox takeover"],
+        [true, false, "without chapter management"],
+      ] as const) {
+        settings.readerTakeover = readerTakeover;
+        settings.manageChapters = manageChapters;
+        expect(chaptersOf(answer), why).toStrictEqual(stash);
+      }
+    } finally {
+      settings.readerTakeover = previous.readerTakeover;
+      settings.manageChapters = previous.manageChapters;
+    }
   });
 });

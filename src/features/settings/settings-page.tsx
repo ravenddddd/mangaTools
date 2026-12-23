@@ -313,21 +313,21 @@ export function MangaToolsSettings() {
             disabled
             onChange={() => undefined}
           />
+          <SettingSwitch
+            id="mangaTools-manageChapters"
+            heading={t("mangaTools.settings.reader.manageChapters")}
+            subHeading={
+              <>
+                {t("mangaTools.settings.reader.manageChapters.hint")}
+                <SettingNote>
+                  {t("mangaTools.settings.reader.manageChapters.note")}
+                </SettingNote>
+              </>
+            }
+            checked={settings.manageChapters}
+            onChange={writeFlag("manageChapters")}
+          />
         </SettingSwitch>
-        <SettingSwitch
-          id="mangaTools-manageChapters"
-          heading={t("mangaTools.settings.reader.manageChapters")}
-          subHeading={
-            <>
-              {t("mangaTools.settings.reader.manageChapters.hint")}
-              <SettingNote>
-                {t("mangaTools.settings.reader.manageChapters.note")}
-              </SettingNote>
-            </>
-          }
-          checked={settings.manageChapters}
-          onChange={writeFlag("manageChapters")}
-        />
       </SettingSection>
 
       {/* Maintenance is last and only queues a task. */}

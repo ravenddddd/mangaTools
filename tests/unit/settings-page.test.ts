@@ -44,6 +44,8 @@ beforeEach(() => {
   settings.sidebarFilters = null;
   settings.openDetailsBlock = true;
   settings.openEditBlock = true;
+  settings.readerTakeover = true;
+  settings.manageChapters = true;
   // What the page may assume once Stash has answered.
   settings.settingsLoaded = true;
 });
@@ -252,6 +254,39 @@ describe("the settings page", () => {
     expect(input.disabled, "the row cannot be turned off").toBe(true);
   });
 
+  it("keeps chapter takeover under the reader takeover switch", () => {
+    const container = page();
+    expect(
+      container.querySelector("#mangaTools-manageChapters"),
+      "hidden until the reader takeover rows are opened"
+    ).toBeNull();
+    clickCaret(container, "mangaTools-readerTakeover");
+    const input = container.querySelector(
+      "#mangaTools-manageChapters"
+    ) as HTMLInputElement;
+    expect(input).toBeTruthy();
+    expect(input.checked).toBe(true);
+  });
+
+  it("hides chapter takeover without clearing it when lightbox takeover is off", async () => {
+    settings.readerTakeover = false;
+    const container = page();
+    expect(container.querySelector("#mangaTools-manageChapters")).toBeNull();
+
+    fireEvent.click(
+      container.querySelector("#mangaTools-readerTakeover") as HTMLInputElement
+    );
+    await settle();
+
+    expect(settings.readerTakeover).toBe(true);
+    expect(settings.manageChapters, "the stored preference is kept").toBe(true);
+    const input = container.querySelector(
+      "#mangaTools-manageChapters"
+    ) as HTMLInputElement;
+    expect(input).toBeTruthy();
+    expect(input.checked).toBe(true);
+  });
+
   it("draws the rows in Stash's settings sections, one card each", () => {
     const container = page();
     const sections = [...container.querySelectorAll(".setting-section")];
@@ -281,6 +316,7 @@ describe("the settings page", () => {
     expect(sectionOf("#mangaTools-uiLocale")).toBe("Interface");
     const interfaceSection = container.querySelector(".setting-section");
     expect(interfaceSection?.textContent).toContain("Icons");
+    clickCaret(container, "mangaTools-readerTakeover");
     expect(sectionOf("#mangaTools-manageChapters")).toBe("Reader");
     expect(sectionOf("#mangaTools-shopLinks")).toBe("Fields");
     clickCaret(container, "mangaTools-mark");

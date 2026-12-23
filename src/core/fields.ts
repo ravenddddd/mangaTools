@@ -277,6 +277,16 @@ export const isRaw = (customFields: unknown): boolean =>
 export const physicalPageMode = (): boolean => settings.readerTakeover === true;
 
 /**
+ * Whether this plugin manages chapters. Both switches are needed: the chapter
+ * system belongs to the plugin lightbox, and turning the lightbox takeover off
+ * must restore Stash's own Chapters tab without losing the stored preference.
+ *
+ * @returns true when chapter management is in effect
+ */
+export const chapterManagementActive = (): boolean =>
+  settings.readerTakeover === true && settings.manageChapters === true;
+
+/**
  * Where this plugin keeps a gallery's chapters.
  *
  * A JSON string — the only shape a custom field can hold: Stash rejects arrays

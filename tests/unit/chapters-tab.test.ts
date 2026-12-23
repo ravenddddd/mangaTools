@@ -28,6 +28,7 @@ import {
   syncChaptersTab,
 } from "../../src/features/chapters/chapters-tab";
 import { start } from "../../src/core/store";
+import { settings } from "../../src/core/settings";
 import { t } from "../../src/i18n";
 import { installToastBridge } from "../../src/ui/toast";
 import { settle, startReader } from "../support/reader";
@@ -147,6 +148,8 @@ async function openTab(
 
 beforeEach(() => {
   resetClient();
+  settings.readerTakeover = true;
+  settings.manageChapters = true;
 });
 
 afterEach(() => {
@@ -471,6 +474,31 @@ describe("the Chapters tab", () => {
     expect(fresh.hasAttribute("data-manga-reader-taken")).toBe(true);
     fireEvent.click(fresh);
     expect(document.querySelector('input[name="title"]')).toBeTruthy();
+  });
+
+  it("follows the lightbox takeover switch", async () => {
+    settings.readerTakeover = false;
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    const create = wrapper.querySelector("button.btn") as HTMLElement;
+    expect(
+      create.hasAttribute("data-manga-reader-taken"),
+      "Stash's own tab stays while the lightbox is not taken over"
+    ).toBe(false);
+    expect(wrapper.querySelector(".manga-reader-chapters-root")).toBeNull();
+
+    settings.readerTakeover = true;
+    syncChaptersTab();
+    await settle();
+    expect(create.hasAttribute("data-manga-reader-taken")).toBe(true);
+    expect(rowTexts(wrapper).length).toBe(2);
+
+    settings.readerTakeover = false;
+    syncChaptersTab();
+    await settle();
+    expect(create.hasAttribute("data-manga-reader-taken")).toBe(false);
+    expect(wrapper.querySelector(".manga-reader-chapters-root")).toBeNull();
   });
 
   it("re-attaches when Stash replaces the panel", async () => {
