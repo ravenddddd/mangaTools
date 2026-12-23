@@ -22,6 +22,7 @@ import type { MangaToolsUsualLanguage } from "@/core/plugin-api";
  * CSS rather than emoji: Windows' emoji font has no flag glyphs.
  *
  * @param props - Regional flag code and optional extra class name
+ * @returns The flag element.
  */
 export function Flag(props: { flag: string; className?: string }) {
   return (
@@ -41,6 +42,7 @@ export function Flag(props: { flag: string; className?: string }) {
  *
  * @param code - Language code to mark
  * @param className - Optional extra class name for the icon
+ * @returns The mark element, or null when it does not apply.
  */
 export function noLanguageMark(
   code: string,
@@ -69,6 +71,7 @@ export function noLanguageMark(
  *
  * @param info - Described language value to draw
  * @param className - Optional extra class name for the badge
+ * @returns The badge element.
  */
 export function languageChip(info: MangaToolsDescription, className?: string) {
   const extra = className ? " " + className : "";
@@ -105,6 +108,7 @@ export function languageChip(info: MangaToolsDescription, className?: string) {
  * A language dropdown option: flag or no-language mark, then the localised name.
  *
  * @param option - Language option to format
+ * @returns The formatted option element.
  */
 export function formatLanguageOption(option: MangaToolsOption) {
   return (
@@ -127,6 +131,7 @@ function isLanguageEnabled(code: string): boolean {
  * The language options a dropdown may offer under the enabled-languages setting.
  *
  * @param locale - Locale used for the option labels
+ * @returns The options whose languages are enabled.
  */
 export function enabledLanguageOptions(locale: string): MangaToolsOption[] {
   return languageOptions(locale).filter((option) =>
@@ -138,6 +143,7 @@ export function enabledLanguageOptions(locale: string): MangaToolsOption[] {
  * The select option for an already-described language.
  *
  * @param description - Described language value
+ * @returns The select option for the language.
  */
 export function languageOptionFor(
   description: MangaToolsDescription
@@ -154,6 +160,7 @@ export function languageOptionFor(
  *
  * @param usual - Usual language recorded for the group
  * @param currentCode - Language code already on the gallery
+ * @returns The usual language to offer, or null when it is not offered.
  */
 export function offeredUsualLanguage(
   usual: MangaToolsUsualLanguage | null | undefined,
@@ -170,6 +177,7 @@ export function offeredUsualLanguage(
  *
  * @param name - Suggested language name
  * @param count - Number of galleries carrying that language
+ * @returns The chip's tooltip text.
  */
 export function suggestedLanguageTitle(name: string, count: number): string {
   return `${t("mangaTools.fields.translationGroup.fill")} ${name} — ${t("mangaTools.fields.translationGroup.suggestedLanguage")} (${count})`;

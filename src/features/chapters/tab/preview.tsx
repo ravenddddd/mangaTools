@@ -16,6 +16,7 @@ import type { ChaptersInHand } from "./store";
  * lightbox there. The image loads only once the pointer reaches the button.
  *
  * @param props - The component props, with the chapter list and the page value.
+ * @returns The preview button, with its image box while a page is previewed.
  */
 export function PagePreview(props: { gallery: ChaptersInHand; value: string }) {
   const [preview, setPreview] = React.useState<string | null>(null);

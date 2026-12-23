@@ -60,6 +60,7 @@ function isLanguageCriterion(
  * The filter's criterion, if it is ours and nothing else's
  *
  * @param filter - The Stash filter model to inspect
+ * @returns The criterion when it is ours alone, otherwise null
  */
 export function languageCriterionOf(
   filter: MangaToolsFilterModel
@@ -163,6 +164,7 @@ function readPresence(
  * Reads the language part of the filter. See readValued for the rules
  *
  * @param filter - The filter model to read
+ * @returns The language selection read from the filter
  */
 export function readLanguageFilter(
   filter: MangaToolsFilterModel
@@ -174,6 +176,7 @@ export function readLanguageFilter(
  * Reads the censorship part of the filter. See readValued
  *
  * @param filter - The filter model to read
+ * @returns The censorship selection, with values normalised
  */
 export function readCensorshipFilter(
   filter: MangaToolsFilterModel
@@ -194,6 +197,7 @@ export function readCensorshipFilter(
  * Reads the translation group selection from the filter. See readValued
  *
  * @param filter - The filter model to read
+ * @returns The translation-group selection read from the filter
  */
 export function readGroupFilter(
   filter: MangaToolsFilterModel
@@ -205,6 +209,7 @@ export function readGroupFilter(
  * Reads the manga mark's state from the filter. See readPresence
  *
  * @param filter - The filter model to read
+ * @returns The manga mark state read from the filter
  */
 export function readMangaFilter(
   filter: MangaToolsFilterModel
@@ -216,6 +221,7 @@ export function readMangaFilter(
  * Reads the raw state from the filter. See readPresence
  *
  * @param filter - The filter model to read
+ * @returns The raw mark state read from the filter
  */
 export function readOriginalFilter(
   filter: MangaToolsFilterModel
@@ -235,6 +241,7 @@ export function readOriginalFilter(
  *
  * @param selection - The current selection
  * @param code - The code to add to or remove from the included list
+ * @returns The selection with the code toggled in the included list
  */
 export function toggleIncluded(
   selection: MangaToolsLanguageSelection,
@@ -258,6 +265,7 @@ export function toggleIncluded(
  *
  * @param selection - The current selection
  * @param code - The code to add to or remove from the excluded list
+ * @returns The selection with the code toggled in the excluded list
  */
 export function toggleExcluded(
   selection: MangaToolsLanguageSelection,
@@ -284,6 +292,7 @@ export function toggleExcluded(
  *
  * @param _selection - The current selection, whose lists are dropped
  * @param modifier - The presence modifier to apply, any or none
+ * @returns A selection carrying only the modifier
  */
 export function withModifier(
   _selection: MangaToolsLanguageSelection,
@@ -296,6 +305,7 @@ export function withModifier(
  * Back to the default, which is "no restriction at all"
  *
  * @param selection - The selection to clear the modifier from
+ * @returns The selection with the modifier cleared
  */
 export function withoutModifier(
   selection: MangaToolsLanguageSelection
@@ -311,6 +321,7 @@ export function withoutModifier(
  * Is this asking for nothing?
  *
  * @param selection - The selection to test
+ * @returns True when the selection asks for nothing
  */
 export function isEmptySelection(
   selection: MangaToolsLanguageSelection
@@ -327,6 +338,7 @@ export function isEmptySelection(
  *
  * @param a - One selection to compare
  * @param b - The other selection to compare
+ * @returns True when both selections encode the same request
  */
 export function sameSelection(
   a: MangaToolsLanguageSelection,
@@ -359,6 +371,7 @@ function sameCodes(a: string[], b: string[]): boolean {
  *
  * @param key - The field key the conditions are for
  * @param selection - The valued selection to turn into conditions
+ * @returns The conditions for the valued selection
  */
 export function valuedConditions(
   key: string,
@@ -394,6 +407,7 @@ export function valuedConditions(
  *
  * @param key - The field key the conditions are for
  * @param state - The presence state to turn into a condition
+ * @returns The conditions for the presence state
  */
 export function presenceConditions(
   key: string,
@@ -451,6 +465,7 @@ function queryFor(
  * @param filter - The filter model to clone and edit
  * @param updates - The fields whose conditions are replaced
  * @param adopt - Whether to prefer the plugin's language criterion option
+ * @returns The new query string, or null when it cannot be built
  */
 export function fieldConditionsQuery(
   filter: MangaToolsFilterModel,
@@ -551,6 +566,7 @@ function withCustomFieldConditions(
  * @param filter - The filter model to clone and edit
  * @param key - The field key whose condition is removed
  * @param index - The condition's place among the conditions for the key
+ * @returns The new query string, or null when nothing changes
  */
 export function removeConditionQuery(
   filter: MangaToolsFilterModel,
@@ -593,6 +609,7 @@ export function removeConditionQuery(
  *
  * @param filter - The filter model to clone and edit
  * @param fieldKey - The field key whose conditions are left out
+ * @returns The filter input without that field, or null when it cannot be built
  */
 export function galleryFilterWithoutField(
   filter: MangaToolsFilterModel,
@@ -685,6 +702,7 @@ const ORIGINAL_OPS = presenceFieldOps(ORIGINAL_FIELD_NAME, "raw");
  *
  * @param filter - The filter model to encode
  * @param value - The language selection to encode
+ * @returns The query string, or null when the filter cannot be built
  */
 export const languageFilterQuery = LANGUAGE_OPS.query;
 /**
@@ -700,6 +718,7 @@ export const applyLanguage = LANGUAGE_OPS.apply;
  *
  * @param filter - The filter model to encode
  * @param value - The censorship selection to encode
+ * @returns The query string, or null when the filter cannot be built
  */
 export const censorshipFilterQuery = CENSORSHIP_OPS.query;
 /**
@@ -715,6 +734,7 @@ export const applyCensorship = CENSORSHIP_OPS.apply;
  *
  * @param filter - The filter model to encode
  * @param value - The translation-group selection to encode
+ * @returns The query string, or null when the filter cannot be built
  */
 export const groupFilterQuery = GROUP_OPS.query;
 /**
@@ -730,6 +750,7 @@ export const applyGroup = GROUP_OPS.apply;
  *
  * @param filter - The filter model to encode
  * @param value - The manga mark state to encode
+ * @returns The query string, or null when the filter cannot be built
  */
 export const mangaFilterQuery = MANGA_OPS.query;
 /**
@@ -745,6 +766,7 @@ export const applyManga = MANGA_OPS.apply;
  *
  * @param filter - The filter model to encode
  * @param value - The original-text state to encode
+ * @returns The query string, or null when the filter cannot be built
  */
 export const originalFilterQuery = ORIGINAL_OPS.query;
 /**

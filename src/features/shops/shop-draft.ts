@@ -18,6 +18,7 @@ import {
  * A draft nobody else holds: the dialog edits this, and Cancel throws it away.
  *
  * @param shops - The configured shops to copy
+ * @returns A new array of copied shops
  */
 export function draftOf(shops: Shop[]): Shop[] {
   return shops.map((shop) => ({
@@ -46,6 +47,7 @@ export interface RowIssues {
  * @param shops - Every draft shop, for duplicate and overlap checks
  * @param index - The row being validated
  * @param locale - The locale to translate the messages into
+ * @returns The row's messages, keyed by where they are shown
  */
 export function issuesOf(
   shops: Shop[],
@@ -100,6 +102,7 @@ export function issuesOf(
  * Whether a draft row has any validation message.
  *
  * @param issues - The row's messages, as returned by issuesOf
+ * @returns Whether any message on the row is non-empty
  */
 export function rowHasIssues(issues: RowIssues): boolean {
   return (
@@ -121,7 +124,11 @@ export interface DraftRow {
 /** Ids are compared and never shown; a counter is enough. */
 let rowSeq = 0;
 
-/** Allocates the next stable draft row id. */
+/**
+ * Allocates the next stable draft row id.
+ *
+ * @returns The next unique draft row id
+ */
 export function nextRowId(): string {
   rowSeq += 1;
   return "shop-" + rowSeq;
@@ -131,6 +138,7 @@ export function nextRowId(): string {
  * A draft row holding a copy of `shop`, so the list can be edited safely.
  *
  * @param shop - The shop to copy into the new row
+ * @returns A new draft row with a fresh id and a copy of the shop
  */
 export function rowOf(shop: Shop): DraftRow {
   return { id: nextRowId(), shop: draftOf([shop])[0] };

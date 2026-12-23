@@ -48,6 +48,7 @@ const PluginApi = requirePluginApi();
  * other shows.
  *
  * @param selection - The current language filter selection
+ * @returns The options to offer, including any values the selection already holds
  */
 export function visibleOptions(
   selection: MangaToolsLanguageSelection
@@ -78,6 +79,7 @@ export function visibleOptions(
  *
  * @param selection - The current language filter selection
  * @param value - The language code to look for
+ * @returns True when the value is included or excluded in the selection
  */
 export function isChosen(
   selection: MangaToolsLanguageSelection,
@@ -96,6 +98,8 @@ export function isChosen(
  * @param options - Candidate options to narrow
  * @param available - Values the filter's galleries carry, or null for no narrowing
  * @param keep - Predicate for options that must stay regardless
+ * @returns The options kept, or the original list when no narrowing applies
+ * @typeParam T - Option type with a string `value` compared against `available`
  */
 export function narrowOptions<
   T extends {
@@ -122,6 +126,7 @@ export function narrowOptions<
  *
  * @param selection - The current language filter selection
  * @param options - The options to offer
+ * @returns The options, or an empty list while a modifier is set
  */
 export function selectableOptions(
   selection: MangaToolsLanguageSelection,
@@ -135,6 +140,7 @@ export function selectableOptions(
  *
  * @param option - The option to test
  * @param query - The text the reader typed
+ * @returns True when the option's label or value contains the query
  */
 export function matchesQuery(option: MangaToolsOption, query: string): boolean {
   const needle = query.trim().toLowerCase();
@@ -149,6 +155,7 @@ export function matchesQuery(option: MangaToolsOption, query: string): boolean {
  * The flag to draw for an option, or null when flags are turned off.
  *
  * @param option - The option whose flag is wanted
+ * @returns The flag code, or null when flags are off or the option has none
  */
 export function flagOf(option: MangaToolsOption): string | null {
   return settings.showFlags ? option.flag : null;
@@ -163,6 +170,7 @@ export function flagOf(option: MangaToolsOption): string | null {
  * such a value has always got. See noLanguageMark in fields/language.tsx.
  *
  * @param option - The option whose mark is wanted
+ * @returns Either a `leading` mark or a `flag` for the row
  */
 export function languageMark(option: MangaToolsOption): {
   /** Flag code for the language, or null when there is none or flags are off */
@@ -178,6 +186,7 @@ export function languageMark(option: MangaToolsOption): {
  * The censorship icon for a value, drawn where a language row draws its flag.
  *
  * @param value - The stored censorship value
+ * @returns The censorship icon element
  */
 export function censorshipLeading(value: string): ReactElement | null {
   return <CensorshipIcon value={value} />;
@@ -198,6 +207,7 @@ export function censorshipLeading(value: string): ReactElement | null {
  * nobody can read.
  *
  * @param selection - The current translation group filter selection
+ * @returns The translation group names, including any the selection already holds
  */
 export function translationGroupOptions(
   selection: MangaToolsLanguageSelection
@@ -225,7 +235,11 @@ export function translationGroupOptions(
   return options;
 }
 
-/** The two values a presence field offers, from the synced native messages */
+/**
+ * The two values a presence field offers, from the synced native messages
+ *
+ * @returns The marked and unmarked options, labelled from the native messages
+ */
 export function presenceFilterOptions(): {
   /** Presence state the option selects */
   value: MangaToolsMangaState;
@@ -242,6 +256,7 @@ export function presenceFilterOptions(): {
  * The leading flag element for a filter row, or null when there is none.
  *
  * @param flag - The flag code to draw
+ * @returns The flag element, or null when there is no flag
  */
 export function flagElement(
   flag: string | null | undefined
@@ -255,6 +270,7 @@ export function flagElement(
  * One row of a dialog field card.
  *
  * @param props - The component props
+ * @returns The row element
  */
 export function FilterRow(props: {
   label: string;
@@ -401,6 +417,7 @@ const TAG_MARK = "data-manga-tools-language";
  * @param tag - The tag element to test
  * @param fieldName - The field's name as it appears in the tag text
  * @param mark - Data attribute holding the wording written into the tag
+ * @returns True when the tag belongs to the criterion for that field
  */
 export function isFieldTag(
   tag: Element,
@@ -479,6 +496,7 @@ export const TAGGED_FIELDS: TaggedField[] = [
  * One entry above, by the name the surfaces know the field by.
  *
  * @param name - The field name
+ * @returns The matching field entry
  */
 export function taggedField(name: string): TaggedField {
   const field = TAGGED_FIELDS.find((entry) => entry.name === name);
@@ -492,6 +510,7 @@ export function taggedField(name: string): TaggedField {
  * One entry above, by its stored field key.
  *
  * @param key - The stored custom field key
+ * @returns The matching field entry, or null when the key is not tagged
  */
 export function taggedFieldByKey(key: string): TaggedField | null {
   return TAGGED_FIELDS.find((entry) => entry.key === key) ?? null;
@@ -502,6 +521,7 @@ export function taggedFieldByKey(key: string): TaggedField | null {
  *
  * @param name - The field name
  * @param tag - The tag element to test
+ * @returns True when the tag belongs to that field's criterion
  */
 export function isTagOf(name: string, tag: Element): boolean {
   const field = taggedField(name);
@@ -518,6 +538,7 @@ export function isTagOf(name: string, tag: Element): boolean {
  *
  * @param tag - The tag element to locate
  * @param tagsOf - Returns the tags of one field in the row being searched
+ * @returns The field name, key and tag index, or null when no field matches
  */
 export function tagPosition(
   tag: Element,

@@ -42,6 +42,7 @@ function noteMissingName(name: string): void {
  * The Font Awesome definition for a stored value, or null when there is none.
  *
  * @param value - The stored slot value
+ * @returns The Font Awesome definition, or null when the value names none.
  */
 export function iconDefinition(value: string): unknown {
   const choice = parseChoice(value);
@@ -63,6 +64,7 @@ function slotClassName(className?: string): string {
  * it is showing without touching what is in force.
  *
  * @param props - The component props
+ * @returns The rendered icon, or null when the value is empty or unknown.
  */
 export function IconView(props: { value: string; className?: string }) {
   const value = props.value;
@@ -98,6 +100,7 @@ export function IconView(props: { value: string; className?: string }) {
  * layout.
  *
  * @param props - The component props
+ * @returns The rendered icon, or null when the slot is empty.
  */
 export function SlotIcon(props: { slot: IconSlot; className?: string }) {
   const value = settings.icons[props.slot];
@@ -123,6 +126,7 @@ export function SlotIcon(props: { slot: IconSlot; className?: string }) {
  * on the surfaces that draw more than one icon.
  *
  * @param props - The component props
+ * @returns The manga mark icon element.
  */
 export function MangaIcon(props: { className?: string } = {}) {
   return (
@@ -137,6 +141,7 @@ export function MangaIcon(props: { className?: string } = {}) {
  * The two states of the original text: as written, and translated.
  *
  * @param props - The component props
+ * @returns The raw or translated mark icon element.
  */
 export function SteakIcon(props: { raw: boolean }) {
   return (

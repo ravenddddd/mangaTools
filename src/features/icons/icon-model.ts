@@ -58,6 +58,7 @@ export const ICON_SUGGESTIONS: { [slot in IconSlot]: string[] } = {
  * Whether a slot's value is an uploaded SVG rather than a Font Awesome name.
  *
  * @param value - Stored icon slot value
+ * @returns Whether the value is an uploaded SVG data URI.
  */
 export function isUpload(value: string): boolean {
   return value.startsWith("data:image/");
@@ -73,6 +74,7 @@ export function isUpload(value: string): boolean {
  * is the whole of the difference between the two spellings.
  *
  * @param raw - Font Awesome name in either spelling
+ * @returns The Font Awesome export name, or "" when the input names no icon.
  */
 export function exportName(raw: string): string {
   let text = String(raw || "").trim();
@@ -94,6 +96,7 @@ export function exportName(raw: string): string {
  * accepted: the plugin draws marks, not logos.
  *
  * @param value - Stored icon slot value
+ * @returns The parsed style and name, or null for an upload, a brand or an empty name.
  */
 export function parseChoice(value: string): {
   /** Font Awesome style the name is drawn from */
@@ -123,6 +126,7 @@ export function parseChoice(value: string): {
  * mention keeps its default too; only a written `""` means "nothing".
  *
  * @param raw - Stored settings value, expected to be a JSON string
+ * @returns The icon choices, with defaults for absent or unreadable slots.
  */
 export function iconsFromJson(raw: unknown): IconChoices {
   const icons: IconChoices = { ...DEFAULT_ICONS };
@@ -150,6 +154,7 @@ export function iconsFromJson(raw: unknown): IconChoices {
  * The settings value: every slot written, so `""` survives the round trip.
  *
  * @param icons - Icon value per slot
+ * @returns The JSON string storing every slot.
  */
 export function iconsToJson(icons: IconChoices): string {
   const out: { [key: string]: string } = {};

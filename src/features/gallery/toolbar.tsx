@@ -131,6 +131,7 @@ function restoreFormFields(
  * Renders the manga toolbar for one gallery.
  *
  * @param props - The gallery's id and its current custom field values
+ * @returns The toolbar switch portaled into its host, or null until the host exists
  */
 export function GalleryToolbar(props: {
   galleryId: string;

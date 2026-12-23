@@ -65,6 +65,7 @@ interface StoredChapterRow {
  * @param raw - Stored chapters field JSON, or null when unset
  * @param pages - Gallery pages in reading order
  * @param physical - Whether pages are file occurrences rather than image ids
+ * @returns The stored chapters, or null when the field is unset or unreadable
  */
 export function readChapters(
   raw: string | null,
@@ -126,6 +127,7 @@ function stringIds(source: unknown[]): string[] {
  * The deduplicated image a page shows: its imageId, or the page id without one.
  *
  * @param page - Reader page to resolve
+ * @returns The page's image id, or its page id when it has none
  */
 export function pageImageId(page: MangaReaderPage): string {
   return page.imageId || page.id;
@@ -158,6 +160,7 @@ function firstOccurrences(
  *
  * @param chapters - Chapters whose pages hold image ids
  * @param pages - Gallery pages in reading order
+ * @returns The chapters with each page replaced by its first file occurrence
  */
 export function toFileChapters(
   chapters: MangaReaderChapter[],
@@ -177,6 +180,7 @@ export function toFileChapters(
  *
  * @param chapters - Chapters to serialize
  * @param pages - Gallery pages resolving page ids to image ids
+ * @returns The stored chapters field JSON string
  */
 export function serializeChapters(
   chapters: MangaReaderChapter[],
@@ -216,6 +220,7 @@ export function serializeChapters(
  *
  * @param rows - Stash chapter rows with an optional title and one-based image_index
  * @param pathIds - Path-ordered image ids of the gallery
+ * @returns The chapters as runs of path-ordered image ids
  */
 export function chaptersFromStash(
   rows: { title?: unknown; image_index?: unknown }[] | null | undefined,
@@ -269,6 +274,7 @@ export interface PlacedChapterList {
  *
  * @param chapters - Chapters to place
  * @param pages - Gallery pages in current order
+ * @returns The placeable chapters in input order and sorted by earliest page
  */
 export function placeChapterList(
   chapters: MangaReaderChapter[],
@@ -305,6 +311,7 @@ export function placeChapterList(
  *
  * @param chapters - Chapters to place
  * @param pages - Gallery pages in current order
+ * @returns The placeable chapters sorted by earliest page
  */
 export function placeChapters(
   chapters: MangaReaderChapter[],
@@ -329,6 +336,7 @@ function positionsIn(order: string[]): (id: string) => number {
  * @param chapters - Chapters to test
  * @param order - Page ids in screen order
  * @param pageId - Page to test
+ * @returns Whether a chapter starts at the page
  */
 export function chapterStartsAt(
   chapters: MangaReaderChapter[],
@@ -386,6 +394,7 @@ function inOrder(
  * @param order - Page ids in reading order
  * @param pageId - Page where the new chapter starts
  * @param title - Title of the new chapter
+ * @returns The updated chapters, or null when the page is unknown or already starts a chapter
  */
 export function addChapterAt(
   chapters: MangaReaderChapter[],
@@ -425,6 +434,7 @@ export function addChapterAt(
  * @param order - Page ids in reading order
  * @param startPageId - Page where the chapter currently starts
  * @param title - New chapter title
+ * @returns The updated chapters, or null when no chapter starts at the page
  */
 export function renameChapterAt(
   chapters: MangaReaderChapter[],
@@ -457,6 +467,7 @@ export function renameChapterAt(
  * @param order - Page ids in reading order
  * @param fromPageId - Page where the chapter currently starts
  * @param toPageId - Page where the chapter should start
+ * @returns The re-cut chapters, or null when the move is invalid
  */
 export function moveChapterStart(
   chapters: MangaReaderChapter[],
@@ -518,6 +529,7 @@ export function moveChapterStart(
  * @param chapters - Existing chapters
  * @param order - Page ids in reading order
  * @param pageId - Page where the chapter starts
+ * @returns The remaining chapters, or null when no chapter starts at the page
  */
 export function removeChapterStartingAt(
   chapters: MangaReaderChapter[],
@@ -609,6 +621,7 @@ export interface ParsedChapterLine {
  * unwrapping are dropped.
  *
  * @param text - Pasted chapter list text, one title per line
+ * @returns The parsed titles with their raw line indices
  */
 export function parseChapterLines(text: string): ParsedChapterLine[] {
   const out: ParsedChapterLine[] = [];
@@ -639,6 +652,7 @@ export function parseChapterLines(text: string): ParsedChapterLine[] {
  * bracket wrappers removed.
  *
  * @param text - Pasted chapter list text, one title per line
+ * @returns The chapter titles, one per non-empty line
  */
 export function parseChapterList(text: string): string[] {
   return parseChapterLines(text).map((row) => row.title);
@@ -651,6 +665,7 @@ export function parseChapterList(text: string): string[] {
  * @param chapters - Existing chapters
  * @param order - Page ids in reading order
  * @param entries - Page and title for each chapter to add
+ * @returns The updated chapters, or null when any entry is invalid
  */
 export function addChaptersAt(
   chapters: MangaReaderChapter[],
@@ -678,6 +693,7 @@ export function addChaptersAt(
  *
  * @param placed - Placed chapters to search
  * @param pageId - Page to look up
+ * @returns The chapter listing the page, or null when none does
  */
 export function chapterAt(
   placed: MangaReaderPlacedChapter[],

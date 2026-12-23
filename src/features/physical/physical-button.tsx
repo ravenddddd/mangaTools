@@ -166,6 +166,7 @@ function titleFor(pressed: boolean, repeats: number): string {
  * The button itself, mounted into the Images tab's toolbar.
  *
  * @param props - The current filter and files, whether to show, and retry hook
+ * @returns The portalled button, or null while hidden or when the toolbar host is absent.
  */
 export function PhysicalPagesButton(props: {
   filter?: MangaToolsPhysicalFilter | null;

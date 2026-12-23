@@ -18,6 +18,7 @@ import { Tip } from "@/ui/tip";
  * where the order means nothing.
  *
  * @param props - Field configuration, values, errors and change callbacks
+ * @returns The rendered string list element
  */
 export function ListInput(props: {
   /** Prefix for each row's id — one control per row, so one id per row */

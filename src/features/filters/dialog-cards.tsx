@@ -293,6 +293,7 @@ function sameElements(
  * and card state have one owner.
  *
  * @param props - The Stash filter model the cards edit.
+ * @returns The portals for the dialog, or null when it is closed
  */
 export function DialogFilterCards(props: { filter: MangaToolsFilterModel }) {
   useLocale();

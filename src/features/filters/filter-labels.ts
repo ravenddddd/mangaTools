@@ -151,6 +151,7 @@ function modifierWord(modifier: string): string | null {
  * The label for a valued field's (Any)/(None) modifier.
  *
  * @param modifier - Which modifier label to return.
+ * @returns The localised (Any)/(None) label
  */
 export function modifierValueLabel(modifier: "any" | "none"): string {
   if (modifier === "any") return t("native.criterion_modifier_values.any");
@@ -223,6 +224,7 @@ function presenceConditionLabel(
  * that would say something else.
  *
  * @param condition - The custom-field condition to label.
+ * @returns The localised tag sentence, or null when the condition is not one this plugin words
  */
 export function conditionLabel(
   condition: MangaToolsCustomFieldCondition
@@ -254,6 +256,7 @@ export function conditionLabel(
  *
  * @param filter - The Stash filter model to read the conditions from.
  * @param fieldKey - The stored key of the field whose tags are worded.
+ * @returns The tag labels for the field in Stash's order, or null when it has none or one has no wording
  */
 export function fieldTagLabels(
   filter: MangaToolsFilterModel,
@@ -274,17 +277,29 @@ export function fieldTagLabels(
   return labels.length ? labels : null;
 }
 
-/** The language field's label */
+/**
+ * The language field's label
+ *
+ * @returns Stash's localised label for the language field
+ */
 export function fieldLabel(): string {
   return t("mangaTools.fields.language");
 }
 
-/** The censorship field's label */
+/**
+ * The censorship field's label
+ *
+ * @returns The localised label for the censorship field
+ */
 export function censorshipHeading(): string {
   return t("mangaTools.fields.censorship");
 }
 
-/** The translation group's label */
+/**
+ * The translation group's label
+ *
+ * @returns The localised label for the translation group field
+ */
 export function translationGroupHeading(): string {
   return t("mangaTools.fields.translationGroup");
 }
@@ -297,6 +312,8 @@ export function translationGroupHeading(): string {
  * the *thing being asked about* (the original text) and the values are its two
  * answers, which is the shape the censorship tag already has: the state's name
  * under the field's name.
+ *
+ * @returns The localised label for the raw field's criterion
  */
 export function originalHeading(): string {
   return t("mangaTools.fields.original");

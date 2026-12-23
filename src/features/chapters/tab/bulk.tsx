@@ -28,6 +28,7 @@ interface BulkRow {
  * validity, the Create count and its disabled state come from the rows on render.
  *
  * @param props - Gallery whose chapters are being created
+ * @returns The bulk editor form
  */
 export function BulkEditor(props: { gallery: ChaptersInHand }) {
   const { gallery } = props;

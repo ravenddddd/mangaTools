@@ -24,6 +24,7 @@ export type ChaptersAnswer = Pick<
  * Stash's rows translated against the canonical page identity in hand.
  *
  * @param answer - The gallery fields, Stash chapters and page identities to read from
+ * @returns The gallery's chapters for the reader
  */
 export function chaptersOf(answer: ChaptersAnswer): MangaReaderChapter[] {
   const own = readChapters(

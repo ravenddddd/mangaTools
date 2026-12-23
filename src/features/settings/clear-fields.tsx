@@ -46,6 +46,7 @@ export const CLEARABLE_FIELDS = [
  *
  * @param fields - The field keys chosen to clear
  * @param dryRun - Whether to count only, without removing anything
+ * @returns The task's arguments (`mode`, `fields` and `dryRun`) as strings
  */
 export function clearTaskArgs(
   fields: string[],
@@ -84,6 +85,7 @@ export interface ClearFieldTotals {
  *
  * @param totals - The scanned gallery ids per field
  * @param fields - The chosen field keys to count over
+ * @returns The number of distinct galleries carrying at least one chosen field
  */
 export function clearFieldsTotal(
   totals: ClearFieldTotals,
@@ -100,6 +102,8 @@ export function clearFieldsTotal(
  * One aliased query per field for the galleries carrying it. Ids, rather than
  * `count`, are needed to compute the union across fields; `NOT_NULL` matches the
  * task's own discovery filter.
+ *
+ * @returns The GraphQL query text with one aliased field per clearable field
  */
 export function scanQuery(): string {
   const parts = CLEARABLE_FIELDS.map(
@@ -115,6 +119,7 @@ export function scanQuery(): string {
  * Gallery ids per field; a missing field is empty.
  *
  * @param data - The GraphQL data returned by scanQuery
+ * @returns The gallery ids grouped by field key
  */
 export function scanFrom(data: unknown): ClearFieldTotals {
   const answer = (data || {}) as Record<
@@ -176,7 +181,11 @@ function SwitchRow(props: {
   );
 }
 
-/** Settings row for clearing the plugin's fields. */
+/**
+ * Settings row for clearing the plugin's fields.
+ *
+ * @returns The settings row, with its dialog while open
+ */
 export function ClearFieldsSetting() {
   useLocale();
 

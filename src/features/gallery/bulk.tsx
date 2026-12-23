@@ -88,6 +88,8 @@ const isRemoveOption = (option: { remove?: boolean } | null): boolean =>
  * The values are deliberately **not** applied as they are picked: they are
  * merged into the dialog's own bulk update when Apply is pressed, so Cancel
  * discards them exactly like every other field in that dialog.
+ *
+ * @returns The portalled rows, or null when there is no gallery context or host
  */
 export function BulkFieldsRow() {
   useGlobalVersion();

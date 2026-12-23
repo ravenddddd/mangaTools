@@ -176,7 +176,11 @@ export const BUILTIN_SHOPS: Shop[] = [
   },
 ];
 
-/** A fresh copy of the presets — the list may be edited, the presets may not. */
+/**
+ * A fresh copy of the presets — the list may be edited, the presets may not.
+ *
+ * @returns Deep copies of the built-in shops
+ */
 export function builtinShops(): Shop[] {
   return BUILTIN_SHOPS.map((shop) => ({
     name: shop.name,
@@ -418,6 +422,7 @@ export function shopsToJson(shops: Shop[]): string {
  * @param target - Index of the item it is dropped beside
  * @param after - True to drop it after the target, false before
  * @returns A reordered copy of the list
+ * @typeParam T - Type of the items in the list
  */
 export function moveItem<T>(
   items: T[],

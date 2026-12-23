@@ -35,6 +35,7 @@ const FoldContext = React.createContext<FoldContextValue | null>(null);
  * switches, so remembered choices must survive until the page unmounts.
  *
  * @param props - The component props, with the rows to wrap
+ * @returns The fold-state provider element
  */
 export function SettingFoldProvider(props: { children: ReactNode }) {
   const [opened, setOpenedState] = React.useState(() => new Set<string>());
@@ -69,6 +70,7 @@ export function SettingFoldProvider(props: { children: ReactNode }) {
  * A muted note under a setting's description; its icon is decorative.
  *
  * @param props - The note's content
+ * @returns The muted note element
  */
 export function SettingNote(props: { children: ReactNode }) {
   return (
@@ -153,6 +155,7 @@ function FoldRows(props: { fold: Fold; open: boolean; children?: ReactNode }) {
  * One on/off setting, in Stash's `.setting` row layout.
  *
  * @param props - The switch row's id, text, value, change handler and optional extras
+ * @returns The switch row element
  */
 export function BooleanSetting(props: {
   id: string;
@@ -208,6 +211,7 @@ export function BooleanSetting(props: {
  * rows start folded and the caret toggles them.
  *
  * @param props - The group's id, heading and folded rows
+ * @returns The foldable group element
  */
 export function SettingGroup(props: {
   id: string;
@@ -239,6 +243,7 @@ export function SettingGroup(props: {
  * matching the controls on Stash's own settings page.
  *
  * @param props - The select row's id, text, value, options and change handler
+ * @returns The select row element
  */
 export function SelectSetting(props: {
   id: string;
@@ -281,6 +286,7 @@ export function SelectSetting(props: {
  * One multi-choice setting over Stash's react-select.
  *
  * @param props - The multi-select row's text, value, options and change handler
+ * @returns The multi-select row element
  */
 export function MultiSelectSetting(props: {
   inputId?: string;
@@ -289,6 +295,11 @@ export function MultiSelectSetting(props: {
   placeholder: string;
   value: MangaToolsOption[];
   options: MangaToolsOption[];
+  /**
+   * Formats one option's label for display.
+   *
+   * @returns The node shown for the option
+   */
   formatOptionLabel?: (option: MangaToolsOption) => ReactNode;
   onChange: (selected: MangaToolsOption[] | null) => void;
 }) {
@@ -327,6 +338,7 @@ export function MultiSelectSetting(props: {
  * with the switch row.
  *
  * @param props - The switch row's id, text, value, change handler and folded children
+ * @returns The switch row element with its foldable rows
  */
 export function SettingSwitch(props: {
   id: string;
@@ -376,6 +388,7 @@ export function SettingSwitch(props: {
  * Stash's settings sections. `.mk-settings-page` styles it in `settings.css`.
  *
  * @param props - The section's heading and rows
+ * @returns The settings section element
  */
 export function SettingSection(props: {
   heading: string;

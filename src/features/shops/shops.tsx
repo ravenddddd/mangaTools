@@ -68,6 +68,7 @@ function patternsFor(shop: Shop): RegExp[] {
 /** The shop a link belongs to, and its code, or null for any other link.
  *
  * @param raw - The link URL to match.
+ * @returns The matched shop link, or null for any other link
  */
 export function shopOf(raw: string): ShopLink | null {
   let url: URL;
@@ -101,6 +102,7 @@ export function shopOf(raw: string): ShopLink | null {
 /** The recognised links among a gallery's `urls`, in their own order.
  *
  * @param urls - The gallery's raw link URLs.
+ * @returns The recognised shop links, deduplicated in their own order
  */
 export function shopsIn(urls: string[]): ShopLink[] {
   const out: ShopLink[] = [];
@@ -158,6 +160,7 @@ export interface ShopLetter {
 /** Derives the initial-letter fallback icon for a shop.
  *
  * @param shop - The shop whose fallback icon is derived.
+ * @returns The letter and colour, or null when the shop has an icon or no name
  */
 export function shopLetter(shop: Shop): ShopLetter | null {
   if (shopIconUrl(shop)) return null;
@@ -181,6 +184,7 @@ export function shopLetter(shop: Shop): ShopLetter | null {
  * it. One block in the editor, the link-row heads and the badges.
  *
  * @param props - The component props, carrying the shop and optional alt text.
+ * @returns The shop icon element, or null when neither icon nor letter is available
  */
 export function ShopIcon(props: { shop: Shop; alt?: string }) {
   const src = shopIconUrl(props.shop);
@@ -218,6 +222,7 @@ export function ShopIcon(props: { shop: Shop; alt?: string }) {
  * needs to find the work there. The name lives in the `title`.
  *
  * @param props - The component props, carrying the recognised shop links.
+ * @returns The badges element
  */
 export function ShopBadges(props: { links: ShopLink[] }) {
   return (

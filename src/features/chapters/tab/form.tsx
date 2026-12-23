@@ -30,6 +30,7 @@ import {
  * local state survives validation and failed writes while the form stays mounted.
  *
  * @param props - The gallery in hand, the form state, and the validation error key
+ * @returns The chapter form element.
  */
 export function ChapterForm(props: {
   gallery: ChaptersInHand;

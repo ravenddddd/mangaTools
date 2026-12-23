@@ -48,7 +48,11 @@ const LOCALE_CHOICES = LOCALES.map((code) => ({
   label: localeName(code),
 }));
 
-/** Renders the plugin's settings page. */
+/**
+ * Renders the plugin's settings page.
+ *
+ * @returns The settings page, or null until the stored settings have loaded.
+ */
 export function MangaToolsSettings() {
   useGlobalVersion();
   const locale = useLocale();

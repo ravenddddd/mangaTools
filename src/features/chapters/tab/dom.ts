@@ -11,7 +11,11 @@ export const BULK_ID = "manga-reader-chapters-bulk";
 /** Marks the host of the bulk entry root between Stash's button and the panel */
 export const BULK_HOST = "data-manga-reader-bulk-host";
 
-/** Stash's chapters panel: a `.container` preceded by its Create button. */
+/**
+ * Stash's chapters panel: a `.container` preceded by its Create button.
+ *
+ * @returns Stash's chapters panel element, or null when it is not on the page
+ */
 export function findPanel(): HTMLElement | null {
   const panels = document.querySelectorAll(".container");
   for (let i = 0; i < panels.length; i++) {
@@ -29,6 +33,7 @@ export const PANE_ATTRIBUTES = ["class", "aria-hidden", "hidden"];
  * The Bootstrap tab pane holding a panel, when it is inside one.
  *
  * @param panel - Stash's chapters panel element
+ * @returns The enclosing Bootstrap tab pane, or null when the panel is not inside one
  */
 export function paneOf(panel: HTMLElement): Element | null {
   return panel.closest(".tab-pane");
@@ -38,6 +43,7 @@ export function paneOf(panel: HTMLElement): Element | null {
  * Whether the panel is on screen, not inside an inactive Bootstrap tab pane.
  *
  * @param panel - Stash's chapters panel element
+ * @returns True when the panel is on screen
  */
 export function panelShown(panel: HTMLElement): boolean {
   const pane = paneOf(panel);
@@ -53,6 +59,7 @@ export function panelShown(panel: HTMLElement): boolean {
  * Stash's Create button before a panel, stepping over this plugin's bulk button.
  *
  * @param panel - Stash's chapters panel element
+ * @returns The preceding element, skipping this plugin's bulk host, or null
  */
 export function stashButtonBefore(panel: HTMLElement): Element | null {
   let at = panel.previousElementSibling;
@@ -78,6 +85,7 @@ export function placeBulkHost(owner: HTMLElement, host: HTMLElement): void {
  * Whether a node is Stash's Create button (tag/class check for the test DOM stub).
  *
  * @param node - Element to test
+ * @returns True when the node is Stash's Create button
  */
 export function isStashButton(node: Element | null): node is HTMLElement {
   return !!node && node.tagName === "BUTTON" && node.classList.contains("btn");
@@ -88,6 +96,7 @@ export function isStashButton(node: Element | null): node is HTMLElement {
  *
  * @param value - Typed page number
  * @param gallery - Gallery whose page count bounds the number
+ * @returns The zero-based page index, or -1 when the value is not a valid page number
  */
 export function pageIndexAt(value: string, gallery: ChaptersInHand): number {
   const n = Number(value);

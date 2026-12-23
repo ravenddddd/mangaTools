@@ -30,9 +30,15 @@ import type { RowIssues } from "./shop-draft";
  * finite and fixed, and a row that disappears would say nothing about why.
  *
  * @param props - The component props, with the add and eligibility callbacks.
+ * @returns The add menu element, or null when Stash's popover is unavailable
  */
 export function AddShopMenu(props: {
   onAdd: (shop: Shop) => void;
+  /**
+   * Whether a preset may be added to the list.
+   *
+   * @returns True when the preset does not clash with an existing shop
+   */
   canAdd: (preset: Shop) => boolean;
 }) {
   useLocale();
@@ -121,11 +127,19 @@ const ICON_ERROR_KEY: { [failure in IconFailure]: string } = {
 /** The expanded form of one shop, in Stash's own form layout.
  *
  * @param props - The component props, with the shop, issues and change handlers.
+ * @returns The shop form element
  */
 export function ShopForm(props: {
   shop: Shop;
   issues: RowIssues;
-  onChange: (change: (shop: Shop) => Shop) => void;
+  onChange: (
+    /**
+     * Applies an edit to the shop being edited.
+     *
+     * @returns The shop with the change applied
+     */
+    change: (shop: Shop) => Shop
+  ) => void;
   onIconPending?: (pending: boolean) => void;
 }) {
   useLocale();

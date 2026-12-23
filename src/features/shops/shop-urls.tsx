@@ -178,6 +178,7 @@ export function decorateShopUrls(form: Element, sync = true): void {
  *
  * @param form - The form to watch for changes.
  * @param run - Called whenever the form's link rows may have changed.
+ * @returns A function that stops watching the form
  */
 export function watchShopUrls(form: Element, run: () => void): () => void {
   const observer =
@@ -200,6 +201,8 @@ export function watchShopUrls(form: Element, run: () => void): () => void {
  * manga** — that component is Stash's shared one, and every entity's edit form
  * renders it, so the gate is at the mount (see the patch). Whether anything is
  * drawn at all is the shop setting's.
+ *
+ * @returns The hidden span that mounts the decorator in its enclosing form
  */
 export function ShopUrlHeads() {
   const ref = React.useRef<HTMLSpanElement | null>(null);

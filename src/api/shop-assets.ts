@@ -72,6 +72,7 @@ export function shopIconPaths(shops: Shop[]): Set<string> {
  * Asks the backend to remove unreferenced uploaded shop icons.
  *
  * @param shops - Shop list in force; its asset paths are kept
+ * @returns Resolves when the backend has finished pruning.
  */
 export async function pruneShopIcons(shops: Shop[]): Promise<void> {
   await runPluginOp({

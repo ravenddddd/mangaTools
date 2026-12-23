@@ -41,6 +41,8 @@ export const LANGUAGE_TYPE = "language";
  * type of their own so they cannot collide with anything Stash or another plugin
  * registers; none of these types ever reaches the URL — the conditions are still
  * stored in the one custom-fields criterion (see registerDialogCriterionOptions).
+ *
+ * @returns The criterion type for a field name
  */
 export const FIELD_CARD_TYPES: { [name: string]: string } = {
   manga: "mangaTools_manga",
@@ -63,12 +65,17 @@ const FILTER_FIELD_KEYS = new Set([
  * Whether a key names one of the plugin's filterable fields.
  *
  * @param key - The stored field key to test.
+ * @returns True when the key is one of the plugin's filterable fields
  */
 export function isFilterFieldKey(key: string): boolean {
   return FILTER_FIELD_KEYS.has(key);
 }
 
-/** A fresh empty selection; callers may mutate the one they receive. */
+/**
+ * A fresh empty selection; callers may mutate the one they receive.
+ *
+ * @returns A new selection with no modifier and no values
+ */
 export function emptySelection(): MangaToolsLanguageSelection {
   return { modifier: "", included: [], excluded: [] };
 }
@@ -78,6 +85,7 @@ export function emptySelection(): MangaToolsLanguageSelection {
  *
  * @param filter - The Stash filter model to search.
  * @param type - The criterion option type to find.
+ * @returns The matching criterion option, or null when none is registered
  */
 export function findCriterionOption(
   filter: MangaToolsFilterModel,
@@ -101,6 +109,7 @@ export function findCriterionOption(
  * reachable from a plugin.
  *
  * @param filter - The Stash filter model to search.
+ * @returns The custom-fields or language criterion, or null when absent
  */
 export function customFieldsCriterion(
   filter: MangaToolsFilterModel
@@ -124,6 +133,7 @@ export function customFieldsCriterion(
  *
  * @param key - The canonical stored field key to test against.
  * @param condition - The condition to test.
+ * @returns True when the condition targets the field stored under `key`
  */
 export function isConditionOf(
   key: string,
@@ -136,6 +146,7 @@ export function isConditionOf(
  * The values of a condition, as codes
  *
  * @param condition - The condition whose values are read.
+ * @returns The condition's values as strings
  */
 export function conditionValues(
   condition: MangaToolsCustomFieldCondition

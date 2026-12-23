@@ -98,9 +98,15 @@ function hostIn(
  * @returns The host and mark mount points keyed by card type
  */
 export function dialogMounts(dialog: Element): {
-  /** Open card body mount points, by card type */
+  /**
+   * Open card body mount points, by card type
+   * @returns The mount point for the card type
+   */
   hosts: { [type: string]: Element };
-  /** Card title mark mount points, by card type */
+  /**
+   * Card title mark mount points, by card type
+   * @returns The mount point for the card type
+   */
   marks: { [type: string]: Element };
 } {
   const hosts: { [type: string]: Element } = {};
@@ -297,6 +303,7 @@ export function clickedTagRemove(target: Element | null): boolean {
  * appears while the dialog is open, with the card right beside it.
  *
  * @param props - The tag's label and its remove callback
+ * @returns The tag element
  */
 export function EmptyTag(props: { label: string; onRemove: () => void }) {
   const Solid = PluginApi.libraries.FontAwesomeSolid || {};
@@ -336,6 +343,8 @@ export function EmptyTag(props: { label: string; onRemove: () => void }) {
  *
  * The dialog is asked first because the others cannot exist without it, which
  * keeps the common case — no dialog open — to a single query on every mutation.
+ *
+ * @returns A string that changes whenever there is something to draw or take away
  */
 export function dialogDomState(): string {
   const dialog = document.querySelector(".edit-filter-dialog");

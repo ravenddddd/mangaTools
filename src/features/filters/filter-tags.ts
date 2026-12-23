@@ -102,6 +102,7 @@ export function relabelAllListTags(filter: MangaToolsFilterModel): void {
  * of which sidebar sections are shown. Hidden fields still have tags and cards.
  *
  * @param props - The component props, carrying the applied filter model.
+ * @returns Always null; the component renders nothing.
  */
 export function FilterRepairs(props: { filter: MangaToolsFilterModel }) {
   React.useLayoutEffect(() => {
@@ -126,6 +127,7 @@ export function FilterRepairs(props: { filter: MangaToolsFilterModel }) {
  * alone: Stash there already removes by index.
  *
  * @param props - The component props, carrying the applied filter model.
+ * @returns Always null; the component renders nothing.
  */
 export function ListTagRemoval(props: { filter: MangaToolsFilterModel }) {
   const history = PluginApi.libraries.ReactRouterDOM.useHistory();

@@ -19,6 +19,7 @@ import { CENSORSHIP_VALUES, normalizeCensorship } from "@/core/censorship";
  * The state's slot icon, or nothing for an unrecognised value.
  *
  * @param props - The component props
+ * @returns The slot icon, or null for an unrecognised value.
  */
 export function CensorshipIcon(props: { value: string }) {
   const value = normalizeCensorship(props.value);
@@ -31,6 +32,7 @@ export function CensorshipIcon(props: { value: string }) {
  * The plugin's own word for a state, for a tooltip or a label.
  *
  * @param value - The stored censorship value
+ * @returns The localised label, or the unset label.
  */
 export const censorshipLabel = (value: string): string => {
   const normalized = normalizeCensorship(value);
@@ -41,7 +43,11 @@ export const censorshipLabel = (value: string): string => {
   return t("mangaTools.fields.censorship.unset");
 };
 
-/** The selector's two options, shared by every surface that offers the field. */
+/**
+ * The selector's two options, shared by every surface that offers the field.
+ *
+ * @returns The two censorship options.
+ */
 export function censorshipOptions(): MangaToolsOption[] {
   return CENSORSHIP_VALUES.map((value) => ({
     value,
@@ -54,6 +60,7 @@ export function censorshipOptions(): MangaToolsOption[] {
  * A censorship dropdown option: slot icon then localised name.
  *
  * @param option - The option to render
+ * @returns The formatted option element.
  */
 export function formatCensorshipOption(option: {
   value: string;

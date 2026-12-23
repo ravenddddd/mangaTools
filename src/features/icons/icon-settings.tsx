@@ -234,6 +234,7 @@ function IconLine(props: {
  * The dialog itself: three blocks, five rows, save on the footer.
  *
  * @param props - The close and save callbacks for the dialog.
+ * @returns The icons modal, or null when Bootstrap's Modal is unavailable.
  */
 export function IconsDialog(props: {
   onClose: () => void;
@@ -348,6 +349,7 @@ export function IconsDialog(props: {
  * The settings row that opens the dialog.
  *
  * @param props - The callback that persists settings changes.
+ * @returns The settings row, with the dialog while it is open.
  */
 export function IconsSetting(props: {
   persist: (patch: SettingsPatch) => void;

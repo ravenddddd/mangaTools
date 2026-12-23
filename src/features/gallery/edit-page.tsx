@@ -110,6 +110,7 @@ let originalGroupTaken: { galleryId: string; group: string } | null = null;
  * readNativeFieldClasses for how the column widths are matched.
  *
  * @param props - Current custom-field values and the change handler
+ * @returns The portal drawing the block into its host, or null when no fields show
  */
 export function MangaFieldBlock(props: {
   values?: CustomFieldsMap;

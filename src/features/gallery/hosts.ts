@@ -48,6 +48,8 @@ let detailHost: HTMLElement | null = null;
 /**
  * Finds (creating if needed) the mount point at the end of `.gallery-details`,
  * after "photographer" and before "details".
+ *
+ * @returns The mount point, or null when the details panel is absent.
  */
 export function ensureDetailHost(): HTMLElement | null {
   const panel = document.querySelector(".gallery-details");
@@ -81,6 +83,8 @@ let toolbarHost: HTMLElement | null = null;
 /**
  * Finds the toolbar mount point directly after Stash's organized button.
  * Scoped to `.gallery-toolbar` so the bulk dialog's button cannot be matched.
+ *
+ * @returns The mount point, or null when the toolbar button is absent.
  */
 export function ensureToolbarHost(): HTMLElement | null {
   if (toolbarHost && !toolbarHost.isConnected) toolbarHost = null;
@@ -119,6 +123,8 @@ const FIELD_HOST_CLASS = "manga-tools-field-host";
  * The scrape dialog also has a `data-field="studio"` row, so a document-wide
  * query can match it. The rating row identifies a bulk dialog and leads
  * (`closest`) to that dialog's form; without it nothing is drawn.
+ *
+ * @returns The studio row inside the bulk dialog, or null when there is none.
  */
 export function bulkAnchor(): Element | null {
   const form = document.querySelector(BULK_DIALOG_MARK)?.closest("form");
@@ -132,6 +138,8 @@ export function bulkAnchor(): Element | null {
  * that cannot be found means "there is no dialog here" (an ordinary page) as well
  * as "there is a dialog and I cannot place the rows in it" (a bug). Only the second
  * is worth a line, and this is what tells them apart.
+ *
+ * @returns Whether the bulk dialog's rating row is on the page.
  */
 export function bulkDialogUp(): boolean {
   return !!document.querySelector(BULK_DIALOG_MARK);
@@ -179,12 +187,20 @@ function ensureHostAfter(
   return host;
 }
 
-/** The gallery edit panel's mount point */
+/**
+ * The gallery edit panel's mount point
+ *
+ * @returns The mount point, or null when the edit anchor is absent.
+ */
 export function ensureFieldHost(): HTMLElement | null {
   return ensureHostAfter(document.querySelector(EDIT_ANCHOR), "edit");
 }
 
-/** The bulk edit dialog's mount point (see BulkFieldsRow) */
+/**
+ * The bulk edit dialog's mount point (see BulkFieldsRow)
+ *
+ * @returns The mount point, or null when the bulk anchor is absent.
+ */
 export function ensureBulkFieldHost(): HTMLElement | null {
   return ensureHostAfter(bulkAnchor(), "bulk");
 }

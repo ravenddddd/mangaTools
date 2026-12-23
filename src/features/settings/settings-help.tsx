@@ -20,6 +20,7 @@ export type HelpExample = "badge" | "mark";
  * (`zh-Hans`, `ja`), so try prefixes and map `zh` by region.
  *
  * @param uiLocale - Stash's UI locale
+ * @returns The matching canonical language code, or "" when none is found.
  */
 export function sampleLanguageCode(uiLocale: string): string {
   const parts = String(uiLocale || "").split(/[-_]/);
@@ -78,6 +79,7 @@ function loadGridCard(): Promise<void> {
  * lightweight card until the lazy Galleries chunk loads.
  *
  * @param props - The component props
+ * @returns The sample gallery card element.
  */
 export function HelpExampleCard(props: { highlight: HelpExample }) {
   const intl = useIntl();
@@ -203,6 +205,7 @@ const HOVER_DELAY = 200;
  * panel; the example itself is `aria-hidden`.
  *
  * @param props - The component props
+ * @returns The help button element.
  */
 export function HelpIcon(props: { text: string; example: HelpExample }) {
   const api = requirePluginApi();

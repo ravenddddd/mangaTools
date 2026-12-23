@@ -32,6 +32,7 @@ import { describe } from "@/core/languages";
 /** Reads the in-memory store only; issues no requests.
  *
  * @param props - The component props, carrying the gallery id.
+ * @returns The language badge, or null when the gallery has no recognised language.
  */
 export function LanguageBadge(props: { galleryId: string }) {
   const locale = useI18nLocale();
@@ -118,6 +119,7 @@ function injectMark(node: ReactNode, mark: ReactElement): ReactNode | null {
  *
  * @param result - The card's rendered result to append the mark to.
  * @param galleryId - The id of the gallery the card shows.
+ * @returns The card result with the mark added.
  */
 export function withMangaPopoverMark(
   result: ReactNode,

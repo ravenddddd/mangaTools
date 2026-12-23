@@ -130,6 +130,7 @@ watchImageLists(forgetPhysicalGrids);
  * Runs `fn` whenever the file lists are forgotten; returns the way to stop.
  *
  * @param fn - Listener called after every invalidation.
+ * @returns A function that stops listening.
  */
 export function watchPhysicalGrids(fn: () => void): () => void {
   listeners.add(fn);
@@ -159,6 +160,7 @@ const GRID_CACHE_LIMIT = 8;
  * @param galleryId - The gallery the grid belongs to.
  * @param grid - The grid value to cache.
  * @param limit - Maximum number of entries kept in the map.
+ * @typeParam T - Type of the cached grid values.
  */
 export function rememberPhysicalGrid<T>(
   into: Map<string, T>,
@@ -327,6 +329,7 @@ function useImageCards(
  * @param imagePages - Stash's own deduplicated page count.
  * @param userPerPage - The page size chosen for the reader.
  * @param fileCount - The number of physical files in the gallery.
+ * @returns The planned page count and the per-page file size.
  */
 export function physicalPagePlan(
   imagePages: number,
@@ -350,6 +353,7 @@ export function physicalPagePlan(
  * @param totalItems - Stash's deduplicated item total.
  * @param itemsPerPage - Stash's page size.
  * @param fileCount - The number of physical files in the gallery.
+ * @returns The item total that yields the physical plan's page count.
  */
 export function physicalPaginationTotal(
   totalItems: number,
@@ -376,6 +380,7 @@ export function physicalPaginationTotal(
  * @param perPage - Files held by each page except the last.
  * @param total - The total number of physical files.
  * @param pages - The total number of pages in the plan.
+ * @returns The one-based first and last file numbers shown on the page.
  */
 export function physicalIndexRange(
   page: number,
@@ -408,6 +413,7 @@ export function physicalIndexRange(
  * @param perPage - Files held by each page except the last.
  * @param total - The total number of physical files.
  * @param pages - The total number of pages in the plan.
+ * @returns The formatted "N-M of T" line.
  */
 export function physicalIndexText(
   intl: MangaToolsIntl,
@@ -476,6 +482,7 @@ function writeIndexText(span: Element, text: string): void {
  * back to.
  *
  * @param text - The physical "N-M of T" line to write.
+ * @returns true when there was a line to write.
  */
 export function rewritePhysicalIndex(text: string): boolean {
   const span = document.querySelector(INDEX_SELECTOR);
@@ -504,6 +511,8 @@ export function rewritePhysicalIndex(text: string): boolean {
  *
  * Only if the line still says what this module wrote: React may already have
  * rewritten it with fresh numbers, and those are the ones to keep.
+ *
+ * @returns true when Stash's text was restored.
  */
 export function restorePhysicalIndex(): boolean {
   const span = document.querySelector(INDEX_SELECTOR);
@@ -716,6 +725,7 @@ function physicalPageImageIds(
  * @param props - The props Stash handed the `ImageList` component.
  * @param grid - The gallery's physical file list.
  * @param cards - Card metadata keyed by image id for the current page.
+ * @returns The physical page data, or null when Stash's list should stand.
  */
 export function expandPhysicalPage(
   props: ImageListProps,

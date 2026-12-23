@@ -12,6 +12,7 @@ import { Button, Icon, solidGlyph } from "@/native/stash";
  * Renders the collapsible header shared by manga panels.
  *
  * @param props - Header props carrying the open state and toggle handler
+ * @returns The header element.
  */
 export function MangaPanelHeader(props: {
   open: boolean;

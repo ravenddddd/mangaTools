@@ -152,7 +152,11 @@ export function publishSidebarFilter(
   sidebarFilter = filter;
 }
 
-/** The filter the sections are built from, or null before the list has rendered */
+/**
+ * The filter the sections are built from, or null before the list has rendered
+ *
+ * @returns The current filter model, or null before the list renders.
+ */
 export function currentSidebarFilter(): MangaToolsFilterModel | null {
   return sidebarFilter;
 }
@@ -591,6 +595,7 @@ const VALUED_SECTIONS: { [name: string]: Omit<ValuedSectionProps, "filter"> } =
  * is the route in (see applyLanguage).
  *
  * @param props - Section props carrying the filter model
+ * @returns The language filter section.
  */
 export function SidebarLanguageFilter(props: {
   filter: MangaToolsFilterModel;
@@ -609,6 +614,7 @@ export function SidebarLanguageFilter(props: {
  * a flag. See censorshipOptions and censorshipLeading.
  *
  * @param props - Section props carrying the filter model
+ * @returns The censorship filter section.
  */
 export function SidebarCensorshipFilter(props: {
   filter: MangaToolsFilterModel;
@@ -746,6 +752,7 @@ const PRESENCE_SECTIONS: {
  * is NOT_NULL and "unmarked" is IS_NULL.
  *
  * @param props - Section props carrying the filter model
+ * @returns The manga filter section.
  */
 export function SidebarMangaFilter(props: { filter: MangaToolsFilterModel }) {
   return usePresenceSection({
@@ -764,6 +771,7 @@ export function SidebarMangaFilter(props: { filter: MangaToolsFilterModel }) {
  * stay Stash's own two, as the shell says.
  *
  * @param props - Section props carrying the filter model
+ * @returns The original filter section.
  */
 export function SidebarOriginalFilter(props: {
   filter: MangaToolsFilterModel;
@@ -783,6 +791,7 @@ export function SidebarOriginalFilter(props: {
  * its row regardless — see translationGroupOptions.
  *
  * @param props - Section props carrying the filter model
+ * @returns The translation group filter section.
  */
 export function SidebarTranslationGroupFilter(props: {
   filter: MangaToolsFilterModel;

@@ -61,18 +61,21 @@ export type ValuedField = {
    * Reads this field's selection from the filter model.
    *
    * @param filter - The Stash filter model to read.
+   * @returns This field's selection from the filter model.
    */
   read: (filter: MangaToolsFilterModel) => MangaToolsLanguageSelection;
   /**
    * Options offered for this field's selection.
    *
    * @param selection - The current selection for the field.
+   * @returns The options to offer for the selection.
    */
   options: (selection: MangaToolsLanguageSelection) => MangaToolsOption[];
   /**
    * The mark before a row's label, or nothing for fields without one
    *
    * @param option - The option whose row is being drawn.
+   * @returns The flag code or leading element for the row, if any.
    */
   rowMark: (option: MangaToolsOption) => {
     /** Flag code drawn before the label, if any */
@@ -96,6 +99,7 @@ export type PresenceField = {
    * Reads this field's presence state from the filter model.
    *
    * @param filter - The Stash filter model to read.
+   * @returns This field's presence state from the filter model.
    */
   read: (filter: MangaToolsFilterModel) => MangaToolsMangaState;
 };
@@ -150,6 +154,7 @@ export const DIALOG_FIELDS: DialogField[] = [
  * Returns the field's filter-card type key.
  *
  * @param field - The dialog field.
+ * @returns The filter-card type key for the field.
  */
 export function fieldType(field: DialogField): string {
   return FIELD_CARD_TYPES[field.name];
@@ -169,7 +174,11 @@ export type Choices = {
   presence: PresenceChoices;
 };
 
-/** Creates an empty choice set for every dialog field. */
+/**
+ * Creates an empty choice set for every dialog field.
+ *
+ * @returns A fresh choice set with every field cleared.
+ */
 export function emptyChoices(): Choices {
   const choices: Choices = {
     valued: {} as ValuedChoices,
@@ -186,6 +195,7 @@ export function emptyChoices(): Choices {
  * Reads the dialog choices from a Stash filter model.
  *
  * @param filter - The Stash filter model to read.
+ * @returns The dialog choices read from the model.
  */
 export function readChoices(filter: MangaToolsFilterModel): Choices {
   const choices: Choices = {
@@ -205,6 +215,7 @@ export function readChoices(filter: MangaToolsFilterModel): Choices {
  *
  * @param a - The first choice set.
  * @param b - The second choice set.
+ * @returns Whether every field's selection matches.
  */
 export function sameChoices(a: Choices, b: Choices): boolean {
   for (const field of DIALOG_FIELDS) {
@@ -224,6 +235,7 @@ export function sameChoices(a: Choices, b: Choices): boolean {
  *
  * @param field - The field whose conditions are built.
  * @param choices - The dialog choices to read the field from.
+ * @returns The custom-field conditions for the field's choices.
  */
 export function choiceConditions(
   field: DialogField,
@@ -239,6 +251,7 @@ export function choiceConditions(
  * Finds a dialog field by its name.
  *
  * @param name - The field name to look up.
+ * @returns The matching field, or undefined when no field has that name.
  */
 export function fieldByName(name: string): DialogField | undefined {
   return DIALOG_FIELDS.find((field) => field.name === name);
@@ -249,6 +262,7 @@ export function fieldByName(name: string): DialogField | undefined {
  *
  * @param filter - The Stash filter model to read.
  * @param key - The custom field key whose conditions are listed.
+ * @returns The field's condition modifiers in the model's order, null for the unmodified one.
  */
 export function fieldConditionOrder(
   filter: MangaToolsFilterModel,
@@ -280,6 +294,7 @@ export type FieldTag = {
  * @param choices - The dialog choices to build the labels from.
  * @param order - The field's condition modifiers in Stash's order.
  * @param existingTags - How many tags Stash already draws for the field.
+ * @returns The labels for Stash's existing tags and the plugin's own tags.
  */
 export function fieldTagDisplay(
   field: DialogField,
@@ -339,6 +354,7 @@ export function fieldTagDisplay(
  * @param choices - The dialog choices to remove the part from.
  * @param name - The field name whose condition is removed.
  * @param part - The condition modifier to remove, or null for the unmodified one.
+ * @returns The choices with that condition part removed, unchanged when nothing matched.
  */
 export function removeConditionPart(
   choices: Choices,
@@ -389,6 +405,7 @@ export function removeConditionPart(
  *
  * @param choices - The dialog choices to clear the field from.
  * @param name - The field name to clear.
+ * @returns The choices with the field's selection cleared.
  */
 export function clearFieldInChoices(choices: Choices, name: string): Choices {
   const field = fieldByName(name);

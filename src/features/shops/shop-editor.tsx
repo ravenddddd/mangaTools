@@ -51,6 +51,7 @@ import { useSortable } from "@/ui/use-sortable";
  * has it. The open row and each row's entry are keyed by it.
  *
  * @param props - Dialog callbacks: dismiss and save
+ * @returns The dialog element, or null when Bootstrap's Modal is unavailable.
  */
 export function ShopDialog(props: {
   onClose: () => void;
@@ -245,6 +246,7 @@ export function ShopDialog(props: {
  * in that row, the way discoverLite's provider controls sit beside their switch.
  *
  * @param props - Callbacks for the setting
+ * @returns The edit button and dialog element.
  */
 export function ShopsSetting(props: {
   persist: (patch: SettingsPatch) => Promise<void>;

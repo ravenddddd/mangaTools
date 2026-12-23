@@ -62,6 +62,7 @@ export function notifyBulk(): void {
  * Subscribes to pending bulk state changes; returns the undo.
  *
  * @param listener - Called whenever the pending bulk state changes
+ * @returns A function that removes the listener
  */
 export function subscribeBulk(listener: () => void): () => void {
   listeners.add(listener);
@@ -70,7 +71,11 @@ export function subscribeBulk(listener: () => void): () => void {
   };
 }
 
-/** Returns the current bulk-state revision number. */
+/**
+ * Returns the current bulk-state revision number.
+ *
+ * @returns The current revision number
+ */
 export function bulkRevision(): number {
   return revision;
 }
@@ -84,6 +89,7 @@ export function resetBulkPending(): void {
  * Whether the language, censorship, group and original rows apply.
  *
  * @param aggregate - Current mark state shared by the selected galleries
+ * @returns Whether the language, censorship, group and original rows apply
  */
 export function bulkFieldsActive(aggregate: "all" | "none" | "mixed"): boolean {
   return (

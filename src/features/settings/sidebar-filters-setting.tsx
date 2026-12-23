@@ -29,6 +29,7 @@ import { MultiSelectSetting } from "./settings-controls";
  * as ticked so they return enabled when their field is turned back on.
  *
  * @param props - Component props, carrying the settings persist callback
+ * @returns The multiselect setting, or null when no individual field is shown.
  */
 export function SidebarFiltersSetting(props: {
   persist: (patch: SettingsPatch) => void;

@@ -81,6 +81,8 @@ export function captureSelection(selectedIds: unknown): void {
  * studio field show a value only when every selected item agrees. The languages
  * come from the plugin's own store rather than from the dialog, because the
  * dialog is the one thing that cannot be read.
+ *
+ * @returns The shared language code, or null when the selection differs or has none
  */
 export function selectedLanguageAggregate(): string | null {
   if (!bulkState.selectedIds.length) return null;
@@ -101,6 +103,8 @@ export function selectedLanguageAggregate(): string | null {
  * when none of them carries one). The counterpart of selectedLanguageAggregate
  * above, which this plugin's own three-valued field needs just as much as the
  * language field does.
+ *
+ * @returns The shared censorship value, or null when the selection differs or has none
  */
 export function selectedCensorshipAggregate(): string | null {
   if (!bulkState.selectedIds.length) return null;
@@ -121,6 +125,8 @@ export function selectedCensorshipAggregate(): string | null {
  * Compared with `sameTranslationGroup` rather than by string equality, because
  * these values are typed: two galleries reading `Lily` and `lily` are one group,
  * and a menu prefilled from one of them is not a disagreement.
+ *
+ * @returns The shared translation group name, or null when the selection differs or has none
  */
 export function selectedGroupAggregate(): string | null {
   if (!bulkState.selectedIds.length) return null;
@@ -141,6 +147,8 @@ export function selectedGroupAggregate(): string | null {
  *
  * A gallery with no answer at all reads as "not raw", which is what the field
  * means when it is absent everywhere else in the plugin.
+ *
+ * @returns "all" when every selected gallery is raw, "none" when none is, "mixed" otherwise
  */
 export function selectedOriginalAggregate(): "all" | "none" | "mixed" {
   if (!bulkState.selectedIds.length) return "none";
@@ -161,6 +169,8 @@ export function selectedOriginalAggregate(): "all" | "none" | "mixed" {
  * mixed. The three states the manga mark's checkbox has to express — a checkbox
  * can be checked, unchecked, or indeterminate, and which of those it shows is
  * exactly this.
+ *
+ * @returns "all" when every selected gallery is manga, "none" when none is, "mixed" otherwise
  */
 export function selectedMangaAggregate(): "all" | "none" | "mixed" {
   if (!bulkState.selectedIds.length) return "none";

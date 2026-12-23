@@ -38,6 +38,7 @@ import { describe, isNoLanguage } from "@/core/languages";
  * heading is not worth a line.
  *
  * @param props - The gallery's custom fields and its id
+ * @returns The portalled details panel, or null when there is nothing to show
  */
 export function MangaDetailsPanel(props: {
   values: CustomFieldsMap;

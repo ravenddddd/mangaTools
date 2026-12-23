@@ -14,7 +14,11 @@ import { BulkEditor } from "./bulk";
 import { ChapterForm, openForm } from "./form";
 import { type ChaptersInHand, useChaptersTab } from "./store";
 
-/** Renders the Chapters tab panel for the current gallery. */
+/**
+ * Renders the Chapters tab panel for the current gallery.
+ *
+ * @returns The panel content, or null when no gallery is in hand.
+ */
 export function ChaptersPanel() {
   useLocale();
   const gallery = useChaptersTab((state) => state.inHand);

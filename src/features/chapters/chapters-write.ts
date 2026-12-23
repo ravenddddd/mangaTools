@@ -23,6 +23,7 @@ const listeners: ((
  * @param galleryId - The gallery whose chapters are written
  * @param next - The chapters to store
  * @param pages - The gallery's pages, used to serialize page ranges
+ * @returns Resolves when the chapters are stored and announced
  */
 export function writeChapters(
   galleryId: string,
@@ -41,6 +42,7 @@ export function writeChapters(
  * The written list is passed directly so listeners need no follow-up fetch.
  *
  * @param fn - The listener called with the gallery id and written chapters
+ * @returns A function that unsubscribes the listener
  */
 export function watchChapters(
   fn: (galleryId: string, chapters: MangaReaderChapter[]) => void

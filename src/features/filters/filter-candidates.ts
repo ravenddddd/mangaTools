@@ -150,6 +150,7 @@ function candidateKey(fieldKey: string): string {
  *
  * @param fieldKey - The sidebar field key whose values are collected
  * @param galleries - The galleries a query returned
+ * @returns The set of values the field takes among the galleries
  */
 export function candidateValues(
   fieldKey: string,
@@ -190,6 +191,7 @@ export function candidateValues(
  * @param filter - The current filter model
  * @param fieldKey - The sidebar field key whose values are offered
  * @param active - Whether the section is open
+ * @returns The candidate values, or null while unknown or unavailable
  */
 export function useFieldCandidates(
   filter: MangaToolsFilterModel,

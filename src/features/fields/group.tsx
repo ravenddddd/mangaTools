@@ -42,6 +42,7 @@ export type MangaToolsGroupOption = {
  *
  * @param option - The group option to format
  * @param meta - react-select state, whose context tells the menu from the value box
+ * @returns The option's label, or the menu element
  */
 export function formatGroupOption(
   option: MangaToolsGroupOption,
@@ -73,6 +74,7 @@ export function formatGroupOption(
  * the ones matching the agreed language first.
  *
  * @param params - The known groups, current text, usual languages, language and locale
+ * @returns The group menu options
  */
 export function buildGroupOptions(params: {
   known: string[];
