@@ -34,7 +34,12 @@ export function installToastBridge(): void {
   prependAppChild(() => React.createElement(ToastBridge, null));
 }
 
-/** Shows a toast, or drops it while the bridge has not mounted yet. */
+/**
+ * Shows a toast, or drops it while the bridge has not mounted yet.
+ *
+ * @param text - The message to show
+ * @param variant - The toast style, defaulting to success
+ */
 export function toast(text: string, variant: ToastVariant = "success"): void {
   const delay = variant === "danger" ? 5000 : 3000;
   currentToast?.toast({ content: text, variant, delay });

@@ -8,8 +8,22 @@
  *
  * @packageDocumentation
  */
-/** Returns a keyboard handler that runs onClick for Enter or Space. */
-export function keyboardClickHandler(onClick: () => void) {
+/**
+ * Handles one keyboard event by key.
+ *
+ * @param event - Keyboard event carrying the key name
+ */
+type KeyboardClickHandler = (event: { key: string }) => void;
+
+/**
+ * Returns a keyboard handler that runs onClick for Enter or Space.
+ *
+ * @param onClick - The action to run on Enter or Space
+ * @returns A handler for keyboard events
+ */
+export function keyboardClickHandler(
+  onClick: () => void
+): KeyboardClickHandler {
   return (event: { key: string }): void => {
     if (event.key === "Enter" || event.key === " ") {
       onClick();

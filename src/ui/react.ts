@@ -32,13 +32,21 @@ function getReactDOMClient() {
 
 /** A mounted React root on a host element */
 export interface ReactRoot {
-  /** Renders a node into the root. */
+  /**
+   * Renders a node into the root.
+   *
+   * @param node - React node to render
+   */
   render(node: unknown): void;
   /** Unmounts the root. */
   unmount(): void;
 }
 
-/** Mounts a React root on `host` */
+/**
+ * Mounts a React root on `host`
+ *
+ * @param host - Element to mount the root on
+ */
 export function mountRoot(host: Element): ReactRoot {
   const client = getReactDOMClient();
   if (!client) {
@@ -49,7 +57,11 @@ export function mountRoot(host: Element): ReactRoot {
   return client.createRoot(host);
 }
 
-/** Runs `update` and lets React commit it before returning */
+/**
+ * Runs `update` and lets React commit it before returning
+ *
+ * @param update - Work to flush synchronously
+ */
 export function flushSyncWork(update: () => void): void {
   pluginApi()?.ReactDOM.flushSync(update);
 }

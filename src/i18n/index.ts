@@ -40,7 +40,11 @@ const BY_LOWER = new Map<string, Locale>(
 /** DOM event announcing a change of interface locale. */
 export const LOCALE_CHANGED_EVENT = "mangaTools:locale-changed";
 
-/** The catalog code a tag names, or null when no catalog exists for it. */
+/**
+ * The catalog code a tag names, or null when no catalog exists for it.
+ *
+ * @param tag - The locale tag to look up.
+ */
 export function canonicalLocale(tag: string | null | undefined): Locale | null {
   if (!tag) return null;
   const exact = BY_EXACT.get(tag);
@@ -53,6 +57,8 @@ export function canonicalLocale(tag: string | null | undefined): Locale | null {
  * The catalog code a tag names; `en-GB` when it names none. Exact Stash tags
  * skip normalisation, while mixed case, surrounding space and underscores fall
  * through to the lowercased lookup.
+ *
+ * @param tag - The locale tag to resolve.
  */
 export function resolveLocale(tag: string | null | undefined): Locale {
   return canonicalLocale(tag) ?? BASE_LOCALE;
@@ -90,12 +96,18 @@ export function getLocale(): string {
 /**
  * Sets Stash's locale. Silent: the bridge calls this while rendering, before
  * the rest of the tree, and announces it after commit.
+ *
+ * @param next - The locale tag Stash reports.
  */
 export function setLocale(next: string): void {
   locale = next || BASE_LOCALE;
 }
 
-/** A plugin-only language override, or null to follow Stash's locale. */
+/**
+ * A plugin-only language override, or null to follow Stash's locale.
+ *
+ * @param next - The override locale, or null to clear it.
+ */
 export function setLocaleOverride(next: Locale | null): void {
   if (next === localeOverride) return;
   localeOverride = next;
@@ -108,6 +120,8 @@ export function setLocaleOverride(next: Locale | null): void {
  * The bridge announces both Stash's own language changes and the first locale
  * it learns. React surfaces subscribe through `useLocale`; a surface that draws
  * itself by hand listens for `LOCALE_CHANGED_EVENT`.
+ *
+ * @param listener - Called whenever the locale is announced.
  */
 export function subscribeLocale(listener: () => void): () => void {
   localeListeners.add(listener);
@@ -138,7 +152,11 @@ interface IntlShapeLike {
 
 /** react-intl's `createIntl`, when the running Stash exposes it. */
 export interface IntlLibraryLike {
-  /** Creates one react-intl shape for the given locale and messages. */
+  /**
+   * Creates one react-intl shape for the given locale and messages.
+   *
+   * @param config - The react-intl configuration for the new shape.
+   */
   createIntl?(config: {
     locale: string;
     messages: Record<string, string>;
@@ -153,6 +171,8 @@ let intlShape: { locale: Locale; intl: IntlShapeLike } | null = null;
 /**
  * Tests hand in the real library; the running plugin asks `PluginApi` (an
  * explicit `null` means "no library", which exercises the fallback).
+ *
+ * @param next - The intl library to use, or null to force the fallback.
  */
 export function setIntlLibrary(next: IntlLibraryLike | null): void {
   intlOverride = next;
@@ -198,6 +218,10 @@ function intlFor(locale: Locale): IntlShapeLike | null {
  * it reads the English one. The locale is the bridge's unless `localeTag` names
  * another — the reader passes the gallery's answer when it is drawing outside
  * the React tree.
+ *
+ * @param key - The message id in the catalogs.
+ * @param params - Values substituted into the message placeholders.
+ * @param localeTag - The locale tag to translate into, overriding the bridge's.
  */
 export function t(
   key: string,

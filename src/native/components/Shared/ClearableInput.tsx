@@ -22,6 +22,7 @@ import {
   solidGlyph,
   useFocus,
   useIntl,
+  type FocusSetter,
 } from "@/native/stash";
 
 /** Props for the clearable search input. */
@@ -30,12 +31,16 @@ export interface ClearableInputProps {
   className?: string;
   /** Current value of the input. */
   value: string;
-  /** Updates the input value. */
+  /**
+   * Updates the input value.
+   *
+   * @param value - The new value of the input.
+   */
   setValue: (value: string) => void;
   /** Runs when Enter is pressed outside IME composition. */
   onEnter?: () => void;
   /** Optional ref and focus callback; defaults to Stash's useFocus. */
-  focus?: [RefObject<HTMLInputElement | null>, (selectAll?: boolean) => void];
+  focus?: [RefObject<HTMLInputElement | null>, FocusSetter];
   /** Placeholder text shown while the input is empty. */
   placeholder?: string;
   /** Tracks the start of IME composition. */
@@ -50,7 +55,11 @@ interface KeyEvent {
   nativeEvent?: { isComposing?: boolean };
 }
 
-/** Renders the search input with a clear button and IME-safe Enter handling. */
+/**
+ * Renders the search input with a clear button and IME-safe Enter handling.
+ *
+ * @param props - The component props
+ */
 export function ClearableInput(
   props: ClearableInputProps
 ): ReactElement | null {

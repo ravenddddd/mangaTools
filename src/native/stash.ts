@@ -48,6 +48,8 @@ function libraries(): Libraries | undefined {
 /**
  * The classnames helper Stash's copied components call, for the forms they
  * use — strings, and objects of name -> on.
+ *
+ * @param parts - Class name strings and name-to-on maps
  */
 export function cx(
   ...parts: Array<string | false | null | undefined | Record<string, unknown>>
@@ -66,7 +68,11 @@ export function cx(
   return names.join(" ");
 }
 
-/** The first available solid Font Awesome glyph among the given names. */
+/**
+ * The first available solid Font Awesome glyph among the given names.
+ *
+ * @param names - Font Awesome glyph names in preference order
+ */
 export function solidGlyph(...names: string[]): unknown {
   const solid = libraries()?.FontAwesomeSolid;
   for (const name of names) {
@@ -76,12 +82,20 @@ export function solidGlyph(...names: string[]): unknown {
   return null;
 }
 
-/** A regular Font Awesome glyph, by the name Stash's imports use. */
+/**
+ * A regular Font Awesome glyph, by the name Stash's imports use.
+ *
+ * @param name - Font Awesome glyph name
+ */
 export function regularGlyph(name: string): unknown {
   return libraries()?.FontAwesomeRegular?.[name] ?? null;
 }
 
-/** Stash's `Icon` wrapper, from the components Stash has registered */
+/**
+ * Stash's `Icon` wrapper, from the components Stash has registered
+ *
+ * @param props - Props passed to Stash's Icon component
+ */
 export function Icon(props: AnyProps): ReactElement | null {
   const Component = requirePluginApi().components.Icon as AnyComponent;
   return props.icon != null
@@ -94,7 +108,11 @@ export function resolveSelect(): ComponentType<Record<string, unknown>> {
   return requirePluginApi().libraries.ReactSelect.default;
 }
 
-/** react-bootstrap's `Button`. */
+/**
+ * react-bootstrap's `Button`.
+ *
+ * @param props - Props passed to the Button component
+ */
 export function Button(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.Button;
   return Component
@@ -102,7 +120,11 @@ export function Button(props: AnyProps): ReactElement | null {
     : null;
 }
 
-/** react-bootstrap's `Badge`. */
+/**
+ * react-bootstrap's `Badge`.
+ *
+ * @param props - Props passed to the Badge component
+ */
 export function Badge(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.Badge;
   return Component
@@ -110,7 +132,11 @@ export function Badge(props: AnyProps): ReactElement | null {
     : null;
 }
 
-/** react-bootstrap's `Collapse`; without it the content stays visible. */
+/**
+ * react-bootstrap's `Collapse`; without it the content stays visible.
+ *
+ * @param props - Props passed to the Collapse component
+ */
 export function Collapse(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.Collapse;
   return Component
@@ -124,7 +150,11 @@ export function hasTooltip(): boolean {
   return Boolean(Bootstrap?.OverlayTrigger && Bootstrap.Tooltip);
 }
 
-/** react-bootstrap's `OverlayTrigger`. */
+/**
+ * react-bootstrap's `OverlayTrigger`.
+ *
+ * @param props - Props passed to the OverlayTrigger component
+ */
 export function OverlayTrigger(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.OverlayTrigger;
   return Component
@@ -143,7 +173,11 @@ export const Tooltip = React.forwardRef(function Tooltip(
     : null;
 });
 
-/** react-bootstrap's `Form.Switch`, looked up when rendered */
+/**
+ * react-bootstrap's `Form.Switch`, looked up when rendered
+ *
+ * @param props - Props passed to the Form.Switch component
+ */
 export function FormSwitch(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.Form?.Switch;
   return Component
@@ -199,6 +233,13 @@ export function useIntl(): MangaToolsIntl {
 }
 
 /**
+ * Focuses an input, optionally selecting its text.
+ *
+ * @param selectAll - Whether focusing should also select the input text
+ */
+export type FocusSetter = (selectAll?: boolean) => void;
+
+/**
  * Copied from Stash, ui/v2.5/src/utils/focus.ts
  * Revision: 75b77a43143949991b9298c8727a349e92339368 (2026-12-13)
  * Licence: AGPL-3.0.
@@ -206,10 +247,7 @@ export function useIntl(): MangaToolsIntl {
  * Adaptations: typed against the React namespace import rather than the
  * plugin's untyped shim; `useFocusOnce` is not copied (nothing here uses it).
  */
-export function useFocus(): [
-  RefObject<HTMLInputElement | null>,
-  (selectAll?: boolean) => void,
-] {
+export function useFocus(): [RefObject<HTMLInputElement | null>, FocusSetter] {
   const htmlElRef = React.useRef<HTMLInputElement | null>(null);
   const setFocus = React.useCallback((selectAll?: boolean) => {
     const currentEl = htmlElRef.current;
