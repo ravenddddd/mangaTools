@@ -27,7 +27,9 @@ import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
  * everywhere.
  */
 export const SELECTOR_LIGHTBOX = ".Lightbox";
+/** Selector for Stash's lightbox display container. */
 export const SELECTOR_DISPLAY = ".Lightbox-display";
+/** Selector for Stash's lightbox carousel. */
 export const SELECTOR_CAROUSEL = ".Lightbox-carousel";
 
 /**

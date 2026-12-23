@@ -50,6 +50,7 @@ import { pressEscape } from "./stash/stash-lightbox";
 export const CLASS_SINGLE = "is-single";
 /** A lone page in double-page reading, on the left or right half of the spread */
 export const CLASS_SIDE_LEFT = "is-side-left";
+/** A lone page placed on the right half of a doubled spread. */
 export const CLASS_SIDE_RIGHT = "is-side-right";
 /** On the pages when the reading direction is left-to-right */
 export const CLASS_LTR = "is-ltr";

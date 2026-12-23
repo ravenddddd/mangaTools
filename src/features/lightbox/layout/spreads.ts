@@ -92,6 +92,7 @@ export interface MangaReaderSpreadOptions {
   double: boolean;
 }
 
+/** Default page-pairing options for the reader. */
 export const DEFAULT_SPREAD_OPTIONS: MangaReaderSpreadOptions = {
   coverAlone: true,
   detectSpreads: true,

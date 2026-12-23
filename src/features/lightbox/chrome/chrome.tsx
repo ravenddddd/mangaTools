@@ -14,6 +14,7 @@ import type { ChromeState } from "./types";
 
 const MENU_MARGIN = 8;
 const MENU_MIN_HEIGHT = 180;
+/** Class on the plugin's reader chrome host. */
 export const CLASS_CHROME = "manga-reader-chrome";
 
 type Menu = "chapters" | "settings";

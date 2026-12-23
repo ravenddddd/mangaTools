@@ -55,6 +55,7 @@ export interface CurlTuning {
   overlap: number;
 }
 
+/** Default geometry and shading parameters for canvas page curls. */
 export const CURL_TUNING: CurlTuning = {
   phi: 1.15,
   strips: 320,
@@ -1300,6 +1301,7 @@ function containerLayoutSize(
   };
 }
 
+/** Maximum canvas backing-store pixels allowed for a curl frame. */
 export const CURL_PIXEL_BUDGET = 16_000_000;
 
 /**
@@ -1555,7 +1557,9 @@ interface ResolvedRoles {
   bottom: CurlRole | null;
 }
 
+/** Maximum pixel difference still treated as the same box position. */
 export const BOX_TOLERANCE = 0.5;
+/** Largest gap in pixels between paired spread pages. */
 export const MAX_GAP = 8;
 const SIZE_TOLERANCE_RATIO = 0.05;
 const SIZE_TOLERANCE_MIN_PX = 2;

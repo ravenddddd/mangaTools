@@ -12,6 +12,7 @@ export interface MangaReaderPress {
   at: number;
 }
 
+/** Mutable reader state shared by the reader modules and the Chapters tab. */
 export const reader = {
   /** The lightbox being worked in */
   root: null as Element | null,
