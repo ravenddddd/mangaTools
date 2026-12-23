@@ -17,7 +17,6 @@ import {
   writeChapters as writeReaderChapters,
 } from "../../src/features/chapters/chapters-write";
 import { pendingValuesOf } from "./fakes/pending";
-import { setEditForm } from "../../src/core/mark";
 import { writeChapters } from "../../src/core/mark";
 import { store } from "../../src/core/store";
 
@@ -114,21 +113,6 @@ describe("what a chapter write leaves for a form", () => {
       pendingValuesOf("1"),
       "chapter fields are merged on Save, not pushed into the form"
     ).toStrictEqual({});
-  });
-
-  it("does not write into an edit form that is already open", async () => {
-    answers.failMutations = false;
-    const written: Record<string, unknown>[] = [];
-    setEditForm({
-      galleryId: "1",
-      values: {},
-      onChange: (values) => written.push(values as Record<string, unknown>),
-    });
-
-    await writeChapters("1", LIST);
-
-    expect(written, "the open form is left untouched").toStrictEqual([]);
-    expect(pendingValuesOf("1")).toStrictEqual({});
   });
 
   it("leaves nothing behind when the write is refused", async () => {

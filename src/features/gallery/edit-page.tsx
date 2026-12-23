@@ -12,8 +12,8 @@
  * presentation lives under features/fields/, and the native class-name reader
  * in native-field.ts.
  *
- * See manage.tsx for the CustomFieldsInput patch that renders it, and for why that
- * patch is what publishes the open form rather than this block.
+ * See manage.tsx for the CustomFieldsInput patch that renders it and passes the
+ * pending-field overlay for display.
  *
  * @packageDocumentation
  */
@@ -151,7 +151,7 @@ export function MangaFieldBlock(props: {
   }
 
   // Every write ends here: a manual edit is newer than any quiet write still
-  // waiting to be replayed, so the changed fields leave the pending record.
+  // waiting to be merged into Save, so the changed fields leave the pending record.
   const commit = (next: CustomFieldsMap) => {
     const names = OWN_FIELD_NAMES.filter(
       (name) => pickField(props.values, name) !== pickField(next, name)

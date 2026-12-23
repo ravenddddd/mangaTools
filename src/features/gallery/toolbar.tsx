@@ -2,8 +2,10 @@
  * The manga switch in the gallery detail page's toolbar.
  *
  * Marking and unmarking use the plugin's quiet mutation, which leaves Stash's
- * edit form untouched so unsaved typing is not discarded. Unmarking also clears
- * the plugin's other fields (behind a confirmation). State is read through
+ * edit form untouched so unsaved typing is not discarded. The pending-field
+ * record carries the change into the form's Save payload when one is open; the
+ * form itself stays clean unless the reader edits it. Unmarking also clears the
+ * plugin's other fields (behind a confirmation). State is read through
  * isMarkedNow because the store, not Stash's cache, is told first.
  *
  * @packageDocumentation
@@ -23,23 +25,12 @@ import {
   writeStoreOptimistically,
 } from "@/core/store";
 import type { CustomFieldsMap } from "@/core/store";
-import {
-  editFormFor,
-  editFormIsDirty,
-  isMarkedNow,
-  writeQuietly,
-} from "@/core/mark";
+import { editFormIsDirty, isMarkedNow, writeQuietly } from "@/core/mark";
 import { MangaIcon } from "@/features/icons/icons";
 import { useHost } from "@/ui/use-host";
 import { ensureToolbarHost } from "./hosts";
 import { settings } from "@/core/settings";
-import {
-  MANGA_VALUE,
-  clearFields,
-  fieldsToClear,
-  pickField,
-  setField,
-} from "@/core/fields";
+import { MANGA_VALUE, fieldsToClear, setField } from "@/core/fields";
 
 const PluginApi = requirePluginApi();
 
@@ -114,19 +105,6 @@ function ConfirmUnmark(props: {
   );
 }
 
-function restoreFormFields(
-  galleryId: string,
-  previous: { [name: string]: string }
-): void {
-  const form = editFormFor(galleryId);
-  if (!form) return;
-  let next = form.values;
-  for (const [name, value] of Object.entries(previous)) {
-    next = setField(next, name, value);
-  }
-  form.onChange(next);
-}
-
 /**
  * Renders the manga toolbar for one gallery.
  *
@@ -155,11 +133,8 @@ export function GalleryToolbar(props: {
   // deliberately invisible to the Apollo cache those values come from, so they are
   // the last to know.
   //
-  // The edit form is not consulted for the mark. It holds one only when this
-  // plugin put it there, and it does that together with the write, so there is
-  // nothing it could add. It *is* what a click writes through, though — see the
-  // two write paths below, which look it up when the click happens rather than
-  // capturing whatever was published on this render.
+  // The edit form is not consulted for the mark and is not written through: the
+  // pending-field record carries quiet writes into its Save payload instead.
   const marked = isMarkedNow(props.galleryId, props.values);
 
   /** Takes the mark off and clears the fields this plugin owns. */
@@ -171,29 +146,6 @@ export function GalleryToolbar(props: {
     // (see isMarkedNow), which is what makes it safe to write this quietly: the
     // cache goes on holding fields that nothing on screen asks it for.
     const settleWrite = writeStoreOptimistically(props.galleryId, null);
-
-    // Looked up now rather than captured on the render that drew the switch: the
-    // click is what the form has to agree with, and the published form can have
-    // changed since (the edit tab opening or closing).
-    const form = editFormFor(props.galleryId);
-    const previous: { [name: string]: string } | null = form
-      ? Object.fromEntries(
-          fieldsToClear(form.values).map((name) => [
-            name,
-            pickField(form.values, name),
-          ])
-        )
-      : null;
-    if (form) {
-      // The form's copy loses them too, and this is not symmetry for its own sake:
-      // the map a Save sends back is the *whole* of the custom fields, so a form
-      // still holding the mark puts it back the next time it is saved — and the
-      // cache cannot be relied on to correct it, because this write does not
-      // touch the cache at all.
-      // The same fields, by the same spellings, as the `remove:` list the server
-      // is given — clearFields is the pair to fieldsToClear for that reason.
-      form.onChange(clearFields(form.values));
-    }
 
     emit();
 
@@ -216,7 +168,6 @@ export function GalleryToolbar(props: {
         setBusy(false);
         setConfirming(false);
         settleWrite(false);
-        if (previous) restoreFormFields(props.galleryId, previous);
         console.error("[mangaTools] could not write the manga mark:", e);
         // The store has been emptied and the page has been told, but the server
         // never heard: ask it what the truth is, exactly as marking does. Without
@@ -244,37 +195,13 @@ export function GalleryToolbar(props: {
   };
 
   /**
-   * Marks the gallery: on the server, and in the edit form if it is open.
+   * Marks the gallery on the server and in the plugin store.
    *
-   * Both, because each covers something the other cannot. The server write is
-   * what the plugin's own store reads, so the switch, the card badges and the
-   * bulk rows all follow. The form write is what keeps the form's copy of the
-   * map — the one its Save sends back in full — from being a version without the
-   * mark, which is what would silently drop it (see editForm).
-   *
-   * Nothing here reinitialises that form: the write is the quiet one, and the
-   * form is told directly rather than through the cache. That is the whole reason
-   * marking is safe to do with unsaved typing sitting in it, where taking the
-   * mark off is not.
+   * The quiet write's pending-field record is what keeps an open edit form's
+   * Save — whose whole-map payload is built from Stash's stale cache — from
+   * dropping the mark; the form itself is left untouched so it stays clean.
    */
   const markGallery = () => {
-    // The two copies are each built on their own: the form's map is the reader's,
-    // with whatever they have typed into it, and replacing it with the store's
-    // would throw that away — which is the failure this whole change is about.
-    //
-    // Read at click time, not on the render that drew the switch, so the form
-    // written to is the one on screen now.
-    const form = editFormFor(props.galleryId);
-    const previous: { [name: string]: string } | null = form
-      ? { [MANGA_FIELD_NAME]: pickField(form.values, MANGA_FIELD_NAME) }
-      : null;
-    if (form) {
-      // The form gets the mark because the map its Save sends back is the *whole*
-      // of it (`custom_fields: { full: … }`): a form that did not know about the
-      // mark would drop it on the next save.
-      form.onChange(setField(form.values, MANGA_FIELD_NAME, MANGA_VALUE));
-    }
-
     // Marked here and now, so the switch, the details panel and the edit block —
     // all of which ask isMarkedNow — follow the click rather than waiting for a
     // server round trip that may yet fail. The write below either confirms this or,
@@ -302,7 +229,6 @@ export function GalleryToolbar(props: {
       (e: unknown) => {
         setBusy(false);
         settleWrite(false);
-        if (previous) restoreFormFields(props.galleryId, previous);
         console.error("[mangaTools] could not write the manga mark:", e);
         // The server never heard about it, so what is on screen is wrong: ask the
         // server what the truth is. Deferred like the other one, for the same

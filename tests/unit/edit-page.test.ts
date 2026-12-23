@@ -273,7 +273,7 @@ describe("the translation group's row", () => {
 
     expect(
       pendingValuesOf("1"),
-      "typing a group means the quiet clear is no longer replayed"
+      "typing a group drops the pending quiet clear from the Save merge"
     ).toStrictEqual({});
   });
 

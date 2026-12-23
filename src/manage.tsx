@@ -66,7 +66,7 @@ import { LanguageBadge, withMangaPopoverMark } from "./features/gallery/cards";
 import { GalleryToolbar } from "./features/gallery/toolbar";
 import { noteFired, registerPatch, resultFrom } from "./core/patches";
 import { BulkFieldsRow, captureSelection } from "./features/gallery/bulk";
-import { isMarkedNow, setEditForm } from "./core/mark";
+import { isMarkedNow } from "./core/mark";
 import { applyPendingFields, settlePendingFields } from "./core/pending-fields";
 import { registerPhysicalPagePatches } from "./features/physical/physical-grid";
 import { registerFileGalleryTabPatches } from "./features/gallery/file-tabs";
@@ -198,59 +198,37 @@ registerPatch("instead", "CustomFieldsInput", (...args: unknown[]) => {
   // changes that without touching anything Stash would re-render this for.
   useGlobalVersion();
 
-  // This component *is* the gallery's edit form's custom-fields section: it is
-  // rendered for every gallery, whether or not this plugin has marked it, and it
-  // is handed both the form's map and the setter for it. Published for the
-  // toolbar switch, which marks through the form as well as through the server —
-  // publishing it from the edit block instead would cover only galleries that are
-  // already manga, and marking a gallery that is not is exactly the case this is
-  // for. Cleared when the form goes, so nothing writes into one that is not there.
-  //
   // **`CustomFieldsInput` is Stash's shared component**: every entity's edit form
   // renders it — a scene's, a performer's, a studio's. `galleryId` is what tells
   // this one apart, and it is read once here for everything below.
   const galleryId = currentGalleryId();
-  // Each mounted form gets the pending values once. The record stays until a
-  // GalleryUpdate saves it or Stash's cache already holds it, so a discarded form
-  // does not lose a quiet write for the next one.
-  const pendingOffered = React.useRef<string | null>(null);
+  // Each mounted form settles pending values against its cache once. The record
+  // stays until a GalleryUpdate saves it or Stash's cache already holds it, so a
+  // discarded form does not lose a quiet write for the next one.
+  const pendingSettled = React.useRef<string | null>(null);
+  // The plugin's own block reads pending values without writing them into Formik:
+  // a quiet write is already saved, and putting it into the form would mark the
+  // form dirty before the reader edited anything.
+  const fieldValues = applyPendingFields(galleryId, props.values ?? {}).values;
   // Two questions with one answer, for the shop heads: the route says this is a
   // gallery's form, the store says the gallery is manga. The block below asks its
   // own route question inside (`MangaFieldBlock` returns null off a gallery page),
   // so it keeps the mark-only gate it has always had — that is what its tests
   // drive.
-  const markedGallery =
-    galleryId !== "" && isMarkedNow(galleryId, props.values);
+  const markedGallery = galleryId !== "" && isMarkedNow(galleryId, fieldValues);
 
   React.useEffect(() => {
-    if (props.onChange && galleryId) {
-      setEditForm({
-        galleryId,
-        values: props.values ?? {},
-        onChange: props.onChange,
-      });
-
-      if (pendingOffered.current !== galleryId) {
-        pendingOffered.current = galleryId;
-        const current = props.values ?? {};
-        // Values already in the cache need no replay; the rest go into the form
-        // now, so its Save sends them in the whole-map update.
-        settlePendingFields(galleryId, current);
-        const applied = applyPendingFields(galleryId, current, undefined, true);
-        if (applied.changed) props.onChange(applied.values);
-      }
-    }
-    return () => {
-      setEditForm(null);
-    };
+    if (!galleryId || pendingSettled.current === galleryId) return;
+    pendingSettled.current = galleryId;
+    settlePendingFields(galleryId, props.values ?? {});
   });
 
   return (
     <>
       {/* Only on a gallery that is manga. An unmarked gallery's edit form is
           Stash's own, unchanged — the plugin is not there at all. */}
-      {isMarkedNow(galleryId, props.values) ? (
-        <MangaFieldBlock values={props.values} onChange={props.onChange} />
+      {isMarkedNow(galleryId, fieldValues) ? (
+        <MangaFieldBlock values={fieldValues} onChange={props.onChange} />
       ) : null}
       {/* **The shop icons are on a manga gallery's form and nowhere else.** The
           route has to be asked here, unlike the block above: `CustomFieldsInput`

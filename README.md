@@ -97,9 +97,6 @@ Stash's catalogs with `pnpm i18n:native --stash <path>`, then run `pnpm format`.
 
 - **Grid view only.** Language badges and the manga mark are drawn on gallery
   cards, so Stash's List and Wall display modes do not show them.
-- **Marking from the toolbar leaves the edit form dirty.** The mark is written
-  into the form's own copy of the custom fields as well as to the server, so
-  formik reports unsaved changes until the next Save.
 - **Changes made elsewhere wait for a navigation or reload.** The store has no
   periodic poll; changes from another tab or outside the browser appear on the
   next route change or page reload. Actions on the current page refresh it

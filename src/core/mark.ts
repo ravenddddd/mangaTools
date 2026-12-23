@@ -12,12 +12,9 @@
  * is the only way a value reaches Stash from this half that is not Stash's own edit
  * form, and every surface that sets one goes through it.
  *
- * The open edit form is here too, and deliberately *published* rather than owned
- * (see setEditForm). Stash's edit form is the one place a mark can be set for a
- * gallery that is not manga yet, so the patch that sees *every* gallery's form is
- * what fills it — see the CustomFieldsInput patch in manage.tsx for why that cannot
- * be the edit block. What reads it back is editFormFor, and what reads it to decide
- * whether a question is safe to ask is editFormIsDirty.
+ * An open edit form is never rewritten by a quiet write. Pending fields carry the
+ * change into its Save payload, and editFormIsDirty reads Stash's Save button to
+ * decide whether the reader has unsaved edits of their own.
  *
  * @packageDocumentation
  */
@@ -35,44 +32,10 @@ import {
 } from "./store";
 import { gqlDoc } from "./plugin-api";
 import {
-  clearPreviousPendingFields,
   forgetFailedPendingFields,
   recordPendingFields,
 } from "./pending-fields";
 import type { CustomFieldsMap } from "./store";
-
-/**
- * The edit form's custom-fields map and its setter, while the edit tab is open.
- *
- * Published by MangaFieldBlock, which is rendered inside that form and so has
- * both. Marking from the toolbar writes through this as well as to the server
- * (see `mark`), so the form's own copy of the map carries the mark and a later
- * Save — which sends the whole map back (`custom_fields: { full: … }`) — cannot
- * drop it. Cleared when the block unmounts: a setter left behind would write into
- * a form that is no longer there.
- */
-let editForm: {
-  /** The gallery the form is for — the form on screen is always the route's */
-  galleryId: string;
-  /** The form's current custom-fields map */
-  values: CustomFieldsMap;
-  /**
-   * Updates the open edit form's custom-fields map.
-   *
-   * @param values - The new custom-fields map for the form
-   */
-  onChange: (values: CustomFieldsMap) => void;
-} | null = null;
-
-/**
- * The published form, if it is the one for this gallery.
- *
- * @param galleryId - The gallery whose open edit form is wanted
- * @returns The open edit form for that gallery, or null
- */
-export function editFormFor(galleryId: string): typeof editForm {
-  return editForm && editForm.galleryId === galleryId ? editForm : null;
-}
 
 /**
  * This plugin's own fields named in a quiet mutation's `custom_fields` input.
@@ -115,8 +78,8 @@ function quietFieldsOf(fields: unknown): Record<string, string> {
 
 /**
  * Records a quiet write until a form Save sends it or Stash's cache already has
- * it. Recorded even while a form is open: that form is told directly, but a
- * discarded form would otherwise lose the only record of the write.
+ * it. Recorded even while a form is open: the block shows it as an overlay, and
+ * a discarded form would otherwise lose the only record of the write.
  */
 function rememberQuietly(galleryId: string, fields: unknown): void {
   recordPendingFields(galleryId, quietFieldsOf(fields));
@@ -129,19 +92,7 @@ function rememberQuietly(galleryId: string, fields: unknown): void {
  * that failed does not take a later successful one with it.
  */
 function forgetQuietly(galleryId: string, fields: unknown): void {
-  const values = quietFieldsOf(fields);
-  const previous = forgetFailedPendingFields(galleryId, values);
-
-  const form = editFormFor(galleryId);
-  if (!form || Object.keys(previous).length === 0) return;
-  let next = form.values;
-  let changed = false;
-  Object.keys(previous).forEach((name) => {
-    if (pickField(next, name) !== values[name]) return;
-    next = setField(next, name, previous[name]);
-    changed = true;
-  });
-  if (changed) form.onChange(next);
+  forgetFailedPendingFields(galleryId, quietFieldsOf(fields));
 }
 
 /**
@@ -162,10 +113,8 @@ function forgetQuietly(galleryId: string, fields: unknown): void {
  * Everything that asks the question — the toolbar switch, the details panel, the
  * edit block — asks it here.
  *
- * The edit form is not consulted, which is worth spelling out: the form holds a
- * mark only when this plugin put one there, and it does that together with the
- * write, so the two agree by construction. A form the reader edited cannot hold
- * one at all — the mark has no control in that form.
+ * The edit form is not consulted: the mark has no control in it, and quiet writes
+ * no longer rewrite its values, so the store is the one live answer.
  *
  * @param galleryId - The gallery to ask about, or null/undefined when there is no single gallery
  * @param values - Custom-field values from Stash, used only before the store has an answer
@@ -293,9 +242,10 @@ export function writeQuietly(
   fields: Record<string, unknown>
 ): Promise<unknown> {
   // Recorded before the request, not after: the reader can open the edit tab
-  // while it is still in flight, and a form published in that window would be
-  // built from the cache this write leaves alone. A rejection takes the record
-  // back — the server never heard the write, so the form must not be handed it.
+  // while it is still in flight, and the overlay and Save merge should see this
+  // value rather than wait for the cache the write leaves alone. A rejection
+  // takes the record back — the server never heard the write, so neither the
+  // overlay nor a later Save may apply it.
   const result = sendQuietly(galleryId, fields, () => {
     rememberQuietly(galleryId, fields);
   });
@@ -368,21 +318,3 @@ export const writeChapters = (
     }
   );
 };
-
-/**
- * Publishes the open edit form, or clears it with null.
- *
- * A setter rather than the binding itself, because the binding is read here and
- * written one module away: Stash's edit form is the only place a mark can be set on
- * a gallery that is not manga yet, so the CustomFieldsInput patch is what fills it,
- * and an imported binding cannot be assigned. Cleared when the form goes, so nothing
- * writes into a form that is no longer there.
- *
- * @param form - The open edit form, or null when it closes
- */
-export function setEditForm(form: typeof editForm): void {
-  if (form && editForm && editForm.galleryId !== form.galleryId) {
-    clearPreviousPendingFields(editForm.galleryId);
-  }
-  editForm = form;
-}

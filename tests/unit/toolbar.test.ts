@@ -8,7 +8,7 @@
  * from the plugin's own store once it has answered — the write is deliberately
  * invisible to the Apollo cache Stash's values come from.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers, mutations, queries } from "./fakes/plugin-api";
@@ -17,9 +17,9 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { GalleryToolbar } from "../../src/features/gallery/toolbar";
-import { setEditForm } from "../../src/core/mark";
 import { settings } from "../../src/core/settings";
 import { t } from "../../src/i18n";
+import { pendingValuesOf } from "./fakes/pending";
 
 const MANGA = { "plugin.mangaTools.manga": "true" };
 
@@ -155,7 +155,7 @@ describe("unmarking from the toolbar", () => {
     expect(sent).toStrictEqual([MANGA]);
   });
 
-  it("clears the open edit form, which would otherwise save the mark back", async () => {
+  it("records cleared fields for the next form save", async () => {
     await storeOf([
       {
         id: "1",
@@ -166,23 +166,16 @@ describe("unmarking from the toolbar", () => {
       },
     ]);
     settings.deleteOnUnmark = true;
-    const written: Record<string, string>[] = [];
-    setEditForm({
-      galleryId: "1",
-      values: { [MANGA]: "true", [LANGUAGE]: "ja" },
-      onChange: (values) => written.push(values as Record<string, string>),
-    });
     toolbar();
 
     fireEvent.click(toggle() as HTMLElement);
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    // The form's own copy goes too: its Save sends the whole map, and one still
-    // holding the mark puts it back.
-    expect(written.length, "the form is told").toBeGreaterThan(0);
-    const last = written[written.length - 1];
-    expect(last[MANGA] ?? "").toBe("");
-    expect(last[LANGUAGE] ?? "").toBe("");
+    // The open form is left clean; its Save payload merges these clears.
+    expect(pendingValuesOf("1")).toStrictEqual({
+      [MANGA]: "",
+      [LANGUAGE]: "",
+    });
   });
 
   it("asks the server again when the write fails", async () => {
@@ -208,51 +201,32 @@ describe("unmarking from the toolbar", () => {
     );
   });
 
-  it("restores the edit form fields when an unmark write fails", async () => {
-    settings.deleteOnUnmark = true;
+  async function clickFailingToggle(): Promise<void> {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     answers.failMutations = true;
+    toolbar();
+    fireEvent.click(toggle() as HTMLElement);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+
+  it("forgets the pending clears when an unmark write fails", async () => {
+    settings.deleteOnUnmark = true;
     await storeOf([
       {
         id: "1",
         custom_fields: { [MANGA]: "true", [LANGUAGE]: "ja" },
       },
     ]);
-    const written: Record<string, string>[] = [];
-    setEditForm({
-      galleryId: "1",
-      values: { [MANGA]: "true", [LANGUAGE]: "ja", other: "x" },
-      onChange: (values) => written.push(values as Record<string, string>),
-    });
-    toolbar();
+    await clickFailingToggle();
 
-    fireEvent.click(toggle() as HTMLElement);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    const last = written[written.length - 1];
-    expect(last[MANGA], "the failed unmark is rolled back in the form").toBe(
-      "true"
-    );
-    expect(last[LANGUAGE], "and its fields are restored").toBe("ja");
-    expect(last.other, "while other unsaved edits are kept").toBe("x");
+    expect(pendingValuesOf("1")).toStrictEqual({});
   });
 
-  it("restores the edit form when a mark write fails", async () => {
-    answers.failMutations = true;
+  it("forgets the pending mark when a mark write fails", async () => {
     await storeOf([{ id: "2", custom_fields: { [MANGA]: "true" } }]);
-    const written: Record<string, string>[] = [];
-    setEditForm({
-      galleryId: "1",
-      values: { other: "x" },
-      onChange: (values) => written.push(values as Record<string, string>),
-    });
-    toolbar();
+    await clickFailingToggle();
 
-    fireEvent.click(toggle() as HTMLElement);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    const last = written[written.length - 1];
-    expect(last[MANGA] ?? "", "the failed mark is rolled back").toBe("");
-    expect(last.other, "while other unsaved edits are kept").toBe("x");
+    expect(pendingValuesOf("1")).toStrictEqual({});
   });
 
   it("disables the confirmation while unmark is in flight", async () => {

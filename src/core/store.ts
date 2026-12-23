@@ -102,8 +102,9 @@ export type CustomFieldsMap = MangaToolsCustomFields;
  * first answer has no map to put the change in, and fabricating one would be
  * answering the question with a guess — an empty map says "nothing is manga",
  * which would take the badge off every other gallery on the page. Such a click
- * still writes to the server and to the edit form; the answer arrives with the
- * refresh that follows it (refreshAfterWrite), and the switch follows then.
+ * still writes to the server, with pending fields carrying it into any edit form
+ * Save; the answer arrives with the refresh that follows it (refreshAfterWrite),
+ * and the switch follows then.
  */
 export let store: Map<string, CustomFieldsMap> | null = null;
 
