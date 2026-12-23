@@ -3,7 +3,7 @@
  * The plugin's settings route: registered at its path, and the settings page is
  * what it draws. No page is mounted under `/plugins/mangaTools` itself.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import { cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
@@ -21,18 +21,39 @@ function routeElement(): ReactElement {
   return createElement(component);
 }
 
+const originalScrollTo = window.scrollTo;
+let scrollTo: ReturnType<typeof vi.fn>;
+
 beforeEach(() => {
   cleanup();
   document.body.innerHTML = "";
   resetClient();
   settings.settingsLoaded = true;
   routes.length = 0;
+  scrollTo = vi.fn();
+  Object.defineProperty(window, "scrollTo", {
+    configurable: true,
+    value: scrollTo,
+  });
+});
+
+afterEach(() => {
+  Object.defineProperty(window, "scrollTo", {
+    configurable: true,
+    value: originalScrollTo,
+  });
 });
 
 describe("the settings page", () => {
   it("registers only the settings route", () => {
     installSettingsRoute();
     expect(routes.map((entry) => entry.path)).toEqual([SETTINGS_PATH]);
+  });
+
+  it("opens the settings page at the top", () => {
+    installSettingsRoute();
+    render(routeElement());
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
   it("draws the settings page", () => {

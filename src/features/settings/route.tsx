@@ -3,7 +3,6 @@
  *
  * @packageDocumentation
  */
-// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import type { ReactElement } from "react";
 import { requirePluginApi } from "@/core/plugin-api";
@@ -17,6 +16,16 @@ export function installSettingsRoute(): void {
 
 /** Mounts the settings page inside Stash's settings layout. */
 function SettingsRoute(): ReactElement {
+  // A page opens at the top, as Stash's own pages do. Without it, arriving
+  // from the plugin card keeps the scrolled settings page's offset.
+  React.useEffect(() => {
+    try {
+      window.scrollTo(0, 0);
+    } catch {
+      /* a host that cannot scroll still shows the page */
+    }
+  }, []);
+
   return (
     <div className="main container-fluid mt-4">
       <div className="mk-settings-page">
