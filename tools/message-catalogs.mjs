@@ -85,6 +85,7 @@ const generated = `/**
  */
 ${imports}
 
+/** Message catalogs keyed by locale. */
 export const CATALOGS = {
 ${entries}
 };

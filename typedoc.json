@@ -20,7 +20,8 @@
     "Function",
     "Interface",
     "Method",
-    "TypeAlias"
+    "TypeAlias",
+    "Variable"
   ],
   "treatWarningsAsErrors": true,
   "treatValidationWarningsAsErrors": true
