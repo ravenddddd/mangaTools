@@ -299,8 +299,8 @@ describe("the translation group's row", () => {
       restored.push(next)
     ) as HTMLElement;
     const chip = raw.querySelector(".manga-tools-original") as HTMLElement;
-    expect(chip.title, "the tooltip says a name is waiting").toMatch(
-      /translation group back/i
+    expect(chip.title, "the tooltip is the normal clear-mark text").toBe(
+      "No longer raw — clear the mark"
     );
 
     fireEvent.click(chip);

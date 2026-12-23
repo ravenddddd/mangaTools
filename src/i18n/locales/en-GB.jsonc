@@ -20,7 +20,7 @@
   "mangaTools.chapters.error.writeFailed": "The chapter was not written — try again",
   "mangaTools.chapters.fromList": "Bulk create",
   "mangaTools.chapters.number": "Chapter {n}",
-  "mangaTools.chapters.pagePeek": "Look at this page",
+  "mangaTools.chapters.pagePeek": "Image preview",
   // The custom fields' names, values and state wording, shared across the
   // gallery surfaces, filters, bulk dialog and settings.
   "mangaTools.fields.censorship": "Censorship",
@@ -48,10 +48,9 @@
   "mangaTools.fields.original.detail": "raw (no translation group)",
   "mangaTools.fields.original.inline": " (raw)",
   "mangaTools.fields.original.isOriginal": "Is the original",
-  "mangaTools.fields.original.mixed": "Some of these are raw — click to mark them all",
+  "mangaTools.fields.original.mixed": "Some of these are raw",
   "mangaTools.fields.original.noLanguage": "No language: there is nothing to translate, so this is the original",
   "mangaTools.fields.original.off": "No longer raw — clear the mark",
-  "mangaTools.fields.original.offRestore": "No longer raw — clear the mark and put the translation group back",
   "mangaTools.fields.original.on": "Mark as raw: the original text, no translation group",
   "mangaTools.fields.original.raw": "Raw",
   "mangaTools.fields.translationGroup": "Translation group",
@@ -61,16 +60,17 @@
   "mangaTools.fields.translationGroup.suggestedLanguage": "This group's galleries usually carry this language",
   // The gallery page's manga panels and the physical-pages toolbar button.
   "mangaTools.gallery.panel": "Manga info",
-  "mangaTools.gallery.physical.off": "Switch to physical pages. This clears the search term and the filters.",
+  "mangaTools.gallery.physical.off": "Switch to physical pages",
   "mangaTools.gallery.physical.on": "Physical pages",
   "mangaTools.gallery.physical.repeats": "{n} pages repeat an image",
   "mangaTools.gallery.physical.repeatsOne": "1 page repeats an image",
-  // The reader's options panel, grouped by its reading, animation, progress
-  // and wheel sections.
+  // The reader's lightbox chrome buttons and footer.
   "mangaTools.reader.chrome.closeLightbox": "Close Lightbox",
   "mangaTools.reader.chrome.resetZoom": "Reset zoom",
   "mangaTools.reader.chrome.toggleFullscreen": "Toggle Fullscreen",
   "mangaTools.reader.footer.noFileName": "No File Name",
+  // The reader's options panel, grouped by its reading, animation, progress
+  // and wheel sections.
   "mangaTools.reader.options": "Reading options",
   "mangaTools.reader.options.animation": "Animation",
   "mangaTools.reader.options.animation.duration": "{name} duration",
@@ -109,7 +109,7 @@
   // The settings-save failure toast shared across sections.
   "mangaTools.settings.common.saveFailed": "Could not save",
   // The settings page's Fields section: custom fields, their options, the
-  // manga mark rows and shop links.
+  // manga mark rows, the sidebar filters and shop links.
   "mangaTools.settings.fields": "Custom fields",
   "mangaTools.settings.fields.hint": "The plugin's fields are written as custom fields, so none of Stash's own data is touched. Turning one off does not clear the values already on your galleries.",
   "mangaTools.settings.fields.language.enabledLanguages": "Enabled languages",
@@ -151,9 +151,9 @@
   "mangaTools.settings.guard.stashVersion.unsupported": "This plugin requires Stash {minimum} or later, but this server is running {found}. Upgrade Stash, then retry.",
   // The settings page's Interface section: page-display rows, the icon
   // dialog and the interface language picker.
-  "mangaTools.settings.interface.hideFileGalleryTabs": "Hide the Images/Add tabs on file galleries",
+  "mangaTools.settings.interface.hideFileGalleryTabs": "Hide the Add tab on galleries",
   "mangaTools.settings.interface.hideFileGalleryTabs.all": "All galleries",
-  "mangaTools.settings.interface.hideFileGalleryTabs.hint": "Folder-based and zip-based galleries take their images from a folder or archive, so Stash does not allow adding or removing images.",
+  "mangaTools.settings.interface.hideFileGalleryTabs.hint": "Some galleries take their images from a folder or archive: images can be removed, but not added manually.",
   "mangaTools.settings.interface.hideFileGalleryTabs.manga": "Manga galleries only",
   "mangaTools.settings.interface.hideFileGalleryTabs.off": "Off",
   "mangaTools.settings.interface.hidePerformers": "Hide the performers field on the edit page",

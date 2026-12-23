@@ -223,19 +223,11 @@ export function MangaFieldBlock(props: {
     commit(next);
   };
 
-  // Whether this click would put a name back, which the tooltip says — the undo is
-  // worth having, and worth being visible rather than a surprise.
-  const restoresGroup =
-    !!originalGroupTaken &&
-    originalGroupTaken.galleryId === currentGalleryId() &&
-    !!originalGroupTaken.group;
   const originalTitle = t(
     noLanguage
       ? "mangaTools.fields.original.noLanguage"
       : isOriginal
-        ? restoresGroup
-          ? "mangaTools.fields.original.offRestore"
-          : "mangaTools.fields.original.off"
+        ? "mangaTools.fields.original.off"
         : "mangaTools.fields.original.on"
   );
 

@@ -440,16 +440,6 @@ export function BulkFieldsRow() {
             : "mixed";
   const rawShown = showOriginal && rawState === "raw";
 
-  // Whether pressing again would put a group back — which the tooltip says, and it
-  // is a question about *what would come back* rather than about whether raw took
-  // something: a selection with no group of its own has nothing to restore, and
-  // saying it would be a promise the click does not keep.
-  const restoresGroup =
-    !!bulkState.groupBeforeRaw &&
-    (bulkState.groupBeforeRaw.pending
-      ? bulkState.groupBeforeRaw.pending.kind === "set"
-      : !!selectedGroupAggregate());
-
   // Cycle keyed on the selection's aggregate so every press changes what is
   // drawn: all toggles raw/not-raw, none toggles the other way, mixed walks
   // keep -> raw -> not-raw -> keep. Raw removes and remembers the group.
@@ -536,9 +526,7 @@ export function BulkFieldsRow() {
     noLanguage
       ? "mangaTools.fields.original.noLanguage"
       : rawState === "raw"
-        ? restoresGroup
-          ? "mangaTools.fields.original.offRestore"
-          : "mangaTools.fields.original.off"
+        ? "mangaTools.fields.original.off"
         : rawState === "mixed"
           ? "mangaTools.fields.original.mixed"
           : "mangaTools.fields.original.on"
