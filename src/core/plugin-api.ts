@@ -44,6 +44,7 @@ export interface MangaToolsDisplayNames {
 
 /** Its constructor. The locale list is ordered by preference. */
 export interface MangaToolsDisplayNamesCtor {
+  /** Creates a display-name resolver for the preferred locales. */
   new (
     locales: string[],
     options: { type: "language" }
@@ -135,6 +136,13 @@ export type MangaToolsMangaState = "" | "marked" | "unmarked";
 /** What react-intl's useIntl() gives us — only the fields this plugin touches */
 export interface MangaToolsIntl {
   locale: string;
+  /**
+   * Formats one localized message.
+   *
+   * @param descriptor - Message id and fallback text
+   * @param values - Values substituted into the message
+   * @returns The formatted message
+   */
   formatMessage(
     descriptor: { id: string; defaultMessage?: string },
     values?: { [name: string]: unknown }
@@ -145,6 +153,7 @@ export interface MangaToolsIntl {
 
 /** The slice of the Apollo client this plugin uses */
 export interface MangaToolsApolloClient {
+  /** Runs one GraphQL query. */
   query(options: {
     query: unknown;
     /**
@@ -179,15 +188,20 @@ export interface MangaToolsApolloOperation {
 
 /** What forwarding an operation returns; a link can subscribe to it */
 export interface MangaToolsApolloObservable {
+  /** Subscribes to the observable's values and completion. */
   subscribe(observer: {
     next?(value: unknown): void;
     error?(error: unknown): void;
     complete?(): void;
-  }): { unsubscribe(): void };
+  }): {
+    /** Stops receiving values. */
+    unsubscribe(): void;
+  };
 }
 
 /** The constructor Apollo uses for link observables. */
 export interface MangaToolsApolloObservableClass {
+  /** Creates an observable from its subscriber function. */
   new (
     subscriber: (observer: {
       next(value: unknown): void;
@@ -208,6 +222,7 @@ export type MangaToolsApolloForward = (
  * `ApolloLink.from([...])` composes a chain.
  */
 export interface MangaToolsApolloLinkClass {
+  /** Creates a link from its request handler. */
   new (
     request: (
       operation: MangaToolsApolloOperation,
@@ -215,6 +230,7 @@ export interface MangaToolsApolloLinkClass {
     ) => MangaToolsApolloObservable
   ): unknown;
 
+  /** Composes links into one chain. */
   from(links: unknown[]): unknown;
 }
 
@@ -255,6 +271,7 @@ export interface MangaToolsFilterCriterion {
 export interface MangaToolsCriterionOption {
   type: string;
   messageID: string;
+  /** Builds the criterion this option represents. */
   makeCriterion(): MangaToolsFilterCriterion;
 }
 
@@ -271,7 +288,9 @@ export interface MangaToolsFilterModel {
   options?: { criterionOptions?: MangaToolsCriterionOption[] };
   /** The list's own search text, when it has one */
   searchTerm?: string;
+  /** Copies the filter model for the dialog's working state. */
   clone(): MangaToolsFilterModel;
+  /** Encodes the current criteria as a URL query string. */
   makeQueryParameters(): string;
   /** The criteria as Stash's `findGalleries` filter input expects them */
   makeFilter?(): Record<string, unknown>;
@@ -289,6 +308,7 @@ export interface MangaToolsHistory {
     search?: string;
     state?: { [key: string]: unknown };
   };
+  /** Replaces the current history entry. */
   replace(location: {
     pathname?: string;
     search?: string;
@@ -312,6 +332,7 @@ export type MangaToolsPatchFn = (...args: unknown[]) => unknown;
 
 /** The toast API Stash's `useToast` hook hands back. */
 export interface MangaToolsToast {
+  /** Shows one toast notice. */
   toast(item: { content: unknown; variant?: string; delay?: number }): void;
 }
 
@@ -373,6 +394,7 @@ export interface IPluginApi {
    * `/plugins/mangaTools`.
    */
   register: {
+    /** Registers one plugin page route. */
     route(
       path: string,
       component: ComponentType<Record<string, unknown>>
@@ -381,15 +403,18 @@ export interface IPluginApi {
 
   /** Lazy route chunks, for loading components they register. */
   loadableComponents: {
+    /** Loads the lazy Galleries route chunk. */
     Galleries?: () => Promise<unknown>;
   };
 
   ReactDOM: {
+    /** Renders a portal into another DOM container. */
     createPortal(
       children: ReactNode,
       container: Element,
       key?: string | number | null
     ): ReactPortal;
+    /** Flushes updates synchronously when a DOM measurement needs it. */
     flushSync(update: () => void): void;
   };
   /**
@@ -398,8 +423,11 @@ export interface IPluginApi {
    * host is required by React 18.
    */
   ReactDOMClient: {
+    /** Creates a React root for a plugin-hosted container. */
     createRoot(container: Element): {
+      /** Renders a node into the root. */
       render(node: ReactNode): void;
+      /** Unmounts the root. */
       unmount(): void;
     };
   };
@@ -454,12 +482,16 @@ export interface IPluginApi {
         Footer: ComponentType<Record<string, unknown>>;
       };
     };
-    Intl: { useIntl(): MangaToolsIntl };
+    Intl: {
+      /** Reads the current react-intl context. */
+      useIntl(): MangaToolsIntl;
+    };
     /** FontAwesome's icon definitions, looked up by name */
     FontAwesomeSolid?: { [iconName: string]: unknown };
     FontAwesomeRegular?: { [iconName: string]: unknown };
     /** react-router-dom, used to push the filter URL the way Stash itself does */
     ReactRouterDOM: {
+      /** Returns the router history. */
       useHistory(): MangaToolsHistory;
       /** The router's link, for the plugin card's settings link. */
       NavLink?: ComponentType<Record<string, unknown>>;
@@ -472,11 +504,13 @@ export interface IPluginApi {
     /** Loads lazy route chunks so their registered components exist. */
     loadComponents(components: Array<() => Promise<unknown>>): Promise<void>;
     StashService: {
+      /** Returns Stash's shared Apollo client. */
       getClient(): MangaToolsApolloClient;
     };
   };
 
   Event: {
+    /** Listens for one of Stash's plugin events. */
     addEventListener(name: string, callback: (event: unknown) => void): void;
   };
 
@@ -485,6 +519,7 @@ export interface IPluginApi {
    * toast API the settings failure notice uses.
    */
   hooks: {
+    /** Returns the lightbox state setter. */
     useLightbox(state?: unknown): MangaToolsLightboxShow;
     /** Stash's toast API */
     useToast(): MangaToolsToast;
@@ -498,6 +533,7 @@ export interface IPluginApi {
      * GalleryList's selection without affecting it.
      */
     before(target: string, fn: MangaToolsPatchFn): void;
+    /** Replaces a registered component's render. */
     instead(target: string, fn: MangaToolsPatchFn): void;
     /**
      * Wraps a registered component's *output*. The callback receives the

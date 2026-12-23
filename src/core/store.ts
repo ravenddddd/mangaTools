@@ -164,6 +164,12 @@ export function notePendingChapter(
   pendingChapters.set(galleryId, { previous, value });
 }
 
+/**
+ * Drops a pending chapter write when it matches the latest known value.
+ *
+ * @param galleryId - Gallery whose pending chapter is checked
+ * @param value - Stored chapter value that landed
+ */
 export function clearPendingChapter(galleryId: string, value: string): void {
   const pending = pendingChapters.get(galleryId);
   if (pending?.value === value) pendingChapters.delete(galleryId);
@@ -567,6 +573,7 @@ function pageAssetUrls(): string[] {
  */
 export let assetBase = "";
 
+/** Starts the store: learns the asset base, listens for routes and loads data. */
 export function start(): void {
   if (started) return;
   started = true;
@@ -681,6 +688,12 @@ export function setTranslationGroupsProvider(
   translationGroupsProvider = provider;
 }
 
+/**
+ * Lists the translation groups currently in use.
+ *
+ * @param locale - Locale used for sorting
+ * @returns Known translation group names
+ */
 export function translationGroups(locale?: string): string[] {
   return (translationGroupsProvider || knownTranslationGroups)(locale);
 }

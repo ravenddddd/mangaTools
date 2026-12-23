@@ -21,11 +21,18 @@ export function emitRoute(): void {
   });
 }
 
+/** Notifies every store and route subscriber. */
 export function emit(): void {
   emitRoute();
   notifyStoreWatchers();
 }
 
+/**
+ * Subscribes to store and route changes.
+ *
+ * @param fn - Callback invoked after a change
+ * @returns A function that removes the subscription
+ */
 export function subscribe(fn: () => void): () => void {
   listeners.add(fn);
   return () => {

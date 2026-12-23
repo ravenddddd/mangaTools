@@ -53,6 +53,7 @@ let editForm: {
   /** The gallery the form is for — the form on screen is always the route's */
   galleryId: string;
   values: CustomFieldsMap;
+  /** Updates the open edit form's custom-fields map */
   onChange: (values: CustomFieldsMap) => void;
 } | null = null;
 
@@ -210,6 +211,12 @@ export const MARK_QUERY_TEXT = [
  * every assertion still passed.
  */
 let markUpdate: unknown = null;
+
+/**
+ * Returns the cached GraphQL document for the mark field update.
+ *
+ * @returns The parsed mutation document, or null when it cannot be built
+ */
 export function getMarkUpdate(): unknown {
   if (markUpdate) return markUpdate;
 

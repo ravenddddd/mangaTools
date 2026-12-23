@@ -28,6 +28,12 @@ function announce(): void {
   });
 }
 
+/**
+ * Subscribes to updates of the stored plugin settings.
+ *
+ * @param listener - Callback invoked after the settings cache changes
+ * @returns A function that removes the subscription
+ */
 export function subscribePluginSettings(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -70,6 +76,12 @@ type PluginsResponse = {
   };
 };
 
+/**
+ * Reads the plugin settings from Stash's configuration.
+ *
+ * @param force - Bypass the cached or in-flight read
+ * @returns The plugin's stored settings map
+ */
 export async function readPluginSettings(force = false): Promise<PluginConfig> {
   if (cache && !force) return cache;
   if (pending && !force) return pending;

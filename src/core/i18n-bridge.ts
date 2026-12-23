@@ -17,6 +17,7 @@ import { announceLocale, setLocale } from "@/i18n";
 import { prependAppChild } from "./patches";
 import { requirePluginApi } from "./plugin-api";
 
+/** Installs the React bridge that reports Stash's locale to the i18n module. */
 export function installIntlBridge(): void {
   try {
     const api = requirePluginApi();
