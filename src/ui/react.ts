@@ -104,30 +104,57 @@ function lazyMember(name: string): unknown {
   });
 }
 
+/** Forwards React's Component export to Stash's instance. */
 export const Component = lazyMember("Component");
+/** Forwards React's PureComponent export to Stash's instance. */
 export const PureComponent = lazyMember("PureComponent");
+/** Forwards React's Fragment export to Stash's instance. */
 export const Fragment = lazyMember("Fragment");
+/** Forwards React's StrictMode export to Stash's instance. */
 export const StrictMode = lazyMember("StrictMode");
+/** Forwards React's Suspense export to Stash's instance. */
 export const Suspense = lazyMember("Suspense");
+/** Forwards React's Children export to Stash's instance. */
 export const Children = lazyMember("Children");
+/** Forwards React's createElement export to Stash's instance. */
 export const createElement = lazyMember("createElement");
+/** Forwards React's cloneElement export to Stash's instance. */
 export const cloneElement = lazyMember("cloneElement");
+/** Forwards React's createRef export to Stash's instance. */
 export const createRef = lazyMember("createRef");
+/** Forwards React's createContext export to Stash's instance. */
 export const createContext = lazyMember("createContext");
+/** Forwards React's isValidElement export to Stash's instance. */
 export const isValidElement = lazyMember("isValidElement");
+/** Forwards React's memo export to Stash's instance. */
 export const memo = lazyMember("memo");
+/** Forwards React's forwardRef export to Stash's instance. */
 export const forwardRef = lazyMember("forwardRef");
+/** Forwards React's useContext export to Stash's instance. */
 export const useContext = lazyMember("useContext");
+/** Forwards React's useCallback export to Stash's instance. */
 export const useCallback = lazyMember("useCallback");
+/** Forwards React's useDebugValue export to Stash's instance. */
 export const useDebugValue = lazyMember("useDebugValue");
+/** Forwards React's useDeferredValue export to Stash's instance. */
 export const useDeferredValue = lazyMember("useDeferredValue");
+/** Forwards React's useEffect export to Stash's instance. */
 export const useEffect = lazyMember("useEffect");
+/** Forwards React's useId export to Stash's instance. */
 export const useId = lazyMember("useId");
+/** Forwards React's useImperativeHandle export to Stash's instance. */
 export const useImperativeHandle = lazyMember("useImperativeHandle");
+/** Forwards React's useLayoutEffect export to Stash's instance. */
 export const useLayoutEffect = lazyMember("useLayoutEffect");
+/** Forwards React's useMemo export to Stash's instance. */
 export const useMemo = lazyMember("useMemo");
+/** Forwards React's useReducer export to Stash's instance. */
 export const useReducer = lazyMember("useReducer");
+/** Forwards React's useRef export to Stash's instance. */
 export const useRef = lazyMember("useRef");
+/** Forwards React's useState export to Stash's instance. */
 export const useState = lazyMember("useState");
+/** Forwards React's useSyncExternalStore export to Stash's instance. */
 export const useSyncExternalStore = lazyMember("useSyncExternalStore");
+/** Forwards React's useTransition export to Stash's instance. */
 export const useTransition = lazyMember("useTransition");

@@ -26,6 +26,7 @@ function baseMessage(key: string): string {
   return CATALOGS[BASE_LOCALE][key] || "";
 }
 
+/** Catalog locales in their declared order. */
 export const LOCALES = Object.keys(CATALOGS) as Locale[];
 const BY_EXACT = new Map<string, Locale>(
   LOCALES.map((locale) => [locale, locale])
@@ -34,6 +35,7 @@ const BY_LOWER = new Map<string, Locale>(
   LOCALES.map((locale) => [locale.toLowerCase(), locale])
 );
 
+/** DOM event announcing a change of interface locale. */
 export const LOCALE_CHANGED_EVENT = "mangaTools:locale-changed";
 
 /** The catalog code a tag names, or null when no catalog exists for it. */
