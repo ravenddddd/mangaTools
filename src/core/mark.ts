@@ -52,6 +52,7 @@ import type { CustomFieldsMap } from "./store";
 let editForm: {
   /** The gallery the form is for — the form on screen is always the route's */
   galleryId: string;
+  /** The form's current custom-fields map */
   values: CustomFieldsMap;
   /** Updates the open edit form's custom-fields map */
   onChange: (values: CustomFieldsMap) => void;

@@ -30,7 +30,9 @@ import { gqlDoc, requirePluginApi } from "./plugin-api";
 
 /** Which association makes a file part of a gallery — see the note above. */
 export interface GalleryFileScope {
+  /** The gallery's folder id when it is a folder gallery, otherwise null */
   folderId: string | null;
+  /** The gallery's zip file id when it is a zip gallery, otherwise null */
   zipFileId: string | null;
 }
 
@@ -44,7 +46,9 @@ export interface GalleryFileEntry {
   path: string;
   /** The file's name, which is what a page with no title is called. */
   basename: string;
+  /** The file's pixel width */
   width: number;
+  /** The file's pixel height */
   height: number;
   /** The image's title, or "" — the page's own name when it has one. */
   title: string;
@@ -52,8 +56,11 @@ export interface GalleryFileEntry {
   imageUrl: string;
   /** The image's thumbnail and preview URLs, for the grid. */
   thumbnail: string;
+  /** The image's preview URL, for the grid */
   preview: string;
+  /** The id of the folder holding the file, or null when it is inside a zip */
   parentFolderId: string | null;
+  /** The id of the zip file holding the file, or null when it is in a folder */
   zipFileId: string | null;
   /**
    * The image as the grid's own fragment wants it, when that was asked for.
@@ -294,6 +301,7 @@ export async function fetchGalleryScope(
 
 /** The files of a gallery, in the gallery's own path order. */
 export interface GalleryFileList {
+  /** The physical files in the gallery's scope, in path order */
   files: GalleryFileEntry[];
   /**
    * The physical pages — `files.length`.

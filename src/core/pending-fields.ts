@@ -154,7 +154,12 @@ export function applyPendingFields<T>(
   values: T,
   extra?: PendingFields,
   rememberPrevious = false
-): { values: T; changed: boolean } {
+): {
+  /** The values after pending and extra overrides were applied */
+  values: T;
+  /** Whether any value differed from the input */
+  changed: boolean;
+} {
   let entry = entries.get(galleryId);
   const overrides: PendingFields = {
     ...(entry?.pending ?? {}),

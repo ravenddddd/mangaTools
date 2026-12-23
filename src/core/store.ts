@@ -218,7 +218,9 @@ let watchedClient: MangaToolsApolloClient | null = null;
  * as before; a refresh they already asked for coalesces onto the same request.
  */
 export interface ImageListChange {
+  /** The mutation's operation name */
   name: string;
+  /** The mutation's variables, as sent */
   variables: Record<string, unknown> | undefined;
 }
 

@@ -97,8 +97,11 @@ export type MangaReaderAnimation = "none" | "fade" | "slide" | "flip";
 
 /** The duration of each animation, in milliseconds. */
 export interface MangaAnimationDuration {
+  /** Duration of the fade animation, in milliseconds */
   fade: number;
+  /** Duration of the slide animation, in milliseconds */
   slide: number;
+  /** Duration of the flip animation, in milliseconds */
   flip: number;
 }
 
@@ -194,14 +197,19 @@ export interface MangaReaderDoubleProfile extends MangaReaderScreenProfile {
 
 /** The three sets, one per way of reading, each with only the fields it uses */
 export type MangaReaderProfiles = {
+  /** The profile for single-page reading */
   single: MangaReaderScreenProfile;
+  /** The profile for double-page reading */
   double: MangaReaderDoubleProfile;
+  /** The profile for the continuous scroll column */
   scroll: MangaReaderProfile;
 };
 
 /** The stored shape: the mode in hand and its table of per-mode profiles */
 export interface MangaReaderStoredSettings {
+  /** The reading mode currently in effect */
   readingMode: MangaReaderReadingMode;
+  /** The profile for each reading mode */
   profiles: MangaReaderProfiles;
 }
 

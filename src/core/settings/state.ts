@@ -33,31 +33,48 @@ export interface PluginSettings {
   uiLocale: string;
   /** The master switch for the four fields below */
   fields: boolean;
+  /** Whether the language field is shown */
   fieldLanguage: boolean;
+  /** Whether the censorship field is shown */
   fieldCensorship: boolean;
+  /** Whether the translation group field is shown */
   fieldTranslationGroup: boolean;
+  /** Whether the original-text field is shown */
   fieldOriginal: boolean;
   /** The languages the edit-page dropdown offers; null means every one */
   enabledLanguages: Set<string> | null;
   /** The sidebar filters to offer; null means every one whose field is on */
   sidebarFilters: Set<string> | null;
+  /** Whether flags are drawn beside language names */
   showFlags: boolean;
+  /** Whether the language badge is drawn on gallery covers */
   showCoverBadge: boolean;
 
+  /** Whether the plugin's lightbox replaces Stash's for marked galleries */
   readerTakeover: boolean;
+  /** Whether shop links are recognised and badged */
   shopLinks: boolean;
+  /** Whether the plugin takes over the Chapters tab */
   manageChapters: boolean;
 
+  /** Whether the manga info section starts expanded */
   openDetailsBlock: boolean;
+  /** Whether the manga info block starts expanded */
   openEditBlock: boolean;
+  /** Whether the performers field is hidden on the edit page */
   hidePerformers: boolean;
+  /** Whether unmarking a gallery asks for confirmation first */
   confirmUnmark: boolean;
+  /** Whether unmarking clears the plugin's custom fields */
   deleteOnUnmark: boolean;
+  /** Whether the manga icon is drawn on gallery covers */
   coverIcon: boolean;
+  /** How translation group names are ordered in the edit form's list */
   groupOrder: GroupOrder;
 
   /** The shop list in force, and the icon choice for each slot */
   shops: Shop[];
+  /** The icon chosen for each slot */
   icons: IconChoices;
 
   /** The reading half's settings, in their stored per-mode shape */

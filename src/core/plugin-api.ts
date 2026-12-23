@@ -53,17 +53,23 @@ export interface MangaToolsDisplayNamesCtor {
 
 /** Result of MangaTools.describe() */
 export interface MangaToolsDescription {
+  /** A canonical code from LANGUAGES, or the raw value for an unknown one */
   code: string;
   /** null for values the table does not recognise */
   flag: string | null;
+  /** The display name in the requested locale, or the raw code when unknown */
   name: string;
+  /** Whether the code is in the language table */
   known: boolean;
 }
 
 /** One option in a field dropdown or filter list. */
 export interface MangaToolsOption {
+  /** The canonical language code this option selects */
   value: string;
+  /** The localised language name */
   label: string;
+  /** The flag-icons country code, or null when there is no flag */
   flag: string | null;
 }
 
@@ -118,8 +124,11 @@ export type MangaToolsFieldName =
  * contradiction and match nothing.
  */
 export interface MangaToolsLanguageSelection {
+  /** Whether the filter asks for any language, none, or uses the two lists */
   modifier: "" | "any" | "none";
+  /** Language codes the gallery must carry */
   included: string[];
+  /** Language codes the gallery must not carry */
   excluded: string[];
 }
 
@@ -135,6 +144,7 @@ export type MangaToolsMangaState = "" | "marked" | "unmarked";
 
 /** What react-intl's useIntl() gives us — only the fields this plugin touches */
 export interface MangaToolsIntl {
+  /** The active react-intl locale */
   locale: string;
   /**
    * Formats one localized message.
@@ -162,7 +172,10 @@ export interface MangaToolsApolloClient {
      */
     variables?: Record<string, unknown>;
     fetchPolicy?: string;
-  }): Promise<{ data?: { [key: string]: unknown } }>;
+  }): Promise<{
+    /** The GraphQL response data */
+    data?: { [key: string]: unknown };
+  }>;
 
   /**
    * A mutation, which Apollo also writes into its cache, whatever the mutation
@@ -172,7 +185,10 @@ export interface MangaToolsApolloClient {
   mutate(options: {
     mutation: unknown;
     variables?: Record<string, unknown>;
-  }): Promise<{ data?: { [key: string]: unknown } }>;
+  }): Promise<{
+    /** The GraphQL response data */
+    data?: { [key: string]: unknown };
+  }>;
 
   /** The current link chain — read before replacing it (see setLink below) */
   link: unknown;
@@ -182,7 +198,9 @@ export interface MangaToolsApolloClient {
 
 /** Minimal shape of an operation as it passes through an Apollo link */
 export interface MangaToolsApolloOperation {
+  /** The GraphQL document being sent */
   query: unknown;
+  /** The operation's variables */
   variables: Record<string, unknown>;
 }
 
@@ -242,8 +260,11 @@ export interface MangaToolsApolloLinkClass {
  * puts one value here for EQUALS, which is why this plugin does too.
  */
 export interface MangaToolsCustomFieldCondition {
+  /** The custom field name being matched */
   field: string;
+  /** The values the condition compares against */
   value?: unknown[];
+  /** The CriterionModifier name, such as EQUALS or NOT_NULL */
   modifier: string;
 }
 
@@ -255,10 +276,20 @@ export interface MangaToolsCustomFieldCondition {
  * because the model lives inside Stash's bundle.
  */
 export interface MangaToolsFilterCriterion {
-  criterionOption?: { type?: string };
+  /** The option that identifies this criterion */
+  criterionOption?: {
+    /** The option type that identifies this criterion */
+    type?: string;
+  };
+  /** The custom-field conditions this criterion carries */
   value?: MangaToolsCustomFieldCondition[];
   /** How the criterion writes itself into the URL */
-  toQueryParams?(): { type: string; value: unknown };
+  toQueryParams?(): {
+    /** The criterion type name in the query string */
+    type: string;
+    /** The criterion value encoded into the query string */
+    value: unknown;
+  };
 }
 
 /**
@@ -269,7 +300,9 @@ export interface MangaToolsFilterCriterion {
  * one without the class it would normally be built from.
  */
 export interface MangaToolsCriterionOption {
+  /** The criterion type this option stands for */
   type: string;
+  /** The message id Stash uses as the card's label */
   messageID: string;
   /** Builds the criterion this option represents. */
   makeCriterion(): MangaToolsFilterCriterion;
@@ -284,8 +317,13 @@ export interface MangaToolsCriterionOption {
  * query parameters keeps that knowledge in Stash.
  */
 export interface MangaToolsFilterModel {
+  /** The criteria the current filter holds */
   criteria: MangaToolsFilterCriterion[];
-  options?: { criterionOptions?: MangaToolsCriterionOption[] };
+  /** The options the filter dialog is built from */
+  options?: {
+    /** The criterion options the filter dialog offers */
+    criterionOptions?: MangaToolsCriterionOption[];
+  };
   /** The list's own search text, when it has one */
   searchTerm?: string;
   /** Copies the filter model for the dialog's working state. */
@@ -303,9 +341,13 @@ export interface MangaToolsFilterModel {
  * sidebar sections' open/closed state, and which survives a reload.
  */
 export interface MangaToolsHistory {
+  /** The current history entry */
   location: {
+    /** The entry's path */
     pathname?: string;
+    /** The entry's query string */
     search?: string;
+    /** The history entry's own state */
     state?: { [key: string]: unknown };
   };
   /** Replaces the current history entry. */
@@ -383,6 +425,7 @@ export interface IPluginApi {
    * marks go through Stash's own wrapper so they match its sizing and classes.
    */
   components: {
+    /** Stash's own Font Awesome icon wrapper */
     Icon: ComponentType<Record<string, unknown>>;
     /** Native grid card, registered when the lazy Galleries chunk loads. */
     GridCard?: ComponentType<Record<string, unknown>>;
@@ -407,6 +450,7 @@ export interface IPluginApi {
     Galleries?: () => Promise<unknown>;
   };
 
+  /** `react-dom`, which Stash hands over */
   ReactDOM: {
     /** Renders a portal into another DOM container. */
     createPortal(
@@ -432,15 +476,22 @@ export interface IPluginApi {
     };
   };
 
+  /** Third-party libraries Stash exposes to plugins */
   libraries: {
+    /** Apollo's document tag and link primitives */
     Apollo: {
+      /** Builds a GraphQL document from its source text */
       gql: MangaToolsGql;
+      /** ApolloLink's static side */
       ApolloLink: MangaToolsApolloLinkClass;
+      /** The constructor for link observables */
       Observable: MangaToolsApolloObservableClass;
     };
     /** react-bootstrap: settings switches, the sidebar's button/collapse, the modal */
     Bootstrap: {
+      /** react-bootstrap's Form components */
       Form: {
+        /** The form switch */
         Switch: ComponentType<Record<string, unknown>>;
         /**
          * react-bootstrap's group and label, for a form laid out like Stash's own
@@ -448,6 +499,7 @@ export interface IPluginApi {
          * shop editor draws a form of its own.
          */
         Group?: ComponentType<Record<string, unknown>>;
+        /** The form field's label */
         Label?: ComponentType<Record<string, unknown>>;
         /**
          * The form control, used `as="select"` for the one single-choice setting.
@@ -456,9 +508,11 @@ export interface IPluginApi {
          */
         Control?: ComponentType<Record<string, unknown>>;
       };
+      /** The react-bootstrap button */
       Button: ComponentType<Record<string, unknown>>;
       /** The base of Stash's native tag chips and the shop links in the details block. */
       Badge: ComponentType<Record<string, unknown>>;
+      /** The collapsible panel used for the sidebar section */
       Collapse: ComponentType<Record<string, unknown>>;
       /**
        * react-bootstrap's tooltip pair, for the texts too long for a `title`
@@ -468,6 +522,7 @@ export interface IPluginApi {
       OverlayTrigger?: ComponentType<Record<string, unknown>>;
       /** The controlled overlay behind the shop editor's add menu. */
       Overlay?: ComponentType<Record<string, unknown>>;
+      /** The tooltip content shown by an OverlayTrigger */
       Tooltip?: ComponentType<Record<string, unknown>>;
       /** The popover pair, for the shop editor's "add" menu (react-bootstrap 1.x). */
       Popover?: ComponentType<Record<string, unknown>> & {
@@ -475,19 +530,24 @@ export interface IPluginApi {
       };
       /** Grid columns, for the same rows. */
       Row?: ComponentType<Record<string, unknown>>;
+      /** A grid column, for the same rows */
       Col?: ComponentType<Record<string, unknown>>;
       /** The dialog, with react-bootstrap's static sub-components as properties */
       Modal: ComponentType<Record<string, unknown>> & {
+        /** The dialog body */
         Body: ComponentType<Record<string, unknown>>;
+        /** The dialog footer */
         Footer: ComponentType<Record<string, unknown>>;
       };
     };
+    /** react-intl, as Stash exposes it */
     Intl: {
       /** Reads the current react-intl context. */
       useIntl(): MangaToolsIntl;
     };
     /** FontAwesome's icon definitions, looked up by name */
     FontAwesomeSolid?: { [iconName: string]: unknown };
+    /** FontAwesome's regular icon definitions, looked up by name */
     FontAwesomeRegular?: { [iconName: string]: unknown };
     /** react-router-dom, used to push the filter URL the way Stash itself does */
     ReactRouterDOM: {
@@ -497,18 +557,24 @@ export interface IPluginApi {
       NavLink?: ComponentType<Record<string, unknown>>;
     };
     /** react-select as a namespace import: the component is its default export */
-    ReactSelect: { default: ComponentType<Record<string, unknown>> };
+    ReactSelect: {
+      /** The react-select component, which is its default export */
+      default: ComponentType<Record<string, unknown>>;
+    };
   };
 
+  /** Utility helpers Stash exposes to plugins */
   utils: {
     /** Loads lazy route chunks so their registered components exist. */
     loadComponents(components: Array<() => Promise<unknown>>): Promise<void>;
+    /** Access to Stash's GraphQL service */
     StashService: {
       /** Returns Stash's shared Apollo client. */
       getClient(): MangaToolsApolloClient;
     };
   };
 
+  /** Stash's plugin event bus */
   Event: {
     /** Listens for one of Stash's plugin events. */
     addEventListener(name: string, callback: (event: unknown) => void): void;
@@ -525,6 +591,7 @@ export interface IPluginApi {
     useToast(): MangaToolsToast;
   };
 
+  /** Component patching hooks */
   patch: {
     /**
      * Observes a registered component's arguments. The callback receives the
