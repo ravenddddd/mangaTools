@@ -3,6 +3,8 @@
  * on SettingGroup splices an anchor after the manifest link, between it and
  * Enable/Disable. The group is identified by its PluginSettings child; an anchor
  * is used because "Collapsable Plugin Settings" adopts the last button as Enable.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import type { ReactElement, ReactNode } from "react";

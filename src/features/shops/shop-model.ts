@@ -14,6 +14,8 @@
  * the identity the list needs. The editor's greyed-out built-ins ask the same two
  * questions (`nameTaken`, `domainOwner`), so "already added" is a consequence of
  * the rules rather than a third kind of state.
+ *
+ * @packageDocumentation
  */
 
 /** One shop, as the settings store it. */

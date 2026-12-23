@@ -1,4 +1,8 @@
-/** The Chapters tab's single-chapter form. */
+/**
+ * The Chapters tab's single-chapter form.
+ *
+ * @packageDocumentation
+ */
 import { t } from "@/i18n";
 import { Button, cx, FormControl } from "@/native/stash";
 import { React } from "@/ui/react";

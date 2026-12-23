@@ -1,4 +1,8 @@
-/** Shop icon uploads: cropping an image to a 64px PNG and storing it as an asset. */
+/**
+ * Shop icon uploads: cropping an image to a 64px PNG and storing it as an asset.
+ *
+ * @packageDocumentation
+ */
 import { fetchShopIcon, uploadShopIcon } from "@/api/shop-assets";
 
 /** Upper bound on a source image before it is decoded into an icon */

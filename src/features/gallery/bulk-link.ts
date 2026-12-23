@@ -1,4 +1,8 @@
-/** The bulk dialog's selection capture, mutation link and pending-field merge. */
+/**
+ * The bulk dialog's selection capture, mutation link and pending-field merge.
+ *
+ * @packageDocumentation
+ */
 import { requirePluginApi } from "@/core/plugin-api";
 import {
   censorshipOf,

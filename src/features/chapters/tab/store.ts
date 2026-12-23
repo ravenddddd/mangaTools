@@ -4,6 +4,8 @@
  * One zustand store, so React components read it through selectors while the
  * controller reads and writes it through `getState()`. DOM hosts, panel lookup,
  * fetching and writing stay in the controller.
+ *
+ * @packageDocumentation
  */
 import { create } from "zustand";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";

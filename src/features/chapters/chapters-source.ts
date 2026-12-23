@@ -1,4 +1,8 @@
-/** A gallery's chapters, from this plugin's field or translated from Stash's rows. */
+/**
+ * A gallery's chapters, from this plugin's field or translated from Stash's rows.
+ *
+ * @packageDocumentation
+ */
 import { CHAPTER_FIELD_NAME, pickField } from "@/core/fields";
 import type { GalleryAnswer } from "@/features/lightbox/stash/stash-lightbox";
 import {

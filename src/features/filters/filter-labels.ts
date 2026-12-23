@@ -1,4 +1,8 @@
-/** The filter model's field tables and localised tag wording. */
+/**
+ * The filter model's field tables and localised tag wording.
+ *
+ * @packageDocumentation
+ */
 import { getLocale, t } from "@/i18n";
 import {
   CENSORSHIP_FIELD_NAME,

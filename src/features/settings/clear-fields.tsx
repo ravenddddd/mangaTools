@@ -4,6 +4,8 @@
  * The work runs as Stash's queued task (`backend/ops/tasks.py`), started with
  * `runPluginTask`; this page only chooses the fields and dry run. Every switch
  * starts on.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";

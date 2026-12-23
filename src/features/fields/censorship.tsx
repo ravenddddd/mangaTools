@@ -4,6 +4,8 @@
  * Vocabulary and normalization live in core/censorship.ts. The three states are
  * two values and an absence, the latter expressed by a clear button like the
  * language dropdown.
+ *
+ * @packageDocumentation
  */
 
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform

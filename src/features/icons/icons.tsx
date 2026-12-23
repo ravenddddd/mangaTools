@@ -11,6 +11,8 @@
  *
  * The current values live in `settings.icons`, refreshed with the rest of the settings,
  * so a change made in the dialog reaches every surface on the next redraw.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { settings } from "@/core/settings";

@@ -1,4 +1,8 @@
-/** The plugin's settings route, linked from the plugin card (settings-card.tsx). */
+/**
+ * The plugin's settings route, linked from the plugin card (settings-card.tsx).
+ *
+ * @packageDocumentation
+ */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import type { ReactElement } from "react";

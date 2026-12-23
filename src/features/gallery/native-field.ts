@@ -1,4 +1,8 @@
-/** Reading Stash's native form-row classes for the edit and bulk rows. */
+/**
+ * Reading Stash's native form-row classes for the edit and bulk rows.
+ *
+ * @packageDocumentation
+ */
 
 type NativeFieldClasses = {
   group: string;

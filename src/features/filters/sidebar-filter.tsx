@@ -23,6 +23,8 @@
  *
  * The three valued sections share one implementation so their behavior cannot
  * drift apart.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { MangaIcon } from "@/features/icons/icons";

@@ -2,6 +2,8 @@
  * The manga block in the details tab, a self-contained disclosure portalled at
  * the end of `.gallery-details`. Rows draw only for set values whose field is
  * on; with nothing to show the whole block is dropped.
+ *
+ * @packageDocumentation
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";

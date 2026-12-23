@@ -1,4 +1,8 @@
-/** Reading, writing and querying the plugin's conditions in Stash's filter. */
+/**
+ * Reading, writing and querying the plugin's conditions in Stash's filter.
+ *
+ * @packageDocumentation
+ */
 import {
   CENSORSHIP_FIELD_NAME,
   FIELD_NAME,

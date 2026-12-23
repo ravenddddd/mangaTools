@@ -4,6 +4,8 @@
  * A slot holds a Font Awesome name checked against Stash's library or an SVG
  * uploaded as a data URI. The mark cannot be cleared (an empty toggle would be
  * unfindable). Other slots accept `""`, which stays empty rather than reverting.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";

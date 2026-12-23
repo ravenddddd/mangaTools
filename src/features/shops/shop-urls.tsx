@@ -21,6 +21,8 @@
  *
  * The head draws the shop's own icon: the same `ShopIcon` the badges in the
  * manga info block use (a built-in favicon, an uploaded image or a letter).
+ *
+ * @packageDocumentation
  */
 import { flushSyncWork, mountRoot, React, type ReactRoot } from "@/ui/react";
 import type { Shop } from "./shop-model";

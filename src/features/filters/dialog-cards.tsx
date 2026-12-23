@@ -17,6 +17,8 @@
  * The dialog's tag row reports the dialog's working copy, not the applied
  * filter, so Stash's tags for our fields are re-worded and hidden as the copy
  * shrinks, and tags the copy has no element for yet are drawn beside them.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";

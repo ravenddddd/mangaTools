@@ -17,6 +17,8 @@
  * they could be given, so their order would have to be invented, and the reader's
  * chapters count in path order regardless. Ascending only is the version with no
  * invented rules in it.
+ *
+ * @packageDocumentation
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";

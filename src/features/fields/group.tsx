@@ -1,4 +1,8 @@
-/** Translation group field presentation. */
+/**
+ * Translation group field presentation.
+ *
+ * @packageDocumentation
+ */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { settings } from "@/core/settings";

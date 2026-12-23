@@ -3,6 +3,8 @@
  *
  * Kept apart from the two halves that use them — labels and query writing — so
  * neither has to import the other.
+ *
+ * @packageDocumentation
  */
 import {
   CENSORSHIP_FIELD_NAME,

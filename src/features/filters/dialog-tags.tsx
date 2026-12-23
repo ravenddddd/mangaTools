@@ -1,4 +1,8 @@
-/** DOM helpers for the dialog's cards and tag row. */
+/**
+ * DOM helpers for the dialog's cards and tag row.
+ *
+ * @packageDocumentation
+ */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";

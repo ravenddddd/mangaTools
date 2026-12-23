@@ -16,6 +16,8 @@
  * the mark is appended to the row's children in the element tree instead of
  * reaching into the document: the row is a flex container, and an element
  * rendered beside it would land on a line of its own.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import type { ReactElement, ReactNode } from "react";

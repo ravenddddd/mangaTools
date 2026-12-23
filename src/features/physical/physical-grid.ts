@@ -34,6 +34,8 @@
  *
  * Down, never sideways: this reads the shared `gallery-files` module and Stash's
  * libraries, and nothing from the reader half.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import {

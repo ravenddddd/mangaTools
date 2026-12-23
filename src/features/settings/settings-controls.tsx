@@ -1,4 +1,8 @@
-/** The reusable rows of the plugin's settings page. */
+/**
+ * The reusable rows of the plugin's settings page.
+ *
+ * @packageDocumentation
+ */
 import { React } from "@/ui/react";
 import type { ReactNode } from "react";
 import {

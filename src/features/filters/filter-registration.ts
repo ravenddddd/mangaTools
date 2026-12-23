@@ -4,6 +4,8 @@
  * Field tables and tag wording live in filter-labels.ts, condition read/write
  * and query building in filter-query.ts, and shared criterion lookups in
  * filter-types.ts.
+ *
+ * @packageDocumentation
  */
 import { getLocale, t } from "@/i18n";
 import { fieldShowing } from "@/core/fields";

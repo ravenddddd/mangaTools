@@ -1,4 +1,8 @@
-/** Help popovers and the sample gallery card they open. */
+/**
+ * Help popovers and the sample gallery card they open.
+ *
+ * @packageDocumentation
+ */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { describe, findCanonical } from "@/core/languages";

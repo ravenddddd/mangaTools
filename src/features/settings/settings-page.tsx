@@ -2,6 +2,8 @@
  * The plugin's settings page, mounted at the settings route (`route.tsx`).
  * Values read the live settings object and write patches through `saveSettings`;
  * the page waits for the first read before drawing.
+ *
+ * @packageDocumentation
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";

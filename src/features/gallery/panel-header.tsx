@@ -1,4 +1,8 @@
-/** The collapsible header shared by the gallery manga panels. */
+/**
+ * The collapsible header shared by the gallery manga panels.
+ *
+ * @packageDocumentation
+ */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { t } from "@/i18n";

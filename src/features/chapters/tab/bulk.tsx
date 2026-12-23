@@ -1,4 +1,8 @@
-/** The Chapters tab's bulk editor. */
+/**
+ * The Chapters tab's bulk editor.
+ *
+ * @packageDocumentation
+ */
 import { t } from "@/i18n";
 import { Button, FormControl, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";

@@ -1,4 +1,8 @@
-/** Field descriptors and card working-copy helpers for the filter dialog. */
+/**
+ * Field descriptors and card working-copy helpers for the filter dialog.
+ *
+ * @packageDocumentation
+ */
 import { conditionLabel } from "./filter-labels";
 import {
   presenceConditions,

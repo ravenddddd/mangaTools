@@ -5,6 +5,8 @@
  * edit form untouched so unsaved typing is not discarded. Unmarking also clears
  * the plugin's other fields (behind a confirmation). State is read through
  * isMarkedNow because the store, not Stash's cache, is told first.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";

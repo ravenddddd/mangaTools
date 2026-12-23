@@ -4,6 +4,8 @@
  * List tags report the filter the list is applied to, unlike the dialog's row
  * (see dialog-tags.tsx). These helpers reword those tags for this plugin's
  * fields and intercept their remove buttons so only one condition is removed.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";

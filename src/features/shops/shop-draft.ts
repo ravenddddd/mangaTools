@@ -1,4 +1,8 @@
-/** The shop editor's draft rows and validation messages. */
+/**
+ * The shop editor's draft rows and validation messages.
+ *
+ * @packageDocumentation
+ */
 import { t } from "@/i18n";
 import {
   compilePattern,

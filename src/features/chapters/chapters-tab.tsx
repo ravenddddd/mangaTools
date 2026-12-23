@@ -3,6 +3,8 @@
  *
  * Watches the document, takes over Stash's panel and Create button, and mounts a
  * React root for the rows and editors.
+ *
+ * @packageDocumentation
  */
 import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";

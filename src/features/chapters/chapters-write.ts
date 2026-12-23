@@ -1,6 +1,8 @@
 /**
  * Writing a gallery's chapters and announcing the change. Serialises the format
  * from chapters.ts and hands it to core/mark's write.
+ *
+ * @packageDocumentation
  */
 import { type MangaReaderChapter, serializeChapters } from "./chapters";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";

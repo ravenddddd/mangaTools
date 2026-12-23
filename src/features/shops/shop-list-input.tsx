@@ -1,4 +1,8 @@
-/** The Stash-style string list used by the shop form. */
+/**
+ * The Stash-style string list used by the shop form.
+ *
+ * @packageDocumentation
+ */
 import { React } from "@/ui/react";
 import { Button, FormControl, Icon, cx, solidGlyph } from "@/native/stash";
 import { nextRowId } from "./shop-draft";

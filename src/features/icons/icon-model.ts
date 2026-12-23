@@ -9,6 +9,8 @@
  * parseChoice accepts. Absent reads as the default, so a library that never opens
  * the settings draws what it always drew. `""` is a deliberate choice and
  * survives a restart.
+ *
+ * @packageDocumentation
  */
 import { settingDefault } from "@/core/settings/registry";
 

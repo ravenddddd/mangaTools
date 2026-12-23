@@ -18,6 +18,8 @@
  * the order entered — the first one that captures wins. A link on the right host
  * whose shape no pattern knows keeps its icon and shows no code; guessing a code
  * would be worse than showing none.
+ *
+ * @packageDocumentation
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";

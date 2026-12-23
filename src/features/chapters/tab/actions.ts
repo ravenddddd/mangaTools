@@ -1,4 +1,8 @@
-/** Writes and applies chapter edits for the Chapters tab editors. */
+/**
+ * Writes and applies chapter edits for the Chapters tab editors.
+ *
+ * @packageDocumentation
+ */
 import { t } from "@/i18n";
 import { toast } from "@/ui/toast";
 import type { MangaReaderChapter } from "../chapters";

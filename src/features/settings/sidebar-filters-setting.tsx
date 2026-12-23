@@ -1,4 +1,8 @@
-/** The sidebar-filter multiselect on the settings page. */
+/**
+ * The sidebar-filter multiselect on the settings page.
+ *
+ * @packageDocumentation
+ */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";
 import { t } from "@/i18n";

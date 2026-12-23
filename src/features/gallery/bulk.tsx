@@ -4,6 +4,8 @@
  * Mounted beside the dialog's rating row by a patch, they aggregate the
  * selected galleries' values and merge pending choices into the dialog's own
  * mutation through installBulkLink when Apply is pressed.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";

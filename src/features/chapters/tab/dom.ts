@@ -1,4 +1,8 @@
-/** Panel lookup and the page arithmetic both chapter editors share. */
+/**
+ * Panel lookup and the page arithmetic both chapter editors share.
+ *
+ * @packageDocumentation
+ */
 import type { ChaptersInHand } from "./store";
 
 /** The bulk-create button inserted before Stash's panel */

@@ -14,6 +14,8 @@
  *
  * See manage.tsx for the CustomFieldsInput patch that renders it, and for why that
  * patch is what publishes the open form rather than this block.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { createPortal } from "@/ui/react-dom";

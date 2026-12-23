@@ -5,6 +5,8 @@
  * component, so each hangs off a `data-field` anchor with a cached host node
  * that gets reinserted if React moves or drops it. Callers find hosts through
  * `useHost` (ui/use-host.ts), after commit rather than during render.
+ *
+ * @packageDocumentation
  */
 /**
  * Anchors for the two places a language field is inserted.

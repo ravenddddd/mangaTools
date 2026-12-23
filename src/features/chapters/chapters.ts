@@ -9,6 +9,8 @@
  * earliest page on screen. A page in no chapter is normal. A gallery without a
  * stored field falls back to Stash's integer runs (see chaptersFromStash);
  * reading writes nothing.
+ *
+ * @packageDocumentation
  */
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 

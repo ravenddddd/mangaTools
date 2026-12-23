@@ -1,4 +1,8 @@
-/** The Chapters tab's panel content: rows, the single-chapter form or the bulk editor. */
+/**
+ * The Chapters tab's panel content: rows, the single-chapter form or the bulk editor.
+ *
+ * @packageDocumentation
+ */
 import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform

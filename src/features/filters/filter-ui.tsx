@@ -6,6 +6,8 @@
  * field's key and mark attribute, and `tagPosition` / `writeTagLabels` /
  * `isTagOf` are what both the sidebar and the dialog build on, so the two cannot
  * stop recognising each other's tags.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";

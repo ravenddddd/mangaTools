@@ -10,6 +10,8 @@
  * affects matching (first capture wins). Errors follow Stash's forms: shown once
  * a row is touched or Save is attempted, and Save stays disabled once an attempt
  * leaves errors until they are fixed.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";

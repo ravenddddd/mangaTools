@@ -6,6 +6,8 @@
  * sharing a scope share one request and a short-lived settled answer,
  * invalidated on store refresh. Failed or unavailable queries leave options
  * unrestricted rather than emptying the list.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import { gqlDoc } from "@/core/plugin-api";

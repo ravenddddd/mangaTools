@@ -1,4 +1,11 @@
-/** Mutable state shared by the bulk rows and the Apollo link that sends them. */
+/**
+ * Mutable state shared by the bulk dialog, its rows and the write link.
+ *
+ * @packageDocumentation
+ */
+/**
+ * Mutable state shared by the bulk rows and the Apollo link that sends them.
+ */
 export type BulkValuePending =
   | {
       /** Sets the field to the given value. */

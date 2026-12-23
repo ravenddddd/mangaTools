@@ -1,4 +1,8 @@
-/** The page-preview button both chapter editors share. */
+/**
+ * The page-preview button both chapter editors share.
+ *
+ * @packageDocumentation
+ */
 import { t } from "@/i18n";
 import { Button, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";

@@ -1,5 +1,7 @@
 /**
  * Language field presentation helpers shared by the field surfaces.
+ *
+ * @packageDocumentation
  */
 // biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React } from "@/ui/react";

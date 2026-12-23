@@ -1,4 +1,8 @@
-/** The expanded shop form and the built-in add menu. */
+/**
+ * The expanded shop form and the built-in add menu.
+ *
+ * @packageDocumentation
+ */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
