@@ -57,10 +57,10 @@
   "mangaTools.fields.translationGroup.noLanguageDetail": "无语言（无翻译组）",
   "mangaTools.fields.translationGroup.placeholder": "填写翻译组…",
   "mangaTools.fields.translationGroup.suggestedLanguage": "该翻译组的画廊通常是这种语言",
-  // The gallery page's manga panels and the physical-pages toolbar button.
+  // The gallery page's manga panels and the duplicate-images toolbar button.
   "mangaTools.gallery.panel": "漫画信息",
-  "mangaTools.gallery.physical.off": "切换到物理页视图",
-  "mangaTools.gallery.physical.on": "物理页视图",
+  "mangaTools.gallery.physical.off": "显示重复图片",
+  "mangaTools.gallery.physical.on": "重复图片",
   "mangaTools.gallery.physical.repeats": "重复 {n} 页",
   "mangaTools.gallery.physical.repeatsOne": "重复 1 页",
   // The reader's lightbox chrome buttons and footer.
@@ -189,14 +189,14 @@
   "mangaTools.settings.maintenance.clearFields.queued": "已加入 Stash 任务队列——进度和日志见「设置 → 任务」。",
   "mangaTools.settings.maintenance.clearFields.scanFailed": "无法统计带有这些字段的画廊数量。",
   "mangaTools.settings.maintenance.clearFields.total": "将会影响 {n} 个画廊",
-  // The settings page's Reader section: the lightbox takeover, physical pages
+  // The settings page's Reader section: the lightbox takeover, duplicate images
   // and chapter management.
   "mangaTools.settings.reader.manageChapters": "接管 Stash 的章节系统",
   "mangaTools.settings.reader.manageChapters.hint": "标签页的创建和编辑由插件接管，写入插件自己的章节字段。首次编辑前仍会显示 Stash 原有的章节。",
   "mangaTools.settings.reader.manageChapters.note": "开启后，对章节的任何编辑都不会修改 Stash 的原生章节。",
-  "mangaTools.settings.reader.physicalPages": "按物理页阅读",
-  "mangaTools.settings.reader.physicalPages.hint": "画廊的页数是它实际包含的文件，而不是 Stash 去重后的图片。重复出现的内容会分别显示，章节按文件出现位置存储。接管 Stash 的章节系统后物理页始终开启，适用于没有筛选并按路径升序的完整列表。",
-  "mangaTools.settings.reader.physicalPages.note": "已有的按图片存储的章节会在读取时落到第一次出现的位置；章节写入统一使用文件级身份。",
+  "mangaTools.settings.reader.physicalPages": "允许重复图片",
+  "mangaTools.settings.reader.physicalPages.hint": "接管章节系统时始终开启：每个文件都会单独显示为一页，重复图片也会分别显示。",
+  "mangaTools.settings.reader.physicalPages.note": "只适用于没有搜索、没有筛选、按路径升序的完整列表。在 Images 标签页点击工具栏的重复图片按钮即可切换到该视图。阅读器在画廊以这个顺序打开时也会使用它。",
   "mangaTools.settings.reader.readerTakeover": "接管 Stash 原生灯箱",
   "mangaTools.settings.reader.readerTakeover.hint": "标记为漫画的画廊，灯箱由本插件重新设计，不会更改原生灯箱设置。",
   "mangaTools.settings.reader.readerTakeover.note": "插件灯箱相关设置在灯箱页面设置中调整。",

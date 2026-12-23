@@ -58,10 +58,10 @@
   "mangaTools.fields.translationGroup.noLanguageDetail": "no language (no translation group)",
   "mangaTools.fields.translationGroup.placeholder": "Set a translation group…",
   "mangaTools.fields.translationGroup.suggestedLanguage": "This group's galleries usually carry this language",
-  // The gallery page's manga panels and the physical-pages toolbar button.
+  // The gallery page's manga panels and the duplicate-images toolbar button.
   "mangaTools.gallery.panel": "Manga info",
-  "mangaTools.gallery.physical.off": "Switch to physical pages",
-  "mangaTools.gallery.physical.on": "Physical pages",
+  "mangaTools.gallery.physical.off": "Show duplicate images",
+  "mangaTools.gallery.physical.on": "Duplicate images",
   "mangaTools.gallery.physical.repeats": "{n} pages repeat an image",
   "mangaTools.gallery.physical.repeatsOne": "1 page repeats an image",
   // The reader's lightbox chrome buttons and footer.
@@ -190,14 +190,14 @@
   "mangaTools.settings.maintenance.clearFields.queued": "Added to Stash's task queue — progress and the log are on the Tasks page.",
   "mangaTools.settings.maintenance.clearFields.scanFailed": "Could not count the galleries carrying these fields.",
   "mangaTools.settings.maintenance.clearFields.total": "This would affect {n} gallery(ies)",
-  // The settings page's Reader section: the lightbox takeover, physical pages
+  // The settings page's Reader section: the lightbox takeover, duplicate images
   // and chapter management.
   "mangaTools.settings.reader.manageChapters": "Take over the Chapters tab",
   "mangaTools.settings.reader.manageChapters.hint": "Creating and editing chapters is this plugin's job, and writing them stores this plugin's own chapter field. Until the first edit, Stash's existing chapters are still shown.",
   "mangaTools.settings.reader.manageChapters.note": "From here on, editing chapters does not touch Stash's own chapter rows.",
-  "mangaTools.settings.reader.physicalPages": "Read by physical pages",
-  "mangaTools.settings.reader.physicalPages.hint": "A gallery's pages are the files it contains, not the images Stash deduplicates. Content that appears several times is shown each time, and chapters are stored by file occurrence. While the Chapters tab is taken over, physical pages are always on; they apply to an unfiltered list sorted by path, ascending.",
-  "mangaTools.settings.reader.physicalPages.note": "Chapters already stored by image are read at their first occurrence. Chapters are always written by file occurrence.",
+  "mangaTools.settings.reader.physicalPages": "Allow duplicate images",
+  "mangaTools.settings.reader.physicalPages.hint": "Always on while Manga Tools manages chapters. Each file in a gallery is shown as its own page, so duplicate images appear separately.",
+  "mangaTools.settings.reader.physicalPages.note": "Only applies to the full, unfiltered image list sorted by path, ascending. In the Images tab, the duplicate-images button in the toolbar switches to this view. The reader uses it when the gallery opens in that order.",
   "mangaTools.settings.reader.readerTakeover": "Take over Stash's lightbox",
   "mangaTools.settings.reader.readerTakeover.hint": "A gallery marked as manga is read in this plugin's own lightbox, redesigned from the ground up. Nothing about Stash's own lightbox settings is changed.",
   "mangaTools.settings.reader.readerTakeover.note": "The lightbox's own settings are adjusted on the lightbox page, not here.",
