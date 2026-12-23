@@ -107,6 +107,30 @@ const saveButton = () =>
     (button.textContent || "").includes("Save")
   ) as HTMLElement;
 
+const bulkEditRows = () => [
+  ...document.querySelectorAll(".manga-reader-bulk-table tbody tr"),
+];
+
+const bulkEditCell = (row: Element, column: number) =>
+  row.querySelector(`td:nth-child(${column}) input`) as HTMLInputElement;
+
+const bulkEditSave = () =>
+  document.querySelector("#manga-reader-bulk-edit-save") as HTMLButtonElement;
+
+function lastWrittenChapters(): { title: string; files: string[] }[] {
+  const write = mutations
+    .filter((mutation) => mutation.text.includes("galleryUpdate"))
+    .pop();
+  const partial = (
+    write?.variables as {
+      input?: { custom_fields?: { partial?: Record<string, string> } };
+    }
+  )?.input?.custom_fields?.partial;
+  const chapters = JSON.parse(partial?.["plugin.mangaTools.chapters"] || "{}")
+    .chapters as Array<{ title: string; files: string[] }>;
+  return chapters.map(({ title, files }) => ({ title, files }));
+}
+
 async function openTab(
   options: {
     customFields?: { [key: string]: string };
@@ -745,5 +769,204 @@ describe("the Chapters tab", () => {
     );
     fireEvent.click(create);
     expect(document.querySelector('input[name="title"]')).toBeNull();
+  });
+
+  it("offers bulk edit only when chapters exist and lists them with a blank row", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    const edit = wrapper.querySelector(
+      "#manga-reader-chapters-bulk-edit"
+    ) as HTMLElement;
+    expect(edit, "the bulk edit entry is beside bulk create").toBeTruthy();
+    fireEvent.click(edit);
+
+    expect(document.querySelector("#chapter_list"), "no paste box").toBeNull();
+    const rows = bulkEditRows();
+    expect(rows.length, "two chapters and the trailing blank row").toBe(3);
+    expect(bulkEditCell(rows[0], 2).value).toBe("開幕");
+    expect(bulkEditCell(rows[0], 3).value).toBe("2");
+    expect(bulkEditCell(rows[1], 2).value).toBe("中盤");
+    expect(bulkEditCell(rows[1], 3).value).toBe("5");
+    expect(bulkEditCell(rows[2], 2).value).toBe("");
+    expect(bulkEditCell(rows[2], 3).value).toBe("");
+    expect(bulkEditSave().disabled, "nothing changed yet").toBe(true);
+    expect(bulkEditSave().textContent).toContain("Save 2 chapters");
+  });
+
+  it("hides the bulk edit button when the gallery has no chapters", async () => {
+    const wrapper = await openTab({
+      customFields: {
+        "plugin.mangaTools.chapters": JSON.stringify({ v: 1, chapters: [] }),
+      },
+    });
+    expect(wrapper.querySelector("#manga-reader-chapters-bulk")).toBeTruthy();
+    expect(
+      wrapper.querySelector("#manga-reader-chapters-bulk-edit")
+    ).toBeNull();
+  });
+
+  it("saves several renames and moved starts in one write", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    fireEvent.click(
+      wrapper.querySelector("#manga-reader-chapters-bulk-edit") as HTMLElement
+    );
+
+    let rows = bulkEditRows();
+    fireEvent.change(bulkEditCell(rows[0], 2), {
+      target: { value: "第一話" },
+    });
+    fireEvent.change(bulkEditCell(rows[0], 3), { target: { value: "1" } });
+    fireEvent.blur(bulkEditCell(rows[0], 3));
+
+    rows = bulkEditRows();
+    fireEvent.change(bulkEditCell(rows[1], 3), { target: { value: "3" } });
+    fireEvent.keyDown(bulkEditCell(rows[1], 3), { key: "Enter" });
+    rows = bulkEditRows();
+    expect(
+      rows.slice(0, 2).map((row) => bulkEditCell(row, 3).value),
+      "rows follow their page numbers after blur or Enter"
+    ).toStrictEqual(["1", "3"]);
+    expect(bulkEditCell(rows[2], 3).value, "the blank row stays last").toBe("");
+
+    fireEvent.click(bulkEditSave());
+    await settle(20);
+    expect(lastWrittenChapters()).toStrictEqual([
+      { title: "第一話", files: ["401", "402"] },
+      {
+        title: "中盤",
+        files: ["403", "404", "405", "406", "407", "408"],
+      },
+    ]);
+  });
+
+  it("allows swapping two chapter starts in one save", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    fireEvent.click(
+      wrapper.querySelector("#manga-reader-chapters-bulk-edit") as HTMLElement
+    );
+    let rows = bulkEditRows();
+    fireEvent.change(bulkEditCell(rows[0], 3), { target: { value: "5" } });
+    fireEvent.blur(bulkEditCell(rows[0], 3));
+    rows = bulkEditRows();
+    fireEvent.change(bulkEditCell(rows[1], 3), { target: { value: "2" } });
+    fireEvent.blur(bulkEditCell(rows[1], 3));
+    rows = bulkEditRows();
+    expect(
+      rows.slice(0, 2).map((row) => bulkEditCell(row, 2).value),
+      "the rows are now in their new page order"
+    ).toStrictEqual(["中盤", "開幕"]);
+    expect(bulkEditSave().disabled).toBe(false);
+
+    fireEvent.click(bulkEditSave());
+    await settle(20);
+    expect(lastWrittenChapters()).toStrictEqual([
+      { title: "中盤", files: ["402", "403", "404"] },
+      { title: "開幕", files: ["405", "406", "407", "408"] },
+    ]);
+  });
+
+  it("adds a chapter from the blank row and appends another blank row", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    fireEvent.click(
+      wrapper.querySelector("#manga-reader-chapters-bulk-edit") as HTMLElement
+    );
+    let rows = bulkEditRows();
+    fireEvent.change(bulkEditCell(rows[2], 2), { target: { value: "新章" } });
+    rows = bulkEditRows();
+    expect(rows.length, "a fresh blank row is appended immediately").toBe(4);
+    expect(bulkEditCell(rows[3], 2).value).toBe("");
+    expect(bulkEditCell(rows[3], 3).value).toBe("");
+
+    fireEvent.change(bulkEditCell(rows[2], 3), { target: { value: "7" } });
+    fireEvent.blur(bulkEditCell(rows[2], 3));
+    rows = bulkEditRows();
+    expect(
+      rows.slice(0, 3).map((row) => bulkEditCell(row, 2).value)
+    ).toStrictEqual(["開幕", "中盤", "新章"]);
+    expect(bulkEditSave().textContent).toContain("Save 3 chapters");
+
+    fireEvent.click(bulkEditSave());
+    await settle(20);
+    expect(lastWrittenChapters()).toStrictEqual([
+      { title: "開幕", files: ["402", "403"] },
+      { title: "中盤", files: ["405", "406"] },
+      { title: "新章", files: ["407", "408"] },
+    ]);
+  });
+
+  it("creates an unnamed chapter from a page-only blank row", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    fireEvent.click(
+      wrapper.querySelector("#manga-reader-chapters-bulk-edit") as HTMLElement
+    );
+    const rows = bulkEditRows();
+    fireEvent.change(bulkEditCell(rows[2], 3), { target: { value: "8" } });
+    fireEvent.blur(bulkEditCell(rows[2], 3));
+    expect(bulkEditSave().disabled).toBe(false);
+    fireEvent.click(bulkEditSave());
+    await settle(20);
+    expect(lastWrittenChapters()).toStrictEqual([
+      { title: "開幕", files: ["402", "403"] },
+      { title: "中盤", files: ["405", "406"] },
+      { title: "", files: ["408"] },
+    ]);
+  });
+
+  it("marks duplicate pages and missing pages in the bulk edit table", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    fireEvent.click(
+      wrapper.querySelector("#manga-reader-chapters-bulk-edit") as HTMLElement
+    );
+    const rows = bulkEditRows();
+    fireEvent.change(bulkEditCell(rows[0], 3), { target: { value: "5" } });
+    expect(document.querySelectorAll(".manga-reader-bulk-bad").length).toBe(2);
+    expect(bulkEditSave().disabled).toBe(true);
+
+    fireEvent.change(bulkEditCell(rows[0], 3), { target: { value: "" } });
+    expect(document.querySelectorAll(".manga-reader-bulk-bad").length).toBe(1);
+    expect(
+      document
+        .querySelector(".manga-reader-bulk-bad")
+        ?.getAttribute("aria-label")
+    ).toBe(t("mangaTools.chapters.bulk.noPage"));
+    expect(bulkEditSave().disabled).toBe(true);
+  });
+
+  it("clears all chapters when every row is removed", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+    });
+    fireEvent.click(
+      wrapper.querySelector("#manga-reader-chapters-bulk-edit") as HTMLElement
+    );
+    fireEvent.click(
+      document.querySelector(
+        ".manga-reader-bulk-acts button:last-child"
+      ) as HTMLElement
+    );
+    fireEvent.click(
+      document.querySelector(
+        ".manga-reader-bulk-acts button:last-child"
+      ) as HTMLElement
+    );
+    const save = bulkEditSave();
+    expect(save.textContent).toContain("Clear all chapters");
+    expect(save.className).toContain("btn-danger");
+    expect(save.disabled).toBe(false);
+
+    fireEvent.click(save);
+    await settle(20);
+    expect(lastWrittenChapters()).toStrictEqual([]);
   });
 });

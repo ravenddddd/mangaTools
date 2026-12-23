@@ -15,6 +15,7 @@ import { flushSyncWork, mountRoot } from "@/ui/react";
 import type { ReactRoot } from "@/ui/react";
 import { guardedBlock } from "@/ui/guarded-block";
 import {
+  BULK_EDIT_ID,
   BULK_HOST,
   BULK_ID,
   findPanel,
@@ -97,22 +98,46 @@ function watchPaneActivation(panel: HTMLElement | null): void {
   });
 }
 
-function BulkButton(props: { className: string }) {
+function BulkButtons(props: { className: string }) {
   useLocale();
   const hidden = useChaptersTab(editorsOpen);
+  const hasChapters = useChaptersTab(
+    (state) => (state.inHand?.chapters.length ?? 0) > 0
+  );
+  const buttons = [
+    {
+      id: BULK_ID,
+      label: t("mangaTools.chapters.fromList"),
+      mode: "create" as const,
+      show: true,
+    },
+    {
+      id: BULK_EDIT_ID,
+      label: t("mangaTools.chapters.editAll"),
+      mode: "edit" as const,
+      show: hasChapters,
+    },
+  ];
   return (
-    <Button
-      type="button"
-      id={BULK_ID}
-      className={props.className}
-      hidden={hidden}
-      onClick={(event: React.MouseEvent) => {
-        event.preventDefault();
-        openBulk();
-      }}
-    >
-      {t("mangaTools.chapters.fromList")}
-    </Button>
+    <>
+      {buttons
+        .filter((button) => button.show)
+        .map((button) => (
+          <Button
+            key={button.id}
+            type="button"
+            id={button.id}
+            className={props.className}
+            hidden={hidden}
+            onClick={(event: React.MouseEvent) => {
+              event.preventDefault();
+              openBulk(button.mode);
+            }}
+          >
+            {button.label}
+          </Button>
+        ))}
+    </>
   );
 }
 
@@ -372,16 +397,17 @@ function ensureBulkButton(owner: Element | null): void {
 
   if (bulkClassName === wanted && existing) return;
   flushSyncWork(() => {
-    bulkRoot?.render(<BulkButton className={wanted} />);
+    bulkRoot?.render(<BulkButtons className={wanted} />);
   });
   bulkClassName = wanted;
 }
 
-/** Opens the bulk editor on an empty paste box */
-function openBulk(): void {
+/** Opens either bulk editor when the gallery has chapters in hand */
+function openBulk(mode: "create" | "edit"): void {
   const store = useChaptersTab.getState();
   if (!store.inHand) return;
-  store.setBulk(true);
+  if (mode === "edit" && store.inHand.chapters.length === 0) return;
+  store.setBulk(mode);
 }
 
 /** Hides Stash's Create button while either editor is open. */

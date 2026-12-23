@@ -4,17 +4,16 @@
  * @packageDocumentation
  */
 import { t } from "@/i18n";
-import { Button, FormControl, Icon, solidGlyph } from "@/native/stash";
+import { Button, FormControl } from "@/native/stash";
 import { React } from "@/ui/react";
-import { Tip } from "@/ui/tip";
 import {
   addChaptersAt,
   type ParsedChapterLine,
   parseChapterLines,
 } from "../chapters";
 import { applyEdit } from "./actions";
-import { pageIndexAt } from "./dom";
-import { PagePreview } from "./preview";
+import { duplicatesOf, orderedByPage, pageIndexAt, pageIssue } from "./dom";
+import { BulkTable } from "./bulk-table";
 import { type ChaptersInHand, useChaptersTab } from "./store";
 
 interface BulkRow {
@@ -41,14 +40,6 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
   const pageByLine = React.useRef(new Map<number, string>());
   const parsedRows = React.useRef<ParsedChapterLine[]>([]);
 
-  const pagePosition = (row: BulkRow): number => {
-    const n = Number(row.page);
-    return Number.isFinite(n) && n >= 1 ? n : Number.POSITIVE_INFINITY;
-  };
-
-  const ordered = (list: BulkRow[]): BulkRow[] =>
-    list.slice().sort((a, b) => pagePosition(a) - pagePosition(b));
-
   const onText = (value: string): void => {
     setText(value);
     const parsed = parseChapterLines(value);
@@ -56,7 +47,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
     parsedRows.current = parsed;
     pageByLine.current = pages;
     setRows(
-      ordered(
+      orderedByPage(
         parsed.map((row) => ({
           line: row.line,
           title: row.title,
@@ -69,7 +60,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
   const place = (): void => {
     setRows((list) => {
       if (list.length < 2) return list;
-      const next = ordered(list);
+      const next = orderedByPage(list);
       const moved = next.some((row, at) => row !== list[at]);
       return moved ? next : list;
     });
@@ -80,21 +71,11 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
     page: row.page.trim(),
   }));
   const pageIndexes = trimmed.map((row) => pageIndexAt(row.page, gallery));
-  const seen = new Set<number>();
-  const duplicates = new Set<number>();
-  for (const at of pageIndexes) {
-    if (at < 0) continue;
-    if (seen.has(at)) duplicates.add(at);
-    else seen.add(at);
-  }
+  const duplicates = duplicatesOf(pageIndexes);
   const issues = trimmed.map((row, at) =>
     rowIssue(gallery, row, pageIndexes[at], duplicates)
   );
   const validCount = issues.filter((issue) => !issue).length;
-  const okIcon = solidGlyph("faCheck");
-  const badIcon = solidGlyph("faTimes");
-  const trashIcon = solidGlyph("faTrash");
-  const removeLabel = t("native.actions.delete");
 
   const setTitle = (line: number, title: string): void => {
     setRows((list) =>
@@ -139,88 +120,18 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
             onText(event.currentTarget.value)
           }
         />
-        <table className="manga-reader-bulk-table" hidden={rows.length === 0}>
-          <thead>
-            <tr data-head="">
-              {["", "native.title", "mangaTools.chapters.bulk.page", ""].map(
-                (key, at) => (
-                  <th
-                    key={at}
-                    className={at === 2 ? "manga-reader-bulk-page" : undefined}
-                  >
-                    {key ? t(key) : ""}
-                  </th>
-                )
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, at) => {
-              const issue = issues[at] || "";
-              const why = issue ? t(issue) : "";
-              const icon = issue ? badIcon : okIcon;
-              const mark = (
-                <span
-                  className={
-                    issue ? "manga-reader-bulk-bad" : "manga-reader-bulk-ok"
-                  }
-                  role={issue ? "img" : undefined}
-                  aria-label={issue ? why : undefined}
-                  tabIndex={issue ? 0 : undefined}
-                >
-                  <Icon icon={icon} />
-                </span>
-              );
-              return (
-                <tr key={row.line}>
-                  <td className="manga-reader-bulk-valid">
-                    {issue ? <Tip label={why}>{mark}</Tip> : mark}
-                  </td>
-                  <td>
-                    <FormControl
-                      type="text"
-                      className="text-input"
-                      value={row.title}
-                      disabled={busy}
-                      onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                        setTitle(row.line, event.currentTarget.value)
-                      }
-                    />
-                  </td>
-                  <td className="manga-reader-bulk-page">
-                    <FormControl
-                      type="number"
-                      className="text-input"
-                      value={row.page}
-                      disabled={busy}
-                      onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                        setPage(row.line, event.currentTarget.value)
-                      }
-                      onBlur={place}
-                      onKeyDown={(event: React.KeyboardEvent) => {
-                        if (event.key === "Enter") place();
-                      }}
-                    />
-                  </td>
-                  <td className="manga-reader-bulk-acts">
-                    <PagePreview gallery={gallery} value={row.page} />
-                    <Button
-                      type="button"
-                      variant="danger"
-                      size="sm"
-                      aria-label={removeLabel}
-                      title={removeLabel}
-                      disabled={busy}
-                      onClick={() => removeRow(row.line)}
-                    >
-                      {trashIcon ? <Icon icon={trashIcon} /> : null}
-                    </Button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <BulkTable
+          gallery={gallery}
+          rows={rows}
+          issues={issues}
+          busy={busy}
+          hidden={rows.length === 0}
+          rowKey={(row) => row.line}
+          onTitle={(row, value) => setTitle(row.line, value)}
+          onPage={(row, value) => setPage(row.line, value)}
+          onPlace={place}
+          onRemove={(row) => removeRow(row.line)}
+        />
       </div>
 
       <div className="buttons-container mt-3">
@@ -239,7 +150,7 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
             variant="secondary"
             className="ml-2"
             disabled={busy}
-            onClick={() => useChaptersTab.getState().setBulk(false)}
+            onClick={() => useChaptersTab.getState().setBulk(null)}
           >
             {t("native.actions.cancel")}
           </Button>
@@ -341,9 +252,8 @@ function rowIssue(
   duplicates: Set<number>
 ): string {
   if (!row.title) return "mangaTools.chapters.bulk.noTitle";
-  if (!row.page) return "mangaTools.chapters.bulk.noPage";
-  if (at < 0) return "mangaTools.chapters.bulk.pageRange";
-  if (duplicates.has(at)) return "mangaTools.chapters.bulk.pageTwice";
+  const issue = pageIssue(row.page, at, duplicates);
+  if (issue) return issue;
   if (gallery.chapters.some((c) => c.at === at)) {
     return "mangaTools.chapters.bulk.pageTaken";
   }

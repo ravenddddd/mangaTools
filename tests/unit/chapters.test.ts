@@ -11,6 +11,7 @@ import {
   addChapterAt,
   addChaptersAt,
   chaptersFromStash,
+  editChaptersAt,
   moveChapterStart,
   parseChapterLines,
   placeChapterList,
@@ -350,6 +351,71 @@ describe("editing a list, as arithmetic", () => {
       "x",
       "gone",
     ]);
+  });
+
+  it("edits several chapters in one atomic save", () => {
+    expect(
+      shape(
+        editChaptersAt(list(), order, [
+          { fromPageId: "1", startPageId: "1", title: "A2" },
+          { fromPageId: "7", startPageId: "7", title: "C2" },
+          { fromPageId: null, startPageId: "5", title: "new" },
+        ])
+      ),
+      "renames, a deletion and an added chapter keep the surviving page sets"
+    ).toStrictEqual(["A2:1,2,3", "new:5,6", "C2:7,8,9,10"]);
+
+    expect(
+      shape(
+        editChaptersAt(list(), order, [
+          { fromPageId: "1", startPageId: "4", title: "A" },
+          { fromPageId: "4", startPageId: "1", title: "B" },
+          { fromPageId: "7", startPageId: "7", title: "C" },
+        ])
+      ),
+      "two starts can be swapped"
+    ).toStrictEqual(["B:1,2,3", "A:4,5,6", "C:7,8,9,10"]);
+
+    expect(
+      shape(
+        editChaptersAt(list(), order, [
+          { fromPageId: "1", startPageId: "3", title: "A2" },
+          { fromPageId: "4", startPageId: "4", title: "B" },
+          { fromPageId: "7", startPageId: "7", title: "C" },
+          { fromPageId: null, startPageId: "1", title: "new" },
+        ])
+      ),
+      "one moved start re-cuts all surviving chapters, then adds the new one"
+    ).toStrictEqual(["new:1,2", "A2:3", "B:4,5,6", "C:7,8,9,10"]);
+  });
+
+  it("rejects a bulk edit with an invalid start or chapter identity", () => {
+    expect(
+      editChaptersAt(list(), order, [
+        { fromPageId: "1", startPageId: "1", title: "A" },
+        { fromPageId: "4", startPageId: "1", title: "B" },
+      ])
+    ).toBeNull();
+    expect(
+      editChaptersAt(list(), order, [
+        { fromPageId: "1", startPageId: "99", title: "A" },
+      ])
+    ).toBeNull();
+    expect(
+      editChaptersAt(list(), order, [
+        { fromPageId: "2", startPageId: "2", title: "not a start" },
+      ])
+    ).toBeNull();
+    expect(
+      editChaptersAt(list(), order, [
+        { fromPageId: "1", startPageId: "1", title: "A" },
+        { fromPageId: "1", startPageId: "4", title: "again" },
+      ])
+    ).toBeNull();
+  });
+
+  it("clears the chapter list when every existing chapter is omitted", () => {
+    expect(editChaptersAt(list(), order, [])).toStrictEqual([]);
   });
 });
 

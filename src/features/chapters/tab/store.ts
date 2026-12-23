@@ -43,12 +43,15 @@ export interface ChapterFormState {
   initialIndex: string;
 }
 
+/** Which bulk editor is open over the rows. */
+export type BulkMode = "create" | "edit" | null;
+
 interface ChaptersTabState {
   inHand: ChaptersInHand | null;
   form: ChapterFormState | null;
   validationError: string;
   busy: boolean;
-  bulk: boolean;
+  bulkMode: BulkMode;
 }
 
 interface ChaptersTabStore extends ChaptersTabState {
@@ -58,7 +61,7 @@ interface ChaptersTabStore extends ChaptersTabState {
   showForm(form: ChapterFormState): void;
   hideForm(): void;
   setValidationError(error: string): void;
-  setBulk(bulk: boolean): void;
+  setBulk(mode: BulkMode): void;
   beginWrite(): void;
   finishWrite(galleryId: string): void;
   failWrite(galleryId: string): void;
@@ -69,17 +72,20 @@ const EMPTY_STATE: ChaptersTabState = {
   form: null,
   validationError: "",
   busy: false,
-  bulk: false,
+  bulkMode: null,
 };
 
 /**
  * Whether one of the editors is on top of the rows
  *
- * @param state - Tab state with form and bulk flags
- * @returns true when the form or the bulk editor is open
+ * @param state - Tab state with form and bulk mode
+ * @returns true when the form or a bulk editor is open
  */
-export function editorsOpen(state: { form: unknown; bulk: boolean }): boolean {
-  return state.bulk || state.form !== null;
+export function editorsOpen(state: {
+  form: unknown;
+  bulkMode: BulkMode;
+}): boolean {
+  return state.bulkMode !== null || state.form !== null;
 }
 
 function isEmpty(state: ChaptersTabState): boolean {
@@ -88,7 +94,7 @@ function isEmpty(state: ChaptersTabState): boolean {
     state.form === null &&
     state.validationError === "" &&
     !state.busy &&
-    !state.bulk
+    state.bulkMode === null
   );
 }
 
@@ -137,8 +143,8 @@ export const useChaptersTab = create<ChaptersTabStore>((set, get) => ({
     set({ validationError: error });
   },
 
-  setBulk(bulk) {
-    if (get().bulk !== bulk) set({ bulk });
+  setBulk(mode) {
+    if (get().bulkMode !== mode) set({ bulkMode: mode });
   },
 
   beginWrite() {
@@ -147,7 +153,7 @@ export const useChaptersTab = create<ChaptersTabStore>((set, get) => ({
 
   finishWrite(galleryId) {
     if (get().inHand?.id !== galleryId) return;
-    set({ busy: false, form: null, validationError: "", bulk: false });
+    set({ busy: false, form: null, validationError: "", bulkMode: null });
   },
 
   failWrite(galleryId) {

@@ -8,6 +8,9 @@ import type { ChaptersInHand } from "./store";
 /** The bulk-create button inserted before Stash's panel */
 export const BULK_ID = "manga-reader-chapters-bulk";
 
+/** The bulk-edit button inserted beside the bulk-create button */
+export const BULK_EDIT_ID = "manga-reader-chapters-bulk-edit";
+
 /** Marks the host of the bulk entry root between Stash's button and the panel */
 export const BULK_HOST = "data-manga-reader-bulk-host";
 
@@ -104,4 +107,69 @@ export function pageIndexAt(value: string, gallery: ChaptersInHand): number {
   return Number.isInteger(n) && n >= 1 && n <= gallery.pages.length
     ? n - 1
     : -1;
+}
+
+/**
+ * Sort key for a typed page number; invalid or empty pages sort last.
+ *
+ * @param value - Typed page number
+ * @returns The page number when positive and finite, otherwise infinity
+ */
+export function pagePosition(value: string): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 1 ? n : Number.POSITIVE_INFINITY;
+}
+
+/** A row that carries a typed page number. */
+export interface PagedRow {
+  /** Typed page number. */
+  page: string;
+}
+
+/**
+ * Copies rows ordered by their page numbers, keeping ties in input order.
+ *
+ * @param rows - Rows carrying a typed page number
+ * @returns A new array sorted by `pagePosition`.
+ */
+export function orderedByPage<T extends PagedRow>(rows: T[]): T[] {
+  return rows
+    .slice()
+    .sort((a, b) => pagePosition(a.page) - pagePosition(b.page));
+}
+
+/**
+ * Page indexes that appear more than once in a table.
+ *
+ * @param pageIndexes - One-based page numbers already mapped to indexes; negative values are ignored
+ * @returns The set of indexes that occur at least twice
+ */
+export function duplicatesOf(pageIndexes: number[]): Set<number> {
+  const seen = new Set<number>();
+  const duplicates = new Set<number>();
+  for (const at of pageIndexes) {
+    if (at < 0) continue;
+    if (seen.has(at)) duplicates.add(at);
+    else seen.add(at);
+  }
+  return duplicates;
+}
+
+/**
+ * The generic validity issue for one table row's page column.
+ *
+ * @param page - Trimmed typed page number
+ * @param at - Page index from `pageIndexAt`
+ * @param duplicates - Indexes repeated in the table
+ * @returns A message id, or "" when the page itself is valid
+ */
+export function pageIssue(
+  page: string,
+  at: number,
+  duplicates: Set<number>
+): string {
+  if (!page) return "mangaTools.chapters.bulk.noPage";
+  if (at < 0) return "mangaTools.chapters.bulk.pageRange";
+  if (duplicates.has(at)) return "mangaTools.chapters.bulk.pageTwice";
+  return "";
 }

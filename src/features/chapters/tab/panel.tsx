@@ -11,6 +11,7 @@ import { Button } from "@/native/stash";
 import { openReader } from "@/features/lightbox/stash/bridge";
 import type { MangaReaderPlacedChapter } from "../chapters";
 import { BulkEditor } from "./bulk";
+import { BulkEditEditor } from "./bulk-edit";
 import { ChapterForm, openForm } from "./form";
 import { type ChaptersInHand, useChaptersTab } from "./store";
 
@@ -24,10 +25,11 @@ export function ChaptersPanel() {
   const gallery = useChaptersTab((state) => state.inHand);
   const form = useChaptersTab((state) => state.form);
   const validationError = useChaptersTab((state) => state.validationError);
-  const bulk = useChaptersTab((state) => state.bulk);
+  const bulkMode = useChaptersTab((state) => state.bulkMode);
 
   if (!gallery) return null;
-  if (bulk) return <BulkEditor gallery={gallery} />;
+  if (bulkMode === "create") return <BulkEditor gallery={gallery} />;
+  if (bulkMode === "edit") return <BulkEditEditor gallery={gallery} />;
   if (form) {
     return (
       <ChapterForm

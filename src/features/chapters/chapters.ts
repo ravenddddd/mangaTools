@@ -456,6 +456,45 @@ export function renameChapterAt(
   );
 }
 
+interface RecutEntry {
+  chapter: MangaReaderChapter;
+  at: number;
+  title?: string;
+}
+
+/**
+ * Cuts placed entries into contiguous runs between their starts, keeping each
+ * chapter's pages outside the order at its end.
+ *
+ * @param entries - Chapters with their final starts
+ * @param order - Page ids in reading order
+ * @param position - Maps a page id to its position in `order`
+ * @returns The re-cut chapters sorted by start
+ */
+function recutPlaced(
+  entries: RecutEntry[],
+  order: string[],
+  position: (id: string) => number
+): MangaReaderChapter[] {
+  const sorted = entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) =>
+      a.entry.at === b.entry.at ? a.index - b.index : a.entry.at - b.entry.at
+    );
+  return sorted.map(({ entry }, index) => ({
+    title: entry.title ?? entry.chapter.title,
+    pages: [
+      ...order.slice(
+        entry.at,
+        index + 1 < sorted.length ? sorted[index + 1].entry.at : order.length
+      ),
+      ...entry.chapter.pages.filter(
+        (id) => position(id) === Number.MAX_SAFE_INTEGER
+      ),
+    ],
+  }));
+}
+
 /**
  * Moves the chapter starting at `fromPageId` to start at `toPageId`, re-cutting
  * chapters into runs between their starts. Null if either page is unknown, the
@@ -492,33 +531,18 @@ export function moveChapterStart(
 
   // Everything the order can place, re-cut; then whatever it cannot, kept as it
   // was and kept last.
-  const placed = chapters
-    .map((chapter, index) => ({
-      chapter,
-      index,
-      at: index === moved ? to : startOf(chapter, position),
-    }))
-    .filter((entry) => entry.at !== Number.MAX_SAFE_INTEGER)
-    .sort((a, b) => (a.at === b.at ? a.index - b.index : a.at - b.at));
-
-  const runs = placed.map((entry, i) => ({
-    title: entry.chapter.title,
-    pages: [
-      ...order.slice(
-        entry.at,
-        i + 1 < placed.length ? placed[i + 1].at : order.length
-      ),
-      ...entry.chapter.pages.filter(
-        (id) => position(id) === Number.MAX_SAFE_INTEGER
-      ),
-    ],
+  const entries = chapters.map((chapter, index) => ({
+    chapter,
+    at: index === moved ? to : startOf(chapter, position),
   }));
-
-  const unplaced = chapters.filter(
-    (chapter) => startOf(chapter, position) === Number.MAX_SAFE_INTEGER
+  const placed = entries.filter(
+    (entry) => entry.at !== Number.MAX_SAFE_INTEGER
   );
+  const unplaced = entries
+    .filter((entry) => entry.at === Number.MAX_SAFE_INTEGER)
+    .map((entry) => entry.chapter);
 
-  return [...runs, ...unplaced];
+  return [...recutPlaced(placed, order, position), ...unplaced];
 }
 
 /**
@@ -675,6 +699,121 @@ export function addChaptersAt(
   }
 
   return next;
+}
+
+/** One row's change in a bulk chapter edit. */
+export interface ChapterEdit {
+  /** Page where the chapter currently starts, or null for a new chapter. */
+  fromPageId: string | null;
+  /** Page where the chapter should start. */
+  startPageId: string;
+  /** The chapter's new title. */
+  title: string;
+}
+
+/**
+ * Applies a batch of chapter edits atomically.
+ *
+ * Existing chapters named by `fromPageId` are kept with their new title and
+ * start, omitted existing chapters are deleted, and entries with a null
+ * `fromPageId` are added. Titles or deletions alone keep each surviving
+ * chapter's page set. If any existing start moves, surviving chapters are
+ * re-cut into contiguous runs between their final starts, matching
+ * `moveChapterStart`; new chapters then take their runs from those starts.
+ * Returns null when a start is unknown or duplicated, or an edit names a
+ * chapter that does not start where it says.
+ *
+ * @param chapters - Existing chapters to edit
+ * @param order - Page ids in reading order
+ * @param entries - Desired kept, moved, added and titled chapters
+ * @returns The updated chapters, or null when the edit is invalid
+ */
+export function editChaptersAt(
+  chapters: MangaReaderChapter[],
+  order: string[],
+  entries: ChapterEdit[]
+): MangaReaderChapter[] | null {
+  const position = positionsIn(order);
+  const chapterStarts = chapters.map((chapter) => startOf(chapter, position));
+  const existing = new Map<number, MangaReaderChapter>();
+  chapterStarts.forEach((at, index) => {
+    if (at !== Number.MAX_SAFE_INTEGER && !existing.has(at)) {
+      existing.set(at, chapters[index]);
+    }
+  });
+
+  const starts = new Set<number>();
+  const froms = new Set<number>();
+  const keptEdits: Array<{ from: number; start: number; title: string }> = [];
+  const newEntries: Array<{ pageId: string; start: number; title: string }> =
+    [];
+  let moved = false;
+
+  for (const entry of entries) {
+    const start = position(entry.startPageId);
+    if (start === Number.MAX_SAFE_INTEGER || starts.has(start)) return null;
+    starts.add(start);
+
+    if (entry.fromPageId === null) {
+      newEntries.push({
+        pageId: entry.startPageId,
+        start,
+        title: entry.title,
+      });
+      continue;
+    }
+
+    const from = position(entry.fromPageId);
+    if (
+      from === Number.MAX_SAFE_INTEGER ||
+      !existing.has(from) ||
+      froms.has(from)
+    ) {
+      return null;
+    }
+    froms.add(from);
+    if (from !== start) moved = true;
+    keptEdits.push({ from, start, title: entry.title });
+  }
+
+  const added = newEntries.map(({ pageId, title }) => ({ pageId, title }));
+
+  if (!moved) {
+    const titles = new Map<number, string>();
+    for (const edit of keptEdits) titles.set(edit.from, edit.title);
+    const kept: MangaReaderChapter[] = [];
+    chapters.forEach((chapter, index) => {
+      const at = chapterStarts[index];
+      if (at === Number.MAX_SAFE_INTEGER) {
+        kept.push(chapter);
+        return;
+      }
+      const title = titles.get(at);
+      if (title === undefined) return;
+      kept.push({ title, pages: chapter.pages });
+    });
+    return addChaptersAt(kept, order, added);
+  }
+
+  const recut = recutPlaced(
+    [
+      ...keptEdits.map((edit) => ({
+        chapter: existing.get(edit.from) as MangaReaderChapter,
+        at: edit.start,
+        title: edit.title,
+      })),
+      ...newEntries.map((entry) => ({
+        chapter: { title: entry.title, pages: [] },
+        at: entry.start,
+      })),
+    ],
+    order,
+    position
+  );
+  const unplaced = chapters.filter(
+    (_, index) => chapterStarts[index] === Number.MAX_SAFE_INTEGER
+  );
+  return [...recut, ...unplaced];
 }
 
 /**
