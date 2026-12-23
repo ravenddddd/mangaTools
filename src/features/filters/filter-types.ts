@@ -34,6 +34,14 @@ export const CUSTOM_FIELDS_TYPE = "custom_fields";
  */
 export const LANGUAGE_TYPE = "language";
 
+const FIELD_CARD_TYPE_BY_KEY = new Map<string, string>([
+  [MANGA_FIELD_NAME, "mangaTools_manga"],
+  [FIELD_NAME, LANGUAGE_TYPE],
+  [CENSORSHIP_FIELD_NAME, "mangaTools_censorship"],
+  [TRANSLATION_GROUP_FIELD_NAME, "mangaTools_translationGroup"],
+  [ORIGINAL_FIELD_NAME, "mangaTools_original"],
+]);
+
 /**
  * The type each field's card in the "edit filters" dialog is keyed on.
  *
@@ -45,21 +53,40 @@ export const LANGUAGE_TYPE = "language";
  * @returns The criterion type for a field name
  */
 export const FIELD_CARD_TYPES: { [name: string]: string } = {
-  manga: "mangaTools_manga",
-  language: LANGUAGE_TYPE,
-  censorship: "mangaTools_censorship",
-  translationGroup: "mangaTools_translationGroup",
-  original: "mangaTools_original",
+  manga: FIELD_CARD_TYPE_BY_KEY.get(MANGA_FIELD_NAME) as string,
+  language: FIELD_CARD_TYPE_BY_KEY.get(FIELD_NAME) as string,
+  censorship: FIELD_CARD_TYPE_BY_KEY.get(CENSORSHIP_FIELD_NAME) as string,
+  translationGroup: FIELD_CARD_TYPE_BY_KEY.get(
+    TRANSLATION_GROUP_FIELD_NAME
+  ) as string,
+  original: FIELD_CARD_TYPE_BY_KEY.get(ORIGINAL_FIELD_NAME) as string,
 };
 
-/** Canonical stored keys of the five fields this plugin filters on. */
-const FILTER_FIELD_KEYS = new Set([
-  FIELD_NAME,
-  CENSORSHIP_FIELD_NAME,
-  TRANSLATION_GROUP_FIELD_NAME,
-  MANGA_FIELD_NAME,
-  ORIGINAL_FIELD_NAME,
+const FIELD_CARD_TYPE_SET = new Set(FIELD_CARD_TYPE_BY_KEY.values());
+const OWN_CRITERION_TYPES = new Set([
+  CUSTOM_FIELDS_TYPE,
+  ...FIELD_CARD_TYPE_SET,
 ]);
+
+/**
+ * The dialog card type for a field's stored custom-field key.
+ *
+ * @param key - The stored custom field key
+ * @returns The card type, or null when the key is not one this plugin filters on
+ */
+export function cardTypeForFieldKey(key: string): string | null {
+  return FIELD_CARD_TYPE_BY_KEY.get(key) ?? null;
+}
+
+/**
+ * Whether a criterion type is one of this plugin's card types.
+ *
+ * @param type - The criterion type to test
+ * @returns True when the type belongs to a plugin filter card
+ */
+export function isFieldCardType(type: string): boolean {
+  return FIELD_CARD_TYPE_SET.has(type);
+}
 
 /**
  * Whether a key names one of the plugin's filterable fields.
@@ -68,7 +95,7 @@ const FILTER_FIELD_KEYS = new Set([
  * @returns True when the key is one of the plugin's filterable fields
  */
 export function isFilterFieldKey(key: string): boolean {
-  return FILTER_FIELD_KEYS.has(key);
+  return cardTypeForFieldKey(key) !== null;
 }
 
 /**
@@ -96,20 +123,15 @@ export function findCriterionOption(
 }
 
 /**
- * Finds the filter's criterion for language, whether it was made here or typed
- * by hand into the custom-fields card.
- *
- * Both types are accepted because they are the same criterion underneath: one
- * made by the dialog's Language card carries our label, one made by hand carries
- * the generic one. Missing either would let the two surfaces disagree about the
- * filter that is set.
+ * Finds this plugin's custom-fields criterion, whether it is generic, typed by
+ * hand, or adopted by one of the plugin's dialog cards.
  *
  * Matched on the criterion option's type rather than by importing Stash's
  * CustomFieldsCriterion class, which lives inside its bundle and is not
  * reachable from a plugin.
  *
  * @param filter - The Stash filter model to search.
- * @returns The custom-fields or language criterion, or null when absent
+ * @returns The plugin's custom-fields criterion, or null when absent
  */
 export function customFieldsCriterion(
   filter: MangaToolsFilterModel
@@ -118,7 +140,7 @@ export function customFieldsCriterion(
   for (let i = 0; i < criteria.length; i++) {
     const option = criteria[i]?.criterionOption;
     if (!option) continue;
-    if (option.type === CUSTOM_FIELDS_TYPE || option.type === LANGUAGE_TYPE) {
+    if (option.type && OWN_CRITERION_TYPES.has(option.type)) {
       return criteria[i];
     }
   }

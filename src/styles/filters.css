@@ -6,25 +6,25 @@
  * everything above it untouched, where removing would mean the criterion had no
  * editor at all.
  *
- * Scoped to our card by the type Stash keys cards on. If Stash ever changes that
- * attribute both simply become visible again, beside our list: degraded, not
- * broken.
+ * Scoped to the cards this plugin marks when it portals into them, so no card
+ * type naming convention is repeated here. If Stash ever moves the mark, both
+ * simply become visible again beside our list: degraded, not broken.
  */
 
-.criterion-list [data-type="language"] .custom-field-filter {
+.criterion-list [data-manga-tools-card] .custom-field-filter {
   display: none;
 }
 
 /*
  * The row of condition tags Stash draws beside the hidden editor. It restates
  * the same criterion in Stash's raw wording ("manga_tools_language = ja"), so it
- * is hidden: the criterion is handed to Stash as the Language criterion, whose
- * tag in the dialog says the same thing in the reader's own language.
+ * is hidden: the criterion is handed to Stash as the field's card criterion,
+ * whose tag in the dialog says the same thing in the reader's own language.
  *
  * `!important` beats Bootstrap's `d-flex`, which is also important.
  */
 
-.criterion-list [data-type="language"] .filter-tags {
+.criterion-list [data-manga-tools-card] .filter-tags {
   /* biome-ignore lint/complexity/noImportantStyles: see above — the whole point
      is to beat a utility class that is itself important. */
   display: none !important;

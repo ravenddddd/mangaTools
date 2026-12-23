@@ -251,8 +251,8 @@ export function conditionLabel(
  * section words the tags of its own field, so what it passes here has to be that
  * field's conditions — handing over the whole criterion would put another field's
  * wording on its tag, and requiring the criterion to hold nothing but this field
- * (which is what isLanguageCriterion asks, for adoption) would leave every tag
- * as Stash drew it the moment two fields were set at once.
+ * (which is what adoption asks) would leave every tag as Stash drew it the
+ * moment two fields were set at once.
  *
  * @param filter - The Stash filter model to read the conditions from.
  * @param fieldKey - The stored key of the field whose tags are worded.

@@ -29,6 +29,9 @@ const DIALOG_MARK_HOST_CLASS = "manga-tools-dialog-mark-host";
 /** The card types this component portals into */
 const CARD_TYPES = new Set(DIALOG_FIELDS.map(fieldType));
 
+/** Marks a Stash card whose editor this plugin replaces */
+const CARD_MARK = "data-manga-tools-card";
+
 /**
  * The tags in the dialog's row, other than the pills inside a card.
  *
@@ -69,7 +72,9 @@ function dialogCards(dialog: Element): Array<{ card: Element; type: string }> {
   const out: Array<{ card: Element; type: string }> = [];
   for (let i = 0; i < cards.length; i++) {
     const type = cards[i].getAttribute("data-type");
-    if (type && CARD_TYPES.has(type)) out.push({ card: cards[i], type });
+    if (!type || !CARD_TYPES.has(type)) continue;
+    cards[i].setAttribute(CARD_MARK, "");
+    out.push({ card: cards[i], type });
   }
   return out;
 }

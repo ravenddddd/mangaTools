@@ -256,7 +256,7 @@ describe("the managing half's stylesheet", () => {
     // Bootstrap's d-flex is display: flex !important, so a plain display: none
     // loses — and the row would show the same selection twice.
     const rule =
-      /\.criterion-list \[data-type="language"\] \.filter-tags\s*\{([^}]*)\}/.exec(
+      /\.criterion-list \[data-manga-tools-card\] \.filter-tags\s*\{([^}]*)\}/.exec(
         css()
       );
     expect(rule, "the editor's own tag row should be hidden").toBeTruthy();

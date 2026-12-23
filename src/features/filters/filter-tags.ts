@@ -10,7 +10,7 @@
 import { React } from "@/ui/react";
 import { requirePluginApi } from "@/core/plugin-api";
 import { replaceSearch } from "@/core/location";
-import { removeConditionQuery, adoptLanguageCriterion } from "./filter-query";
+import { removeConditionQuery, adoptOwnCriterion } from "./filter-query";
 import { fieldTagLabels } from "./filter-labels";
 import {
   TAG_SELECTOR,
@@ -72,7 +72,7 @@ export function relabelAllListTags(filter: MangaToolsFilterModel): void {
  */
 export function FilterRepairs(props: { filter: MangaToolsFilterModel }) {
   React.useLayoutEffect(() => {
-    adoptLanguageCriterion(props.filter);
+    adoptOwnCriterion(props.filter);
     relabelAllListTags(props.filter);
   });
   return null;

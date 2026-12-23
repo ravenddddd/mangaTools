@@ -8,12 +8,23 @@
  * old suite.
  */
 import { describe, expect, it } from "vitest";
-import { adoptLanguageCriterion } from "../../src/features/filters/filter-query";
+import {
+  adoptOwnCriterion,
+  readOriginalFilter,
+} from "../../src/features/filters/filter-query";
 import {
   registerDialogCriterionOptions,
   registerLanguageCriterionOption,
 } from "../../src/features/filters/filter-registration";
-import { customFieldsCriterion, makeFilterModel } from "./fakes/filter-model";
+import { FIELD_CARD_TYPES } from "../../src/features/filters/filter-types";
+import {
+  censorshipConditionsOf,
+  customFieldsCriterion,
+  groupConditionsOf,
+  makeFilterModel,
+  mangaConditionsOf,
+  originalConditionsOf,
+} from "./fakes/filter-model";
 import { FIELD_NAME } from "../../src/core/fields";
 import { settings } from "../../src/core/settings";
 
@@ -111,12 +122,12 @@ describe("the Language card's criterion option", () => {
   });
 });
 
-/** A model carrying one custom-fields criterion, and the Language option */
+/** A model carrying one custom-fields criterion and every field card option */
 function adoptable(
   conditions: { field: string; modifier: string; value?: unknown[] }[]
 ) {
   const model = makeFilterModel([customFieldsCriterion(conditions)]);
-  registerLanguageCriterionOption(model);
+  registerDialogCriterionOptions(model, "en-GB");
   return model;
 }
 
@@ -124,12 +135,12 @@ const language = (field = FIELD_NAME) => [
   { field, modifier: "EQUALS", value: ["ja"] },
 ];
 
-describe("handing our criterion to Stash's Language card", () => {
+describe("handing our criterion to its field's card", () => {
   it("swaps the type, and keeps storing it as a custom field", () => {
     const model = adoptable(language());
     const criterion = model.criteria[0];
 
-    adoptLanguageCriterion(model);
+    adoptOwnCriterion(model);
 
     expect(
       criterion.criterionOption?.type,
@@ -144,7 +155,7 @@ describe("handing our criterion to Stash's Language card", () => {
 
   it("adds two properties and touches nothing else", () => {
     const model = adoptable(language());
-    adoptLanguageCriterion(model);
+    adoptOwnCriterion(model);
 
     // The other places Stash writes a criterion out are overridden on the
     // custom-fields class; shadowing one of them would file a saved filter under
@@ -158,7 +169,7 @@ describe("handing our criterion to Stash's Language card", () => {
 
   it("survives the clone Stash makes before committing", () => {
     const model = adoptable(language());
-    adoptLanguageCriterion(model);
+    adoptOwnCriterion(model);
 
     const copy = Object.assign({}, model.criteria[0]);
     expect(copy.criterionOption?.type).toBe("language");
@@ -167,7 +178,7 @@ describe("handing our criterion to Stash's Language card", () => {
 
   it("reads the criterion it is called on, not the one it was attached to", () => {
     const model = adoptable(language());
-    adoptLanguageCriterion(model);
+    adoptOwnCriterion(model);
 
     expect(
       model.criteria[0].toQueryParams?.call({ value: [] }).value,
@@ -177,17 +188,17 @@ describe("handing our criterion to Stash's Language card", () => {
 
   it("wraps nothing twice", () => {
     const model = adoptable(language());
-    adoptLanguageCriterion(model);
+    adoptOwnCriterion(model);
     const first = model.criteria[0].toQueryParams;
 
-    adoptLanguageCriterion(model);
+    adoptOwnCriterion(model);
     expect(model.criteria[0].criterionOption?.type).toBe("language");
     expect(model.criteria[0].toQueryParams, "the same function").toBe(first);
   });
 
   it("recognises a capitalised field name", () => {
     const model = adoptable(language("plugin.mangaTools.Language"));
-    adoptLanguageCriterion(model);
+    adoptOwnCriterion(model);
     expect(model.criteria[0].criterionOption?.type).toBe("language");
   });
 
@@ -201,12 +212,76 @@ describe("handing our criterion to Stash's Language card", () => {
       [],
     ]) {
       const model = adoptable(conditions);
-      adoptLanguageCriterion(model);
+      adoptOwnCriterion(model);
       expect(
         model.criteria[0].criterionOption?.type,
         "adopting another field's criterion would mislabel it"
       ).toBe("custom_fields");
     }
+  });
+
+  it("adopts the card for each plugin field", () => {
+    const cases: Array<{
+      condition: ReturnType<typeof originalConditionsOf>;
+      type: string;
+    }> = [
+      {
+        condition: originalConditionsOf("NOT_NULL"),
+        type: FIELD_CARD_TYPES.original,
+      },
+      {
+        condition: mangaConditionsOf("NOT_NULL"),
+        type: FIELD_CARD_TYPES.manga,
+      },
+      {
+        condition: censorshipConditionsOf("NOT_NULL"),
+        type: FIELD_CARD_TYPES.censorship,
+      },
+      {
+        condition: groupConditionsOf("EQUALS", ["4K"]),
+        type: FIELD_CARD_TYPES.translationGroup,
+      },
+    ];
+    for (const { condition, type } of cases) {
+      const model = adoptable([condition]);
+      adoptOwnCriterion(model);
+      expect(
+        model.criteria[0].criterionOption?.type,
+        `the ${type} card opens from its tag`
+      ).toBe(type);
+      expect(
+        model.criteria[0].toQueryParams?.(),
+        "and still serialises as custom_fields"
+      ).toStrictEqual({ type: "custom_fields", value: [condition] });
+    }
+  });
+
+  it("keeps the criterion readable after adopting another field", () => {
+    const model = adoptable([originalConditionsOf("NOT_NULL")]);
+    adoptOwnCriterion(model);
+    expect(readOriginalFilter(model)).toBe("marked");
+    expect(
+      model.criteria[0].criterionOption?.type,
+      "reading goes through the adopted criterion"
+    ).toBe(FIELD_CARD_TYPES.original);
+  });
+
+  it("returns a mixed criterion to the generic option", () => {
+    const model = adoptable([originalConditionsOf("NOT_NULL")]);
+    adoptOwnCriterion(model);
+    expect(model.criteria[0].criterionOption?.type).toBe(
+      FIELD_CARD_TYPES.original
+    );
+
+    model.criteria[0].value = [
+      ...(model.criteria[0].value || []),
+      ...language(),
+    ];
+    adoptOwnCriterion(model);
+    expect(
+      model.criteria[0].criterionOption?.type,
+      "one mixed criterion cannot open two different cards"
+    ).toBe("custom_fields");
   });
 });
 

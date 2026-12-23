@@ -9,6 +9,7 @@ import {
   MANGA_FIELD_NAME,
   ORIGINAL_FIELD_NAME,
   TRANSLATION_GROUP_FIELD_NAME,
+  ownField,
 } from "@/core/fields";
 import type {
   MangaToolsCriterionOption,
@@ -22,11 +23,13 @@ import type {
 import {
   CUSTOM_FIELDS_TYPE,
   LANGUAGE_TYPE,
+  cardTypeForFieldKey,
   conditionValues,
   customFieldsCriterion,
   emptySelection,
   findCriterionOption,
   isConditionOf,
+  isFieldCardType,
 } from "./filter-types";
 import {
   type CensorshipValue,
@@ -35,69 +38,70 @@ import {
 import { replaceSearch } from "@/core/location";
 
 /**
- * Is this criterion, as a whole, the language filter?
+ * The card type for a criterion that wholly belongs to one plugin field, or null
+ * when it is mixed, empty or names a field outside this plugin's five filterable
+ * fields.
  *
- * *All* of its conditions, not any of them: a criterion that also carries another
- * field is not ours, and calling it ours would mislabel it and — worse — hand it
- * to Stash as the Language criterion. An empty one is not ours either; there is
- * nothing in it to recognise.
- *
- * Stricter than readLanguageFilter, which reports whatever it recognises and
- * ignores the rest. That is the right reading for a filter someone built by hand;
- * this one answers the different question "may we call this criterion ours".
+ * @param criterion - The custom-fields criterion to inspect
+ * @returns The single field's card type, or null
  */
-function isLanguageCriterion(
+function cardTypeOfCriterion(
   criterion: MangaToolsFilterCriterion | null
-): boolean {
+): string | null {
   const conditions = criterion?.value || [];
-  if (!conditions.length) return false;
+  if (!conditions.length) return null;
 
-  for (let i = 0; i < conditions.length; i++) {
-    if (!isConditionOf(FIELD_NAME, conditions[i])) return false;
-  }
+  const key = ownField(conditions[0].field);
+  const type = cardTypeForFieldKey(key);
+  if (!type) return null;
+  return conditions.every((condition) => isConditionOf(key, condition))
+    ? type
+    : null;
+}
 
-  return true;
+/** Puts back the generic custom-fields option if a card type was adopted */
+function restoreGenericOption(
+  filter: MangaToolsFilterModel,
+  criterion: MangaToolsFilterCriterion
+): void {
+  const current = criterion.criterionOption?.type;
+  if (!current || !isFieldCardType(current)) return;
+  const generic = findCriterionOption(filter, CUSTOM_FIELDS_TYPE);
+  if (generic) criterion.criterionOption = generic;
 }
 
 /**
- * The filter's criterion, if it is ours and nothing else's
+ * Gives a criterion that belongs wholly to one plugin field that field's dialog
+ * card option for this session, so Stash's card and tag controls open or edit
+ * that card instead of the generic custom-fields one.
  *
- * @param filter - The Stash filter model to inspect
- * @returns The criterion when it is ours alone, otherwise null
- */
-export function languageCriterionOf(
-  filter: MangaToolsFilterModel
-): MangaToolsFilterCriterion | null {
-  const criterion = customFieldsCriterion(filter);
-  return criterion && isLanguageCriterion(criterion) ? criterion : null;
-}
-
-/**
- * Gives the language criterion Stash's Language option for this session.
- *
- * It stays stored as `custom_fields` because the URL is decoded before this option
- * exists (see registerLanguageCriterionOption). Own properties swap
- * `criterionOption` so Stash's card and tag controls treat it as language, while
- * `toQueryParams` still serialises as `custom_fields`. Re-applied each render
- * because URL changes decode into fresh criteria, and the dialog works on a
- * cloneDeep that carries the own properties across. Attaching after Stash has
+ * It stays stored as `custom_fields` because the URL is decoded before the card
+ * options exist. Own properties swap `criterionOption`, while `toQueryParams`
+ * still serialises as `custom_fields`. Mixed-field criteria get the generic
+ * option back, since one criterion carries one option type. Re-applied each
+ * render because URL changes decode into fresh criteria, and the dialog works on
+ * a cloneDeep that carries the own properties across. Attaching after Stash has
  * drawn its tag is fine for controls that read criterionOption on click. Tag
  * wording is repaired in the DOM instead (relabelAllListTags).
  *
- * @param filter - The Stash filter model whose language criterion is adopted
+ * @param filter - The Stash filter model whose criterion is adopted
  */
-export function adoptLanguageCriterion(filter: MangaToolsFilterModel): void {
-  const criterion = languageCriterionOf(filter);
+export function adoptOwnCriterion(filter: MangaToolsFilterModel): void {
+  const criterion = customFieldsCriterion(filter);
   if (!criterion) return;
-  if (
-    criterion.criterionOption &&
-    criterion.criterionOption.type === LANGUAGE_TYPE
-  ) {
+
+  const type = cardTypeOfCriterion(criterion);
+  if (!type) {
+    restoreGenericOption(filter, criterion);
     return;
   }
+  if (criterion.criterionOption?.type === type) return;
 
-  const option = findCriterionOption(filter, LANGUAGE_TYPE);
-  if (!option) return;
+  const option = findCriterionOption(filter, type);
+  if (!option) {
+    restoreGenericOption(filter, criterion);
+    return;
+  }
 
   criterion.criterionOption = option;
   criterion.toQueryParams = function (this: MangaToolsFilterCriterion) {
@@ -437,11 +441,11 @@ export function presenceConditions(
  * The model is cloned because it is Stash's live state object; mutating it in
  * place would change the filter without telling anything to re-render.
  *
- * `adopt` asks for this plugin's own criterion option in preference to Stash's
- * plain custom-fields one, and only the language field has one: the dialog's
- * Language card registers it, so a filter set from the sidebar shows as that
- * card rather than as a generic custom field. Falls back either way, because
- * the two are the same criterion underneath.
+ * `adopt` asks for this plugin's Language option in preference to Stash's plain
+ * custom-fields one when a criterion has to be created, so a language filter set
+ * from the sidebar already carries its card type. Other fields create the
+ * generic option and adopt their card when rendered (see adoptOwnCriterion).
+ * Falls back either way, because the two are the same criterion underneath.
  */
 function queryFor(
   filter: MangaToolsFilterModel,
@@ -462,8 +466,7 @@ function queryFor(
  * replaced; conditions for any other field, and every other criterion, are kept.
  *
  * `adopt` asks for the Language option in preference to Stash's plain
- * custom-fields one when a criterion has to be created, which is what lets a
- * language filter show as this plugin's Language card (see queryFor).
+ * custom-fields one when a criterion has to be created (see queryFor).
  *
  * @param filter - The filter model to clone and edit
  * @param updates - The fields whose conditions are replaced
