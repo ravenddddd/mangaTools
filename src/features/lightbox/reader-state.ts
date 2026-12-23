@@ -60,7 +60,10 @@ export const reader = {
    * Every image whose galleries are being asked about, and the callers waiting on
    * the answer. Cleared when it arrives; answers are kept in galleriesOfImage.
    */
-  imageWaiters: {} as { [imageId: string]: (() => void)[] },
+  imageWaiters: {} as {
+    /** Callers waiting for this image's gallery answer. */
+    [imageId: string]: (() => void)[];
+  },
   /**
    * Every image whose galleries have been asked about, and the gallery ids the
    * server named. Kept across lightboxes so a second visit is synchronous, in a

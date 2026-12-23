@@ -196,6 +196,7 @@ function sameSync(a: SyncSnapshot, b: SyncSnapshot): boolean {
   );
 }
 
+/** Reconciles the reader UI with the current gallery and state. */
 export function sync(lightbox: Element, silent = false): void {
   const gallery = current();
   if (!gallery) return;
@@ -1199,6 +1200,7 @@ export function deactivate(): void {
   reader.shownAt = -1;
 }
 
+/** Clears reader state left by a closed lightbox. */
 export function closeLightbox(): void {
   reader.abandoned = false;
   reader.handedFor = null;

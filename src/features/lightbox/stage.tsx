@@ -120,6 +120,7 @@ export function mountStage(container: HTMLElement): ReactRoot {
   return root;
 }
 
+/** Unmounts the active reader stage root. */
 export function unmountStage(): void {
   if (!active) return;
   active.root.unmount();

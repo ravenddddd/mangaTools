@@ -78,6 +78,7 @@ function markedGalleryOf(galleryIds: string[]): string | null {
   return null;
 }
 
+/** Identifies the gallery for an open lightbox. */
 export function galleryOf(lightbox: Element): string | null {
   const fromPath = galleryIdFromPath(window.location.pathname);
   if (fromPath) {
@@ -778,6 +779,7 @@ export function placeOf(
   return -1;
 }
 
+/** Caches a loaded gallery in the bounded LRU. */
 export function remember(id: string, gallery: MangaReaderGallery): void {
   reader.loaded.delete(id);
   reader.loaded.set(id, gallery);

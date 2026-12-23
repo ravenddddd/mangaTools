@@ -245,6 +245,7 @@ function Pair<T>(props: {
   );
 }
 
+/** Renders the reader options panel. */
 export function SettingsPanel(props: {
   settings: MangaReaderSettings;
   handlers: ChromeHandlers;

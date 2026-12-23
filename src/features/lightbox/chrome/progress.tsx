@@ -158,6 +158,7 @@ const pageFractions =
   (page: number): number =>
     fractionOfPage(page, total);
 
+/** Builds the chapter and page markers for the progress bar. */
 export function progressNodes(
   chapters: MangaReaderPlacedChapter[],
   total: number,

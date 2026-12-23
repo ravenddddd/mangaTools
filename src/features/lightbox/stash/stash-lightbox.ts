@@ -90,6 +90,7 @@ export const IMAGE_GALLERIES_QUERY_TEXT = [
 
 let imageGalleriesQuery: unknown = null;
 
+/** Asks Stash which galleries contain an image. */
 export async function imageGalleryIds(
   imageId: string
 ): Promise<string[] | null> {

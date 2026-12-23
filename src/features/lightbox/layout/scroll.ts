@@ -240,6 +240,7 @@ function columnOffset(
   return scale * offsets[index] + gap * (index + 1);
 }
 
+/** Finds the page at a scroll offset by bisecting column positions. */
 export function pageAtOffset(
   offsets: number[],
   at: number,
@@ -493,6 +494,7 @@ function virtualPageAt(at: number): number {
   return pageAtOffset(offsets, Math.max(0, at), zoom, COLUMN_GAP);
 }
 
+/** Finds the page currently at the top of a scroll column. */
 export function columnPageAt(into: HTMLElement): number {
   if (virtual && into === column) return virtualPageAt(into.scrollTop || 0);
 

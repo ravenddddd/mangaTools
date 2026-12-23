@@ -161,6 +161,7 @@ interface Point3 {
   z: number;
 }
 
+/** Computes the curl shape parameters at a normalized position. */
 export function shapeAt(
   t: number,
   tuning: CurlTuning = CURL_TUNING
@@ -172,6 +173,7 @@ export function shapeAt(
   return { alpha, phi, thetaMax: alpha + phi };
 }
 
+/** Maps a sheet coordinate to local 3D space for a curl shape. */
 export function localAt(
   u: number,
   alpha: number,
@@ -1249,6 +1251,7 @@ export interface CanvasCurlInput {
 
 /** Handle to an in-progress canvas curl animation. */
 export interface CanvasCurlHandle {
+  /** Stops the animation and settles its finished promise. */
   cancel(): void;
   finished: Promise<void>;
 }
@@ -1557,6 +1560,7 @@ export const MAX_GAP = 8;
 const SIZE_TOLERANCE_RATIO = 0.05;
 const SIZE_TOLERANCE_MIN_PX = 2;
 
+/** Whether every box position and size is finite. */
 export function isFiniteBox(box: CurlBox): boolean {
   return (
     Number.isFinite(box.x) &&
@@ -1590,6 +1594,7 @@ export function boxSizesClose(a: CurlBox, b: CurlBox): boolean {
   );
 }
 
+/** Whether two boxes occupy the same page slot. */
 export function boxesShareSlot(a: CurlBox, b: CurlBox): boolean {
   if (Math.abs(a.y - b.y) > BOX_TOLERANCE) return false;
   const centerDistance = Math.abs(a.x + a.w / 2 - (b.x + b.w / 2));
@@ -1696,6 +1701,7 @@ function resolveRoles(input: {
   };
 }
 
+/** Plays a canvas page curl, or returns null without a 2D context. */
 export function playCanvasCurl(
   input: CanvasCurlInput
 ): CanvasCurlHandle | null {

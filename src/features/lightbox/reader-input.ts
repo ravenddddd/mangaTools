@@ -74,6 +74,7 @@ function closestGalleryCard(target: Element): Element | null {
     : null;
 }
 
+/** Records the gallery card a click opened from. */
 export function noteClickedCard(event: Event): void {
   const target = event.target as Element | null;
   if (!target || typeof target.closest !== "function") return;
@@ -611,6 +612,7 @@ export function onSpreadPress(event: Event): void {
   document.addEventListener("mouseup", onSpreadRelease);
 }
 
+/** Tracks pointer movement during a spread pan gesture. */
 export function onSpreadMove(event: Event): void {
   if (!reader.container) return;
 
@@ -648,6 +650,7 @@ export function onSpreadMove(event: Event): void {
   applyView();
 }
 
+/** Finishes a spread pan gesture and decides whether it was a click. */
 export function onSpreadRelease(event: Event): void {
   detachMouseDrag();
 
