@@ -1,49 +1,36 @@
 # Manga Tools
 
-One Stash plugin for managing a manga library and reading it. It adds manga
-fields, shop links and chapter tools to Stash's gallery surfaces, and replaces
-the lightbox for marked galleries with a configurable single-page, double-page
-or continuous-scroll reader.
-
-It does not modify Stash core code. Everything goes through the UI plugin API,
-so Stash upgrades do not produce merge conflicts.
+Manage manga galleries. It adds manga fields and other gallery tools to Stash,
+and replaces its lightbox with a configurable reader.
 
 ## What it does
 
 - **Manga fields.** Mark galleries as manga and record their language,
   censorship, translation group and original-text (raw) state. The fields are
   available on the gallery edit page, the details panel and the bulk edit
-  dialog, with a language badge and manga mark on gallery cards and a
-  language filter in the gallery-list sidebar.
-- **Shop links.** Recognise supported shop URLs on a gallery, show them as
-  badges with their product code, and manage the recognised shop list.
+  dialog, and work with Stash's native filter dialog, sidebar filters and
+  filter tags.
 - **Reader.** For galleries marked as manga, replace Stash's lightbox with a
-  reader offering single-page, double-page and continuous-scroll modes,
-  configurable fade/slide/page-turn animations, a progress bar with chapter
-  marks, keyboard, wheel and touch controls, and settings stored on the server
-  per reading mode.
+  reader offering single-page, double-page and continuous-scroll modes, a
+  progress bar with chapter marks, and keyboard, wheel and touch controls.
+  Related upstream requests include
+  [stashapp/stash#4640](https://github.com/stashapp/stash/issues/4640).
 - **Chapters.** Take over the Chapters tab to create, rename, move, delete and
   bulk-create chapters. Chapters are stored in the plugin's own custom field
-  and never modify Stash's chapter rows. Stash's existing chapters are read as
-  a fallback until the first edit writes the plugin's own list.
-- **Physical pages.** Read galleries by the files they actually contain, so
-  repeated content appears as separate pages and chapters can be anchored to
-  file occurrences.
-- **Settings.** One settings page for the plugin's fields, the manga mark,
-  reader takeover, chapter management, icons, shops and maintenance tasks.
-  The interface is available in English, Simplified Chinese and Traditional
-  Chinese, following Stash's interface language.
+  without modifying Stash's chapter rows.
+- **Allow duplicate images.** Show every image file separately in the Images
+  tab and the reader, so duplicate images appear in their original positions.
+  Related upstream requests include
+  [stashapp/stash#7192](https://github.com/stashapp/stash/issues/7192).
+- **Settings.** Everything above is configurable from the plugin's own settings
+  page, along with custom icons, interface language and maintenance tasks.
+- **Languages.** English, Simplified Chinese and Traditional Chinese are
+  supported today. More translations are welcome as issues or pull requests.
 
 ## Requirements
 
-- **Stash 0.32 or later.** When Stash reports an older version, plugin features
-  are paused and the settings page explains the minimum version. If the version
-  cannot be read, plugin features are paused with a retryable notice as well.
-- **Python 3.10 or later** for the plugin's backend (icon upload/fetch and the
-  Stash task for surveying and clearing the plugin's fields). When Stash cannot
-  run a suitable Python, plugin features are paused and the settings page shows
-  how to configure it. The plugin itself has no Python package dependencies.
-- Node.js and pnpm are only needed for development.
+- **Stash:** 0.32 or later.
+- **Python:** 3.10 or later, available to the Stash process.
 
 ## Installation
 
@@ -58,8 +45,21 @@ Install **Manga Tools**, then reload plugins. Updates are available under
 
 To install manually instead, run `pnpm build` and copy the contents of
 `dist/` into `<Stash config dir>/plugins/mangaTools/`, then reload plugins.
-Keep the files together: the JS and CSS paths in `mangaTools.yml` are relative
-to the manifest.
+
+## Roadmap
+
+These are ideas under consideration, not fixed commitments. Suggestions and
+priorities are welcome in
+[Issues](https://github.com/ravenddddd/mangaTools/issues).
+
+- **Missing manga discovery.** Find manga missing from the Stash library from
+  linked shops and catalogs, in the spirit of stashDiscoverLite.
+- **Direct and torrent downloads.** Download missing works from shops such as
+  DLsite or E-Hentai, or through torrent workflows like stashDiscoverLite.
+- **Reading history.** Remember reading position and finished state, similar
+  to Stash's scene play history.
+- **Reader autoplay.** Turn pages automatically in the reader, similar to
+  Stash's lightbox slideshow.
 
 ## Development
 
@@ -91,33 +91,16 @@ smoke suite against a real Stash instance.
 
 ### Translating
 
-The plugin's strings live in `src/i18n/locales/*.jsonc`; `en-GB.jsonc` is the
-complete catalog and other locales fall back to it for missing keys. To add a
-language, copy `en-GB.jsonc` to the Stash interface tag (`de-DE.jsonc`,
-`zh-CN.jsonc`, `ja-JP.jsonc`, and so on), generate its `native/` layer from
-Stash's catalogs with `pnpm i18n:native --stash <path>`, then run `pnpm format`.
-
-## Known limitations
-
-- **Grid view only.** Language badges and the manga mark are drawn on gallery
-  cards, so Stash's List and Wall display modes do not show them.
-- **Changes made elsewhere wait for a navigation or reload.** The store has no
-  periodic poll; changes from another tab or outside the browser appear on the
-  next route change or page reload. Actions on the current page refresh it
-  immediately.
-
-## Documentation
-
-The plugin's detailed implementation notes are kept in source comments and
-tests. The previous long-form README is preserved in git history.
+Strings live in `src/i18n/locales`; `en-GB.jsonc` is the complete catalog. To
+add a language, copy `en-GB.jsonc` to the matching Stash locale file, translate
+the values, generate the `native/` layer with
+`pnpm i18n:native --stash <path>`, then run `pnpm format`.
 
 ## Licence
 
 The plugin is distributed under the **GNU Affero General Public License v3 only**
-(AGPL-3.0-only, [LICENSE](LICENSE)). Components under `src/native/` are copied
-from Stash under AGPL-3.0, and the page-curl model is adapted from StPageFlip
-under the MIT licence, retained in [LICENSES/MIT.txt](LICENSES/MIT.txt). See
-[NOTICE](NOTICE) for third-party components and provenance.
+(AGPL-3.0-only, [LICENSE](LICENSE)). See [NOTICE](NOTICE) for third-party
+components and provenance.
 
 ## Credits
 
