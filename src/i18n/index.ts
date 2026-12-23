@@ -15,6 +15,8 @@
  *
  * Messages are ICU text formatted by Stash's react-intl when `createIntl` is
  * exposed; the plain `{name}` substitution below is the fallback.
+ *
+ * @packageDocumentation
  */
 import { CATALOGS, type Locale } from "./locales";
 

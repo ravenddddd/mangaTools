@@ -82,6 +82,8 @@ const generated = `/**
  *
  * The file names are the locale codes Stash reports, so this map is the lookup
  * table.
+ *
+ * @packageDocumentation
  */
 ${imports}
 
