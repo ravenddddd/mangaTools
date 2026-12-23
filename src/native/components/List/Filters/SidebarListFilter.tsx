@@ -144,10 +144,15 @@ function CandidateItem(props: {
 
 /** One selectable option in a sidebar filter list. */
 export type Option<T = unknown> = {
+  /** Stable id used as the list key. */
   id: string;
+  /** Extra class applied to the option's row. */
   className?: string;
+  /** Value the option stands for. */
   value?: T;
+  /** Text shown in the option's row. */
   label: string;
+  /** Whether the option offers an exclude button; defaults to true. */
   canExclude?: boolean;
   /** A leading element drawn where Stash's rows draw nothing — see the header. */
   leading?: ReactNode;

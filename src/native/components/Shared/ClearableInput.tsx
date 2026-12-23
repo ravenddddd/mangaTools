@@ -24,7 +24,9 @@ import {
 
 /** Props for the clearable search input. */
 export interface ClearableInputProps {
+  /** Extra class applied to the wrapper element. */
   className?: string;
+  /** Current value of the input. */
   value: string;
   /** Updates the input value. */
   setValue: (value: string) => void;
@@ -32,6 +34,7 @@ export interface ClearableInputProps {
   onEnter?: () => void;
   /** Optional ref and focus callback; defaults to Stash's useFocus. */
   focus?: [RefObject<HTMLInputElement | null>, (selectAll?: boolean) => void];
+  /** Placeholder text shown while the input is empty. */
   placeholder?: string;
   /** Tracks the start of IME composition. */
   onCompositionStart?: () => void;
