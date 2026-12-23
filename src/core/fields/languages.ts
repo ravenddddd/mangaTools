@@ -30,7 +30,7 @@ import type {
   MangaToolsDisplayNamesCtor,
   MangaToolsLanguage,
   MangaToolsOption,
-} from "./plugin-api";
+} from "../plugin-api";
 
 /**
  * Canonical code → { flag }

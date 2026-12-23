@@ -66,8 +66,11 @@ import { LanguageBadge, withMangaPopoverMark } from "./features/gallery/cards";
 import { GalleryToolbar } from "./features/gallery/toolbar";
 import { noteFired, registerPatch, resultFrom } from "./core/patches";
 import { BulkFieldsRow, captureSelection } from "./features/gallery/bulk";
-import { isMarkedNow } from "./core/mark";
-import { applyPendingFields, settlePendingFields } from "./core/pending-fields";
+import { isMarkedNow } from "./core/fields/mark";
+import {
+  applyPendingFields,
+  settlePendingFields,
+} from "./core/fields/pending-fields";
 import { registerPhysicalPagePatches } from "./features/physical/physical-grid";
 import { registerFileGalleryTabPatches } from "./features/gallery/file-tabs";
 import { ShopUrlHeads } from "./features/shops/shop-urls";

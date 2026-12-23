@@ -17,7 +17,7 @@ import { getLocale, t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 import type { ReactElement } from "react";
 import { settings } from "@/core/settings";
-import { describe, languageOptions } from "@/core/languages";
+import { describe, languageOptions } from "@/core/fields/languages";
 import { translationGroups } from "@/core/store";
 import {
   CENSORSHIP_FIELD_NAME,

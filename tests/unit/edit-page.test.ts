@@ -16,7 +16,7 @@ import { MangaFieldBlock } from "../../src/features/gallery/edit-page";
 import type { MangaToolsCustomFields } from "../../src/core/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
 import { settings } from "../../src/core/settings";
-import { recordPendingFields } from "../../src/core/pending-fields";
+import { recordPendingFields } from "../../src/core/fields/pending-fields";
 import { pendingValuesOf } from "./fakes/pending";
 
 const MANGA = "plugin.mangaTools.manga";

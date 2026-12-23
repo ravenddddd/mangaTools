@@ -18,7 +18,7 @@
  *
  * @packageDocumentation
  */
-import { isManga, ownField, pickField, setField } from "./fields";
+import { isManga, ownField, pickField, setField } from "./registry";
 import {
   CHAPTER_FIELD_NAME,
   clearPendingChapter,
@@ -29,13 +29,13 @@ import {
   store,
   storedIsManga,
   writeStoreOptimistically,
-} from "./store";
-import { gqlDoc } from "./plugin-api";
+} from "../store";
+import { gqlDoc } from "../plugin-api";
 import {
   forgetFailedPendingFields,
   recordPendingFields,
 } from "./pending-fields";
-import type { CustomFieldsMap } from "./store";
+import type { CustomFieldsMap } from "../store";
 
 /**
  * This plugin's own fields named in a quiet mutation's `custom_fields` input.

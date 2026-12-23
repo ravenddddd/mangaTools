@@ -12,7 +12,7 @@ import {
   TRANSLATION_GROUP_FIELD_NAME,
   ownField,
 } from "@/core/fields";
-import { name as languageName } from "@/core/languages";
+import { name as languageName } from "@/core/fields/languages";
 import { censorshipLabel } from "@/features/fields/censorship";
 import type {
   MangaToolsCustomFieldCondition,

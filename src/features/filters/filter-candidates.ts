@@ -25,7 +25,7 @@ import {
   ownField,
   translationGroupOf,
 } from "@/core/fields";
-import { normalize } from "@/core/languages";
+import { normalize } from "@/core/fields/languages";
 import { rememberRecent, touchRecent } from "@/utils/lru";
 import type {
   MangaToolsCustomFields,

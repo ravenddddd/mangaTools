@@ -63,7 +63,7 @@ import { MangaPanelHeader } from "./panel-header";
 import type { CustomFieldsMap } from "@/core/store";
 import type { MangaToolsOption } from "@/core/plugin-api";
 import { settings } from "@/core/settings";
-import { forgetPendingFields } from "@/core/pending-fields";
+import { forgetPendingFields } from "@/core/fields/pending-fields";
 import {
   ORIGINAL_VALUE,
   OWN_FIELD_NAMES,
@@ -76,7 +76,7 @@ import {
   translationGroupOf,
   usualLanguagesOf,
 } from "@/core/fields";
-import { describe, isNoLanguage } from "@/core/languages";
+import { describe, isNoLanguage } from "@/core/fields/languages";
 
 /**
  * The translation group the original-text mark took away, so that a mis-click can

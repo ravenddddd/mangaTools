@@ -63,7 +63,7 @@ import {
 import { Icon, resolveSelect, solidGlyph, useIntl } from "@/native/stash";
 import { settings } from "@/core/settings";
 import { fieldShowing, groupKey, usualLanguagesOf } from "@/core/fields";
-import { describe, isNoLanguage } from "@/core/languages";
+import { describe, isNoLanguage } from "@/core/fields/languages";
 import { censorshipLabel } from "@/features/fields/censorship";
 import type { MangaToolsOption } from "@/core/plugin-api";
 

@@ -24,7 +24,7 @@ import {
   localeName,
   name,
   normalize,
-} from "../../src/core/languages";
+} from "../../src/core/fields/languages";
 import { t } from "../../src/i18n/index";
 
 describe("locale formatter caches", () => {

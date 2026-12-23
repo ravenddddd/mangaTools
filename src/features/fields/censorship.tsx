@@ -13,7 +13,10 @@ import { React } from "@/ui/react";
 import { t } from "@/i18n";
 import { SlotIcon } from "@/features/icons/icons";
 import type { MangaToolsOption } from "@/core/plugin-api";
-import { CENSORSHIP_VALUES, normalizeCensorship } from "@/core/censorship";
+import {
+  CENSORSHIP_VALUES,
+  normalizeCensorship,
+} from "@/core/fields/censorship";
 
 /**
  * The state's slot icon, or nothing for an unrecognised value.

@@ -11,13 +11,13 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers, mutations } from "./fakes/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
-import "../../src/core/mark";
+import "../../src/core/fields/mark";
 import {
   watchChapters,
   writeChapters as writeReaderChapters,
 } from "../../src/features/chapters/chapters-write";
 import { pendingValuesOf } from "./fakes/pending";
-import { writeChapters } from "../../src/core/mark";
+import { writeChapters } from "../../src/core/fields/mark";
 import { store } from "../../src/core/store";
 
 const LIST = JSON.stringify({

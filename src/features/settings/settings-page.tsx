@@ -36,7 +36,7 @@ import {
   localeName,
   parseEnabledLanguages,
   serializeEnabledLanguages,
-} from "@/core/languages";
+} from "@/core/fields/languages";
 import type { MangaToolsOption } from "@/core/plugin-api";
 
 type BooleanSettingKey = {

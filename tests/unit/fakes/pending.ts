@@ -1,6 +1,6 @@
 /** Reads the pending quiet-write values recorded for a gallery. */
 import { OWN_FIELD_NAMES } from "../../../src/core/fields";
-import { applyPendingFields } from "../../../src/core/pending-fields";
+import { applyPendingFields } from "../../../src/core/fields/pending-fields";
 
 const ABSENT = "\u0000absent";
 

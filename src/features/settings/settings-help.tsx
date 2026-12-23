@@ -5,7 +5,7 @@
  */
 import { React } from "@/ui/react";
 import { t } from "@/i18n";
-import { describe, findCanonical } from "@/core/languages";
+import { describe, findCanonical } from "@/core/fields/languages";
 import { requirePluginApi } from "@/core/plugin-api";
 import { languageChip } from "@/features/fields/language";
 import { MangaIcon } from "@/features/icons/icons";

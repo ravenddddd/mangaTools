@@ -13,7 +13,7 @@ import { settings } from "../../src/core/settings";
 import {
   parseEnabledLanguages,
   serializeEnabledLanguages,
-} from "../../src/core/languages";
+} from "../../src/core/fields/languages";
 import {
   FIELD_NAME,
   MANGA_FIELD_NAME,

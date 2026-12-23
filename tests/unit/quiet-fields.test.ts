@@ -14,8 +14,8 @@ import { resetClient } from "./fakes/store";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
 import "../../src/manage";
-import { writeQuietly } from "../../src/core/mark";
-import { recordPendingFields } from "../../src/core/pending-fields";
+import { writeQuietly } from "../../src/core/fields/mark";
+import { recordPendingFields } from "../../src/core/fields/pending-fields";
 import { pendingValuesOf } from "./fakes/pending";
 
 const MANGA = "plugin.mangaTools.manga";

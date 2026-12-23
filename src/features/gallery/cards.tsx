@@ -27,7 +27,7 @@ import { pickLanguage, store, storedIsManga } from "@/core/store";
 import { languageChip } from "@/features/fields/language";
 import { MangaIcon } from "@/features/icons/icons";
 import { settings } from "@/core/settings";
-import { describe } from "@/core/languages";
+import { describe } from "@/core/fields/languages";
 
 /** Reads the in-memory store only; issues no requests.
  *

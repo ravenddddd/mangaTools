@@ -29,14 +29,14 @@
  *
  * @packageDocumentation
  */
-import { settings } from "./settings";
+import { settings } from "../settings";
 import { findCanonical, isNoLanguage, normalize } from "./languages";
 import type {
   MangaToolsCustomFields,
   MangaToolsFieldName,
   MangaToolsUsualLanguage,
   MangaToolsUsualLanguageMap,
-} from "./plugin-api";
+} from "../plugin-api";
 
 /**
  * The language field. Its value is a code from LANGUAGES — see languages.ts

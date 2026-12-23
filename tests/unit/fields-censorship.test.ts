@@ -5,7 +5,7 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { render } from "@testing-library/react";
 import * as React from "react";
-import { normalizeCensorship } from "../../src/core/censorship";
+import { normalizeCensorship } from "../../src/core/fields/censorship";
 import {
   CensorshipIcon,
   censorshipLabel,

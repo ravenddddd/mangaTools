@@ -27,7 +27,7 @@ import { Collapse, useIntl } from "@/native/stash";
 import { MangaPanelHeader } from "./panel-header";
 import { settings } from "@/core/settings";
 import { fieldShowing, isRaw, translationGroupOf } from "@/core/fields";
-import { describe, isNoLanguage } from "@/core/languages";
+import { describe, isNoLanguage } from "@/core/fields/languages";
 
 /**
  * The gallery's manga attributes, as labelled rows.

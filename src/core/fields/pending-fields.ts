@@ -10,7 +10,7 @@
  *
  * @packageDocumentation
  */
-import { pickField, setField } from "./fields";
+import { pickField, setField } from "./registry";
 
 /** Quiet-written field values keyed by canonical field name. */
 export type PendingFields = Record<string, string>;

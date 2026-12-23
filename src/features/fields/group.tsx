@@ -7,7 +7,7 @@
 import { React } from "@/ui/react";
 import { settings } from "@/core/settings";
 import { groupKey, sameTranslationGroup } from "@/core/fields";
-import { describe } from "@/core/languages";
+import { describe } from "@/core/fields/languages";
 import { t } from "@/i18n";
 import { Flag } from "./language";
 import type { MangaToolsUsualLanguageMap } from "@/core/plugin-api";

@@ -11,7 +11,7 @@ import type {
 } from "@/core/plugin-api";
 import type { ReactElement } from "react";
 import { settings } from "@/core/settings";
-import { isNoLanguage, languageOptions } from "@/core/languages";
+import { isNoLanguage, languageOptions } from "@/core/fields/languages";
 import { t } from "@/i18n";
 import { Icon, solidGlyph } from "@/native/stash";
 import type { MangaToolsUsualLanguage } from "@/core/plugin-api";

@@ -22,8 +22,8 @@ import {
 import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { settings } from "../../src/core/settings";
-import { NO_LANGUAGE } from "../../src/core/languages";
-import { recordPendingFields } from "../../src/core/pending-fields";
+import { NO_LANGUAGE } from "../../src/core/fields/languages";
+import { recordPendingFields } from "../../src/core/fields/pending-fields";
 import { pendingValuesOf } from "./fakes/pending";
 import {
   BulkFieldsRow,

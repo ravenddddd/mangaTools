@@ -6,7 +6,7 @@
  */
 import { type MangaReaderChapter, serializeChapters } from "./chapters";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
-import { writeChapters as writeFieldChapters } from "@/core/mark";
+import { writeChapters as writeFieldChapters } from "@/core/fields/mark";
 
 /** Who wants to hear that a gallery's chapters have changed, and what to */
 const listeners: ((

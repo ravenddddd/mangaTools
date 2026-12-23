@@ -27,8 +27,8 @@ import {
   sameTranslationGroup,
   translationGroupOf,
 } from "@/core/fields";
-import { isNoLanguage, normalize } from "@/core/languages";
-import { forgetPendingFields } from "@/core/pending-fields";
+import { isNoLanguage, normalize } from "@/core/fields/languages";
+import { forgetPendingFields } from "@/core/fields/pending-fields";
 import type { MangaToolsApolloOperation } from "@/core/plugin-api";
 import {
   bulkFieldsActive,

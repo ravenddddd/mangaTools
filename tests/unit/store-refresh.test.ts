@@ -25,7 +25,7 @@ import {
   writeStoreOptimistically,
 } from "../../src/core/store";
 import { MANGA_FIELD_NAME } from "../../src/core/fields";
-import { recordPendingFields } from "../../src/core/pending-fields";
+import { recordPendingFields } from "../../src/core/fields/pending-fields";
 import { pendingValuesOf } from "./fakes/pending";
 
 const reads = () =>

@@ -25,7 +25,7 @@ import {
   writeStoreOptimistically,
 } from "@/core/store";
 import type { CustomFieldsMap } from "@/core/store";
-import { editFormIsDirty, isMarkedNow, writeQuietly } from "@/core/mark";
+import { editFormIsDirty, isMarkedNow, writeQuietly } from "@/core/fields/mark";
 import { MangaIcon } from "@/features/icons/icons";
 import { useHost } from "@/ui/use-host";
 import { ensureToolbarHost } from "./hosts";

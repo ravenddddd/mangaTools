@@ -28,7 +28,10 @@ import {
   findCriterionOption,
   isConditionOf,
 } from "./filter-types";
-import { type CensorshipValue, normalizeCensorship } from "@/core/censorship";
+import {
+  type CensorshipValue,
+  normalizeCensorship,
+} from "@/core/fields/censorship";
 import { replaceSearch } from "@/core/location";
 
 /**

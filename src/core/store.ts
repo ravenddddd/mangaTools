@@ -23,7 +23,7 @@
  *
  * @packageDocumentation
  */
-import { FALLBACK_LOCALE, collatorFor } from "./languages";
+import { FALLBACK_LOCALE, collatorFor } from "./fields/languages";
 import {
   CENSORSHIP_FIELD_NAME,
   CHAPTER_FIELD_NAME,
@@ -34,8 +34,11 @@ import {
   pickField,
   translationGroupOf,
 } from "./fields";
-import { normalizeCensorship } from "./censorship";
-import { applyPendingFields, settlePendingFields } from "./pending-fields";
+import { normalizeCensorship } from "./fields/censorship";
+import {
+  applyPendingFields,
+  settlePendingFields,
+} from "./fields/pending-fields";
 import { setMarkedLookup } from "./store-bridge";
 import { gqlDoc, requirePluginApi } from "./plugin-api";
 import { emit, emitRoute } from "./events";

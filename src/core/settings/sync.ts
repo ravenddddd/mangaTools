@@ -14,7 +14,10 @@
  *
  * @packageDocumentation
  */
-import { parseEnabledLanguages, serializeEnabledLanguages } from "../languages";
+import {
+  parseEnabledLanguages,
+  serializeEnabledLanguages,
+} from "../fields/languages";
 import {
   FIELD_VISIBILITY_KEYS,
   SIDEBAR_FILTERS,
