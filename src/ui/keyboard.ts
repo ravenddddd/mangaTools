@@ -7,6 +7,7 @@
  * Whether a key event belongs to a focused editable control.
  *
  * @param target - The focused element, or null when focus is on the document.
+ * @returns Whether the target is an editable control that owns the key
  */
 export function keysBelongTo(target: HTMLElement | null): boolean {
   if (!target) return false;

@@ -15,7 +15,7 @@ import { React } from "./react";
 /**
  * Ensures a DOM mount host after React commits.
  *
- * @param ensure - Locates or creates the host element
+ * @param ensure - Locates or creates the host element; returns the element or null when unavailable
  * @param active - Whether the host should be mounted
  * @returns The host element, or null while unavailable
  */

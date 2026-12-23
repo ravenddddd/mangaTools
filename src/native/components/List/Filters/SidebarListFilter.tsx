@@ -144,7 +144,11 @@ function CandidateItem(props: {
   );
 }
 
-/** One selectable option in a sidebar filter list. */
+/**
+ * One selectable option in a sidebar filter list.
+ *
+ * @typeParam T - The type of the option's value
+ */
 export type Option<T = unknown> = {
   /** Stable id used as the list key. */
   id: string;
@@ -164,6 +168,7 @@ export type Option<T = unknown> = {
  * Renders the currently selected or excluded filter items.
  *
  * @param props - Selected items and the unselect handler
+ * @returns The list of selected items, or null when there are none
  */
 export function SelectedList(props: {
   items: Option[];
@@ -226,6 +231,7 @@ interface IQueryableProps {
  * Renders the selectable and searchable candidate filter items.
  *
  * @param props - Candidate items, select handler and query controls
+ * @returns The candidate list with its optional search field
  */
 export function CandidateList(
   props: {

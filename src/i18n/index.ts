@@ -44,6 +44,7 @@ export const LOCALE_CHANGED_EVENT = "mangaTools:locale-changed";
  * The catalog code a tag names, or null when no catalog exists for it.
  *
  * @param tag - The locale tag to look up.
+ * @returns The matching catalog locale code, or null when none exists.
  */
 export function canonicalLocale(tag: string | null | undefined): Locale | null {
   if (!tag) return null;
@@ -59,6 +60,7 @@ export function canonicalLocale(tag: string | null | undefined): Locale | null {
  * through to the lowercased lookup.
  *
  * @param tag - The locale tag to resolve.
+ * @returns The matching catalog locale code, or `en-GB` when none exists.
  */
 export function resolveLocale(tag: string | null | undefined): Locale {
   return canonicalLocale(tag) ?? BASE_LOCALE;
@@ -88,7 +90,11 @@ let locale = declaredLocale();
 let localeOverride: Locale | null = null;
 const localeListeners = new Set<() => void>();
 
-/** The language the plugin's own text is drawn in. */
+/**
+ * The language the plugin's own text is drawn in.
+ *
+ * @returns The active locale tag, preferring any plugin-only override.
+ */
 export function getLocale(): string {
   return localeOverride ?? locale;
 }
@@ -122,6 +128,7 @@ export function setLocaleOverride(next: Locale | null): void {
  * itself by hand listens for `LOCALE_CHANGED_EVENT`.
  *
  * @param listener - Called whenever the locale is announced.
+ * @returns A function that removes the listener.
  */
 export function subscribeLocale(listener: () => void): () => void {
   localeListeners.add(listener);
@@ -156,6 +163,7 @@ export interface IntlLibraryLike {
    * Creates one react-intl shape for the given locale and messages.
    *
    * @param config - The react-intl configuration for the new shape.
+   * @returns The react-intl shape for the given locale and messages.
    */
   createIntl?(config: {
     locale: string;
@@ -222,6 +230,7 @@ function intlFor(locale: Locale): IntlShapeLike | null {
  * @param key - The message id in the catalogs.
  * @param params - Values substituted into the message placeholders.
  * @param localeTag - The locale tag to translate into, overriding the bridge's.
+ * @returns The translated message, falling back to English or the key.
  */
 export function t(
   key: string,

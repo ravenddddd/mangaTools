@@ -17,7 +17,9 @@ interface SortableListOptions<T> {
 /**
  * Attaches a SortableJS drag list to a returned container ref.
  *
+ * @typeParam T - The list item type
  * @param options - The list items, handle selector and change callbacks
+ * @returns A ref to attach to the list container
  */
 export function useSortable<T>(
   options: SortableListOptions<T>

@@ -46,6 +46,7 @@ export interface ReactRoot {
  * Mounts a React root on `host`
  *
  * @param host - Element to mount the root on
+ * @returns The mounted React root.
  */
 export function mountRoot(host: Element): ReactRoot {
   const client = getReactDOMClient();

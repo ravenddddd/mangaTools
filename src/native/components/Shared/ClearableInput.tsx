@@ -59,6 +59,7 @@ interface KeyEvent {
  * Renders the search input with a clear button and IME-safe Enter handling.
  *
  * @param props - The component props
+ * @returns The search input element
  */
 export function ClearableInput(
   props: ClearableInputProps

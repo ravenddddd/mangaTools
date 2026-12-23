@@ -55,6 +55,7 @@ export default ReactDOM;
  * @param children - The node to render into the portal.
  * @param container - The DOM node to render the portal into.
  * @param key - The optional portal key.
+ * @returns The React portal for the children
  */
 export const createPortal = lazyMember("createPortal") as (
   children: ReactNode,

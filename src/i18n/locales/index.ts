@@ -18,11 +18,23 @@ import zhTWNative from "./native/zh-TW.jsonc";
 
 /** Message catalogs keyed by locale. */
 export const CATALOGS = {
-  /** Message catalog for en-GB. */
+  /**
+   * Message catalog for en-GB.
+   *
+   * @returns The message text for a key.
+   */
   "en-GB": { ...enGB, ...enGBNative },
-  /** Message catalog for zh-CN. */
+  /**
+   * Message catalog for zh-CN.
+   *
+   * @returns The message text for a key.
+   */
   "zh-CN": { ...zhCN, ...zhCNNative },
-  /** Message catalog for zh-TW. */
+  /**
+   * Message catalog for zh-TW.
+   *
+   * @returns The message text for a key.
+   */
   "zh-TW": { ...zhTW, ...zhTWNative },
 };
 

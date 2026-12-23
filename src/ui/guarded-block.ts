@@ -15,7 +15,11 @@ type Guard = React.ComponentClass<GuardedBlockProps, GuardedBlockState>;
 
 let guardedBlockClass: Guard | null = null;
 
-/** The error boundary, made once and reused. Call it from inside a render. */
+/**
+ * The error boundary, made once and reused. Call it from inside a render.
+ *
+ * @returns The error boundary component class
+ */
 export function guardedBlock(): Guard {
   if (guardedBlockClass) return guardedBlockClass;
 

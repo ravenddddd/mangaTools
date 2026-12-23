@@ -50,6 +50,7 @@ function libraries(): Libraries | undefined {
  * use — strings, and objects of name -> on.
  *
  * @param parts - Class name strings and name-to-on maps
+ * @returns The combined class names, separated by spaces.
  */
 export function cx(
   ...parts: Array<string | false | null | undefined | Record<string, unknown>>
@@ -72,6 +73,7 @@ export function cx(
  * The first available solid Font Awesome glyph among the given names.
  *
  * @param names - Font Awesome glyph names in preference order
+ * @returns The first available glyph definition, or null.
  */
 export function solidGlyph(...names: string[]): unknown {
   const solid = libraries()?.FontAwesomeSolid;
@@ -86,6 +88,7 @@ export function solidGlyph(...names: string[]): unknown {
  * A regular Font Awesome glyph, by the name Stash's imports use.
  *
  * @param name - Font Awesome glyph name
+ * @returns The glyph definition, or null when unavailable.
  */
 export function regularGlyph(name: string): unknown {
   return libraries()?.FontAwesomeRegular?.[name] ?? null;
@@ -95,6 +98,7 @@ export function regularGlyph(name: string): unknown {
  * Stash's `Icon` wrapper, from the components Stash has registered
  *
  * @param props - Props passed to Stash's Icon component
+ * @returns The rendered Icon element, or null when no icon is given.
  */
 export function Icon(props: AnyProps): ReactElement | null {
   const Component = requirePluginApi().components.Icon as AnyComponent;
@@ -103,7 +107,11 @@ export function Icon(props: AnyProps): ReactElement | null {
     : null;
 }
 
-/** Stash's `react-select`, from its namespace import. */
+/**
+ * Stash's `react-select`, from its namespace import.
+ *
+ * @returns The react-select default component.
+ */
 export function resolveSelect(): ComponentType<Record<string, unknown>> {
   return requirePluginApi().libraries.ReactSelect.default;
 }
@@ -112,6 +120,7 @@ export function resolveSelect(): ComponentType<Record<string, unknown>> {
  * react-bootstrap's `Button`.
  *
  * @param props - Props passed to the Button component
+ * @returns The rendered Button element, or null when unavailable.
  */
 export function Button(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.Button;
@@ -124,6 +133,7 @@ export function Button(props: AnyProps): ReactElement | null {
  * react-bootstrap's `Badge`.
  *
  * @param props - Props passed to the Badge component
+ * @returns The rendered Badge element, or null when unavailable.
  */
 export function Badge(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.Badge;
@@ -136,6 +146,7 @@ export function Badge(props: AnyProps): ReactElement | null {
  * react-bootstrap's `Collapse`; without it the content stays visible.
  *
  * @param props - Props passed to the Collapse component
+ * @returns The rendered Collapse element, or the children when unavailable.
  */
 export function Collapse(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.Collapse;
@@ -144,7 +155,11 @@ export function Collapse(props: AnyProps): ReactElement | null {
     : React.createElement(React.Fragment, null, props.children as ReactNode);
 }
 
-/** Whether react-bootstrap exposes the tooltip pair. */
+/**
+ * Whether react-bootstrap exposes the tooltip pair.
+ *
+ * @returns Whether both tooltip components are available.
+ */
 export function hasTooltip(): boolean {
   const Bootstrap = libraries()?.Bootstrap;
   return Boolean(Bootstrap?.OverlayTrigger && Bootstrap.Tooltip);
@@ -154,6 +169,7 @@ export function hasTooltip(): boolean {
  * react-bootstrap's `OverlayTrigger`.
  *
  * @param props - Props passed to the OverlayTrigger component
+ * @returns The rendered OverlayTrigger element, or null when unavailable.
  */
 export function OverlayTrigger(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.OverlayTrigger;
@@ -177,6 +193,7 @@ export const Tooltip = React.forwardRef(function Tooltip(
  * react-bootstrap's `Form.Switch`, looked up when rendered
  *
  * @param props - Props passed to the Form.Switch component
+ * @returns The rendered Form.Switch element, or null when unavailable.
  */
 export function FormSwitch(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.Form?.Switch;
@@ -204,6 +221,8 @@ export const FormControl = React.forwardRef(function FormControl(
  * The copied components' `useIntl`, reading the plugin's own catalogs so the
  * plugin language override reaches them too. Stash ids resolve under `native.`
  * after the plugin's own keys; a missing message returns its id.
+ *
+ * @returns An intl object for reading the plugin's catalogs.
  */
 export function useIntl(): MangaToolsIntl {
   const locale = getLocale();
@@ -246,6 +265,8 @@ export type FocusSetter = (selectAll?: boolean) => void;
  *
  * Adaptations: typed against the React namespace import rather than the
  * plugin's untyped shim; `useFocusOnce` is not copied (nothing here uses it).
+ *
+ * @returns The input ref and a function that focuses it.
  */
 export function useFocus(): [RefObject<HTMLInputElement | null>, FocusSetter] {
   const htmlElRef = React.useRef<HTMLInputElement | null>(null);
