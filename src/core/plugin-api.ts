@@ -1,6 +1,6 @@
 /**
- * Type declarations for the surfaces this plugin reaches into, plus the one
- * accessor it uses to get hold of them.
+ * Type declarations for the surfaces this plugin reaches into, plus the
+ * accessors it uses to get hold of them.
  *
  * This used to be a `.d.ts` of ambient globals, which is what the official
  * Stash plugin example does. It became a real module when the plugin gained a
@@ -787,6 +787,19 @@ declare global {
 }
 
 /**
+ * Reads Stash's PluginApi when it is already there.
+ *
+ * For callers that resolve it lazily at call time, such as the React module
+ * wrappers, which may be imported before Stash assigns it.
+ *
+ * @returns Stash's PluginApi, or undefined before it is assigned or without a window
+ */
+export function pluginApi(): IPluginApi | undefined {
+  if (typeof window === "undefined") return undefined;
+  return window.PluginApi;
+}
+
+/**
  * Returns Stash's PluginApi, or throws if it is missing.
  *
  * Deliberately not a "check and give up quietly" guard. Stash injects
@@ -799,7 +812,7 @@ declare global {
  * @returns Stash's PluginApi.
  */
 export function requirePluginApi(): IPluginApi {
-  const api = window.PluginApi;
+  const api = pluginApi();
   if (!api) {
     throw new Error(
       "[mangaTools] window.PluginApi is missing — the plugin cannot load"
