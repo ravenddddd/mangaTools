@@ -3,7 +3,7 @@
 {
   // The shared chapter system: the chapters tab, bulk creation and validation errors.
   "mangaTools.chapters.bulk.create": "Create {n} chapters",
-  "mangaTools.chapters.bulk.noPage": "No page yet — a chapter has to begin somewhere",
+  "mangaTools.chapters.bulk.noPage": "No page yet",
   "mangaTools.chapters.bulk.noTitle": "The title is empty",
   "mangaTools.chapters.bulk.page": "Page #",
   "mangaTools.chapters.bulk.pageRange": "That is not one of this gallery's pages",

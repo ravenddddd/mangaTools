@@ -104,29 +104,7 @@
 }
 
 .manga-reader-bulk-bad {
-  position: relative;
   color: #db3737;
-  cursor: help;
-}
-
-/* Error bubble via data-why, left-aligned so it stays on screen. max-content keeps
-   it from shrinking to the icon's ten-pixel containing block. */
-
-.manga-reader-bulk-bad[data-why]:hover::after {
-  content: attr(data-why);
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  width: max-content;
-  max-width: 22em;
-  margin-bottom: 4px;
-  padding: 1px 8px;
-  border-radius: 3px;
-  background: #394b59;
-  color: #f5f8fa;
-  font-size: 12px;
-  pointer-events: none;
-  z-index: 10;
 }
 
 /* Page preview shared by both editors; right-aligned and growing left. */

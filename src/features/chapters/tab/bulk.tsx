@@ -6,6 +6,7 @@
 import { t } from "@/i18n";
 import { Button, FormControl, Icon, solidGlyph } from "@/native/stash";
 import { React } from "@/ui/react";
+import { Tip } from "@/ui/tip";
 import {
   addChaptersAt,
   type ParsedChapterLine,
@@ -156,18 +157,24 @@ export function BulkEditor(props: { gallery: ChaptersInHand }) {
           <tbody>
             {rows.map((row, at) => {
               const issue = issues[at] || "";
+              const why = issue ? t(issue) : "";
               const icon = issue ? badIcon : okIcon;
+              const mark = (
+                <span
+                  className={
+                    issue ? "manga-reader-bulk-bad" : "manga-reader-bulk-ok"
+                  }
+                  role={issue ? "img" : undefined}
+                  aria-label={issue ? why : undefined}
+                  tabIndex={issue ? 0 : undefined}
+                >
+                  <Icon icon={icon} />
+                </span>
+              );
               return (
                 <tr key={row.line}>
                   <td className="manga-reader-bulk-valid">
-                    <span
-                      className={
-                        issue ? "manga-reader-bulk-bad" : "manga-reader-bulk-ok"
-                      }
-                      data-why={issue ? t(issue) : undefined}
-                    >
-                      {icon ? <Icon icon={icon} /> : null}
-                    </span>
+                    {issue ? <Tip label={why}>{mark}</Tip> : mark}
                   </td>
                   <td>
                     <FormControl

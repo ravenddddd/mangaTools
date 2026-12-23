@@ -304,7 +304,16 @@ describe("the Chapters tab", () => {
     fireEvent.change(inputs[0], { target: { value: "2" } });
     fireEvent.change(inputs[1], { target: { value: "02" } });
 
-    expect(document.querySelectorAll(".manga-reader-bulk-bad").length).toBe(2);
+    const bad = [...document.querySelectorAll(".manga-reader-bulk-bad")];
+    expect(bad.length).toBe(2);
+    expect(
+      bad.every(
+        (node) =>
+          node.getAttribute("role") === "img" &&
+          Boolean(node.getAttribute("aria-label")) &&
+          node.getAttribute("tabindex") === "0"
+      )
+    ).toBe(true);
     expect(
       (document.querySelector("#manga-reader-bulk-create") as HTMLButtonElement)
         .disabled

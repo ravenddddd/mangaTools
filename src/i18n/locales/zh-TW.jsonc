@@ -2,7 +2,7 @@
 {
   // The shared chapter system: the chapters tab, bulk creation and validation errors.
   "mangaTools.chapters.bulk.create": "建立 {n} 章",
-  "mangaTools.chapters.bulk.noPage": "還沒有頁碼 —— 每一章都得從某一頁開始",
+  "mangaTools.chapters.bulk.noPage": "還沒有頁碼",
   "mangaTools.chapters.bulk.noTitle": "標題是空的",
   "mangaTools.chapters.bulk.page": "起始頁",
   "mangaTools.chapters.bulk.pageRange": "不在這本的頁數範圍內",
