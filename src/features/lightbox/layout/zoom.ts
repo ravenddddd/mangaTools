@@ -32,6 +32,7 @@ export interface MangaReaderView {
   zoom: number;
   /** How far the pages have been moved from the middle, in pixels */
   x: number;
+  /** How far the pages have been moved vertically from the middle, in pixels */
   y: number;
 }
 

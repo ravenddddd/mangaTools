@@ -205,7 +205,12 @@ export function columnRowWidth(page: MangaReaderPage, fitted: number): number {
 export function columnPlan(
   pages: MangaReaderPage[],
   fitted: number
-): { heights: number[]; offsets: number[] } | null {
+): {
+  /** Height of each row at zoom 1, in pixels */
+  heights: number[];
+  /** Cumulative offsets at zoom 1, one per row plus the total */
+  offsets: number[];
+} | null {
   if (!(fitted > 0) || pages.length === 0) return null;
 
   const heights: number[] = [];
@@ -280,7 +285,12 @@ export function columnWindow(
   count: number,
   page: number,
   size = COLUMN_WINDOW
-): { start: number; end: number } {
+): {
+  /** First row index in the window */
+  start: number;
+  /** One past the last row index in the window */
+  end: number;
+} {
   const width = Math.max(1, Math.min(size, count));
   const start = Math.min(
     Math.max(0, page - COLUMN_LEAD),

@@ -31,7 +31,9 @@ export interface MangaReaderPage {
    * Absent in the deduped mode, where `id` is the image id.
    */
   imageId?: string;
+  /** The page's width in pixels as Stash reported it */
   width: number;
+  /** The page's height in pixels as Stash reported it */
   height: number;
   /**
    * Stash's own URL for this page, when the API gave one. Only its query is used

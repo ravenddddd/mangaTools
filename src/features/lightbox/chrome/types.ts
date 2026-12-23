@@ -18,14 +18,18 @@ export interface ChromeHandlers {
 export interface ChromeState {
   /** Where the page sits in the gallery's pages, and how many there are — both one-based */
   number: number;
+  /** How many pages the gallery has, one-based */
   total: number;
   /** The chapter this image is in, or null when it is in none */
   chapter: MangaReaderPlacedChapter | null;
+  /** Chapters placed in reading order, for the chapter menu */
   placed: MangaReaderPlacedChapter[];
+  /** The reader settings shown and changed by the header */
   settings: MangaReaderSettings;
   /** Whether the pages are zoomed, which is when there is a zoom to reset */
   zoomed: boolean;
   /** Current interface locale, so a language change redraws the labels */
   locale: string;
+  /** Callbacks the header's controls invoke */
   handlers: ChromeHandlers;
 }

@@ -1333,5 +1333,15 @@ export function redrawChrome(): void {
 
 /** Stash's "stash:location" payload, which is `Event.dispatch("location", ...)` */
 export type LocationEvent = {
-  detail?: { data?: { location?: { pathname?: string } } };
+  /** The custom event's detail payload. */
+  detail?: {
+    /** Wrapper around the dispatched router data. */
+    data?: {
+      /** The router location being reported. */
+      location?: {
+        /** The path of the page the router navigated to. */
+        pathname?: string;
+      };
+    };
+  };
 };

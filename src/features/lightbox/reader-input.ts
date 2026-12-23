@@ -672,7 +672,15 @@ const TOUCH_CLICK_GRACE_MS = 500;
  * A screen point in the pages' own space — from the container's middle, before the
  * transform. What a zoom about a point needs: see zoomedAbout in zoom.ts.
  */
-export function localPoint(x: number, y: number): { x: number; y: number } {
+export function localPoint(
+  x: number,
+  y: number
+): {
+  /** Horizontal offset from the container's centre, in untransformed page space. */
+  x: number;
+  /** Vertical offset from the container's centre, in untransformed page space. */
+  y: number;
+} {
   if (!reader.container) return { x: 0, y: 0 };
   const rect = reader.container.getBoundingClientRect();
   const zoom = reader.view.zoom || 1;

@@ -21,7 +21,9 @@ import type { LightboxImage } from "./stash/stash-lightbox";
  * stash-lightbox.ts for where it comes from and why it is not always path.
  */
 export interface MangaReaderOrder {
+  /** Field the lightbox is sorted by */
   sort: string;
+  /** Sort direction, ascending or descending */
   direction: "ASC" | "DESC";
 }
 
@@ -35,7 +37,9 @@ export type MangaReaderWheelEffect =
 
 /** What is being read: the pages, where the reader is, and where its chapters are. */
 export interface MangaReaderGallery {
+  /** Identity of the gallery being read */
   id: string;
+  /** The gallery's pages in reading order */
   pages: MangaReaderPage[];
   /**
    * The same pages in the shape Stash's lightbox reads, kept so that the handover
@@ -56,6 +60,7 @@ export interface MangaReaderGallery {
   requestedOrder: MangaReaderOrder;
   /** Whether these pages are the gallery's full canonical path-ordered list. */
   canonical: boolean;
+  /** The pages grouped into screens by the pairing rules */
   screens: MangaReaderScreen[];
   /**
    * What those screens were laid out from.
@@ -86,5 +91,6 @@ export interface MangaReaderGallery {
    * count, where the deduped mode asks `image_count`. See revalidate in reader-gallery.ts.
    */
   fileScope?: GalleryFileScope;
+  /** How many files the server counted, present with fileScope */
   fileTotal?: number;
 }

@@ -88,7 +88,9 @@ export function tapZone(x: number, left: number, width: number): -1 | 0 | 1 {
 
 /** The spot a tap landed on, for the double tap's own comparison */
 export interface MangaReaderTap {
+  /** Horizontal position of the tap, in client pixels */
   x: number;
+  /** Vertical position of the tap, in client pixels */
   y: number;
   /** When it was lifted, on the same clock as the next one */
   at: number;
@@ -143,8 +145,11 @@ export function pinchPoints(
   a: MangaReaderTap,
   b: MangaReaderTap
 ): {
+  /** Horizontal midpoint of the two touches, in client pixels */
   x: number;
+  /** Vertical midpoint of the two touches, in client pixels */
   y: number;
+  /** Distance between the two touches, in pixels */
   distance: number;
 } {
   return {

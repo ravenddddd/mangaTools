@@ -13,30 +13,47 @@ export const CLASS_SCROLL_PAD = "manga-reader-scroll-pad";
 
 /** One page rendered in the screen (single/double) mode. */
 export interface ScreenPage {
+  /** URL of the page image. */
   url: string;
+  /** Accessible label for the page, its one-based number in the gallery. */
   alt: string;
 }
 
 /** One page row rendered in continuous scroll mode. */
 export interface ColumnRow {
+  /** Zero-based index of the page in the gallery. */
   index: number;
+  /** URL of the page image. */
   url: string;
+  /** CSS aspect ratio for the row's box. */
   aspectRatio?: string;
+  /** CSS width for the row's box. */
   width?: string;
+  /** CSS maximum width for the row's box. */
   maxWidth?: string;
 }
 
 /** Stage view for the single and double page modes. */
 export interface ScreenStage {
+  /** Discriminator for a screen view. */
   kind: "screen";
+  /** The pages drawn on the screen, in reading order. */
   pages: ScreenPage[];
 }
 
 /** Stage view for continuous scroll mode. */
 export interface ColumnStage {
+  /** Discriminator for a column view. */
   kind: "column";
+  /** The page rows drawn inside the column window. */
   rows: ColumnRow[];
-  pads?: { top: number; bottom: number };
+  /** Heights of the spacer boxes standing in for rows outside the window. */
+  pads?: {
+    /** Height above the drawn rows, in pixels. */
+    top: number;
+    /** Height below the drawn rows, in pixels. */
+    bottom: number;
+  };
 }
 
 /** Any stage view rendered inside the spread container. */

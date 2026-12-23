@@ -54,7 +54,9 @@ export type PageCurlHandle = CanvasCurlHandle;
 
 /** Validated book shape for one page turn. */
 export interface FlipBook {
+  /** Whether a spread or a single page is on each screen */
   mode: "double" | "single";
+  /** Physical direction the leaf turns */
   direction: FlipDirection;
 }
 
@@ -121,7 +123,9 @@ export function buildBook(params: {
 
 /** Options for preparing and playing a page turn. */
 export type PageCurlOptions = Omit<CanvasCurlInput, "leafFromRight"> & {
+  /** Horizontal reading direction of the book */
   reading: ReadingDirection;
+  /** Whether the turn moves to the next logical screen */
   forward: boolean;
 };
 

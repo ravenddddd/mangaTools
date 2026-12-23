@@ -95,6 +95,7 @@ export interface ProgressState {
    * chapter is its own list's answer, and this half has page *numbers* only.
    */
   chapterNameAt(page: number): string;
+  /** Callbacks the bar asks the reader to perform */
   handlers: {
     /** The page the reader picked, by dragging the bar or clicking a chapter's tick */
     onSeek(at: number): void;
@@ -148,8 +149,11 @@ export function pageAtFraction(fraction: number, total: number): number {
  * still gets a tick, unnamed.
  */
 export interface ProgressNode {
+  /** The chapter's display name */
   name: string;
+  /** Index of the chapter's first page */
   at: number;
+  /** Position of the tick on the bar, as a fraction of the track */
   fraction: number;
 }
 

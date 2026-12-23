@@ -284,9 +284,14 @@ let galleryQuery: unknown = null;
  * expected, nothing rendered where the offset points. A reader that cannot tell
  * which image it is looking at does not get to conclude anything from it.
  */
-export function carouselImage(
-  lightbox: Element
-): { at: number; id: string; fileId: string | null } | null {
+export function carouselImage(lightbox: Element): {
+  /** The carousel's own slide index for the image on screen. */
+  at: number;
+  /** The id of the image on screen. */
+  id: string;
+  /** The file occurrence id from the image URL's fragment, if it has one. */
+  fileId: string | null;
+} | null {
   const carousel = carouselOf(lightbox);
   if (!carousel) return null;
 
@@ -352,9 +357,17 @@ function carouselOf(
  * Null when the carousel cannot be read, or has drawn nothing: a reader that cannot
  * tell does not get to conclude anything, which is the rule this whole file follows.
  */
-export function carouselSlides(
-  lightbox: Element
-): { slides: Array<{ at: number; id: string }>; total: number } | null {
+export function carouselSlides(lightbox: Element): {
+  /** The slides the carousel has drawn, by its own index. */
+  slides: Array<{
+    /** The carousel's index for this slide. */
+    at: number;
+    /** The id of the image the slide shows. */
+    id: string;
+  }>;
+  /** The carousel's total slide count. */
+  total: number;
+} | null {
   const carousel = carouselOf(lightbox);
   if (!carousel) return null;
 
@@ -408,9 +421,19 @@ interface GalleryPayload {
  * one is a lightbox that cannot name what it is showing.
  */
 export interface LightboxImage {
+  /** Stash's id for the image. */
   id: string;
+  /** The image's title, or an empty string when it has none. */
   title: string;
-  paths: { image: string; thumbnail?: string; preview?: string };
+  /** The URLs Stash's lightbox draws the image from. */
+  paths: {
+    /** URL of the full-size image. */
+    image: string;
+    /** URL of the thumbnail, if one is known. */
+    thumbnail?: string;
+    /** URL of the preview image, if one is known. */
+    preview?: string;
+  };
   /**
    * The galleries this image is in, as Stash's own lightbox reads them.
    *
@@ -421,16 +444,32 @@ export interface LightboxImage {
    * its title, then its first file, then its folder.
    */
   galleries: Array<{
+    /** Stash's id for the gallery. */
     id: string;
+    /** The gallery's title. */
     title: string;
-    files: Array<{ path: string }>;
-    folder: { path: string } | null;
+    /** The gallery's files, used as a fallback name for the gallery. */
+    files: Array<{
+      /** Path of the file. */
+      path: string;
+    }>;
+    /** The gallery's folder, used as a final fallback name. */
+    folder: {
+      /** Path of the folder. */
+      path: string;
+    } | null;
   }>;
+  /** The image's visual files, which tell a video from a still and give its size. */
   visual_files: Array<{
+    /** GraphQL type name distinguishing an image file from a video file. */
     __typename: string;
+    /** Path of the file on the server. */
     path: string;
+    /** Video codec, when the file is a video. */
     video_codec?: string;
+    /** Width of the visual file in pixels. */
     width: number;
+    /** Height of the visual file in pixels. */
     height: number;
   }>;
 }
@@ -456,6 +495,7 @@ function toLightboxGallery(gallery: {
 
 /** Reader data loaded for one gallery. */
 export interface GalleryAnswer {
+  /** The gallery's pages, in the order the lightbox shows them. */
   pages: MangaReaderPage[];
   /**
    * The same images, in the same order, in the shape Stash's own lightbox reads.
@@ -472,7 +512,12 @@ export interface GalleryAnswer {
   /** Whether the pages are the gallery's full canonical path-ordered list. */
   canonical: boolean;
   /** Stash's own chapters, in the shape its own field has */
-  stashChapters: { title?: string; image_index?: number }[];
+  stashChapters: {
+    /** The chapter's title, if it has one. */
+    title?: string;
+    /** Index of the chapter's first image, in path order. */
+    image_index?: number;
+  }[];
   /**
    * The gallery's physical scope and size, when this answer is a file list.
    *
@@ -481,6 +526,7 @@ export interface GalleryAnswer {
    * removed — and `fileTotal` is the answer it was read with.
    */
   fileScope?: GalleryFileScope;
+  /** The gallery's file count the answer was read with. */
   fileTotal?: number;
   /**
    * The gallery's image ids in path order, or null when they were not asked for.

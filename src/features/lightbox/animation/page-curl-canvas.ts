@@ -12,46 +12,86 @@
  */
 
 export interface CurlBox {
+  /** Left edge of the box, in CSS pixels */
   x: number;
+  /** Top edge of the box, in CSS pixels */
   y: number;
+  /** Width of the box, in CSS pixels */
   w: number;
+  /** Height of the box, in CSS pixels */
   h: number;
 }
 
 /** Parameters controlling the raster page-curl geometry and shading. */
 export interface CurlTuning {
+  /** Peak curl wrap angle at mid-turn, in radians before the sin envelope */
   phi: number;
+  /** Number of texture strips the sheet is split into at full span */
   strips: number;
+  /** Twist across the page height, staggering row turn times by this fraction */
   twist: number;
+  /** Upward screen shift per unit of sheet height, for the orthographic tilt */
   kz: number;
+  /** Multiplier on the top-edge lift relative to the bottom edge */
   topLift: number;
+  /** Perspective growth of strip height per unit of sheet height */
   kp: number;
+  /** Directional light and the shading response derived from it */
   light: {
+    /** X component of the light direction, before normalization */
     x: number;
+    /** Y component of the light direction, before normalization */
     y: number;
+    /** Z component of the light direction, before normalization */
     z: number;
+    /** Ambient brightness floor of the flat page normalized against */
     ambient: number;
+    /** Diffuse response weight against face normals */
     diffuse: number;
+    /** Specular highlight strength */
     spec: number;
+    /** Specular exponent */
     shininess: number;
   };
+  /** Gaussian sheen bands painted along each face of the leaf */
   sheen: {
+    /** Arc angle at the centre of the front face's sheen band, in radians */
     frontCenter: number;
+    /** Gaussian width of the front face's sheen band */
     frontWidth: number;
+    /** Peak sheen strength on the front face */
     frontStrength: number;
+    /** Arc angle at the centre of the back face's sheen band, in radians */
     backCenter: number;
+    /** Gaussian width of the back face's sheen band */
     backWidth: number;
+    /** Peak sheen strength on the back face */
     backStrength: number;
   };
+  /** Cast and contact shadow settings */
   shadow: {
+    /** Fraction of the turn over which the shadow fades in at the start */
     minFade: number;
+    /** Fraction of the remaining turn over which the shadow fades out at the end */
     endFade: number;
-    passes: { blur: number; factor: number; alpha: number }[];
+    /** Shadow fill passes, from tightest to widest */
+    passes: {
+      /** Blur radius of the pass, in pixels */
+      blur: number;
+      /** Shadow offset multiplier along the light direction */
+      factor: number;
+      /** Fill opacity of the pass */
+      alpha: number;
+    }[];
   };
+  /** Bright line drawn along the leaf's leading edge */
   rim: {
+    /** Stroke width of the rim line, in pixels */
     width: number;
+    /** Opacity of the rim highlight */
     alpha: number;
   };
+  /** Extra strip width, in pixels, overlapping neighbours to cover seams */
   overlap: number;
 }
 
@@ -166,7 +206,14 @@ interface Point3 {
 export function shapeAt(
   t: number,
   tuning: CurlTuning = CURL_TUNING
-): { alpha: number; phi: number; thetaMax: number } {
+): {
+  /** Hinge rotation angle in radians */
+  alpha: number;
+  /** Curl wrap angle in radians */
+  phi: number;
+  /** Final arc angle, `alpha + phi`, in radians */
+  thetaMax: number;
+} {
   const tt = clamp(t, 0, 1);
   const alpha = PI * tt;
   let phi = tuning.phi * Math.sin(PI * tt);
@@ -180,7 +227,14 @@ export function localAt(
   alpha: number,
   phi: number,
   width: number
-): { lx: number; z: number; theta: number } {
+): {
+  /** Horizontal offset from the hinge, in CSS pixels */
+  lx: number;
+  /** Height above the page plane, in CSS pixels */
+  z: number;
+  /** Tangent angle of the sheet at this point, in radians */
+  theta: number;
+} {
   const theta = alpha + phi * u;
   if (phi < 1e-6) {
     return {
@@ -1228,25 +1282,37 @@ function createRoleTexture(
 
 /** Page boxes together with the DOM elements they describe. */
 export interface CurlPages {
+  /** Page boxes, one per page */
   boxes: CurlBox[];
+  /** Page elements, one per box */
   pages: HTMLElement[];
 }
 
 /** Input for one rasterized page-curl turn. */
 export interface CanvasCurlInput {
+  /** Element the overlay is positioned against */
   host: HTMLElement;
   /** The unclipped layer the overlay mounts on, so headroom clears the display */
   overlayHost: HTMLElement;
+  /** Page container whose live transform the overlay follows */
   container: HTMLElement;
+  /** Layout width of the picture area, in CSS pixels */
   width: number;
+  /** Layout height of the picture area, in CSS pixels */
   height: number;
+  /** CSS transform of the zoomed container, applied to the overlay */
   baseTransform: string;
+  /** CSS transform origin matching the container's */
   transformOrigin: string;
   /** A decoded copy of a page image, when preload already prepared one */
   resolveImage?: (url: string) => HTMLImageElement | null;
+  /** Page boxes and elements before the turn */
   previous: CurlPages;
+  /** Page boxes and elements after the turn */
   next: CurlPages;
+  /** Whether the turning leaf starts on the right and sweeps left */
   leafFromRight: boolean;
+  /** Base turn duration in milliseconds, scaled by page width */
   duration: number;
 }
 
@@ -1254,6 +1320,7 @@ export interface CanvasCurlInput {
 export interface CanvasCurlHandle {
   /** Stops the animation and settles its finished promise. */
   cancel(): void;
+  /** Resolves when the turn settles or is cancelled */
   finished: Promise<void>;
 }
 

@@ -27,7 +27,9 @@ import type { LightboxImage } from "./stash-lightbox";
  * What the reader asks the lightbox to show: its images, and where to start.
  */
 export interface OpenReaderRequest {
+  /** The images to show, in the reader's order. */
   images: LightboxImage[];
+  /** The total number of images in the gallery. */
   totalCount: number;
   /**
    * Where to start, for opening a lightbox that is closed. Left out when handing a

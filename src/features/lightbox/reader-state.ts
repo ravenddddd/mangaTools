@@ -7,8 +7,11 @@ import type { MangaReaderGallery } from "./types";
 
 /** Pointer press position and timestamp for reader gestures. */
 export interface MangaReaderPress {
+  /** Horizontal position of the press, in viewport pixels. */
   x: number;
+  /** Vertical position of the press, in viewport pixels. */
   y: number;
+  /** Time of the press, on the event clock. */
   at: number;
 }
 
@@ -41,7 +44,12 @@ export const reader = {
    * URL-matching, since lazy-loaded thumbnails may have swapped `src`. Spent by
    * `galleryOf`; keeps the takeover synchronous on pages the path cannot answer.
    */
-  clickedCard: null as { id: string; preview: boolean } | null,
+  clickedCard: null as {
+    /** The id of the gallery the card links to. */
+    id: string;
+    /** Whether the click landed on the card's preview button. */
+    preview: boolean;
+  } | null,
   /**
    * Which answer about a lightbox's gallery was in force — see galleryOf. The order
    * depends on where the lightbox was opened from, so this keeps that source with
@@ -54,7 +62,9 @@ export const reader = {
    * ignored unless the lightbox opens on that gallery and image.
    */
   openingCanonical: null as {
+    /** The id of the canonical gallery whose list was handed over. */
     galleryId: string;
+    /** The id of the image the request starts on. */
     imageId: string;
   } | null,
   /**
@@ -90,9 +100,11 @@ export const reader = {
    * DOM change during the wait cannot redraw the screen and reset the wait.
    */
   awaiting: -1,
+  /** How many times the reader's container was reinserted after removal. */
   reinserts: 0,
   /** This lightbox was given up on after repeated container removals */
   abandoned: false,
+  /** Whether the session's first gallery read has been logged. */
   logged: false,
   /** The lightbox whose clicks this plugin is listening to, if any. See watchClicks. */
   clickRoot: null as Element | null,
@@ -100,7 +112,12 @@ export const reader = {
    * The gallery whose pages are on their way, and the lightbox that asked. One
    * fetch per opening; both id and element must match for an answer to count.
    */
-  pending: null as { id: string; lightbox: Element } | null,
+  pending: null as {
+    /** The id of the gallery being fetched. */
+    id: string;
+    /** The lightbox that asked for the fetch. */
+    lightbox: Element;
+  } | null,
   /** A gallery whose read failed for the current lightbox; not retried until it closes */
   failedGallery: null as string | null,
   /**
@@ -115,8 +132,11 @@ export const reader = {
    * list; prevents handing unchanged lists twice and re-hands updated ones.
    */
   handedFor: null as {
+    /** The lightbox the list was handed to. */
     lightbox: Element;
+    /** The id of the gallery the list belongs to. */
     gallery: string;
+    /** The image list that was handed over. */
     images: MangaReaderGallery["images"];
   } | null,
   /**
@@ -162,33 +182,58 @@ export const reader = {
    * the drag is a scroll.
    */
   dragFrom: null as {
+    /** Horizontal pointer position when the drag started, in viewport pixels. */
     x: number;
+    /** Vertical pointer position when the drag started, in viewport pixels. */
     y: number;
+    /** Container's horizontal scroll offset when the drag started. */
     left: number;
+    /** Container's vertical scroll offset when the drag started. */
     top: number;
+    /** Time of the press that started the drag. */
     at: number;
   } | null,
+  /** The press currently in progress on the pages, if any. */
   pressed: null as MangaReaderPress | null,
   /**
    * Whether the press that has just ended was anything but a click. Read by the
    * click handler, which cannot tell for itself.
    */
   held: false,
+  /** Active touch pointers, by pointer id. */
   touches: new Map<number, MangaReaderTap>(),
   /** The first finger of this gesture, while it is the only one */
   touchDown: null as {
+    /** Horizontal position where the first finger went down, in viewport pixels. */
     x: number;
+    /** Vertical position where the first finger went down, in viewport pixels. */
     y: number;
+    /** Time of the first finger going down. */
     at: number;
+    /** Whether a second finger joined, making the gesture a pinch. */
     multi: boolean;
   } | null,
   /** Where the last move left the finger, for a pan's deltas */
-  touchPan: null as { x: number; y: number } | null,
+  touchPan: null as {
+    /** Horizontal position of the last move. */
+    x: number;
+    /** Vertical position of the last move. */
+    y: number;
+  } | null,
   /** The pinch in hand: the zoom and view it began from, and the point it holds */
   pinch: null as {
+    /** The zoom the pinch began at. */
     startZoom: number;
+    /** The distance between the fingers when the pinch began. */
     startDistance: number;
-    anchor: { x: number; y: number };
+    /** The point the zoom is held about, in untransformed page space. */
+    anchor: {
+      /** Horizontal coordinate of the anchor. */
+      x: number;
+      /** Vertical coordinate of the anchor. */
+      y: number;
+    };
+    /** The view the pinch began from. */
     view: MangaReaderView;
   } | null,
   /** The last tap lifted, for the double tap's time-and-place test */
@@ -204,7 +249,12 @@ export const reader = {
    */
   seenPath: null as string | null,
   /** Last page read, kept after close so the Chapters tab opens on that page */
-  lastPage: null as { galleryId: string; pageId: string } | null,
+  lastPage: null as {
+    /** The id of the gallery last read. */
+    galleryId: string;
+    /** The id of the page last shown. */
+    pageId: string;
+  } | null,
 };
 
 /**
