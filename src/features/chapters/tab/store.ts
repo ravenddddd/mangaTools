@@ -90,6 +90,7 @@ function withPlacedChapters(
   };
 }
 
+/** Zustand store for the Chapters tab's current gallery and form. */
 export const useChaptersTab = create<ChaptersTabStore>((set, get) => ({
   ...EMPTY_STATE,
 

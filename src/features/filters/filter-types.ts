@@ -20,6 +20,7 @@ import type {
   MangaToolsLanguageSelection,
 } from "@/core/plugin-api";
 
+/** Stash criterion type for custom-field filters. */
 export const CUSTOM_FIELDS_TYPE = "custom_fields";
 
 /**

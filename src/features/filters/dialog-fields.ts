@@ -74,6 +74,7 @@ export type PresenceField = {
 /** Any field offered by the filter dialog. */
 export type DialogField = ValuedField | PresenceField;
 
+/** Field descriptors in the order the filter dialog lists them. */
 export const DIALOG_FIELDS: DialogField[] = [
   {
     kind: "presence",

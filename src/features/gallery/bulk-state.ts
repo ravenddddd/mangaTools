@@ -12,6 +12,7 @@ const EMPTY_PENDING = {
   groupBeforeRaw: null as { pending: BulkValuePending | null } | null,
 };
 
+/** Mutable pending state shared by the bulk dialog and write link. */
 export const bulkState = {
   ...EMPTY_PENDING,
   selectedIds: [] as string[],

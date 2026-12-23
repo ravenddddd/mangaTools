@@ -393,6 +393,7 @@ export type TaggedField = {
   mark: string;
 };
 
+/** Fields whose active values are shown as tags above the gallery list. */
 export const TAGGED_FIELDS: TaggedField[] = [
   { name: "language", key: FIELD_NAME, mark: TAG_MARK },
   {
