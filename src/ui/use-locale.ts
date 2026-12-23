@@ -9,6 +9,7 @@
 import { getLocale, subscribeLocale } from "@/i18n";
 import { React } from "./react";
 
+/** Returns the current interface locale and re-renders when it changes. */
 export function useLocale(): string {
   return React.useSyncExternalStore(subscribeLocale, getLocale, getLocale);
 }

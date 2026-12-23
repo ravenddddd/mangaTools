@@ -26,6 +26,7 @@ function hoverCapable(): boolean {
   return hover;
 }
 
+/** Wraps a control with a tooltip where hover and fine pointers are available. */
 export function Tip(props: {
   label: string;
   children: ReactElement<{ title?: string }>;

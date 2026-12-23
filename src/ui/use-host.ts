@@ -10,6 +10,13 @@
  */
 import { React } from "./react";
 
+/**
+ * Ensures a DOM mount host after React commits.
+ *
+ * @param ensure - Locates or creates the host element
+ * @param active - Whether the host should be mounted
+ * @returns The host element, or null while unavailable
+ */
 export function useHost(
   ensure: () => HTMLElement | null,
   active = true

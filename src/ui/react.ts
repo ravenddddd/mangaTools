@@ -30,7 +30,9 @@ function getReactDOMClient() {
 
 /** A mounted React root on a host element */
 export interface ReactRoot {
+  /** Renders a node into the root. */
   render(node: unknown): void;
+  /** Unmounts the root. */
   unmount(): void;
 }
 

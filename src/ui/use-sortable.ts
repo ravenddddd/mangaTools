@@ -10,6 +10,7 @@ interface SortableListOptions<T> {
   onChange: (from: number, to: number, items: T[]) => void;
 }
 
+/** Attaches a SortableJS drag list to a returned container ref. */
 export function useSortable<T>(
   options: SortableListOptions<T>
 ): React.MutableRefObject<HTMLDivElement | null> {

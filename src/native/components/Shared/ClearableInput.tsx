@@ -26,11 +26,16 @@ import {
 export interface ClearableInputProps {
   className?: string;
   value: string;
+  /** Updates the input value. */
   setValue: (value: string) => void;
+  /** Runs when Enter is pressed outside IME composition. */
   onEnter?: () => void;
+  /** Optional ref and focus callback; defaults to Stash's useFocus. */
   focus?: [RefObject<HTMLInputElement | null>, (selectAll?: boolean) => void];
   placeholder?: string;
+  /** Tracks the start of IME composition. */
   onCompositionStart?: () => void;
+  /** Tracks the end of IME composition. */
   onCompositionEnd?: () => void;
 }
 
@@ -40,6 +45,7 @@ interface KeyEvent {
   nativeEvent?: { isComposing?: boolean };
 }
 
+/** Renders the search input with a clear button and IME-safe Enter handling. */
 export function ClearableInput(
   props: ClearableInputProps
 ): ReactElement | null {

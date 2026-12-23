@@ -48,6 +48,7 @@ export const ReactDOM = new Proxy(
 
 export default ReactDOM;
 
+/** Forwards react-dom's createPortal to Stash's instance. */
 export const createPortal = lazyMember("createPortal") as (
   children: ReactNode,
   container: Element | DocumentFragment,

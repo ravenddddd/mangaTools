@@ -134,6 +134,7 @@ interface IntlShapeLike {
 
 /** react-intl's `createIntl`, when the running Stash exposes it. */
 export interface IntlLibraryLike {
+  /** Creates one react-intl shape for the given locale and messages. */
   createIntl?(config: {
     locale: string;
     messages: Record<string, string>;

@@ -153,6 +153,7 @@ export type Option<T = unknown> = {
   leading?: ReactNode;
 };
 
+/** Renders the currently selected or excluded filter items. */
 export function SelectedList(props: {
   items: Option[];
   onUnselect: (item: Option) => void;
@@ -210,6 +211,7 @@ interface IQueryableProps {
   onEnter?: () => void;
 }
 
+/** Renders the selectable and searchable candidate filter items. */
 export function CandidateList(
   props: {
     items: Option[];
