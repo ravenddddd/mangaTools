@@ -33,7 +33,7 @@ import {
   serializeReaderSettings,
   type MangaReaderSettings,
 } from "./reader";
-import { emit } from "../events";
+import { emit } from "../store/events";
 import { shopsFromJson, shopsToJson } from "@/features/shops/shop-model";
 import { iconsFromJson, iconsToJson } from "@/features/icons/icon-model";
 import { canonicalLocale, setLocaleOverride, t } from "@/i18n";

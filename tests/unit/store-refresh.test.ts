@@ -15,8 +15,8 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers, mutations, queries } from "./fakes/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
-import { emitRoute, subscribe } from "../../src/core/events";
-import { watchStore } from "../../src/core/store-bridge";
+import { emitRoute, subscribe } from "../../src/core/store/events";
+import { watchStore } from "../../src/core/store/store-bridge";
 import {
   refreshAfterWrite,
   start,

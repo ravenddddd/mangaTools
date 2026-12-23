@@ -45,7 +45,7 @@ import { step } from "./reader-gallery";
 import { requirePluginApi } from "@/core/plugin-api";
 import { installBridge } from "./stash/bridge";
 import { settings as pluginSettings } from "@/core/settings";
-import { watchStore } from "@/core/store-bridge";
+import { watchStore } from "@/core/store/store-bridge";
 import { pressEscape } from "./stash/stash-lightbox";
 
 /** A screen of one page, which the stylesheet lays out differently */

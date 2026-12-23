@@ -28,7 +28,7 @@ import {
 import { galleryFilterWithoutField } from "../../src/features/filters/filter-query";
 import { settings } from "../../src/core/settings";
 import { setTranslationGroupsProvider } from "../../src/core/store";
-import { notifyStoreWatchers } from "../../src/core/store-bridge";
+import { notifyStoreWatchers } from "../../src/core/store/store-bridge";
 import {
   CENSORSHIP_FIELD_NAME,
   FIELD_NAME,

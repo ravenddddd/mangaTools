@@ -23,7 +23,7 @@
  *
  * @packageDocumentation
  */
-import { FALLBACK_LOCALE, collatorFor } from "./fields/languages";
+import { FALLBACK_LOCALE, collatorFor } from "../fields/languages";
 import {
   CENSORSHIP_FIELD_NAME,
   CHAPTER_FIELD_NAME,
@@ -33,35 +33,35 @@ import {
   TRANSLATION_GROUP_FIELD_NAME,
   pickField,
   translationGroupOf,
-} from "./fields";
-import { normalizeCensorship } from "./fields/censorship";
+} from "../fields";
+import { normalizeCensorship } from "../fields/censorship";
 import {
   applyPendingFields,
   settlePendingFields,
-} from "./fields/pending-fields";
+} from "../fields/pending-fields";
 import { setMarkedLookup } from "./store-bridge";
-import { gqlDoc, requirePluginApi } from "./plugin-api";
+import { gqlDoc, requirePluginApi } from "../plugin-api";
 import { emit, emitRoute } from "./events";
 import {
   forgetsGridAfter,
   operationName,
   refreshesStoreAfter,
   stashClient,
-} from "./client";
-import { refreshSettings } from "./settings/sync";
+} from "../client";
+import { refreshSettings } from "../settings/sync";
 import type {
   MangaToolsApolloClient,
   MangaToolsCustomFields,
-} from "./plugin-api";
+} from "../plugin-api";
 
 export { emit, subscribe, useGlobalVersion } from "./events";
 export {
   forgetsGridAfter,
   refreshesStoreAfter,
   stashClient,
-} from "./client";
-export { currentGalleryId, isGalleryContext, pathNow } from "./location";
-export { saveReaderSettings, saveSettings } from "./settings/sync";
+} from "../client";
+export { currentGalleryId, isGalleryContext, pathNow } from "../location";
+export { saveReaderSettings, saveSettings } from "../settings/sync";
 
 // Throws if Stash has not injected its API, the one thing that can go wrong at
 // load time. Binding the result once gives every reference below a
@@ -79,7 +79,7 @@ export {
   TRANSLATION_GROUP_FIELD_NAME,
 };
 
-export { PLUGIN_ID } from "./plugin-id";
+export { PLUGIN_ID } from "../plugin-id";
 
 /** The Gallery custom_fields map as it comes back from GraphQL */
 export type CustomFieldsMap = MangaToolsCustomFields;

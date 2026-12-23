@@ -8,7 +8,7 @@ import { currentGalleryImagesId } from "@/core/location";
 import { rememberRecent, touchRecent } from "@/utils/lru";
 import { fetchGalleryFileCount } from "@/core/gallery-files";
 import { settings as pluginSettings } from "@/core/settings";
-import { markedInStore } from "@/core/store-bridge";
+import { markedInStore } from "@/core/store/store-bridge";
 import { readSettings } from "@/core/settings/reader";
 import { syncChaptersTab } from "@/features/chapters/chapters-tab";
 import {

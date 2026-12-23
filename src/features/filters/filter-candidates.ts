@@ -14,7 +14,7 @@ import { gqlDoc } from "@/core/plugin-api";
 import { censorshipOf, pickLanguage, stashClient } from "@/core/store";
 import { galleryFilterWithoutField } from "./filter-query";
 import { isFilterFieldKey } from "./filter-types";
-import { watchStore } from "@/core/store-bridge";
+import { watchStore } from "@/core/store/store-bridge";
 import {
   CENSORSHIP_FIELD_NAME,
   FIELD_NAME,

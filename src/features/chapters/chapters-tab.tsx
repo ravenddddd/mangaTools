@@ -34,7 +34,7 @@ import { watchChapters } from "./chapters-write";
 import { chapterManagementActive } from "@/core/fields";
 import { changesGalleryImages } from "@/core/client";
 import { watchImageLists } from "@/core/store";
-import { markedInStore } from "@/core/store-bridge";
+import { markedInStore } from "@/core/store/store-bridge";
 import {
   fetchGallery,
   galleryIdFromPath,
