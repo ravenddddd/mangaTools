@@ -41,10 +41,10 @@ export type IconChoices = { [slot in IconSlot]: string };
 /**
  * What a library that never touched the setting gets.
  *
- * The mark is the letter `M` — the plugin's own name, and a shape that survives
- * any size. The original-text pair is `A` and `A` with a character from another
- * script: the text as written, and the text with a translation. Censorship is the
- * mosaic and the same tile without it: a checkered square, and an empty one.
+ * The mark is an open book — a reading mark that survives any size. The
+ * original-text pair is `A` and `A` with a character from another script: the
+ * text as written, and the text with a translation. Censorship is the mosaic
+ * and the same tile without it: a checkered square, and an empty one.
  *
  * Written the way the Font Awesome site lists them — `chess-board`, not
  * `faChessBoard` — because that is the spelling a reader copies; the lookup
@@ -56,7 +56,7 @@ export const DEFAULT_ICONS: IconChoices = {
 
 /** The recommended names the editor offers per slot, the default first. */
 export const ICON_SUGGESTIONS: { [slot in IconSlot]: string[] } = {
-  mark: ["m", "torii-gate", "book-open"],
+  mark: ["book-open", "m", "torii-gate"],
   raw: ["font", "house", "crow"],
   cooked: ["language", "earth-asia", "drumstick-bite"],
   censored: ["chess-board", "mask", "chess-knight"],

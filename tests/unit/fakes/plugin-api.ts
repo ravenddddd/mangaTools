@@ -221,6 +221,7 @@ const FontAwesomeSolid = {
   faChessKnight: "faChessKnight",
   faChessBoard: "faChessBoard",
   faM: "faM",
+  faBookOpen: "faBookOpen",
   faFont: "faFont",
   faLanguage: "faLanguage",
   faSquare: "faSquare",

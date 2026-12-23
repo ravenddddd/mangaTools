@@ -41,7 +41,7 @@ describe("the settings registry", () => {
 
   it("returns the registry default for a blank string", () => {
     expect(settingText({}, "enabledLanguages")).toBe("");
-    expect(settingDefault("icons")).toMatchObject({ mark: "m" });
+    expect(settingDefault("icons")).toMatchObject({ mark: "book-open" });
   });
 
   it("keeps a separate reader default for each reading mode", () => {

@@ -11,7 +11,7 @@
     "icons": {
       "type": "json",
       "default": {
-        "mark": "m",
+        "mark": "book-open",
         "raw": "font",
         "cooked": "language",
         "censored": "chess-board",

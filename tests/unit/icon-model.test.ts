@@ -34,7 +34,7 @@ describe("the five icon slots", () => {
       DEFAULT_ICONS.censored,
       DEFAULT_ICONS.uncensored,
     ]).toStrictEqual([
-      "m",
+      "book-open",
       "font",
       "language",
       "chess-board",

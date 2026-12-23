@@ -74,7 +74,11 @@ beforeEach(() => {
   previousIcons = settings.icons;
   api.components = { Icon: "Icon" };
   api.libraries = {
-    FontAwesomeSolid: { faFont: SOLID, faM: "mark-font" },
+    FontAwesomeSolid: {
+      faFont: SOLID,
+      faBookOpen: "book-open-font",
+      faM: "mark-font",
+    },
     FontAwesomeRegular: { faSquare: REGULAR },
   };
 });
