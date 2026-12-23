@@ -113,7 +113,7 @@
   "mangaTools.settings.fields": "Custom fields",
   "mangaTools.settings.fields.hint": "The plugin's fields are written as custom fields, so none of Stash's own data is touched. Turning one off does not clear the values already on your galleries.",
   "mangaTools.settings.fields.language.enabledLanguages": "Enabled languages",
-  "mangaTools.settings.fields.language.enabledLanguages.hint": "Only these languages appear in the edit-page dropdown. Display (badge and detail row) is unaffected. Leave empty to show every language.",
+  "mangaTools.settings.fields.language.enabledLanguages.hint": "Only these languages appear in the edit-page dropdown. Existing values are unaffected. Leave empty to show every language.",
   "mangaTools.settings.fields.language.enabledLanguages.placeholder": "All languages",
   "mangaTools.settings.fields.language.showCoverBadge": "Show the language on gallery covers",
   "mangaTools.settings.fields.language.showCoverBadge.help": "This is only about drawing the badge: turned off, a cover carries no language. Nothing is cleared from the gallery, which keeps the value and shows it again the moment this is back on.",
@@ -126,9 +126,9 @@
   "mangaTools.settings.fields.manga.deleteOnUnmark": "Remove this plugin's fields when unmarking",
   "mangaTools.settings.fields.manga.deleteOnUnmark.hint": "On, unmarking clears the plugin's custom fields with it. Off, the values are kept on the gallery.",
   "mangaTools.settings.fields.shopLinks": "Shop links",
-  "mangaTools.settings.fields.shopLinks.hint": "Recognise links to the shops in the list below — an icon in the link field, and a badge with the product code in the Manga info block. The links stay in Stash's own list; nothing is stored or changed.",
+  "mangaTools.settings.fields.shopLinks.hint": "Recognise links to the shops in the list below — an icon in the link field, and a badge with the product code in the Manga info block.",
   "mangaTools.settings.fields.sidebarFilters": "Sidebar filters",
-  "mangaTools.settings.fields.sidebarFilters.hint": "Which of this plugin's filters the gallery list's sidebar offers. A filter whose field is switched off cannot be shown, and is not remembered while it is hidden — turning the field back on brings its filter back.",
+  "mangaTools.settings.fields.sidebarFilters.hint": "Which of this plugin's filters the gallery list's sidebar offers.",
   "mangaTools.settings.fields.sidebarFilters.placeholder": "No filters",
   "mangaTools.settings.fields.translationGroup.groupOrder": "Order the translation group list",
   "mangaTools.settings.fields.translationGroup.groupOrder.hint": "Most-used groups first in the edit form's list. A group whose usual language matches the gallery still comes first.",
@@ -153,7 +153,7 @@
   // dialog and the interface language picker.
   "mangaTools.settings.interface.hideFileGalleryTabs": "Hide the Images/Add tabs on file galleries",
   "mangaTools.settings.interface.hideFileGalleryTabs.all": "All galleries",
-  "mangaTools.settings.interface.hideFileGalleryTabs.hint": "Folder-based and zip-based galleries take their images from a folder or archive, so Stash does not allow adding or removing images. Choose whether to hide the right-hand tab bar on those galleries: off, manga-marked galleries only, or every file gallery.",
+  "mangaTools.settings.interface.hideFileGalleryTabs.hint": "Folder-based and zip-based galleries take their images from a folder or archive, so Stash does not allow adding or removing images.",
   "mangaTools.settings.interface.hideFileGalleryTabs.manga": "Manga galleries only",
   "mangaTools.settings.interface.hideFileGalleryTabs.off": "Off",
   "mangaTools.settings.interface.hidePerformers": "Hide the performers field on the edit page",
@@ -193,7 +193,7 @@
   // The settings page's Reader section: the lightbox takeover, physical pages
   // and chapter management.
   "mangaTools.settings.reader.manageChapters": "Take over the Chapters tab",
-  "mangaTools.settings.reader.manageChapters.hint": "Creating and editing chapters is this plugin's job, and writing them stores this plugin's own chapter field. Stash's existing chapters are read as a fallback until the first edit writes the plugin's own list.",
+  "mangaTools.settings.reader.manageChapters.hint": "Creating and editing chapters is this plugin's job, and writing them stores this plugin's own chapter field. Until the first edit, Stash's existing chapters are still shown.",
   "mangaTools.settings.reader.manageChapters.note": "From here on, editing chapters does not touch Stash's own chapter rows.",
   "mangaTools.settings.reader.physicalPages": "Read by physical pages",
   "mangaTools.settings.reader.physicalPages.hint": "A gallery's pages are the files it contains, not the images Stash deduplicates. Content that appears several times is shown each time, and chapters are stored by file occurrence. While the Chapters tab is taken over, physical pages are always on; they apply to an unfiltered list sorted by path, ascending.",

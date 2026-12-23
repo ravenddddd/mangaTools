@@ -112,7 +112,7 @@
   "mangaTools.settings.fields": "自定义字段",
   "mangaTools.settings.fields.hint": "插件的字段通过写入 custom fields 添加，不影响原生数据；关掉任何一个，都不会清除画廊上已有的值。",
   "mangaTools.settings.fields.language.enabledLanguages": "启用的语言",
-  "mangaTools.settings.fields.language.enabledLanguages.hint": "只有这些语言会出现在编辑页的下拉框里。显示方式（封面徽章和详情页那一行）不受影响。留空表示显示全部语言。",
+  "mangaTools.settings.fields.language.enabledLanguages.hint": "只有这些语言会出现在编辑页的下拉框里。不会影响已有的值。留空表示显示全部语言。",
   "mangaTools.settings.fields.language.enabledLanguages.placeholder": "全部语言",
   "mangaTools.settings.fields.language.showCoverBadge": "在封面上显示语言",
   "mangaTools.settings.fields.language.showCoverBadge.help": "只决定画不画：关掉后封面不带语言。画廊上的值一个都不会少，重新打开就还在。",
@@ -125,9 +125,9 @@
   "mangaTools.settings.fields.manga.deleteOnUnmark": "取消漫画标记时清除插件字段",
   "mangaTools.settings.fields.manga.deleteOnUnmark.hint": "开启时，取消标记会连同插件自定义字段一起清除。关闭后，取消标记时这些值会保留在画廊上。",
   "mangaTools.settings.fields.shopLinks": "商店链接",
-  "mangaTools.settings.fields.shopLinks.hint": "识别下表中各商店的链接：编辑页的链接输入框前显示图标，漫画信息里显示图标和商品编号。链接仍保存在 Stash 自己的列表里，不另存、不修改。",
+  "mangaTools.settings.fields.shopLinks.hint": "识别下表中各商店的链接：编辑页的链接输入框前显示图标，漫画信息里显示图标和商品编号。",
   "mangaTools.settings.fields.sidebarFilters": "侧栏筛选",
-  "mangaTools.settings.fields.sidebarFilters.hint": "画廊列表的侧栏里显示哪些筛选。字段关掉的筛选显示不出来，隐藏期间也不记状态——重新打开字段，它的筛选就回来。",
+  "mangaTools.settings.fields.sidebarFilters.hint": "画廊列表的侧栏里显示哪些筛选。",
   "mangaTools.settings.fields.sidebarFilters.placeholder": "不显示任何筛选",
   "mangaTools.settings.fields.translationGroup.groupOrder": "翻译组列表排序",
   "mangaTools.settings.fields.translationGroup.groupOrder.hint": "编辑表单里用得多的组排在前面；与该画廊常用语言一致的组仍然优先。",
@@ -152,7 +152,7 @@
   // dialog and the interface language picker.
   "mangaTools.settings.interface.hideFileGalleryTabs": "文件画廊隐藏图片/新增标签栏",
   "mangaTools.settings.interface.hideFileGalleryTabs.all": "全部图库",
-  "mangaTools.settings.interface.hideFileGalleryTabs.hint": "文件夹画廊和压缩包画廊的图片来自文件夹或压缩包本身，Stash 不允许手动新增或移除图片。可选择不隐藏、仅对带漫画标记的图库隐藏，或对所有文件画廊隐藏右侧标签栏。",
+  "mangaTools.settings.interface.hideFileGalleryTabs.hint": "文件夹画廊和压缩包画廊的图片来自文件夹或压缩包本身，Stash 不允许手动新增或移除图片。",
   "mangaTools.settings.interface.hideFileGalleryTabs.manga": "仅漫画图库",
   "mangaTools.settings.interface.hideFileGalleryTabs.off": "关闭",
   "mangaTools.settings.interface.hidePerformers": "编辑页隐藏演出者",
@@ -192,7 +192,7 @@
   // The settings page's Reader section: the lightbox takeover, physical pages
   // and chapter management.
   "mangaTools.settings.reader.manageChapters": "接管 Stash 的章节系统",
-  "mangaTools.settings.reader.manageChapters.hint": "标签页的创建和编辑由插件接管，写入插件自己的章节字段。在首次编辑写入插件章节之前，会直接读取 Stash 原生章节作为回退。",
+  "mangaTools.settings.reader.manageChapters.hint": "标签页的创建和编辑由插件接管，写入插件自己的章节字段。首次编辑前仍会显示 Stash 原有的章节。",
   "mangaTools.settings.reader.manageChapters.note": "开启后，对章节的任何编辑都不会修改 Stash 的原生章节。",
   "mangaTools.settings.reader.physicalPages": "按物理页阅读",
   "mangaTools.settings.reader.physicalPages.hint": "画廊的页数是它实际包含的文件，而不是 Stash 去重后的图片。重复出现的内容会分别显示，章节按文件出现位置存储。接管 Stash 的章节系统后物理页始终开启，适用于没有筛选并按路径升序的完整列表。",
