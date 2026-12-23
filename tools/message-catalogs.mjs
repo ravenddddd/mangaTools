@@ -70,7 +70,7 @@ const entries = locales
     const merged = nativeLayers.has(file)
       ? `{ ...${name}, ...${name}Native }`
       : name;
-    return `  "${locale}": ${merged},`;
+    return `  /** Message catalog for ${locale}. */\n  "${locale}": ${merged},`;
   })
   .join("\n");
 
