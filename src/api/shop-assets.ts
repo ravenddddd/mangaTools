@@ -5,6 +5,8 @@
  * The backend serves the plugin's `assets` directory and writes each upload under
  * `assets/shops/`, so the settings carry only an `asset:` path rather than the
  * encoded image.
+ *
+ * @packageDocumentation
  */
 import { runPluginOp } from "@/api/plugin-op";
 import {

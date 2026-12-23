@@ -4,6 +4,8 @@
  * `runPluginOperation` starts the plugin's configured command with an args map
  * and waits for its one-line answer, unlike `runPluginTask`, which queues work.
  * The document is built lazily and reused.
+ *
+ * @packageDocumentation
  */
 import { lazyGqlDoc, stashClient } from "@/core/client";
 import { PLUGIN_ID } from "@/core/plugin-id";

@@ -30,6 +30,8 @@
  * The plugin is one bundled file: the modules imported below are inlined into
  * it, so Stash loads exactly the file ui.javascript names in mangaTools.yml
  * and there is no load order left to get wrong.
+ *
+ * @packageDocumentation
  */
 import { React } from "@/ui/react";
 import "./core/fields";

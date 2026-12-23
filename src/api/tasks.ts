@@ -3,6 +3,8 @@
  *
  * `runPluginTask` hands the work to Stash's job queue and answers only whether
  * the request was accepted; progress and cancellation belong to Stash.
+ *
+ * @packageDocumentation
  */
 import { lazyGqlDoc, stashClient } from "@/core/client";
 import { PLUGIN_ID } from "@/core/plugin-id";

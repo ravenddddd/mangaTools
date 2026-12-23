@@ -29,6 +29,8 @@
  * is most annoying. That guard cannot catch anything evaluated in a module *body*,
  * which is why neither half resolves Stash's API there: see `guardedBlock` in
  * `src/ui/guarded-block.ts`.
+ *
+ * @packageDocumentation
  */
 import { installIntlBridge } from "./core/i18n-bridge";
 import { requirePluginApi } from "./core/plugin-api";
