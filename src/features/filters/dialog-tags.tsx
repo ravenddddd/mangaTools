@@ -282,16 +282,6 @@ export function tagRemoveTarget(target: Element | null): {
 }
 
 /**
- * Was the ✗ of one of our tags in the dialog's row what was clicked?
- *
- * @param target - The clicked element to inspect
- * @returns True when the click was on a tag's remove button
- */
-export function clickedTagRemove(target: Element | null): boolean {
-  return tagRemoveTarget(target) !== null;
-}
-
-/**
  * A tag this plugin draws itself, for a value Stash has no tag to show.
  *
  * The same markup as Stash's own down to the ✗ — a `tag-item` Bootstrap Badge

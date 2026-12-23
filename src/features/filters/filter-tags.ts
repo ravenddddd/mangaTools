@@ -17,7 +17,6 @@ import {
   TAGGED_FIELDS,
   isTagOf,
   tagPosition,
-  taggedFieldByKey,
   writeTagLabels,
 } from "./filter-ui";
 import type { MangaToolsFilterModel } from "@/core/plugin-api";
@@ -51,47 +50,14 @@ function listTagsOf(name: string): Element[] {
   return listFieldTags((tag) => isTagOf(name, tag));
 }
 
-/**
- * Re-words the list's tags for a field, one label per tag in condition order as
- * computed by fieldTagLabels.
- *
- * Stash words custom-field tags from the criterion's getLabel with the raw field
- * name, and builds that row before this plugin mounts, so a getLabel override
- * cannot reach the existing tag (on a page load it is briefly Stash's wording).
- * Rewriting the DOM in a layout effect repairs it before paint. React leaves the
- * text alone while its own label is unchanged, and a changed label is repaired in
- * the same commit.
- *
- * @param fieldKey - The tagged field's key.
- * @param labels - The labels to write, one per tag in condition order.
- */
-export function relabelListTags(fieldKey: string, labels: string[]): void {
-  const field = taggedFieldByKey(fieldKey);
-  if (!field) return;
-  writeTagLabels(listTagsOf(field.name), labels, field.mark);
-}
-
 /** Re-words every field's tags in the list's row in one DOM scan
  *
  * @param filter - The applied filter model the labels are derived from.
  */
 export function relabelAllListTags(filter: MangaToolsFilterModel): void {
-  const buckets = new Map<string, Element[]>();
-  const all = document.querySelectorAll(TAG_SELECTOR);
-
-  for (let i = 0; i < all.length; i++) {
-    const tag = all[i];
-    if (tag.closest(".edit-filter-dialog")) continue;
-    const field = TAGGED_FIELDS.find((entry) => isTagOf(entry.name, tag));
-    if (!field) continue;
-    const tags = buckets.get(field.name) ?? [];
-    tags.push(tag);
-    buckets.set(field.name, tags);
-  }
-
   for (const field of TAGGED_FIELDS) {
-    const tags = buckets.get(field.name);
-    if (!tags?.length) continue;
+    const tags = listTagsOf(field.name);
+    if (!tags.length) continue;
     const labels = fieldTagLabels(filter, field.key);
     if (labels) writeTagLabels(tags, labels, field.mark);
   }

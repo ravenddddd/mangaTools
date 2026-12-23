@@ -16,7 +16,7 @@ import {
   watchChapters,
   writeChapters as writeReaderChapters,
 } from "../../src/features/chapters/chapters-write";
-import { pendingFieldsFor } from "../../src/core/pending-fields";
+import { pendingValuesOf } from "./fakes/pending";
 import { setEditForm } from "../../src/core/mark";
 import { writeChapters } from "../../src/core/mark";
 import { store } from "../../src/core/store";
@@ -111,9 +111,9 @@ describe("what a chapter write leaves for a form", () => {
     await writeChapters("1", LIST);
 
     expect(
-      pendingFieldsFor("1"),
+      pendingValuesOf("1"),
       "chapter fields are merged on Save, not pushed into the form"
-    ).toBeNull();
+    ).toStrictEqual({});
   });
 
   it("does not write into an edit form that is already open", async () => {
@@ -128,7 +128,7 @@ describe("what a chapter write leaves for a form", () => {
     await writeChapters("1", LIST);
 
     expect(written, "the open form is left untouched").toStrictEqual([]);
-    expect(pendingFieldsFor("1")).toBeNull();
+    expect(pendingValuesOf("1")).toStrictEqual({});
   });
 
   it("leaves nothing behind when the write is refused", async () => {
@@ -138,7 +138,7 @@ describe("what a chapter write leaves for a form", () => {
     await expect(writeChapters("1", LIST)).rejects.toThrow();
 
     // The server never heard it, so a form opened later must not carry it.
-    expect(pendingFieldsFor("1")).toBeNull();
+    expect(pendingValuesOf("1")).toStrictEqual({});
   });
 });
 

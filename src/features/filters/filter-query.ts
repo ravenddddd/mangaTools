@@ -79,7 +79,7 @@ export function languageCriterionOf(
  * because URL changes decode into fresh criteria, and the dialog works on a
  * cloneDeep that carries the own properties across. Attaching after Stash has
  * drawn its tag is fine for controls that read criterionOption on click. Tag
- * wording is repaired in the DOM instead (relabelListTags).
+ * wording is repaired in the DOM instead (relabelAllListTags).
  *
  * @param filter - The Stash filter model whose language criterion is adopted
  */

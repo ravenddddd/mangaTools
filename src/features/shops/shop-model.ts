@@ -217,16 +217,6 @@ export function isValidHost(host: string): boolean {
 }
 
 /**
- * Whether a raw domain normalizes to a valid host.
- *
- * @param raw - Domain string as typed by the reader
- * @returns True when the normalized form is a valid host
- */
-export function isValidDomain(raw: string): boolean {
-  return isValidHost(normalizeDomain(raw));
-}
-
-/**
  * Normalizes a shop's domain list to distinct usable hosts.
  *
  * @param domains - Raw domain strings from the editor

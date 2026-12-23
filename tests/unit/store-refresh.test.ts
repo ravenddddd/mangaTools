@@ -25,10 +25,8 @@ import {
   writeStoreOptimistically,
 } from "../../src/core/store";
 import { MANGA_FIELD_NAME } from "../../src/core/fields";
-import {
-  pendingFieldsFor,
-  recordPendingFields,
-} from "../../src/core/pending-fields";
+import { recordPendingFields } from "../../src/core/pending-fields";
+import { pendingValuesOf } from "./fakes/pending";
 
 const reads = () =>
   queries.filter((query) => query.text.includes("findGalleries")).length;
@@ -177,9 +175,9 @@ describe("a mutation Stash made itself", () => {
       "something.else": "keep",
     });
     expect(
-      pendingFieldsFor("98"),
+      pendingValuesOf("98"),
       "a successful save settles the quiet write"
-    ).toBeNull();
+    ).toStrictEqual({});
   });
 
   it("does not reintroduce a chapter field the store no longer has", async () => {

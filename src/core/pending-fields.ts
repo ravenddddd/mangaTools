@@ -24,19 +24,6 @@ interface PendingEntry {
 const entries = new Map<string, PendingEntry>();
 
 /**
- * A copy of the pending values for this gallery.
- *
- * @param galleryId - Gallery whose pending values are read
- * @returns The pending map, or null when there are none
- */
-export function pendingFieldsFor(galleryId: string): PendingFields | null {
-  const entry = entries.get(galleryId);
-  return entry && Object.keys(entry.pending).length
-    ? { ...entry.pending }
-    : null;
-}
-
-/**
  * Merges quiet-written values into the gallery's pending record.
  *
  * @param galleryId - Gallery whose record changes

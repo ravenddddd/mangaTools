@@ -648,17 +648,6 @@ export function parseChapterLines(text: string): ParsedChapterLine[] {
 }
 
 /**
- * Titles from a pasted list, one per line, with leading bullets and whole-line
- * bracket wrappers removed.
- *
- * @param text - Pasted chapter list text, one title per line
- * @returns The chapter titles, one per non-empty line
- */
-export function parseChapterList(text: string): string[] {
-  return parseChapterLines(text).map((row) => row.title);
-}
-
-/**
  * Adds several chapters atomically: if any start is invalid, duplicated or already
  * taken, nothing is returned. The result does not depend on entry order.
  *

@@ -11,7 +11,6 @@ import {
   FIELD_NAME,
   TRANSLATION_GROUP_FIELD_NAME,
   groupKey,
-  usualLanguageFor,
   usualLanguagesOf,
 } from "../../src/core/fields";
 import { knownTranslationGroups } from "../../src/core/store";
@@ -41,11 +40,7 @@ describe("prototype-named translation groups", () => {
       code: "en",
       count: 1,
     });
-    expect(usualLanguageFor(galleries, "__proto__")).toStrictEqual({
-      code: "ja",
-      count: 2,
-    });
-    expect(usualLanguageFor(galleries, "toString")).toBeNull();
+    expect(map[groupKey("toString")]).toBeUndefined();
   });
 
   it("lists prototype-named groups from the store", async () => {

@@ -83,7 +83,7 @@ export interface MangaToolsOption {
   flag: string | null;
 }
 
-/** Result of MangaTools.usualLanguageFor() */
+/** The usual language of one translation group */
 export interface MangaToolsUsualLanguage {
   /** A canonical code from LANGUAGES — the same vocabulary the dropdown offers */
   code: string;

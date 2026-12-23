@@ -12,15 +12,21 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import {
-  clickedTagRemove,
   dialogRowTags,
   manageDialogFieldTags,
+  tagRemoveTarget,
 } from "../../src/features/filters/dialog-tags";
 import { isTagOf } from "../../src/features/filters/filter-ui";
-import { relabelListTags } from "../../src/features/filters/filter-tags";
-import { FIELD_NAME } from "../../src/core/fields";
+import { relabelAllListTags } from "../../src/features/filters/filter-tags";
+import {
+  conditionsOf,
+  customFieldsCriterion,
+  makeFilterModel,
+} from "./fakes/filter-model";
+import type { MangaToolsCustomFieldCondition } from "../../src/core/plugin-api";
 
-const relabelTags = (labels: string[]) => relabelListTags(FIELD_NAME, labels);
+const relabelTags = (conditions: MangaToolsCustomFieldCondition[]) =>
+  relabelAllListTags(makeFilterModel([customFieldsCriterion(conditions)]));
 
 const manageDialogTags = (labels: string[]) =>
   manageDialogFieldTags("language", labels);
@@ -109,7 +115,7 @@ describe("the list's tag row", () => {
       null
     );
 
-    relabelTags(["Language is Japanese, English"]);
+    relabelTags([conditionsOf("EQUALS", ["ja", "en"])]);
 
     expect(textOf(ours), "the language tag is re-worded").toBe(
       "Language is Japanese, English"
@@ -129,14 +135,14 @@ describe("the list's tag row", () => {
 
   it("recognises its own wording again, by the mark it left", () => {
     const [ours] = listRow("plugin.mangaTools.language (custom field) is ja");
-    relabelTags(["Language is Japanese"]);
+    relabelTags([conditionsOf("EQUALS", ["ja"])]);
     expect(ours.getAttribute("data-manga-tools-language")).toBe(
       "Language is Japanese"
     );
 
     // A re-worded tag no longer opens with the raw field name, so the mark is
     // the only way to find it again on the next pass.
-    relabelTags(["Language is Japanese"]);
+    relabelTags([conditionsOf("EQUALS", ["ja"])]);
     expect(textOf(ours)).toBe("Language is Japanese");
   });
 
@@ -147,7 +153,10 @@ describe("the list's tag row", () => {
       "plugin.mangaTools.language (custom field) is not ko"
     );
 
-    relabelTags(["Language is Japanese", "Language is not Korean"]);
+    relabelTags([
+      conditionsOf("EQUALS", ["ja"]),
+      conditionsOf("NOT_EQUALS", ["ko"]),
+    ]);
 
     expect(textOf(included)).toBe("Language is Japanese");
     expect(
@@ -181,23 +190,23 @@ describe("the dialog tag's remove button", () => {
 
   it("is recognised inside the dialog's own tag row", () => {
     const button = dialogTag("plugin.mangaTools.language (custom field) is ja");
-    expect(clickedTagRemove(button)).toBe(true);
+    expect(tagRemoveTarget(button)).not.toBeNull();
   });
 
   it("is not what a click on the label is", () => {
     // The label is Stash's way into the card; only the ✗ takes the filter out.
     const button = dialogTag("plugin.mangaTools.language (custom field) is ja");
-    expect(clickedTagRemove(button.closest(".tag-item"))).toBe(false);
+    expect(tagRemoveTarget(button.closest(".tag-item"))).toBeNull();
   });
 
   it("is not a tag outside the dialog, nor the criterion editor's own", () => {
     const button = dialogTag("plugin.mangaTools.language (custom field) is ja");
     expect(
-      clickedTagRemove(
+      tagRemoveTarget(
         button.closest(".edit-filter-dialog")?.querySelector(".tag-item") ||
           null
       )
-    ).toBe(false);
+    ).toBeNull();
 
     // The editor's row is the dialog's working copy in another place: removing
     // there is Stash's own business, and the card reads the filter, not the editor.
@@ -206,16 +215,16 @@ describe("the dialog tag's remove button", () => {
     );
     (button2.closest(".tag-item") as HTMLElement).className =
       "tag-item criterion-list";
-    expect(clickedTagRemove(button2)).toBe(false);
+    expect(tagRemoveTarget(button2)).toBeNull();
   });
 
   it("is not another criterion's remove button", () => {
     const button = dialogTag("Studio is J-Model");
-    expect(clickedTagRemove(button)).toBe(false);
+    expect(tagRemoveTarget(button)).toBeNull();
   });
 
-  it("answers false to whatever a stray event hands it", () => {
-    expect(clickedTagRemove(null)).toBe(false);
-    expect(clickedTagRemove({} as never)).toBe(false);
+  it("answers null to whatever a stray event hands it", () => {
+    expect(tagRemoveTarget(null)).toBeNull();
+    expect(tagRemoveTarget({} as never)).toBeNull();
   });
 });

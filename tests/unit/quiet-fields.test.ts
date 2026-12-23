@@ -15,7 +15,7 @@ import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
 import "../../src/manage";
 import { setEditForm, writeQuietly } from "../../src/core/mark";
-import { pendingFieldsFor } from "../../src/core/pending-fields";
+import { pendingValuesOf } from "./fakes/pending";
 
 const MANGA = "plugin.mangaTools.manga";
 
@@ -71,7 +71,7 @@ describe("quiet writes and the edit form", () => {
     await writeQuietly("1", { partial: { [MANGA]: "true" } });
     setEditForm(null);
 
-    expect(pendingFieldsFor("1")).toStrictEqual({ [MANGA]: "true" });
+    expect(pendingValuesOf("1")).toStrictEqual({ [MANGA]: "true" });
 
     const written: Record<string, string>[] = [];
     renderForm({}, (next) => written.push(next));
@@ -105,7 +105,7 @@ describe("quiet writes and the edit form", () => {
       written,
       "nothing to replay when the form already has it"
     ).toStrictEqual([]);
-    expect(pendingFieldsFor("1")).toBeNull();
+    expect(pendingValuesOf("1")).toStrictEqual({});
   });
 
   it("forgets a write the server refused", async () => {
@@ -116,7 +116,7 @@ describe("quiet writes and the edit form", () => {
       writeQuietly("1", { partial: { [MANGA]: "true" } })
     ).rejects.toThrow("the write was refused");
 
-    expect(pendingFieldsFor("1")).toBeNull();
+    expect(pendingValuesOf("1")).toStrictEqual({});
   });
 
   it("rolls back a pending value replayed into a form when the write fails", async () => {

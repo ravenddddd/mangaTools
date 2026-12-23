@@ -16,10 +16,8 @@ import { MangaFieldBlock } from "../../src/features/gallery/edit-page";
 import type { MangaToolsCustomFields } from "../../src/core/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
 import { settings } from "../../src/core/settings";
-import {
-  pendingFieldsFor,
-  recordPendingFields,
-} from "../../src/core/pending-fields";
+import { recordPendingFields } from "../../src/core/pending-fields";
+import { pendingValuesOf } from "./fakes/pending";
 
 const MANGA = "plugin.mangaTools.manga";
 
@@ -274,9 +272,9 @@ describe("the translation group's row", () => {
     groupSelect(host).mangaInputChange("Aozora");
 
     expect(
-      pendingFieldsFor("1"),
+      pendingValuesOf("1"),
       "typing a group means the quiet clear is no longer replayed"
-    ).toBeNull();
+    ).toStrictEqual({});
   });
 
   it("takes the group with the raw mark, and puts it back once", async () => {

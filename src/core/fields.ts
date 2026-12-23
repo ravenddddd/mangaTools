@@ -130,32 +130,11 @@ export const sameTranslationGroup = (a: unknown, b: unknown): boolean =>
   groupKey(a) === groupKey(b);
 
 /**
- * The language a translation group's galleries usually carry, or null when there
- * is no answer. Null covers no store or group, no recognised language, and a tie.
- * Unknown codes do not count: a suggestion only offers languages this plugin can
- * name. Counted uncached from the supplied store, including the edited gallery.
- * For several groups call {@link usualLanguagesOf} once.
- *
- * @param galleries - The gallery store, or null when it has not loaded
- * @param group - Translation group name to look up
- * @returns The group's usual language, or null when there is none
- */
-export const usualLanguageFor = (
-  galleries: Map<string, unknown> | null,
-  group: string
-): MangaToolsUsualLanguage | null => {
-  const key = groupKey(group);
-  return key ? usualLanguagesOf(galleries)[key] || null : null;
-};
-
-/**
- * The same answer for every group at once, keyed by groupKey.
+ * Each translation group's usual language, keyed by groupKey.
  *
  * One walk of the store rather than one per group, because the edit block asks
  * about every group it offers: a dropdown of two dozen names would otherwise walk
- * a few thousand galleries two dozen times, once per keystroke in the field. The
- * answer for a single group is the map's, not a second rule about counting — see
- * usualLanguageFor above, which is a lookup into this.
+ * a few thousand galleries two dozen times, once per keystroke in the field.
  *
  * A group whose galleries give no majority is simply absent from the map, and so
  * is one whose galleries carry a language this plugin cannot name. Absence is the

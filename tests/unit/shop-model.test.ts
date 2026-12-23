@@ -8,9 +8,9 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  canonicalDomains,
   compilePattern,
   domainOwner,
-  isValidDomain,
   moveItem,
   nameTaken,
   normalizeDomain,
@@ -186,15 +186,15 @@ describe("domains", () => {
 
   it("keeps an internationalised name the way the browser keeps it", () => {
     expect(normalizeDomain("例え.jp")).toBe("xn--r8jz45g.jp");
-    expect(isValidDomain("例え.jp")).toBe(true);
+    expect(canonicalDomains(["例え.jp"])).toStrictEqual(["xn--r8jz45g.jp"]);
   });
 
   it("accepts only a domain the matcher could meet", () => {
-    expect(isValidDomain("dlsite.com")).toBe(true);
-    expect(isValidDomain("www.dlsite.com")).toBe(true);
-    expect(isValidDomain("dlsite")).toBe(false);
-    expect(isValidDomain("*.dlsite.com")).toBe(false);
-    expect(isValidDomain("")).toBe(false);
+    expect(canonicalDomains(["dlsite.com"])).toStrictEqual(["dlsite.com"]);
+    expect(canonicalDomains(["www.dlsite.com"])).toStrictEqual(["dlsite.com"]);
+    expect(canonicalDomains(["dlsite"])).toStrictEqual([]);
+    expect(canonicalDomains(["*.dlsite.com"])).toStrictEqual([]);
+    expect(canonicalDomains([""])).toStrictEqual([]);
   });
 
   it("treats overlapping domains as one shop", () => {

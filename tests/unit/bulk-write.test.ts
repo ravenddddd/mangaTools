@@ -23,10 +23,8 @@ import * as React from "react";
 import { DEFAULT_ICONS } from "../../src/features/icons/icon-model";
 import { settings } from "../../src/core/settings";
 import { NO_LANGUAGE } from "../../src/core/languages";
-import {
-  pendingFieldsFor,
-  recordPendingFields,
-} from "../../src/core/pending-fields";
+import { recordPendingFields } from "../../src/core/pending-fields";
+import { pendingValuesOf } from "./fakes/pending";
 import {
   BulkFieldsRow,
   captureSelection,
@@ -406,11 +404,11 @@ describe("the bulk write", () => {
     await waitFor(() => expect(languageControl().disabled).toBe(false));
 
     expect(
-      pendingFieldsFor("1"),
+      pendingValuesOf("1"),
       "the bulk-written field is superseded; other quiet writes stay"
     ).toStrictEqual({ "plugin.mangaTools.censorship": "censored" });
     expect(
-      pendingFieldsFor("2"),
+      pendingValuesOf("2"),
       "another gallery is untouched by this update"
     ).toStrictEqual({ "plugin.mangaTools.language": "fr" });
   });

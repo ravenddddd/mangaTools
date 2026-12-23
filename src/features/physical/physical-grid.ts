@@ -73,8 +73,6 @@ const imageCardsInFlight = new Map<
 let physicalExpansionActive = false;
 /** Bumped by an invalidation, so a load that started before it cannot re-cache. */
 let cacheGeneration = 0;
-/** The ImageList patch, told that its list is gone and it has to read again. */
-const listeners = new Set<() => void>();
 let gridRevision = 0;
 const gridRevisionListeners = new Set<() => void>();
 
@@ -118,27 +116,10 @@ export function forgetPhysicalGrids(): void {
   inFlight.clear();
   imageCardsCache.clear();
   imageCardsInFlight.clear();
-  listeners.forEach((fn) => {
-    fn();
-  });
   notifyGridRevision();
 }
 
 watchImageLists(forgetPhysicalGrids);
-
-/**
- * Runs `fn` whenever the file lists are forgotten; returns the way to stop.
- *
- * @param fn - Listener called after every invalidation.
- * @returns A function that stops listening.
- */
-export function watchPhysicalGrids(fn: () => void): () => void {
-  listeners.add(fn);
-
-  return () => {
-    listeners.delete(fn);
-  };
-}
 
 /**
  * How many galleries' file lists are kept, matching the reader's gallery cache

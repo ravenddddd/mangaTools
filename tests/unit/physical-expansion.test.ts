@@ -24,7 +24,6 @@ import {
   primePhysicalGrid,
   registerPhysicalPagePatches,
   rememberPhysicalGrid,
-  watchPhysicalGrids,
 } from "../../src/features/physical/physical-grid";
 import { forgetsGridAfter } from "../../src/core/store";
 import { changesGalleryImages } from "../../src/core/client";
@@ -896,18 +895,5 @@ describe("grid invalidation", () => {
       false
     );
     expect(changesGalleryImages("GalleryUpdate")).toBe(false);
-  });
-
-  it("tells every watcher, and a stopped one hears nothing", () => {
-    let heard = 0;
-    const stop = watchPhysicalGrids(() => {
-      heard += 1;
-    });
-
-    forgetPhysicalGrids();
-    expect(heard, "forgetting tells the grid to read again").toBe(1);
-    stop();
-    forgetPhysicalGrids();
-    expect(heard, "and a stopped watcher hears nothing").toBe(1);
   });
 });

@@ -13,7 +13,6 @@ import {
   chaptersFromStash,
   moveChapterStart,
   parseChapterLines,
-  parseChapterList,
   placeChapterList,
   placeChapters,
   readChapters,
@@ -355,9 +354,12 @@ describe("editing a list, as arithmetic", () => {
 });
 
 describe("a pasted list", () => {
+  const titlesOf = (text: string) =>
+    parseChapterLines(text).map((row) => row.title);
+
   it("takes decoration off and keeps content", () => {
     expect(
-      parseChapterList(
+      titlesOf(
         [
           "収録作品",
           "",
@@ -373,7 +375,7 @@ describe("a pasted list", () => {
       "描き下ろしおまけ漫画(10P)",
     ]);
     expect(
-      parseChapterList(
+      titlesOf(
         "■肛福家族 全3話\n■エピローグ（描き下ろし）\nはだかぐらし(全7話)"
       )
     ).toStrictEqual([
@@ -382,12 +384,12 @@ describe("a pasted list", () => {
       "はだかぐらし(全7話)",
     ]);
     expect(
-      parseChapterList("『題名』\n【「入れ子」】\n[かっこ]\n（まる）")
+      titlesOf("『題名』\n【「入れ子」】\n[かっこ]\n（まる）")
     ).toStrictEqual(["題名", "入れ子", "かっこ", "まる"]);
-    expect(parseChapterList("  \n\n【】\n・ \n題名\n")).toStrictEqual(["題名"]);
-    expect(parseChapterList("")).toStrictEqual([]);
+    expect(titlesOf("  \n\n【】\n・ \n題名\n")).toStrictEqual(["題名"]);
+    expect(titlesOf("")).toStrictEqual([]);
     expect(
-      parseChapterList(
+      titlesOf(
         "(C104新刊)付き 前後編\n(A) 作品 (B)\n[Circle] Title [Edition]\n(A (B)"
       ),
       "nor does it touch brackets that are not one wrapping pair"
@@ -397,7 +399,7 @@ describe("a pasted list", () => {
       "[Circle] Title [Edition]",
       "(A (B)",
     ]);
-    expect(parseChapterList("((入れ子))")).toStrictEqual(["入れ子"]);
+    expect(titlesOf("((入れ子))")).toStrictEqual(["入れ子"]);
   });
 
   it("keeps raw line indices across blank lines", () => {
