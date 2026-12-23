@@ -21,6 +21,7 @@ import {
   type GalleryFileScope,
 } from "@/core/gallery-files";
 import { chapterManagementActive } from "@/core/fields";
+import { isScenePath } from "@/core/location";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
 import type { MangaReaderOrder } from "@/features/lightbox/types";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
@@ -77,14 +78,35 @@ export function galleryIdFromPath(pathname: string): string | null {
   return match ? match[1] : null;
 }
 
+/** Selector for Stash's scene galleries tab container. */
+const SELECTOR_SCENE_GALLERIES = ".scene-galleries";
+
+/**
+ * Whether a clicked element, or the page itself, is a scene's single-gallery
+ * viewer.
+ *
+ * @param target - The clicked element, or null to check the page
+ * @returns True when the scene page's gallery pane holds the viewer
+ */
+export function sceneGalleryViewer(target?: Element | null): boolean {
+  if (!isScenePath(window.location.pathname)) return false;
+  if (target) {
+    return !!target
+      .closest(".tab-pane")
+      ?.querySelector(SELECTOR_SCENE_GALLERIES);
+  }
+  return (
+    document.querySelector(".tab-pane " + SELECTOR_SCENE_GALLERIES) !== null
+  );
+}
+
 /**
  * The galleries an image belongs to, as the server answers them.
  *
- * Asked when the path cannot say which gallery a lightbox belongs to: on a gallery's
- * own page the URL is the whole answer (see galleryIdFromPath), but a scene's, a
- * performer's or a tag's page can lightbox an image from any of that entity's
- * galleries. The page markup does not reliably say which one, so the server's
- * answer is used.
+ * Asked only for a scene page's single-gallery viewer, whose bare image grid
+ * carries no gallery id or card: the path names the scene and not the gallery, so
+ * the server's answer is used. Gallery pages and cards answer without it, and an
+ * ordinary image list such as `/images` is not looked up at all.
  *
  * Returns every gallery id; the reader picks the marked one against the current
  * store when it reads this, so a store that answers later needs no new query. Null

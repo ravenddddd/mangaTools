@@ -61,6 +61,26 @@ describe("an image lookup while the store is not up to date", () => {
     ).toBe(1);
   });
 
+  it.each([
+    ["/images", "nothing is drawn over the global image list"],
+    ["/galleries/55/add", "the add candidates stay Stash's"],
+  ])("leaves %s image-list lightbox to Stash", async (path, why) => {
+    answers.imageGalleries = { "301": ["55"] };
+    await storeOf([{ id: "55", custom_fields: MANGA }]);
+    const before = lookups();
+
+    const world = await startReader({
+      galleryId: "55",
+      path,
+      ids: ["301"],
+      marked: false,
+    });
+
+    expect(world.container, why).toBeNull();
+    expect(lookups() - before, "no gallery lookup is made").toBe(0);
+    expect(reader.galleriesOfImage.has("301")).toBe(false);
+  });
+
   it("picks up a gallery marked after the image lookup was cached", async () => {
     await storeOf([{ id: "66", custom_fields: MANGA }]);
     answers.imageGalleries = { "302": ["56"] };

@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 import { chapterManagementActive } from "@/core/fields";
+import { currentGalleryImagesId } from "@/core/location";
 import { fetchGalleryFileCount } from "@/core/gallery-files";
 import { settings as pluginSettings } from "@/core/settings";
 import { markedInStore } from "@/core/store-bridge";
@@ -25,13 +26,13 @@ import {
   carouselSlides,
   fetchGallery,
   fetchImageCount,
-  galleryIdFromPath,
   imageGalleryIds,
   isPathAscending,
   lightboxIsFiltered,
   lightboxIsLoading,
   lightboxOrder,
   pathOrder,
+  sceneGalleryViewer,
 } from "./stash/stash-lightbox";
 import type { MangaReaderGallery, MangaReaderOrder } from "./types";
 import type { MangaReaderPage, MangaReaderScreen } from "./layout/spreads";
@@ -63,10 +64,12 @@ function rememberImageGallery(imageId: string, galleryIds: string[]): void {
 /**
  * The gallery a lightbox belongs to, or null when nothing says yet.
  *
- * The path answers it on a gallery's own page. On a scene's, a performer's or a
- * tag's page it cannot — the path names the entity, and the lightbox opened from
- * that page's gallery tab belongs to one of *its* galleries — so the plugin asks
- * the server which galleries the image on screen is in (see galleryIdOfImage).
+ * The path answers it on the gallery's Images page (not the Add panel, whose
+ * candidate list is not the gallery). A scene page with one gallery also draws
+ * that gallery's bare image grid below its card; neither path nor card names the
+ * gallery there, so the plugin asks the server which galleries the on-screen
+ * image is in. Every other image list — `/images`, performer/tag image tabs, the
+ * gallery Add panel — is left to Stash.
  *
  * Asked rather than read out of the page, and that is a correction: the page's
  * markup was tried first and does not hold on a real one. See the note there.
@@ -90,7 +93,7 @@ function markedGalleryOf(galleryIds: string[]): string | null {
  * @returns The gallery id, or null when nothing says yet
  */
 export function galleryOf(lightbox: Element): string | null {
-  const fromPath = galleryIdFromPath(window.location.pathname);
+  const fromPath = currentGalleryImagesId();
   if (fromPath) {
     reader.gallerySource = "path";
     return fromPath;
@@ -118,6 +121,8 @@ export function galleryOf(lightbox: Element): string | null {
     reader.startPlace = clicked.preview ? 0 : -1;
     return reader.pageGalleryId;
   }
+
+  if (!sceneGalleryViewer()) return null;
 
   const image = carouselImage(lightbox);
   if (!image) return null;

@@ -83,6 +83,16 @@ export function currentGalleryImagesId(): string {
 }
 
 /**
+ * Whether a path is a scene detail page.
+ *
+ * @param pathname - The page pathname to read
+ * @returns True for a scene detail page
+ */
+export function isScenePath(pathname: string): boolean {
+  return /^\/scenes\/\d+\/?$/.test(pathname);
+}
+
+/**
  * Replaces the filter's query string in the current history entry.
  *
  * Stash's list hook re-reads the URL on every location change, so this is the

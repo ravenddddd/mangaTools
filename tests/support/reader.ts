@@ -16,6 +16,7 @@ import {
   turnsLeft,
 } from "../../src/core/settings/reader";
 import { install } from "../../src/features/lightbox/reader";
+import { isScenePath } from "../../src/core/location";
 import { reader } from "../../src/features/lightbox/reader-state";
 import { storeOf } from "../unit/fakes/store";
 import { emit } from "../../src/core/store";
@@ -149,6 +150,16 @@ export function drawn(): string[] {
   );
 }
 
+/** Stash's scene galleries pane, with the single-gallery viewer grid. */
+export function buildSceneGalleryPane(image?: HTMLElement): HTMLElement {
+  const pane = document.createElement("div");
+  pane.className = "tab-pane";
+  pane.innerHTML =
+    '<div class="scene-galleries"></div><div class="gallery"></div>';
+  if (image) pane.querySelector(".gallery")?.appendChild(image);
+  return pane;
+}
+
 /** Whether the reader has been started in this file */
 let started = false;
 
@@ -243,6 +254,9 @@ export async function startReader(
     options.path ??
     (options.cardClick ? "/galleries" : "/galleries/" + galleryId);
   window.history.replaceState({}, "", route + (search || ""));
+  if (isScenePath(route)) {
+    document.body.appendChild(buildSceneGalleryPane());
+  }
   answers.readerGallery = {
     id: galleryId,
     custom_fields: {

@@ -12,6 +12,7 @@ import { queries } from "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import {
+  buildSceneGalleryPane,
   container,
   drawn,
   layOut,
@@ -229,7 +230,7 @@ describe("prefetching the image under the pointer", () => {
     card.appendChild(cover);
     const bare = document.createElement("img");
     bare.src = "/image/402/image";
-    document.body.append(card, bare);
+    document.body.append(card, buildSceneGalleryPane(bare));
     const before = lookups();
 
     const press = (target: Element, button: number) => {
@@ -246,6 +247,19 @@ describe("prefetching the image under the pointer", () => {
     await settle(20);
     expect(lookups() - before, "a primary press on a bare image asks").toBe(1);
     reader.galleriesOfImage.delete("402");
+  });
+
+  it("asks nothing on an ordinary image list", async () => {
+    window.history.replaceState({}, "", "/images");
+    const bare = document.createElement("img");
+    bare.src = "/image/403/image";
+    document.body.appendChild(bare);
+    const before = lookups();
+
+    prefetchImage({ target: bare, button: 0 } as unknown as Event);
+    await settle(20);
+
+    expect(lookups() - before, "an image list is not a gallery").toBe(0);
   });
 
   it("bounds the cached gallery answers", async () => {

@@ -40,6 +40,7 @@ import {
   inFullscreen,
   isStashShortcutKey,
   pressEscape,
+  sceneGalleryViewer,
 } from "./stash/stash-lightbox";
 import { CLASS_PAGE } from "./stage";
 import { CLASS_TAKEOVER } from "./reader";
@@ -65,8 +66,8 @@ function turnSign(forward: boolean): 1 | -1 {
 /**
  * Records the gallery a click was inside, for the lightbox that click may open.
  *
- * Only clicks that land inside a card — the image grids a scene's, a performer's or
- * a tag's page draws — are worth anything here. Every other click **clears** it:
+ * Only clicks that land inside a card — a gallery card on a scene's, a performer's
+ * or a tag's page — are worth anything here. Every other click **clears** it:
  * the record describes the click that may have opened a lightbox, and a later
  * click elsewhere ends that. Keeping the last card's answer through unrelated
  * clicks is how a lightbox opened from a bare image got pinned to it — see
@@ -99,24 +100,25 @@ export function noteClickedCard(event: Event): void {
 /**
  * Asks about the image under the pointer, before the click that opens the lightbox.
  *
- * **This is what removes the frame of Stash's own lightbox.** The user's scene page
- * draws its galleries as bare image grids — the click chain is `img.gallery-image <
- * div.gallery < .tab-pane`, with no card and no link anywhere above the image — so
- * there is nothing to read at click time, and the answer has to be in hand before
- * the lightbox appears. `pointerdown` is early enough: a click follows it by a
- * gesture, where the query takes a moment.
+ * **This is what removes the frame of Stash's own lightbox.** A scene page with
+ * one gallery draws a bare image grid below its gallery card — the click chain is
+ * `img.gallery-image < div.gallery < .tab-pane`, with no card or link above the
+ * image — so there is nothing to read at click time, and the answer has to be in
+ * hand before the lightbox appears. `pointerdown` is early enough: a click follows
+ * it by a gesture, where the query takes a moment.
  *
- * Nothing happens on a gallery's own page, where the path already answers.
+ * Nothing happens on a gallery's own page, where the path already answers, or on
+ * an ordinary image list such as `/images`, where the lightbox is not a gallery's.
  *
  * @param event - The pointerdown event on the image being clicked
  */
 export function prefetchImage(event: Event): void {
-  if (galleryIdFromPath(window.location.pathname)) return;
   if ((event as MouseEvent).button !== 0) return;
 
   const target = event.target as Element | null;
   if (target?.tagName !== "IMG") return;
   if (closestGalleryCard(target)) return;
+  if (!sceneGalleryViewer(target)) return;
 
   const imageId = imageIdFromSrc((target as HTMLImageElement).src || "");
   if (imageId) askAboutImage(imageId);
