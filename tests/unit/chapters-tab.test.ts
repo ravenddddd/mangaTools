@@ -473,6 +473,41 @@ describe("the Chapters tab", () => {
     expect(document.querySelector('input[name="title"]')).toBeTruthy();
   });
 
+  it("re-attaches when Stash replaces the panel", async () => {
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+      stashRow: true,
+    });
+    const oldPanel = wrapper.querySelector(".container") as HTMLElement;
+    const freshWrapper = chaptersPanel(true);
+    wrapper.replaceWith(freshWrapper);
+    await settle();
+
+    const freshPanel = freshWrapper.querySelector(".container") as HTMLElement;
+    const freshCreate = freshWrapper.querySelector("button.btn") as HTMLElement;
+    expect(
+      freshCreate.hasAttribute("data-manga-reader-taken"),
+      "the fresh Create button is intercepted"
+    ).toBe(true);
+    expect(
+      freshPanel.classList.contains("manga-reader-chapters-takeover"),
+      "the fresh panel is taken over"
+    ).toBe(true);
+    expect(rowTexts(freshPanel).length, "its rows are drawn").toBe(2);
+    expect(
+      oldPanel.classList.contains("manga-reader-chapters-takeover"),
+      "and the old panel is released"
+    ).toBe(false);
+
+    fireEvent.click(
+      freshWrapper.querySelector("#manga-reader-chapters-bulk") as HTMLElement
+    );
+    expect(
+      freshCreate.classList.contains("manga-reader-chapters-editing"),
+      "the store subscription acts on the new panel"
+    ).toBe(true);
+  });
+
   it("keeps the tab controls across repeated observer passes", async () => {
     const wrapper = await openTab({
       customFields: { "plugin.mangaTools.chapters": CHAPTERS },

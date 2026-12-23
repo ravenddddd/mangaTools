@@ -50,6 +50,8 @@ const CLASS_TAKEOVER = "manga-reader-chapters-takeover";
 
 interface Mounted {
   panel: HTMLElement;
+  /** Gallery rendered into the root, or null while the next gallery loads */
+  galleryId: string | null;
   host: HTMLElement;
   root: ReactRoot;
 }
@@ -59,9 +61,6 @@ let bulkHost: HTMLElement | null = null;
 let bulkRoot: ReactRoot | null = null;
 let bulkClassName: string | null = null;
 let bulkOwnerClass: string | null = null;
-let panelInHand: HTMLElement | null = null;
-let panelGalleryId: string | null = null;
-let renderedGalleryId: string | null = null;
 let pendingLoad: { id: string; refresh: boolean } | null = null;
 /** A gallery whose chapters failed to load; not retried on every DOM change */
 let failedGalleryId: string | null = null;
@@ -147,8 +146,8 @@ export function syncChaptersTab(): void {
   }
 
   const panel =
-    panelInHand?.isConnected && panelGalleryId === id
-      ? panelInHand
+    mounted && mounted.galleryId === id && hostIn(mounted.panel)
+      ? mounted.panel
       : findPanel();
   if (!panel) {
     releaseDom();
@@ -181,7 +180,7 @@ export function syncChaptersTab(): void {
   if (failedGalleryId === id) return;
 
   useChaptersTab.getState().reset();
-  renderedGalleryId = null;
+  if (mounted) mounted.galleryId = null;
   loadChapters(id, false);
 }
 
@@ -251,8 +250,11 @@ function cleanupRoot(): void {
   mounted = null;
 }
 
-function ensureRoot(panel: HTMLElement): ReactRoot {
-  if (hostIn(panel) && mounted) return mounted.root;
+function ensureRoot(panel: HTMLElement, galleryId: string): ReactRoot {
+  if (hostIn(panel) && mounted) {
+    mounted.galleryId = galleryId;
+    return mounted.root;
+  }
 
   cleanupRoot();
   // Stash's own children stay in the DOM (React still owns them); the class
@@ -262,7 +264,7 @@ function ensureRoot(panel: HTMLElement): ReactRoot {
   host.className = "manga-reader-chapters-root";
   panel.appendChild(host);
   const root = mountRoot(host);
-  mounted = { panel, host, root };
+  mounted = { panel, galleryId, host, root };
   window.addEventListener("keydown", blockStashChapterHotkey, true);
   return root;
 }
@@ -272,17 +274,14 @@ function ensureRoot(panel: HTMLElement): ReactRoot {
  * React redraws from the store.
  */
 function render(panel: HTMLElement, gallery: ChaptersInHand): void {
-  panelInHand = panel;
-  panelGalleryId = gallery.id;
   const owner = stashButtonBefore(panel);
   interceptCreateButton(owner);
   ensureBulkButton(owner);
   toggleCreate(owner, !editorsOpen(useChaptersTab.getState()));
 
-  if (renderedGalleryId === gallery.id && hostIn(panel)) return;
+  if (mounted?.galleryId === gallery.id && hostIn(panel)) return;
 
-  const root = ensureRoot(panel);
-  renderedGalleryId = gallery.id;
+  const root = ensureRoot(panel, gallery.id);
   const Guard = guardedBlock();
   flushSyncWork(() =>
     root.render(
@@ -327,9 +326,6 @@ function releaseDom(): void {
   cleanupRoot();
   cleanupBulk();
   releaseCreate();
-  panelInHand = null;
-  panelGalleryId = null;
-  renderedGalleryId = null;
 }
 
 /**
@@ -396,7 +392,7 @@ function toggleCreate(button: Element | null, shown: boolean): void {
 }
 
 useChaptersTab.subscribe((state) => {
-  const panel = panelInHand;
+  const panel = mounted?.panel;
   if (!panel) return;
   toggleCreate(stashButtonBefore(panel), !editorsOpen(state));
 });
