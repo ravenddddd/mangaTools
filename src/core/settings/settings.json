@@ -5,7 +5,11 @@
     "uiLocale": { "type": "string", "default": "" },
     "enabledLanguages": { "type": "string", "default": "" },
     "sidebarFilters": { "type": "string", "default": "" },
-    "readerTakeover": { "type": "bool", "default": true },
+    "readerTakeover": {
+      "type": "enum",
+      "values": ["off", "manga", "all"],
+      "default": "manga"
+    },
     "shopLinks": { "type": "bool", "default": false },
     "shops": { "type": "json", "default": null },
     "icons": {

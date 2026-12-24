@@ -10,7 +10,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { resetClient } from "./fakes/store";
+import { resetClient, storeOf } from "./fakes/store";
 import { drawn, settle, startReader } from "../support/reader";
 import { settings } from "../../src/core/settings";
 
@@ -64,7 +64,7 @@ async function openFromCard(galleryId: string, cardClick: string) {
 
 beforeEach(() => {
   resetClient();
-  settings.readerTakeover = true;
+  settings.readerTakeover = "manga";
   settings.manageChapters = true;
 });
 
@@ -84,6 +84,25 @@ describe("a gallery of files", () => {
       "three deduplicated images, not four files"
     ).toBe("2 / 3");
     expect(drawn()).toStrictEqual(["/image/902/image"]);
+  });
+
+  it("keeps an unmarked gallery deduplicated in the all-galleries scope", async () => {
+    settings.readerTakeover = "all";
+    await storeOf([]);
+    const world = await startReader({
+      galleryId: "81",
+      ids: ["901", "902", "903"],
+      at: 1,
+      total: 3,
+      physical: FILES,
+      marked: false,
+    });
+
+    expect(
+      world.box.lightbox.querySelector(".manga-reader-counter")?.textContent,
+      "the reader still takes over, with the deduplicated list"
+    ).toBe("1 / 3");
+    expect(drawn()).toStrictEqual(["/image/901/image"]);
   });
 
   it("re-reads a cached physical gallery when chapter management turns off", async () => {

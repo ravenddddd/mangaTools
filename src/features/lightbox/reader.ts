@@ -44,7 +44,6 @@ import { noteClickedCard, onKeyDown, prefetchImage } from "./reader-input";
 import { step } from "./reader-gallery";
 import { requirePluginApi } from "@/core/plugin-api";
 import { installBridge } from "./stash/bridge";
-import { settings as pluginSettings } from "@/core/settings";
 import { watchStore } from "@/core/store/store-bridge";
 import { pressEscape } from "./stash/stash-lightbox";
 
@@ -199,8 +198,6 @@ export function install(): void {
   // knows whether a gallery is manga. So the pass that the answer makes possible runs
   // when it arrives, rather than waiting for something else to change the page.
   watchStore(() => {
-    // Turning reading off hands the lightbox back where it stands.
-    if (!pluginSettings.readerTakeover && reader.root) deactivate();
     step();
   });
 

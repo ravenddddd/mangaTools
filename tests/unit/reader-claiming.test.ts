@@ -8,10 +8,11 @@
  * either.
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import "./fakes/plugin-api";
+import { answers } from "./fakes/plugin-api";
 import "./fakes/intl";
-import { resetClient } from "./fakes/store";
+import { resetClient, storeOf } from "./fakes/store";
 import { container, startReader } from "../support/reader";
+import { settings } from "../../src/core/settings";
 import {
   claim,
   leaveUnmarked,
@@ -26,6 +27,7 @@ const IDS = ["401", "402", "403", "404", "405"];
 
 beforeEach(() => {
   resetClient();
+  settings.readerTakeover = "manga";
 });
 
 describe("claiming the lightbox", () => {
@@ -50,6 +52,33 @@ describe("claiming the lightbox", () => {
       "nothing of this plugin's is added to it"
     ).toBe(false);
     expect(container(), "and nothing is drawn over it").toBeNull();
+  });
+
+  it("claims an unmarked gallery in the all-galleries scope", async () => {
+    settings.readerTakeover = "all";
+    await storeOf([]);
+    const world = await startReader({
+      galleryId: "62",
+      ids: IDS,
+      at: 1,
+      marked: false,
+    });
+
+    expect(
+      world.box.lightbox.classList.contains("manga-reader-active"),
+      "the reader takes over without the mark"
+    ).toBe(true);
+    expect(container()).toBeTruthy();
+  });
+
+  it("leaves a marked gallery to Stash when takeover is off", async () => {
+    settings.readerTakeover = "off";
+    const world = await startReader({ galleryId: "63", ids: IDS, at: 1 });
+
+    expect(world.box.lightbox.classList.contains("manga-reader-active")).toBe(
+      false
+    );
+    expect(container()).toBeNull();
   });
 
   it("releases a lightbox claimed before anything was drawn", () => {
@@ -80,5 +109,37 @@ describe("claiming the lightbox", () => {
       true
     );
     expect(document.querySelectorAll(".manga-reader-active").length).toBe(1);
+  });
+});
+
+describe("the all-galleries scope on a scene page", () => {
+  it("claims an image whose only gallery is unmarked", async () => {
+    settings.readerTakeover = "all";
+    answers.imageGalleries = { "301": ["70"] };
+    await storeOf([]);
+
+    await startReader({
+      galleryId: "70",
+      path: "/scenes/3",
+      ids: ["301"],
+      marked: false,
+    });
+
+    expect(container()).toBeTruthy();
+  });
+
+  it("leaves an image shared by several unmarked galleries to Stash", async () => {
+    settings.readerTakeover = "all";
+    answers.imageGalleries = { "302": ["70", "71"] };
+    await storeOf([]);
+
+    const world = await startReader({
+      galleryId: "70",
+      path: "/scenes/4",
+      ids: ["302"],
+      marked: false,
+    });
+
+    expect(world.container).toBeNull();
   });
 });

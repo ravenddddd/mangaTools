@@ -14,7 +14,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers, client, patches, queries } from "./fakes/plugin-api";
-import { resetClient } from "./fakes/store";
+import { resetClient, storeOf } from "./fakes/store";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import * as React from "react";
 import {
@@ -27,6 +27,7 @@ import {
 } from "../../src/features/physical/physical-grid";
 import { forgetsGridAfter } from "../../src/core/store";
 import { changesGalleryImages } from "../../src/core/client";
+import { MANGA_FIELD_NAME } from "../../src/core/fields";
 import { settings } from "../../src/core/settings";
 import {
   type GalleryFileList,
@@ -124,13 +125,20 @@ beforeAll(() => {
   registerPhysicalPagePatches();
 });
 
-beforeEach(() => {
+const MANGA = { [MANGA_FIELD_NAME]: "true" };
+
+beforeEach(async () => {
   resetClient();
   cleanup();
   document.body.innerHTML = "";
   window.history.replaceState({}, "", "/galleries/801");
-  settings.readerTakeover = true;
+  settings.readerTakeover = "manga";
   settings.manageChapters = true;
+  await storeOf([
+    { id: "801", custom_fields: MANGA },
+    { id: "802", custom_fields: MANGA },
+    { id: "804", custom_fields: MANGA },
+  ]);
 });
 
 describe("one physical page", () => {
@@ -489,16 +497,36 @@ describe("the expansion's memo", () => {
     ).toStrictEqual([{ id: "candidate" }]);
   });
 
-  it.each([
-    "readerTakeover",
-    "manageChapters",
-  ] as const)("hides the physical button while %s is off", (off) => {
+  it("hides the physical button while the lightbox takeover is off", () => {
     document.body.innerHTML =
       '<div class="filtered-list-toolbar"><div class="zoom-slider-container"></div></div>';
     primePhysicalGrid("801", { total: 4, files: GRID.files });
-    settings[off] = false;
+    settings.readerTakeover = "off";
     renderList(listProps());
     expect(document.querySelector(".manga-tools-physical-button")).toBeNull();
+  });
+
+  it("hides the physical button while chapter management is off", () => {
+    document.body.innerHTML =
+      '<div class="filtered-list-toolbar"><div class="zoom-slider-container"></div></div>';
+    primePhysicalGrid("801", { total: 4, files: GRID.files });
+    settings.manageChapters = false;
+    renderList(listProps());
+    expect(document.querySelector(".manga-tools-physical-button")).toBeNull();
+  });
+
+  it("hides the physical button for an unmarked gallery in the all-galleries scope", async () => {
+    settings.readerTakeover = "all";
+    await storeOf([]);
+    document.body.innerHTML =
+      '<div class="filtered-list-toolbar"><div class="zoom-slider-container"></div></div>';
+    primePhysicalGrid("801", { total: 4, files: GRID.files });
+    const list = renderList(listProps());
+    expect(document.querySelector(".manga-tools-physical-button")).toBeNull();
+    expect(
+      (list.last().images || []).length,
+      "Stash's deduplicated list stays in place"
+    ).toBe(0);
   });
 
   it("loads a gallery's files through the scope and files queries", async () => {

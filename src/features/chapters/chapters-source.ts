@@ -6,6 +6,7 @@
 import {
   CHAPTER_FIELD_NAME,
   chapterManagementActive,
+  isManga,
   pickField,
 } from "@/core/fields";
 import type { GalleryAnswer } from "@/features/lightbox/stash/stash-lightbox";
@@ -31,7 +32,7 @@ export type ChaptersAnswer = Pick<
  * @returns The gallery's chapters for the reader
  */
 export function chaptersOf(answer: ChaptersAnswer): MangaReaderChapter[] {
-  const own = chapterManagementActive()
+  const own = chapterManagementActive(isManga(answer.customFields))
     ? readChapters(pickField(answer.customFields, CHAPTER_FIELD_NAME) || null)
     : null;
 

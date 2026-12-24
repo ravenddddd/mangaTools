@@ -240,45 +240,70 @@ export function SettingGroup(props: {
 
 /**
  * One single-choice setting: a `<select>` using Stash's `input-control` class,
- * matching the controls on Stash's own settings page.
+ * matching the controls on Stash's own settings page. When the select owns rows
+ * underneath it, `"off"` hides them and the caret folds them while another value
+ * is active, matching a setting switch's children.
  *
- * @param props - The select row's id, text, value, options and change handler
+ * @param props - The select row's id, text, value, options, change handler and optional child rows
  * @returns The select row element
  */
 export function SelectSetting(props: {
   id: string;
   heading: string;
-  subHeading?: string;
+  subHeading?: ReactNode;
   value: string;
   options: { value: string; label: string }[];
   onChange: (next: string) => void;
+  children?: ReactNode;
+  /** Whether the rows under the select are active; defaults to true */
+  active?: boolean;
 }) {
-  return (
-    <div className="setting manga-tools-setting">
-      <div>
-        <h3>{props.heading}</h3>
-        {props.subHeading ? (
-          <div className="sub-heading">{props.subHeading}</div>
-        ) : null}
-      </div>
-      <div>
-        <FormControl
-          id={props.id}
-          className="input-control"
-          as="select"
-          value={props.value}
-          onChange={(e: { currentTarget: { value: string } }) => {
-            props.onChange(e.currentTarget.value);
-          }}
-        >
-          {props.options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </FormControl>
-      </div>
+  const fold = useFold(props.id);
+  const hasChildren = !!props.children;
+  const active = props.active ?? true;
+  const rowsOpen = hasChildren && active && fold.open;
+
+  const control = (
+    <FormControl
+      id={props.id}
+      className="input-control"
+      as="select"
+      value={props.value}
+      onChange={(e: { currentTarget: { value: string } }) => {
+        fold.setOpen(true);
+        props.onChange(e.currentTarget.value);
+      }}
+    >
+      {props.options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </FormControl>
+  );
+
+  const controls = hasChildren ? (
+    <div className="manga-tools-setting-controls">
+      {control}
+      <span className="manga-tools-setting-fold-slot">
+        {active ? <FoldButton fold={fold} heading={props.heading} /> : null}
+      </span>
     </div>
+  ) : (
+    control
+  );
+
+  return (
+    <>
+      <SettingRow
+        heading={props.heading}
+        subHeading={props.subHeading}
+        controls={controls}
+      />
+      <FoldRows fold={fold} open={rowsOpen}>
+        {props.children}
+      </FoldRows>
+    </>
   );
 }
 

@@ -4,7 +4,7 @@
  * from the answer rather than the setting.
  */
 import { describe, expect, it } from "vitest";
-import { CHAPTER_FIELD_NAME } from "../../src/core/fields";
+import { CHAPTER_FIELD_NAME, MANGA_FIELD_NAME } from "../../src/core/fields";
 import { settings } from "../../src/core/settings";
 import { chaptersOf } from "../../src/features/chapters/chapters-source";
 import type { MangaReaderPage } from "../../src/features/lightbox/layout/spreads";
@@ -14,7 +14,9 @@ const DEDUPED: MangaReaderPage[] = ["901", "902", "903", "904"].map(
   (id): MangaReaderPage => ({ id, width: 1000, height: 1500 })
 );
 
+const MANGA = { [MANGA_FIELD_NAME]: "true" };
 const fields = (chapters: unknown) => ({
+  ...MANGA,
   [CHAPTER_FIELD_NAME]: JSON.stringify(chapters),
 });
 
@@ -51,7 +53,7 @@ describe("a gallery's chapters from an answer", () => {
 
   it("translates Stash's rows when there is no plugin field", () => {
     const got = chaptersOf({
-      customFields: {},
+      customFields: MANGA,
       stashChapters: [
         { title: "one", image_index: 1 },
         { title: "two", image_index: 3 },
@@ -95,13 +97,42 @@ describe("a gallery's chapters from an answer", () => {
     const stash = [{ title: "stash", pages: ["f1", "f2", "f4"] }];
     try {
       for (const [readerTakeover, manageChapters, why] of [
-        [false, true, "without the lightbox takeover"],
-        [true, false, "without chapter management"],
+        ["off", true, "without the lightbox takeover"],
+        ["manga", false, "without chapter management"],
       ] as const) {
         settings.readerTakeover = readerTakeover;
         settings.manageChapters = manageChapters;
         expect(chaptersOf(answer), why).toStrictEqual(stash);
       }
+    } finally {
+      settings.readerTakeover = previous.readerTakeover;
+      settings.manageChapters = previous.manageChapters;
+    }
+  });
+
+  it("ignores the plugin field for an unmarked gallery in the all-galleries scope", () => {
+    const previous = {
+      readerTakeover: settings.readerTakeover,
+      manageChapters: settings.manageChapters,
+    };
+    try {
+      settings.readerTakeover = "all";
+      settings.manageChapters = true;
+      const got = chaptersOf({
+        customFields: {
+          [CHAPTER_FIELD_NAME]: JSON.stringify({
+            v: 1,
+            chapters: [{ title: "plugin", files: ["f1"], images: ["901"] }],
+          }),
+        },
+        stashChapters: [{ title: "stash", image_index: 1 }],
+        pages: PAGES,
+        pathIds: ["901", "902", "903"],
+        physical: true,
+      });
+      expect(got).toStrictEqual([
+        { title: "stash", pages: ["f1", "f2", "f4"] },
+      ]);
     } finally {
       settings.readerTakeover = previous.readerTakeover;
       settings.manageChapters = previous.manageChapters;

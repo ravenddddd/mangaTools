@@ -23,7 +23,7 @@ import {
   fieldShowing,
   ownField,
 } from "../../src/core/fields";
-import { parseFlag } from "../../src/core/settings";
+import { parseFlag, parseReaderTakeover } from "../../src/core/settings";
 
 beforeEach(() => {
   settings.fields = true;
@@ -77,6 +77,24 @@ describe("the enabled-languages setting", () => {
       serializeEnabledLanguages(["ja", "en"])
     );
     expect(serializeEnabledLanguages([])).toBe("");
+  });
+});
+
+describe("the reader takeover setting", () => {
+  it("reads the three scopes", () => {
+    expect(parseReaderTakeover("off")).toBe("off");
+    expect(parseReaderTakeover("manga")).toBe("manga");
+    expect(parseReaderTakeover("all")).toBe("all");
+    expect(parseReaderTakeover(null)).toBe("manga");
+    expect(parseReaderTakeover("sideways")).toBe("manga");
+  });
+
+  it("maps the old boolean values onto the new scopes", () => {
+    expect(parseReaderTakeover(true)).toBe("manga");
+    expect(parseReaderTakeover("true")).toBe("manga");
+    expect(parseReaderTakeover(false)).toBe("off");
+    expect(parseReaderTakeover("false")).toBe("off");
+    expect(parseReaderTakeover("0")).toBe("off");
   });
 });
 

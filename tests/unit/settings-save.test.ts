@@ -24,7 +24,7 @@ beforeEach(() => {
   settings.uiLocale = "";
   settings.fields = true;
   settings.sidebarFilters = null;
-  settings.readerTakeover = true;
+  settings.readerTakeover = "manga";
   settings.showFlags = true;
   settings.shops = builtinShops();
   settings.icons = { ...DEFAULT_ICONS };
@@ -152,5 +152,20 @@ describe("refreshSettings", () => {
 
     expect(settings.uiLocale).toBe("zh-CN");
     expect(getLocale()).toBe("zh-CN");
+  });
+
+  it("migrates the old boolean reader takeover values", async () => {
+    settings.settingsLoaded = false;
+    answers.pluginConfig = { mangaTools: { readerTakeover: false } };
+
+    refreshSettings();
+    await settle();
+    expect(settings.readerTakeover).toBe("off");
+
+    settings.settingsLoaded = false;
+    answers.pluginConfig = { mangaTools: { readerTakeover: true } };
+    refreshSettings();
+    await settle();
+    expect(settings.readerTakeover).toBe("manga");
   });
 });

@@ -26,7 +26,12 @@ import {
   parseSidebarFilters,
   serializeSidebarFilters,
 } from "../fields";
-import { settings, type SettingsPatch, type WritableSettings } from "./state";
+import {
+  parseReaderTakeover,
+  settings,
+  type SettingsPatch,
+  type WritableSettings,
+} from "./state";
 import {
   applyReaderSettingsPatch,
   parseReaderSettings,
@@ -71,6 +76,8 @@ function readKey(key: SettingKey, config: PluginConfig): unknown {
       return iconsFromJson(config[key]);
     case "readerSettings":
       return parseReaderSettings(config[key]);
+    case "readerTakeover":
+      return parseReaderTakeover(config[key]);
     case "uiLocale":
       return canonicalLocale(settingText(config, key)) ?? "";
   }

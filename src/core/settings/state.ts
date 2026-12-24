@@ -18,6 +18,8 @@ import { DEFAULT_ICONS, type IconChoices } from "@/features/icons/icon-model";
 import { builtinShops, type Shop } from "@/features/shops/shop-model";
 import type { MangaReaderStoredSettings } from "./reader";
 import {
+  parseFlag,
+  parseSettingEnum,
   settingBool,
   settingDefault,
   settingEnum,
@@ -35,6 +37,24 @@ export type GroupOrder = "name" | "use";
 
 /** Which file galleries hide Stash's Images/Add tab bar. */
 export type HideFileGalleryTabsMode = "off" | "manga" | "all";
+
+/** Which galleries use the plugin's lightbox instead of Stash's. */
+export type ReaderTakeoverMode = "off" | "manga" | "all";
+
+/**
+ * Reads the reader takeover scope, including the boolean values older builds
+ * stored for it: true was the marked-galleries scope and false was off.
+ *
+ * @param raw - The stored value
+ * @returns The takeover scope
+ */
+export function parseReaderTakeover(raw: unknown): ReaderTakeoverMode {
+  const choice = parseSettingEnum("readerTakeover", raw) as ReaderTakeoverMode;
+  if (choice === settingDefault("readerTakeover") && !parseFlag(raw, true)) {
+    return "off";
+  }
+  return choice;
+}
 
 /** The plugin's live settings, parsed from its stored map. */
 export interface PluginSettings {
@@ -59,8 +79,8 @@ export interface PluginSettings {
   /** Whether the language badge is drawn on gallery covers */
   showCoverBadge: boolean;
 
-  /** Whether the plugin's lightbox replaces Stash's for marked galleries */
-  readerTakeover: boolean;
+  /** Which galleries use the plugin's lightbox instead of Stash's */
+  readerTakeover: ReaderTakeoverMode;
   /** Whether shop links are recognised and badged */
   shopLinks: boolean;
   /** Whether the plugin takes over the Chapters tab */
@@ -112,7 +132,7 @@ export const settings: PluginSettings = {
   showFlags: settingBool(null, "showFlags"),
   showCoverBadge: settingBool(null, "showCoverBadge"),
 
-  readerTakeover: settingBool(null, "readerTakeover"),
+  readerTakeover: parseReaderTakeover(null),
   shopLinks: settingBool(null, "shopLinks"),
   manageChapters: settingBool(null, "manageChapters"),
 

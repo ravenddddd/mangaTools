@@ -30,6 +30,7 @@
  * @packageDocumentation
  */
 import { settings } from "../settings";
+import { markedInStore } from "../store/store-bridge";
 import { findCanonical, isNoLanguage, normalize } from "./languages";
 import type {
   MangaToolsCustomFields,
@@ -268,16 +269,30 @@ export const isRaw = (customFields: unknown): boolean =>
   isOriginal(customFields) || isNoLanguage(pickField(customFields, FIELD_NAME));
 
 /**
- * Whether this plugin manages chapters and reads by physical pages. Both
- * switches are needed: the chapter system belongs to the plugin lightbox, and
- * turning the lightbox takeover off must restore Stash's own Chapters tab
- * without losing the stored preference. Physical pages are only in effect while
- * this is on, so an occurrence grid and file-identity chapters stay together.
+ * Whether this plugin manages a gallery's chapters and reads it by physical
+ * pages. The gallery must be marked as manga, the lightbox takeover must be on
+ * for it (the chapter system belongs to the plugin lightbox), and chapter
+ * management must be on. Keeping this scoped to manga means an all-galleries
+ * reader scope only expands the reader, not chapter management or physical
+ * pages.
  *
+ * @param marked - Whether the gallery is marked as manga
  * @returns true when chapter management and physical pages are in effect
  */
-export const chapterManagementActive = (): boolean =>
-  settings.readerTakeover === true && settings.manageChapters === true;
+export const chapterManagementActive = (marked: boolean): boolean =>
+  marked &&
+  settings.readerTakeover !== "off" &&
+  settings.manageChapters === true;
+
+/**
+ * Whether chapter management and physical pages are active for one gallery,
+ * reading its mark from the live store.
+ *
+ * @param galleryId - Gallery id to check
+ * @returns true when the gallery is marked and chapter management is on
+ */
+export const chapterManagementActiveFor = (galleryId: string): boolean =>
+  chapterManagementActive(markedInStore(galleryId) === true);
 
 /**
  * Where this plugin keeps a gallery's chapters.

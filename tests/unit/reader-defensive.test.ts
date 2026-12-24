@@ -187,7 +187,7 @@ describe("requests for an image's gallery", () => {
 describe("a deactivated reader", () => {
   it("does not reclaim the lightbox on resize when takeover is off", async () => {
     const world = await startReader({ galleryId: "86", ids: IDS, at: 1 });
-    settings.readerTakeover = false;
+    settings.readerTakeover = "off";
     deactivate();
     measureAgain();
     await settle(25);
@@ -196,7 +196,7 @@ describe("a deactivated reader", () => {
       world.box.lightbox.classList.contains("manga-reader-takeover"),
       "the deactivated lightbox stays Stash's"
     ).toBe(false);
-    settings.readerTakeover = true;
+    settings.readerTakeover = "manga";
   });
 });
 

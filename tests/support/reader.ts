@@ -279,12 +279,13 @@ export async function startReader(
   if (isScenePath(route)) {
     document.body.appendChild(buildSceneGalleryPane());
   }
+  const customFields =
+    options.marked === false
+      ? { ...options.customFields }
+      : { "plugin.mangaTools.manga": "true", ...options.customFields };
   answers.readerGallery = {
     id: galleryId,
-    custom_fields: {
-      "plugin.mangaTools.manga": "true",
-      ...options.customFields,
-    },
+    custom_fields: customFields,
     pages: ids.map((id): FakeReaderPage => ({ id })),
   };
   answers.readerFilteredGallery = null;
@@ -308,15 +309,7 @@ export async function startReader(
   if (options.marked !== false) {
     // The reader draws for a gallery the server says is manga; that answer is the
     // store, so it has to be in place before the lightbox is looked at.
-    await storeOf([
-      {
-        id: galleryId,
-        custom_fields: {
-          "plugin.mangaTools.manga": "true",
-          ...options.customFields,
-        },
-      },
-    ]);
+    await storeOf([{ id: galleryId, custom_fields: customFields }]);
   }
   if (options.physical) {
     answers.physicalGallery = {

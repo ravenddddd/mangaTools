@@ -141,6 +141,7 @@ async function openTab(
     physical?: { fileId: string; imageId: string }[];
     stashRow?: boolean;
     paneActive?: boolean;
+    marked?: boolean;
   } = {}
 ): Promise<HTMLElement> {
   if (options.toast) {
@@ -154,6 +155,7 @@ async function openTab(
     mode: "double",
     customFields: options.customFields,
     physical: options.physical,
+    marked: options.marked,
   });
   if (options.stashChapters && answers.readerGallery) {
     answers.readerGallery.chapters = options.stashChapters;
@@ -172,7 +174,7 @@ async function openTab(
 
 beforeEach(() => {
   resetClient();
-  settings.readerTakeover = true;
+  settings.readerTakeover = "manga";
   settings.manageChapters = true;
 });
 
@@ -509,8 +511,8 @@ describe("the Chapters tab", () => {
     expect(document.querySelector('input[name="title"]')).toBeTruthy();
   });
 
-  it("follows the lightbox takeover switch", async () => {
-    settings.readerTakeover = false;
+  it("follows the lightbox takeover setting", async () => {
+    settings.readerTakeover = "off";
     const wrapper = await openTab({
       customFields: { "plugin.mangaTools.chapters": CHAPTERS },
     });
@@ -521,15 +523,27 @@ describe("the Chapters tab", () => {
     ).toBe(false);
     expect(wrapper.querySelector(".manga-reader-chapters-root")).toBeNull();
 
-    settings.readerTakeover = true;
+    settings.readerTakeover = "manga";
     syncChaptersTab();
     await settle();
     expect(create.hasAttribute("data-manga-reader-taken")).toBe(true);
     expect(rowTexts(wrapper).length).toBe(2);
 
-    settings.readerTakeover = false;
+    settings.readerTakeover = "off";
     syncChaptersTab();
     await settle();
+    expect(create.hasAttribute("data-manga-reader-taken")).toBe(false);
+    expect(wrapper.querySelector(".manga-reader-chapters-root")).toBeNull();
+  });
+
+  it("leaves an unmarked gallery's Chapters tab to Stash in the all-galleries scope", async () => {
+    settings.readerTakeover = "all";
+    await storeOf([]);
+    const wrapper = await openTab({
+      customFields: { "plugin.mangaTools.chapters": CHAPTERS },
+      marked: false,
+    });
+    const create = wrapper.querySelector("button.btn") as HTMLElement;
     expect(create.hasAttribute("data-manga-reader-taken")).toBe(false);
     expect(wrapper.querySelector(".manga-reader-chapters-root")).toBeNull();
   });

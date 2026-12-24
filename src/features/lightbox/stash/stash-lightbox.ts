@@ -20,7 +20,7 @@ import {
   galleryScopeOf,
   type GalleryFileScope,
 } from "@/core/gallery-files";
-import { chapterManagementActive } from "@/core/fields";
+import { chapterManagementActiveFor } from "@/core/fields";
 import { lazyGqlDoc } from "@/core/client";
 import { isScenePath } from "@/core/location";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
@@ -109,9 +109,9 @@ export function sceneGalleryViewer(target?: Element | null): boolean {
  * the server's answer is used. Gallery pages and cards answer without it, and an
  * ordinary image list such as `/images` is not looked up at all.
  *
- * Returns every gallery id; the reader picks the marked one against the current
- * store when it reads this, so a store that answers later needs no new query. Null
- * when Stash cannot answer.
+ * Returns every gallery id; the reader picks against the current store and scope
+ * when it reads this, so a store that answers later needs no new query. Null when
+ * Stash cannot answer.
  */
 export const IMAGE_GALLERIES_QUERY_TEXT = [
   "query MangaReaderImageGalleries($id: ID) {",
@@ -971,7 +971,11 @@ export async function fetchGallery(
   // occurrence only has a position in path order — the order Stash's own chapter
   // numbers count in. Any other sort, a filtered list, or an inactive chapter
   // management keeps the deduped projection.
-  if (chapterManagementActive() && canonical && isPathAscending(order)) {
+  if (
+    chapterManagementActiveFor(galleryId) &&
+    canonical &&
+    isPathAscending(order)
+  ) {
     const physical = await fetchPhysicalGallery(galleryId);
     if (physical) return physical;
   }

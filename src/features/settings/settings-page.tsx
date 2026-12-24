@@ -32,6 +32,7 @@ import { fieldLabel } from "@/features/filters/filter-labels";
 import { ShopsSetting } from "@/features/shops/shop-editor";
 import { IconsSetting } from "@/features/icons/icon-settings";
 import {
+  parseReaderTakeover,
   parseSettingEnum,
   settings,
   settingValues,
@@ -58,7 +59,7 @@ const LOCALE_CHOICES = LOCALES.map((code) => ({
 }));
 
 function enumOptions(
-  key: "groupOrder" | "hideFileGalleryTabs",
+  key: "groupOrder" | "hideFileGalleryTabs" | "readerTakeover",
   labelPrefix: string
 ): { value: string; label: string }[] {
   return settingValues(key).map((value) => ({
@@ -157,7 +158,7 @@ export function MangaToolsSettings() {
           value={settings.hideFileGalleryTabs}
           options={enumOptions(
             "hideFileGalleryTabs",
-            "mangaTools.settings.interface.hideFileGalleryTabs"
+            "mangaTools.settings.common.options"
           )}
           onChange={(next: string) =>
             persist({
@@ -325,7 +326,7 @@ export function MangaToolsSettings() {
       </SettingSection>
 
       <SettingSection heading={t("mangaTools.settings.section.reader")}>
-        <SettingSwitch
+        <SelectSetting
           id="mangaTools-readerTakeover"
           heading={t("mangaTools.settings.reader.readerTakeover")}
           subHeading={
@@ -336,8 +337,15 @@ export function MangaToolsSettings() {
               </SettingNote>
             </>
           }
-          checked={settings.readerTakeover}
-          onChange={writeFlag("readerTakeover")}
+          value={settings.readerTakeover}
+          options={enumOptions(
+            "readerTakeover",
+            "mangaTools.settings.common.options"
+          )}
+          onChange={(next: string) =>
+            persist({ readerTakeover: parseReaderTakeover(next) })
+          }
+          active={settings.readerTakeover !== "off"}
         >
           <SettingSwitch
             id="mangaTools-manageChapters"
@@ -372,7 +380,7 @@ export function MangaToolsSettings() {
               onChange={() => undefined}
             />
           </SettingSwitch>
-        </SettingSwitch>
+        </SelectSetting>
       </SettingSection>
 
       {/* Maintenance is last and only queues a task. */}

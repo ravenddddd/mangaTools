@@ -45,7 +45,7 @@ beforeEach(() => {
   settings.openDetailsBlock = true;
   settings.openEditBlock = true;
   settings.hideFileGalleryTabs = "all";
-  settings.readerTakeover = true;
+  settings.readerTakeover = "manga";
   settings.manageChapters = true;
   // What the page may assume once Stash has answered.
   settings.settingsLoaded = true;
@@ -88,7 +88,7 @@ describe("the settings page", () => {
   });
 
   it("draws each setting note as a muted line of the sub-heading", () => {
-    settings.readerTakeover = true;
+    settings.readerTakeover = "manga";
     const container = page();
     clickCaret(container, "mangaTools-readerTakeover");
     clickCaret(container, "mangaTools-manageChapters");
@@ -245,7 +245,7 @@ describe("the settings page", () => {
   });
 
   it("shows physical pages as on and disabled under the chapter takeover switch", () => {
-    settings.readerTakeover = true;
+    settings.readerTakeover = "manga";
     const container = page();
     clickCaret(container, "mangaTools-readerTakeover");
     expect(
@@ -276,22 +276,46 @@ describe("the settings page", () => {
   });
 
   it("hides chapter takeover without clearing it when lightbox takeover is off", async () => {
-    settings.readerTakeover = false;
+    settings.readerTakeover = "off";
     const container = page();
     expect(container.querySelector("#mangaTools-manageChapters")).toBeNull();
 
-    fireEvent.click(
-      container.querySelector("#mangaTools-readerTakeover") as HTMLInputElement
+    fireEvent.change(
+      container.querySelector(
+        "#mangaTools-readerTakeover"
+      ) as HTMLSelectElement,
+      { target: { value: "manga" } }
     );
     await settle();
 
-    expect(settings.readerTakeover).toBe(true);
+    expect(settings.readerTakeover).toBe("manga");
     expect(settings.manageChapters, "the stored preference is kept").toBe(true);
     const input = container.querySelector(
       "#mangaTools-manageChapters"
     ) as HTMLInputElement;
     expect(input).toBeTruthy();
     expect(input.checked).toBe(true);
+  });
+
+  it("writes the reader takeover scope", async () => {
+    const container = page();
+    const input = container.querySelector(
+      "#mangaTools-readerTakeover"
+    ) as HTMLSelectElement;
+    expect(input.value).toBe("manga");
+    expect([...input.options].map((option) => option.text)).toStrictEqual([
+      "Off",
+      "Manga galleries only",
+      "All galleries",
+    ]);
+
+    fireEvent.change(input, { target: { value: "all" } });
+    await settle();
+
+    expect(settings.readerTakeover).toBe("all");
+    const payload = (write()?.variables as { input?: Record<string, unknown> })
+      ?.input;
+    expect(payload?.readerTakeover).toBe("all");
   });
 
   it("writes the file-gallery tab mode", async () => {
@@ -417,20 +441,22 @@ describe("the settings page", () => {
   });
 
   it("merges the patch into the stored map, keeping keys it did not touch", async () => {
-    settings.readerTakeover = true;
+    settings.readerTakeover = "manga";
     answers.pluginConfig = {
       mangaTools: { fields: false, unknownKey: "kept" },
     };
     const input = page().querySelector(
       "#mangaTools-readerTakeover"
-    ) as HTMLInputElement | null;
-    expect(input, "the takeover switch is on the page").toBeTruthy();
+    ) as HTMLSelectElement | null;
+    expect(input, "the takeover select is on the page").toBeTruthy();
 
-    fireEvent.click(input as HTMLInputElement);
+    fireEvent.change(input as HTMLSelectElement, {
+      target: { value: "off" },
+    });
     await settle();
 
-    expect(settings.readerTakeover, "the live value follows the switch").toBe(
-      false
+    expect(settings.readerTakeover, "the live value follows the select").toBe(
+      "off"
     );
 
     const recorded = write();
@@ -448,7 +474,7 @@ describe("the settings page", () => {
     expect(payload.input).toStrictEqual({
       fields: false,
       unknownKey: "kept",
-      readerTakeover: false,
+      readerTakeover: "off",
     });
   });
 
@@ -468,7 +494,7 @@ describe("the settings page", () => {
     ).toBeNull();
 
     await act(async () => {
-      void saveSettings({ readerTakeover: false });
+      void saveSettings({ readerTakeover: "off" });
       await settle();
     });
     spy.mockRestore();

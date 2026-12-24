@@ -25,7 +25,13 @@ describe("the settings registry", () => {
   });
 
   it("reads booleans and enums from the registry defaults", () => {
-    expect(settingBool(null, "readerTakeover")).toBe(true);
+    expect(settingEnum(null, "readerTakeover")).toBe("manga");
+    expect(settingEnum({ readerTakeover: "all" }, "readerTakeover")).toBe(
+      "all"
+    );
+    expect(settingEnum({ readerTakeover: "sideways" }, "readerTakeover")).toBe(
+      "manga"
+    );
     expect(settingBool({ showFlags: "off" }, "showFlags")).toBe(false);
     expect(settingEnum(null, "groupOrder")).toBe("name");
     expect(settingEnum({ groupOrder: "sideways" }, "groupOrder")).toBe("name");

@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import { chapterManagementActive } from "@/core/fields";
+import { chapterManagementActiveFor } from "@/core/fields";
 import { currentGalleryImagesId } from "@/core/location";
 import { rememberRecent, touchRecent } from "@/utils/lru";
 import { fetchGalleryFileCount } from "@/core/gallery-files";
@@ -77,6 +77,39 @@ function markedGalleryOf(galleryIds: string[]): string | null {
 }
 
 /**
+ * The gallery to read for an image on a scene page.
+ *
+ * A marked gallery wins whenever there is one. When none is marked, the
+ * all-galleries scope can only choose an unambiguous single gallery; an image
+ * shared by several galleries is left to Stash rather than guessing.
+ *
+ * @param galleryIds - The galleries containing the image
+ * @returns The gallery id to read, or null when none is eligible
+ */
+function imageGalleryOf(galleryIds: string[]): string | null {
+  const marked = markedGalleryOf(galleryIds);
+  if (marked) return marked;
+  if (pluginSettings.readerTakeover !== "all") return null;
+  return galleryIds.length === 1 ? galleryIds[0] : null;
+}
+
+/**
+ * How the current scope treats one gallery: read it, wait for the store's mark,
+ * or leave it to Stash.
+ *
+ * @param id - The gallery id
+ * @returns The takeover decision for the gallery
+ */
+function takeoverDecision(id: string): "read" | "wait" | "leave" {
+  const scope = pluginSettings.readerTakeover;
+  if (scope === "off") return "leave";
+  if (scope === "all") return "read";
+  const marked = markedInStore(id);
+  if (marked === true) return "read";
+  return marked === false ? "leave" : "wait";
+}
+
+/**
  * Identifies the gallery for an open lightbox.
  *
  * @param lightbox - The open lightbox element
@@ -117,11 +150,11 @@ export function galleryOf(lightbox: Element): string | null {
   const image = carouselImage(lightbox);
   if (!image) return null;
 
-  // The server's gallery list is cached; the marked one is chosen against the
-  // current store, so a store that answers later settles it without a new query.
+  // The server's gallery list is cached; the gallery is chosen against the
+  // current store and scope, so a store that answers later needs no new query.
   if (reader.galleriesOfImage.has(image.id)) {
     touchRecent(reader.galleriesOfImage, image.id);
-    const galleryId = markedGalleryOf(
+    const galleryId = imageGalleryOf(
       reader.galleriesOfImage.get(image.id) || []
     );
     if (!galleryId) return null;
@@ -178,30 +211,20 @@ export function step(silent = false): void {
     reader.opening = true;
   }
 
+  // Off leaves every lightbox to Stash before asking which gallery it holds.
+  if (pluginSettings.readerTakeover === "off") {
+    leaveUnmarked(lightbox);
+    return;
+  }
+
   if (reader.abandoned) return;
 
   const wantedId = galleryOf(lightbox);
   if (!wantedId) return;
 
-  // **Manga first, and nothing of this plugin's anywhere else.** The mark is what
-  // says a gallery is this plugin's business, and the store knows it without asking —
-  // see markedInStore. An unmarked gallery gets no switch in its lightbox, no
-  // chapters in its tab, and nothing drawn over it; a gallery the store has not
-  // answered for yet gets nothing either, and is looked at again when it does.
-  const marked = markedInStore(wantedId);
-  if (marked !== true) {
-    if (marked === false) leaveUnmarked(lightbox);
-    return;
-  }
-
-  // The switch that turns this half off, and it is asked here — before anything at
-  // all is done *to* the lightbox, not only before something is drawn in it. Off is
-  // Stash's own lightbox, and Stash's own is not a lightbox this plugin claims, asks
-  // the server about, or hands chapters to. `claim` is why it cannot wait for
-  // `wanted` below: claiming happens the moment the lightbox is known to be one of
-  // this gallery's, and a lightbox claimed and then abandoned is one whose own chrome
-  // is hidden with nothing of ours in its place.
-  if (!pluginSettings.readerTakeover) {
+  const decision = takeoverDecision(wantedId);
+  if (decision === "wait") return;
+  if (decision === "leave") {
     leaveUnmarked(lightbox);
     return;
   }
@@ -276,31 +299,26 @@ export function unclaim(lightbox: Element): void {
 }
 
 /**
- * Whether the reader should be drawing: the takeover setting is on and the
- * lightbox's gallery is marked as manga.
+ * Whether the reader should be drawing: the takeover scope is on and either
+ * applies to every gallery or to a gallery marked as manga.
  *
  * @returns True when the reader should take over the open lightbox
  */
 export function wanted(): boolean {
-  // The one switch that turns *this half* off, asked wherever this half is about to do
-  // something: reading a gallery is the whole of what it does, and off means Stash's own
-  // lightbox, drawn by Stash, with nothing of this half's added to it — while the mark,
-  // the fields, the panels and the badges all stay exactly as they were.
-  if (!pluginSettings.readerTakeover) return false;
+  if (pluginSettings.readerTakeover === "off") return false;
 
   const id = reader.root ? galleryOf(reader.root) : null;
-  return reader.root !== null && id !== null && markedInStore(id) === true;
+  return reader.root !== null && id !== null && takeoverDecision(id) === "read";
 }
 
 /**
- * Clears the takeover from a lightbox when its gallery is not marked as manga or
- * the takeover setting is off.
+ * Clears the takeover from a lightbox the current scope does not read.
  *
  * A lightbox that is not the reader's current one is only unclaimed, because
  * deactivating acts on the current reader. The current one is deactivated if
  * claimed or drawing, which hands it back to Stash.
  *
- * @param lightbox - The lightbox whose gallery is not marked or whose takeover is off
+ * @param lightbox - The lightbox left to Stash
  */
 export function leaveUnmarked(lightbox: Element): void {
   if (reader.root !== lightbox) {
@@ -565,7 +583,7 @@ export function loadGallery(id: string): void {
     (!forLightbox ||
       (!already.filterKey &&
         already.canonical === canonical &&
-        already.physicalMode === chapterManagementActive() &&
+        already.physicalMode === chapterManagementActiveFor(id) &&
         already.requestedOrder.sort === order.sort &&
         already.requestedOrder.direction === order.direction &&
         orderAgrees(already, forLightbox)))
@@ -625,7 +643,7 @@ export function galleryFrom(
     order,
     requestedOrder,
     canonical: answer.canonical,
-    physicalMode: filterKey ? false : chapterManagementActive(),
+    physicalMode: filterKey ? false : chapterManagementActiveFor(id),
     ...(filterKey ? { filterKey } : {}),
     pairedWith: pairingKey(),
     screens: laidOut(answer.pages),

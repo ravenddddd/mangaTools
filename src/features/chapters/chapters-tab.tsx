@@ -32,10 +32,9 @@ import { type ChaptersInHand, editorsOpen, useChaptersTab } from "./tab/store";
 import { bridged } from "@/features/lightbox/stash/bridge";
 import { chaptersOf } from "./chapters-source";
 import { watchChapters } from "./chapters-write";
-import { chapterManagementActive } from "@/core/fields";
+import { chapterManagementActiveFor } from "@/core/fields";
 import { changesGalleryImages } from "@/core/client";
 import { watchImageLists } from "@/core/store";
-import { markedInStore } from "@/core/store/store-bridge";
 import {
   fetchGallery,
   galleryIdFromPath,
@@ -156,17 +155,10 @@ function cleanupBulk(): void {
  */
 export function syncChaptersTab(): void {
   const id = galleryIdFromPath(window.location.pathname);
-  // Either reader takeover or chapter management off puts Stash's own tab back:
-  // whatever this half drew there is forgotten, the same errand as leaving a page
-  // with no gallery on it.
-  if (!id || !chapterManagementActive()) {
-    forgetChaptersTab();
-    return;
-  }
-
-  // Manga only, and told by the store rather than by a query: a tab on any other
-  // gallery is Stash's, untouched and unasked about.
-  if (markedInStore(id) !== true) {
+  // Reader takeover off, chapter management off, or an unmarked gallery puts
+  // Stash's own tab back: whatever this half drew there is forgotten, the same
+  // errand as leaving a page with no gallery on it.
+  if (!id || !chapterManagementActiveFor(id)) {
     forgetChaptersTab();
     return;
   }
