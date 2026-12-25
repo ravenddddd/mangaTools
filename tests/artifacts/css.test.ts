@@ -197,6 +197,10 @@ const READER_RULES: [RegExp, string][] = [
     "the header's right group stops reserving a desktop's margin",
   ],
   [
+    /@media \(pointer: coarse\)\s*\{[\s\S]*\.Lightbox-header-left-spacer,\s*\.manga-reader-chrome\s+\.Lightbox-header-right\s*\{[^}]*flex:\s*0 0 auto/,
+    "both header side groups shrink to their controls so the title centres in the gap between them",
+  ],
+  [
     /@media \(pointer: coarse\)\s*\{[\s\S]*\.manga-reader-chapter\s*\{[^}]*text-overflow:\s*ellipsis/,
     "…and the chapter's name is one line with an ellipsis",
   ],

@@ -195,15 +195,16 @@
      halves; its own stylesheet gives the right-hand group a 100px left margin, which
      is a desktop's spacing and, with a 44px close button beside it, left the name a
      few characters wide. A long Japanese title wrapped to four lines and shoved the
-     counter down beside it. The margin goes, the left spacer stops taking half the
-     row, and the name is one line with an ellipsis — the full name is in the chapter
-     menu, one tap away. */
+     counter down beside it. The margin goes, both side groups shrink to their
+     controls so the indicator takes the whole gap between them, and the name is one
+     line with an ellipsis — the full name is in the chapter menu, one tap away. */
 
   .manga-reader-chrome .Lightbox-header-options {
     margin-left: 0;
   }
 
-  .manga-reader-chrome .Lightbox-header-left-spacer {
+  .manga-reader-chrome .Lightbox-header-left-spacer,
+  .manga-reader-chrome .Lightbox-header-right {
     flex: 0 0 auto;
   }
 
