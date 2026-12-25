@@ -10,7 +10,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { drawn, layOut, pointer, settle, startReader } from "../support/reader";
+import {
+  drawn,
+  keysAfter,
+  layOut,
+  pointer,
+  settle,
+  startReader,
+} from "../support/reader";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
@@ -274,6 +281,57 @@ describe("dragging the bar", () => {
     document.dispatchEvent(pointer("pointerup", { id: 1, x: 200, y: 0 }));
     await settle();
     expect(drawn()).toStrictEqual(["/image/402/image"]);
+  });
+
+  it("does not close the lightbox when a column drag ends over blank space", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "scroll",
+    });
+    await settle();
+
+    const display = world.container?.parentElement as HTMLElement;
+    const track = world.box.lightbox.querySelector(
+      ".manga-reader-progress-track"
+    ) as HTMLElement;
+    layOut(track, { left: 0, top: 0, width: 16, height: 800 });
+
+    track.dispatchEvent(mouse("mousedown", 0, 400));
+    document.dispatchEvent(mouse("mousemove", 0, 450));
+    document.dispatchEvent(mouse("mouseup", 0, 450));
+
+    const keys = await keysAfter(() =>
+      display.dispatchEvent(
+        new MouseEvent("click", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 0,
+          clientY: 450,
+        })
+      )
+    );
+    expect(
+      keys,
+      "the click that follows the drag is not a blank click"
+    ).toStrictEqual([]);
+
+    await settle();
+    const normal = await keysAfter(() =>
+      display.dispatchEvent(
+        new MouseEvent("click", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 0,
+          clientY: 450,
+        })
+      )
+    );
+    expect(
+      normal,
+      "a later click on the blank space still closes it"
+    ).toStrictEqual(["Escape"]);
   });
 
   it("keeps a no-linger bar up while dragged off the track", async () => {

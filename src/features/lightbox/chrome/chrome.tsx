@@ -12,13 +12,12 @@ import { Tip } from "@/ui/tip";
 import type { ReactRoot } from "@/ui/react";
 import { inFullscreen } from "@/features/lightbox/stash/stash-lightbox";
 import { chapterName, chapterNameIn } from "./chapter-name";
+import { CLASS_CHROME, setChromeMenuOpen } from "./reveal";
 import { SettingsPanel } from "./settings-panel";
 import type { ChromeState } from "./types";
 
 const MENU_MARGIN = 8;
 const MENU_MIN_HEIGHT = 180;
-/** Class on the plugin's reader chrome host. */
-export const CLASS_CHROME = "manga-reader-chrome";
 
 type Menu = "chapters" | "settings";
 
@@ -153,6 +152,15 @@ function ChromeRoot(props: {
   host: HTMLElement;
 }) {
   const [open, setOpen] = React.useState<Menu | null>(null);
+
+  React.useEffect(() => {
+    setChromeMenuOpen(props.lightbox, open !== null);
+  }, [open, props.lightbox]);
+
+  React.useEffect(
+    () => () => setChromeMenuOpen(props.lightbox, false),
+    [props.lightbox]
+  );
 
   React.useEffect(() => {
     if (!open) return;

@@ -102,6 +102,52 @@ export type MangaReaderDirection = "rtl" | "ltr";
 /** How a screen arrives when it replaces the one before it. */
 export type MangaReaderAnimation = "none" | "fade" | "slide" | "flip";
 
+/** How the reader's header behaves while a gallery is open. */
+export type MangaReaderHeaderMode = "always" | "reserve" | "overlay";
+
+/** How Stash's footer behaves while a gallery is open. */
+export type MangaReaderFooterMode = MangaReaderHeaderMode | "hidden";
+
+/** The header choices, in the order the panel offers them */
+export const HEADER_MODES: MangaReaderHeaderMode[] = [
+  "always",
+  "reserve",
+  "overlay",
+];
+
+/** The footer choices, in the order the panel offers them */
+export const FOOTER_MODES: MangaReaderFooterMode[] = [
+  ...HEADER_MODES,
+  "hidden",
+];
+
+function isOneOf<T extends string>(
+  values: readonly T[],
+  value: unknown
+): value is T {
+  return values.includes(value as T);
+}
+
+/**
+ * Whether a value is a header mode
+ *
+ * @param value - Value to check
+ * @returns Whether the value is a header mode.
+ */
+export function isHeaderMode(value: unknown): value is MangaReaderHeaderMode {
+  return isOneOf(HEADER_MODES, value);
+}
+
+/**
+ * Whether a value is a footer mode
+ *
+ * @param value - Value to check
+ * @returns Whether the value is a footer mode.
+ */
+export function isFooterMode(value: unknown): value is MangaReaderFooterMode {
+  return isOneOf(FOOTER_MODES, value);
+}
+
 /** The duration of each animation, in milliseconds. */
 export interface MangaAnimationDuration {
   /** Duration of the fade animation, in milliseconds */
@@ -127,7 +173,7 @@ export const ANIMATIONS: MangaReaderAnimation[] = [
  * @returns Whether the value is an arrival animation.
  */
 export function isAnimation(value: unknown): value is MangaReaderAnimation {
-  return ANIMATIONS.includes(value as MangaReaderAnimation);
+  return isOneOf(ANIMATIONS, value);
 }
 
 /**
@@ -178,6 +224,15 @@ export interface MangaReaderProfile {
    * below.
    */
   progressIdleMs: number;
+  /**
+   * How the reader's header behaves: always shown, shown on hover with its space
+   * kept, or shown on hover floating over the pages.
+   */
+  headerMode: MangaReaderHeaderMode;
+  /**
+   * How Stash's footer behaves: the three header choices, plus hidden completely.
+   */
+  footerMode: MangaReaderFooterMode;
   /**
    * What each of the wheel's chords does — for the way of reading in hand, out of
    * `profiles[readingMode]`. See MangaReaderWheelBindings and wheel.ts.
@@ -323,7 +378,7 @@ function settingsObject(raw: string): Record<string, unknown> {
  * @returns Whether the value is a reading mode.
  */
 export function isReadingMode(value: unknown): value is MangaReaderReadingMode {
-  return READING_MODES.includes(value as MangaReaderReadingMode);
+  return isOneOf(READING_MODES, value);
 }
 
 /** Which of the three ways the pages are laid out, out of stored JSON */
@@ -418,6 +473,12 @@ function readProfile(
     showProgress: flag("showProgress"),
     showChapterMarks: flag("showChapterMarks"),
     progressIdleMs: idleMs(),
+    headerMode: isHeaderMode(at.headerMode)
+      ? at.headerMode
+      : fallback.headerMode,
+    footerMode: isFooterMode(at.footerMode)
+      ? at.footerMode
+      : fallback.footerMode,
     wheel: wheel(),
   };
 

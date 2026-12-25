@@ -43,6 +43,11 @@ import {
   sceneGalleryViewer,
 } from "./stash/stash-lightbox";
 import { CLASS_PAGE, CLASS_SCROLL_PAGE } from "./stage";
+import {
+  clearProgressDragClick,
+  consumeProgressDragClick,
+} from "./chrome/progress";
+import { tapChrome } from "./chrome/reveal";
 import { CLASS_TAKEOVER } from "./reader";
 import { askAboutImage, current, wanted } from "./reader-gallery";
 import {
@@ -457,6 +462,8 @@ function pageHitAt(event: MouseEvent): PageHit | null {
  * @param event - The click on the pages or the space around them
  */
 export function onSpreadClick(event: Event): void {
+  if (consumeProgressDragClick(event)) return;
+
   const lightbox = reader.root;
   if (!lightbox || !reader.container || !onPictureArea(event)) return;
 
@@ -650,6 +657,7 @@ function turnWithWheel(lightbox: Element): void {
  * @param event - The mousedown event that starts a press
  */
 export function onSpreadPress(event: Event): void {
+  clearProgressDragClick();
   const press = event as MouseEvent;
   if (!reader.root || !reader.container || !onPictureArea(event)) return;
   if (press.button !== 0) return;
@@ -844,6 +852,7 @@ export function zoomColumnTo(next: number): void {
 export function onTouchDown(event: Event): void {
   const down = event as PointerEvent;
   if (down.pointerType === "mouse") return;
+  clearProgressDragClick();
   if (!wanted() || !reader.root || !reader.container) return;
   if (!onPictureArea(event)) return;
 
@@ -1017,6 +1026,11 @@ export function onTouchUp(event: Event): void {
   const gesture = touchGesture(dx, dy, up.timeStamp - start.at);
 
   if (gesture === "tap") {
+    if (tapChrome(lightbox, up.clientX, up.clientY)) {
+      reader.lastTap = null;
+      return;
+    }
+
     const tap = { x: up.clientX, y: up.clientY, at: up.timeStamp };
     if (isDoubleTap(reader.lastTap, tap)) {
       reader.lastTap = null;

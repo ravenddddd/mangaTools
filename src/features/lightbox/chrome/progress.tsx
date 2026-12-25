@@ -520,6 +520,7 @@ export function ensureProgress(
   // React owns the lightbox's children and can take this row away with them; the
   // observer puts it back, the same way the pages' container is put back.
   place(parent);
+  if (owner !== lightbox) dragClickAt = null;
   owner = lightbox;
   update(state);
 
@@ -549,6 +550,7 @@ export function removeProgress(lightbox: Element): void {
   // and draw a screen for a container that no longer exists, over and over.
   detachMouseDrag();
   detachPointerDrag();
+  dragClickAt = null;
 
   stopTimers();
 
@@ -1104,6 +1106,7 @@ function pressAt(event: React.MouseEvent<HTMLDivElement>): void {
 
   event.preventDefault();
   event.stopPropagation();
+  dragClickAt = null;
 
   // A press on the line is on it, whether or not a move was seen first: a hand that lands
   // and drags has not been anywhere else, and the setting with no lingering in it would
@@ -1175,7 +1178,7 @@ function onPointerRelease(event: Event): void {
   activePointer = null;
   detachPointerDrag();
   onTrack = false;
-  finishDrag(up.type !== "pointercancel");
+  finishDrag(up.type !== "pointercancel", up.timeStamp);
 }
 
 function onMove(event: Event): void {
@@ -1197,9 +1200,9 @@ function detachMouseDrag(): void {
   document.removeEventListener("mouseup", onRelease);
 }
 
-function onRelease(): void {
+function onRelease(event: Event): void {
   detachMouseDrag();
-  finishDrag(true);
+  finishDrag(true, event.timeStamp);
 }
 
 /**
@@ -1242,14 +1245,45 @@ function scrubTo(fraction: number): void {
   }
 }
 
+/** How long after a column drag's release its manufactured click may arrive */
+const PROGRESS_DRAG_CLICK_GRACE_MS = 500;
+/** Release time of a column drag, while the click that may follow belongs to it */
+let dragClickAt: number | null = null;
+
+/**
+ * Whether this click is the one a drag on the column's bar manufactures after its
+ * release.
+ *
+ * The column's bar lives inside the display, so a drag that starts on the bar and
+ * ends over blank space produces a click whose target is the display (the common
+ * ancestor of the two ends), which the reader would take for a click on the
+ * letterbox and close the lightbox. The drag has already done its work, so the
+ * click is consumed once.
+ *
+ * @param event - The click being checked
+ * @returns Whether the click belonged to a just-released bar drag
+ */
+export function consumeProgressDragClick(event: Event): boolean {
+  if (dragClickAt === null) return false;
+  const age = event.timeStamp - dragClickAt;
+  dragClickAt = null;
+  return age >= 0 && age < PROGRESS_DRAG_CLICK_GRACE_MS;
+}
+
+/** Forgets a pending column-drag click, for a new press on the pages */
+export function clearProgressDragClick(): void {
+  dragClickAt = null;
+}
+
 /** Letting go: the handle settles on the page the reader chose, and stays there */
-function finishDrag(seek: boolean): void {
+function finishDrag(seek: boolean, releasedAt: number): void {
   cancelPending();
 
   const column = latest?.column;
   lastJump = Date.now();
   pressed = false;
   pointer = null;
+  if (seek && column) dragClickAt = releasedAt;
   if (column) {
     column.settle();
   } else if (seek && lastSent !== target && target !== latest?.at) {

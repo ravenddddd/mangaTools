@@ -13,8 +13,7 @@ import {
   ANIMATION_MIN_MS,
   ANIMATION_STEP_MS,
   ANIMATIONS,
-  isDirection,
-  isWheelAction,
+  HEADER_MODES,
   PROGRESS_IDLE_MAX_MS,
   PROGRESS_NEVER,
   readerDuration,
@@ -123,6 +122,28 @@ const WHEEL_WORDS = {
   scroll: "mangaTools.reader.options.wheel.scroll",
 } as const;
 
+const CHROME_MODE_WORDS = {
+  always: "mangaTools.reader.options.chrome.always",
+  reserve: "mangaTools.reader.options.chrome.reserve",
+  overlay: "mangaTools.reader.options.chrome.overlay",
+  hidden: "mangaTools.reader.options.chrome.hidden",
+} as const;
+
+const HEADER_MODE_OPTIONS = HEADER_MODES.map((value) => ({
+  value,
+  textId: CHROME_MODE_WORDS[value],
+}));
+
+const FOOTER_MODE_OPTIONS = [
+  ...HEADER_MODE_OPTIONS,
+  { value: "hidden" as const, textId: CHROME_MODE_WORDS.hidden },
+];
+
+const WHEEL_OPTIONS = WHEEL_ACTIONS.map((action) => ({
+  value: action,
+  textId: WHEEL_WORDS[action],
+}));
+
 const IDLE_STEP_MS = 500;
 const IDLE_TOP_STEP = PROGRESS_IDLE_MAX_MS / IDLE_STEP_MS;
 const IDLE_NEVER_STEP = IDLE_TOP_STEP + 1;
@@ -165,6 +186,43 @@ function SwitchRow(props: {
           checked={props.checked}
           onChange={() => props.onChange(!props.checked)}
         />
+      }
+    />
+  );
+}
+
+function SelectRow<T extends string>(props: {
+  id: string;
+  textId: string;
+  value: T | undefined;
+  options: { value: T; textId: string }[];
+  wide?: boolean;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <Row
+      id={props.id}
+      textId={props.textId}
+      control={
+        <select
+          className={cx(
+            "form-control btn-secondary manga-reader-select",
+            props.wide && "is-wide"
+          )}
+          id={props.id}
+          value={props.value}
+          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+            const value = e.currentTarget.value;
+            const option = props.options.find((item) => item.value === value);
+            if (option) props.onChange(option.value);
+          }}
+        >
+          {props.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {t(option.textId)}
+            </option>
+          ))}
+        </select>
       }
     />
   );
@@ -298,28 +356,12 @@ export function SettingsPanel(props: {
             choose={(readingMode) => handlers.onSetting({ readingMode })}
           />
           {screenMode ? (
-            <Row
+            <SelectRow
               id="manga-reader-direction"
               textId="mangaTools.reader.options.reading.direction"
-              control={
-                <select
-                  className="form-control btn-secondary manga-reader-select"
-                  id="manga-reader-direction"
-                  value={settings.direction}
-                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-                    const value = e.currentTarget.value;
-                    if (isDirection(value)) {
-                      handlers.onSetting({ direction: value });
-                    }
-                  }}
-                >
-                  {DIRECTION_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {t(option.textId)}
-                    </option>
-                  ))}
-                </select>
-              }
+              value={settings.direction}
+              options={DIRECTION_OPTIONS}
+              onChange={(direction) => handlers.onSetting({ direction })}
             />
           ) : null}
           {paired ? (
@@ -426,36 +468,42 @@ export function SettingsPanel(props: {
         <hr className="manga-reader-divider" />
         <div className="manga-reader-group">
           <span className="manga-reader-group-label">
+            {t("mangaTools.reader.options.chrome")}
+          </span>
+          <SelectRow
+            id="manga-reader-header-mode"
+            textId="mangaTools.reader.options.chrome.header"
+            value={settings.headerMode}
+            options={HEADER_MODE_OPTIONS}
+            wide
+            onChange={(headerMode) => handlers.onSetting({ headerMode })}
+          />
+          <SelectRow
+            id="manga-reader-footer-mode"
+            textId="mangaTools.reader.options.chrome.footer"
+            value={settings.footerMode}
+            options={FOOTER_MODE_OPTIONS}
+            wide
+            onChange={(footerMode) => handlers.onSetting({ footerMode })}
+          />
+        </div>
+
+        <hr className="manga-reader-divider" />
+        <div className="manga-reader-group">
+          <span className="manga-reader-group-label">
             {t("mangaTools.reader.options.wheel")}
           </span>
           {WHEEL_CHORDS.map((chord) => (
-            <Row
+            <SelectRow
               key={chord.id}
               id={chord.id}
               textId={chord.textId}
-              control={
-                <select
-                  className="form-control btn-secondary manga-reader-select"
-                  id={chord.id}
-                  value={settings.wheel[chord.gesture]}
-                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-                    const value = e.currentTarget.value;
-                    if (!isWheelAction(value)) return;
-                    handlers.onSetting({
-                      wheel: withWheelAction(
-                        settings.wheel,
-                        chord.gesture,
-                        value
-                      ),
-                    });
-                  }}
-                >
-                  {WHEEL_ACTIONS.map((action) => (
-                    <option key={action} value={action}>
-                      {t(WHEEL_WORDS[action])}
-                    </option>
-                  ))}
-                </select>
+              value={settings.wheel[chord.gesture]}
+              options={WHEEL_OPTIONS}
+              onChange={(action) =>
+                handlers.onSetting({
+                  wheel: withWheelAction(settings.wheel, chord.gesture, action),
+                })
               }
             />
           ))}

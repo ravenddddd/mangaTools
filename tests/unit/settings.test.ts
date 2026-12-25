@@ -155,6 +155,23 @@ describe("settings are parsed defensively", () => {
     expect(at({ direction: "sideways" }).direction).toBe("ltr");
   });
 
+  it("reads the header and footer modes, each on its own", () => {
+    expect(at({}).headerMode).toBe("always");
+    expect(at({}).footerMode).toBe("always");
+    expect(at({ headerMode: "reserve", footerMode: "hidden" }).headerMode).toBe(
+      "reserve"
+    );
+    expect(at({ headerMode: "reserve", footerMode: "hidden" }).footerMode).toBe(
+      "hidden"
+    );
+    expect(
+      at({ headerMode: "hidden" }).headerMode,
+      "the header has no completely-hidden mode"
+    ).toBe("always");
+    expect(at({ headerMode: "sideways" }).headerMode).toBe("always");
+    expect(at({ footerMode: "overlay" }, "scroll").footerMode).toBe("overlay");
+  });
+
   it("checks each wheel chord on its own", () => {
     const wheel = (
       bindings: Record<string, string>,

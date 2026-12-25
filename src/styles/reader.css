@@ -546,6 +546,14 @@
   width: 7.25rem;
 }
 
+/* The header and footer mode names are sentences rather than single words, so
+   their selects take more of the row than the wheel's. */
+
+.manga-reader-chrome .manga-reader-settings .manga-reader-select.is-wide {
+  flex: 0 0 12rem;
+  width: 12rem;
+}
+
 .manga-reader-settings .custom-range {
   margin: 0;
 }
@@ -628,9 +636,13 @@
  * the picture. The row is the height of something to aim at, not the height of paint.
  */
 
+.Lightbox.manga-reader-takeover {
+  --manga-reader-progress-height: 18px;
+}
+
 .manga-reader-progress {
   flex-shrink: 0;
-  height: 18px;
+  height: var(--manga-reader-progress-height, 18px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -829,13 +841,22 @@
   --manga-reader-progress-width: 16px;
 }
 
+/*
+ * The element reaches both edges of the lightbox while the padding keeps the
+ * track itself 18px in from each. That makes the bar's hit box span the full
+ * height, so a pointer near the top or bottom edge still counts as being on the
+ * bar instead of summoning the header or footer over its ends.
+ */
+
 .manga-reader-progress.is-vertical {
   position: absolute;
   right: var(--manga-reader-progress-gap);
-  top: 18px;
-  bottom: 18px;
+  top: 0;
+  bottom: 0;
   width: var(--manga-reader-progress-width);
   height: auto;
+  padding: 18px 0;
+  box-sizing: border-box;
   z-index: 5;
 }
 
@@ -1010,8 +1031,12 @@
     padding-top: env(safe-area-inset-top);
   }
 
+  .Lightbox.manga-reader-takeover {
+    --manga-reader-progress-height: 28px;
+  }
+
   .manga-reader-progress {
-    height: 28px;
+    height: var(--manga-reader-progress-height, 28px);
   }
 
   .manga-reader-progress-track {

@@ -6,9 +6,14 @@
 import { getLocale } from "@/i18n";
 import { chapterAt } from "@/features/chapters/chapters";
 import { watchChapters } from "@/features/chapters/chapters-write";
-import { CLASS_CHROME, ensureChrome, removeChrome } from "./chrome/chrome";
+import { ensureChrome, removeChrome } from "./chrome/chrome";
 import { chapterNameIn } from "./chrome/chapter-name";
 import { syncFooter } from "./chrome/footer";
+import {
+  CLASS_CHROME,
+  applyChromeModes,
+  removeChromeModes,
+} from "./chrome/reveal";
 import {
   CLASS_BAR,
   barReserve,
@@ -267,6 +272,15 @@ export function sync(lightbox: Element, silent = false): void {
   let record = true;
   try {
     ensureChrome(lightbox, chromeState(gallery, lightbox));
+    const chromeModesChanged = applyChromeModes(
+      lightbox,
+      settings.headerMode,
+      settings.footerMode
+    );
+    if (chromeModesChanged) {
+      reader.panBox = null;
+      applyView();
+    }
     lightbox.classList.add(CLASS_TAKEOVER);
 
     // The same position said as a fraction of the book, and the one gesture that
@@ -284,7 +298,8 @@ export function sync(lightbox: Element, silent = false): void {
       } else {
         removeProgress(lightbox);
       }
-      ensureColumn(lightbox, gallery);
+      const builtColumn = ensureColumn(lightbox, gallery);
+      if (chromeModesChanged && !builtColumn) refitColumn(columnZoom());
       return;
     }
 
@@ -591,13 +606,14 @@ export function ensureContainer(lightbox: Element): void {
  *
  * @param lightbox - The lightbox the column belongs to
  * @param gallery - The gallery whose pages the column shows
+ * @returns Whether the column was built and fitted afresh on this pass
  */
 export function ensureColumn(
   lightbox: Element,
   gallery: MangaReaderGallery
-): void {
+): boolean {
   ensureContainer(lightbox);
-  if (!reader.container) return;
+  if (!reader.container) return false;
   reader.opening = false;
   cancelPendingScreen();
 
@@ -648,10 +664,11 @@ export function ensureColumn(
   // the padding boxes happen to say.
   const to = built ? reader.place : reader.scrollTo;
   reader.scrollTo = null;
-  if (to === null || to < 0) return;
-
-  scrollColumnTo(reader.container, to);
-  refreshScrollProgress();
+  if (to !== null && to >= 0) {
+    scrollColumnTo(reader.container, to);
+    refreshScrollProgress();
+  }
+  return built;
 }
 
 /**
@@ -1224,6 +1241,7 @@ export function deactivate(): void {
   // The header goes with the drawing, and the lightbox gets Stash's own back: the
   // class that hides its chrome is the one that carries this plugin's.
   if (reader.root) {
+    removeChromeModes(reader.root);
     removeChrome(reader.root);
     removeProgress(reader.root);
   }

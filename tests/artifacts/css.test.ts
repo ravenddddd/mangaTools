@@ -508,11 +508,91 @@ describe("the reader's rules that must not be written", () => {
     ).toBe(false);
   });
 
-  it("does not hide Stash's footer", () => {
-    // The image's own name and the way back to its gallery are down there.
-    expect(/\.Lightbox-footer\s*[,{][^}]*display:\s*none/.test(styles())).toBe(
-      false
+  it("lets the column bar reach both edges while its track stays inset", () => {
+    const rule =
+      /\.manga-reader-progress\.is-vertical\s*\{([^}]*)\}/.exec(
+        withoutComments(styles())
+      )?.[1] ?? "";
+    expect(rule).toMatch(/top:\s*0/);
+    expect(rule).toMatch(/bottom:\s*0/);
+    expect(
+      rule,
+      "the padding keeps the visible track 18px from each edge"
+    ).toMatch(/padding:\s*18px 0/);
+  });
+
+  it("leaves the progress bar in its own row behind an overlapping footer", () => {
+    const sheet = withoutComments(styles());
+    const rules = [...sheet.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(
+      ([, selector]) =>
+        /manga-reader-footer-(?:overlay|hidden)/.test(selector) &&
+        /\.manga-reader-progress/.test(selector)
     );
+    expect(rules.length).toBe(1);
+    expect(rules[0][2], "only the bottom safe area moves the row").toMatch(
+      /margin-bottom:\s*env\(safe-area-inset-bottom/
+    );
+    expect(
+      rules[0][2],
+      "footer modes neither move nor disable the bar: its row stays reserved, " +
+        "and the overlapping footer paints over it"
+    ).not.toMatch(/position|transform|pointer-events|z-index/);
+  });
+
+  it("keeps an overlapping footer's content above the reserved progress row", () => {
+    const sheet = withoutComments(styles());
+    const rules = [...sheet.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(
+      ([, selector]) =>
+        /manga-reader-footer-overlay\s+\.Lightbox-footer/.test(selector)
+    );
+    const pageModes = rules.filter(
+      ([, selector]) => !selector.includes("manga-reader-position-scrolling")
+    );
+    expect(pageModes.length).toBe(2);
+    for (const [, , body] of pageModes) {
+      expect(body).toMatch(
+        /padding-bottom:\s*calc\(\s*var\(--manga-reader-progress-height/
+      );
+      expect(body).toMatch(/env\(safe-area-inset-bottom/);
+    }
+    const column = rules.filter(([, selector]) =>
+      selector.includes("manga-reader-position-scrolling")
+    );
+    expect(column.length, "the column's bar is on the side, not a row").toBe(2);
+    for (const [, , body] of column) {
+      expect(body).toMatch(/padding-bottom:\s*env\(safe-area-inset-bottom/);
+      expect(body).not.toMatch(/--manga-reader-progress-height/);
+    }
+  });
+
+  it("hides Stash's footer only when the reader asks for it", () => {
+    // The image's own name and the way back to its gallery are down there, so
+    // nothing hides the footer except the explicit completely-hidden mode.
+    const sheet = withoutComments(styles());
+    const hiders = [...sheet.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(
+        ([, selector, body]) =>
+          /display:\s*none/.test(body) &&
+          selector
+            .split(",")
+            .some((part) => /\.Lightbox-footer\s*$/.test(part.trim()))
+      )
+      .map(([, selector]) => selector);
+    expect(hiders.length).toBe(1);
+    expect(hiders[0]).toMatch(/manga-reader-footer-hidden/);
+  });
+
+  it("keeps the reader's header above Stash's chevrons", () => {
+    const header =
+      /\.Lightbox\.manga-reader-takeover \.Lightbox-header\s*\{([^}]*)\}/.exec(
+        withoutComments(styles())
+      )?.[1] ?? "";
+    const z = Number(/z-index:\s*(\d+)/.exec(header)?.[1] ?? 0);
+    expect(
+      z,
+      "the chevrons are 1045: below them, the settings panel loses the click " +
+        "where it overlaps the right arrow"
+    ).toBeGreaterThan(1045);
   });
 
   it("leaves the sleeping bar able to be woken by the pointer", () => {
