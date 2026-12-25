@@ -51,7 +51,7 @@ async function openFromCard(galleryId: string, cardClick: string) {
     total: 4,
     physical: CARD_FILES,
     search: "?sortby=random_26544200&sortdir=desc",
-    cardClick,
+    card: { click: cardClick },
   });
   await settle();
 

@@ -110,6 +110,24 @@ describe("claiming the lightbox", () => {
     );
     expect(document.querySelectorAll(".manga-reader-active").length).toBe(1);
   });
+
+  it.each([
+    ["click", { click: ".GalleryWallCard-img" }],
+    ["keyboard", { key: "Enter" }],
+  ] as const)("claims a lightbox opened from a wall card by %s", async (via, card) => {
+    const world = await startReader({
+      galleryId: "84",
+      ids: IDS,
+      at: 1,
+      card: { ...card, kind: "wall" },
+    });
+
+    expect(
+      world.box.lightbox.classList.contains("manga-reader-active"),
+      `the wall's ${via} names the gallery just as the grid's card does`
+    ).toBe(true);
+    expect(container(), "and the reader draws over the lightbox").toBeTruthy();
+  });
 });
 
 describe("the all-galleries scope on a scene page", () => {

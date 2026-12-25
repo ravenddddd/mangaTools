@@ -61,27 +61,27 @@ function turnSign(forward: boolean): 1 | -1 {
 }
 
 /**
- * Records the gallery a click was inside, for the lightbox that click may open.
- *
- * Only clicks that land inside a card — a gallery card on a scene's, a performer's
- * or a tag's page — are worth anything here. Every other click **clears** it:
- * the record describes the click that may have opened a lightbox, and a later
- * click elsewhere ends that. Keeping the last card's answer through unrelated
- * clicks is how a lightbox opened from a bare image got pinned to it — see
- * galleryOf, which also spends the answer on the lightbox it does open.
+ * The gallery card around an activated element, in either of Stash's card shapes.
  */
 function closestGalleryCard(target: Element): Element | null {
   return typeof target.closest === "function"
-    ? target.closest(".gallery-card")
+    ? target.closest(".gallery-card, .GalleryWallCard")
     : null;
 }
 
 /**
- * Records the gallery card a click opened from.
+ * Records the gallery a click or key press was inside, for the lightbox it may open.
  *
- * @param event - The click event whose target is checked for a gallery card
+ * Only events that land inside a card — a gallery card on a scene's, a performer's
+ * or a tag's page — are worth anything here. Every other event **clears** it: the
+ * record describes the activation that may have opened a lightbox, and a later
+ * click or key press elsewhere ends that. Keeping the last card's answer through
+ * unrelated events is how a lightbox opened from a bare image got pinned to it —
+ * see galleryOf, which also spends the answer on the lightbox it does open.
+ *
+ * @param event - The click or keypress event whose target is checked for a gallery card
  */
-export function noteClickedCard(event: Event): void {
+export function noteCardActivation(event: Event): void {
   const target = event.target as Element | null;
   if (!target || typeof target.closest !== "function") return;
 
@@ -89,7 +89,7 @@ export function noteClickedCard(event: Event): void {
     'a[href^="/galleries/"]'
   );
   const id = galleryIdFromPath(link?.getAttribute("href") || "");
-  reader.clickedCard = id
+  reader.activatedCard = id
     ? { id, preview: target.closest(".preview-button") !== null }
     : null;
 }

@@ -53,15 +53,16 @@ export const reader = {
    */
   pageGalleryId: null as string | null,
   /**
-   * The gallery the last click was inside, and whether it was the card's preview
-   * button, or null. Read from the clicked element's ancestors rather than
-   * URL-matching, since lazy-loaded thumbnails may have swapped `src`. Spent by
-   * `galleryOf`; keeps the takeover synchronous on pages the path cannot answer.
+   * The gallery the last card activation was inside, and whether it was the
+   * card's preview button, or null. Read from the activated element's ancestors
+   * rather than URL-matching, since lazy-loaded thumbnails may have swapped `src`.
+   * Spent by `galleryOf`; keeps the takeover synchronous on pages the path cannot
+   * answer.
    */
-  clickedCard: null as {
+  activatedCard: null as {
     /** The id of the gallery the card links to. */
     id: string;
-    /** Whether the click landed on the card's preview button. */
+    /** Whether the activation landed on the card's preview button. */
     preview: boolean;
   } | null,
   /**

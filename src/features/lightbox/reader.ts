@@ -40,7 +40,7 @@
 import { LOCALE_CHANGED_EVENT } from "@/i18n";
 import { reader } from "./reader-state";
 import { deactivate, measureAgain, type LocationEvent } from "./reader-render";
-import { noteClickedCard, onKeyDown, prefetchImage } from "./reader-input";
+import { noteCardActivation, onKeyDown, prefetchImage } from "./reader-input";
 import { step } from "./reader-gallery";
 import { requirePluginApi } from "@/core/plugin-api";
 import { installBridge } from "./stash/bridge";
@@ -106,9 +106,9 @@ function onLocation(event: unknown): void {
   const moved = reader.seenPath !== null && path !== reader.seenPath;
   reader.seenPath = path;
 
-  // A card click answers about the page it was on. A page the reader has left is
-  // not a page whose card opened the next lightbox.
-  if (moved) reader.clickedCard = null;
+  // A card activation answers about the page it was on. A page the reader has left
+  // is not a page whose card opened the next lightbox.
+  if (moved) reader.activatedCard = null;
 
   if (moved && reader.root) pressEscape();
 }
@@ -156,10 +156,12 @@ export function install(): void {
   const observer = new MutationObserver(schedulePass);
   observer.observe(document.body, { childList: true, subtree: true });
   window.addEventListener("keydown", onKeyDown, true);
-  // In the capture phase: this only records where the click landed, and it must not
-  // be able to change what the page does with the click — a card's cover is a link,
-  // and this listener has no business in front of its navigation.
-  document.addEventListener("click", noteClickedCard, true);
+  // In the capture phase: this only records where the click or key press landed,
+  // and it must not be able to change what the page does with it — a card's cover
+  // is a link, and this listener has no business in front of its navigation.
+  // Keypress is here because a wall card opens its lightbox from `onKeyPress`.
+  document.addEventListener("click", noteCardActivation, true);
+  document.addEventListener("keypress", noteCardActivation, true);
   // Before the click, so the answer to "which gallery is this image in" is usually
   // in hand by the time the lightbox it opens appears. See prefetchImage.
   document.addEventListener("pointerdown", prefetchImage, true);

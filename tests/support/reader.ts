@@ -230,10 +230,17 @@ export interface ReaderOptions {
   /** The address bar's query, which the reader reads the order from */
   search?: string;
   /**
-   * Opens from the gallery list instead of the gallery page: the control inside
-   * the card that was clicked, by selector.
+   * Opens from a gallery card on the list instead of the gallery page: the card
+   * shape and the click or key press that activates it.
    */
-  cardClick?: string;
+  card?: {
+    /** Which of Stash's gallery card shapes to build; defaults to grid */
+    kind?: "grid" | "wall";
+    /** Selector of the control inside the card to click */
+    click?: string;
+    /** Key to press on the card itself instead of clicking a control */
+    key?: string;
+  };
   /** What the counter says, when a section wants one that cannot be parsed */
   counterText?: string;
   /** Whether the store marks the gallery as manga — true unless a section says not */
@@ -287,8 +294,7 @@ export async function startReader(
   // The reader's settings panel changes settings that the app has already read.
   settings.settingsLoaded = true;
   const route =
-    options.path ??
-    (options.cardClick ? "/galleries" : "/galleries/" + galleryId);
+    options.path ?? (options.card ? "/galleries" : "/galleries/" + galleryId);
   window.history.replaceState({}, "", route + (search || ""));
   if (isScenePath(route)) {
     document.body.appendChild(buildSceneGalleryPane());
@@ -350,23 +356,32 @@ export async function startReader(
   // the lightbox is drawn, or the first screen is drawn with the old ones.
   emit();
 
-  if (options.cardClick) {
+  if (options.card) {
+    const wall = options.card.kind === "wall";
     const card = document.createElement("div");
-    card.className = "gallery-card";
-    card.innerHTML =
-      '<a href="/galleries/' +
-      galleryId +
-      '"><div class="preview-button"><button></button></div>' +
-      '<div class="preview-scrubber"></div></a>';
+    card.className = wall ? "GalleryWallCard" : "gallery-card";
+    card.innerHTML = wall
+      ? `<img class="GalleryWallCard-img" /><a href="/galleries/${galleryId}"></a>`
+      : `<a href="/galleries/${galleryId}"><div class="preview-button"><button></button></div><div class="preview-scrubber"></div></a>`;
     card.querySelector("a")?.addEventListener("click", (event) => {
       event.preventDefault();
     });
     document.body.appendChild(card);
-    card
-      .querySelector(options.cardClick)
-      ?.dispatchEvent(
-        new MouseEvent("click", { bubbles: true, cancelable: true })
+    if (options.card.key) {
+      card.dispatchEvent(
+        new KeyboardEvent("keypress", {
+          key: options.card.key,
+          bubbles: true,
+          cancelable: true,
+        })
       );
+    } else if (options.card.click) {
+      card
+        .querySelector(options.card.click)
+        ?.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, cancelable: true })
+        );
+    }
   }
 
   reader.openingCanonical = options.canonicalOpening
