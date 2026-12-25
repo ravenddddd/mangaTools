@@ -200,6 +200,7 @@
   "mangaTools.settings.maintenance.clearFields.total": "This would affect {n} gallery(ies)",
   "mangaTools.settings.reader.galleryLoading": "Gallery loading",
   "mangaTools.settings.reader.galleryLoading.hint": "Load all reads every page of a gallery at once. Load by pages reads page data as you go.",
+  "mangaTools.settings.reader.galleryLoading.note": "Standalone image lightboxes always load by pages.",
   "mangaTools.settings.reader.galleryLoading.options.all": "Load all",
   "mangaTools.settings.reader.galleryLoading.options.paged": "Load by pages",
   // The settings page's Reader section: the lightbox takeover, duplicate images

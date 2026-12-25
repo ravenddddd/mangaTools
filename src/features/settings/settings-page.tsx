@@ -355,7 +355,14 @@ export function MangaToolsSettings() {
           <SelectSetting
             id="mangaTools-galleryLoading"
             heading={t("mangaTools.settings.reader.galleryLoading")}
-            subHeading={t("mangaTools.settings.reader.galleryLoading.hint")}
+            subHeading={
+              <>
+                {t("mangaTools.settings.reader.galleryLoading.hint")}
+                <SettingNote>
+                  {t("mangaTools.settings.reader.galleryLoading.note")}
+                </SettingNote>
+              </>
+            }
             value={settings.galleryLoading}
             options={enumOptions(
               "galleryLoading",

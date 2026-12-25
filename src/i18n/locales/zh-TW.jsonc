@@ -199,6 +199,7 @@
   "mangaTools.settings.maintenance.clearFields.total": "將會影響 {n} 個圖庫",
   "mangaTools.settings.reader.galleryLoading": "圖庫載入方式",
   "mangaTools.settings.reader.galleryLoading.hint": "全部載入會一次讀取圖庫的所有頁面。按分頁載入會在閱讀時逐頁載入頁面資料。",
+  "mangaTools.settings.reader.galleryLoading.note": "圖片燈箱統一按分頁載入。",
   "mangaTools.settings.reader.galleryLoading.options.all": "全部載入",
   "mangaTools.settings.reader.galleryLoading.options.paged": "按分頁載入",
   // The settings page's Reader section: the lightbox takeover, duplicate images

@@ -199,6 +199,7 @@
   "mangaTools.settings.maintenance.clearFields.total": "将会影响 {n} 个图库",
   "mangaTools.settings.reader.galleryLoading": "图库加载方式",
   "mangaTools.settings.reader.galleryLoading.hint": "全部加载会一次读取图库的所有页面。按分页加载会在阅读时逐页加载页面数据。",
+  "mangaTools.settings.reader.galleryLoading.note": "图片灯箱统一按分页加载。",
   "mangaTools.settings.reader.galleryLoading.options.all": "全部加载",
   "mangaTools.settings.reader.galleryLoading.options.paged": "按分页加载",
   // The settings page's Reader section: the lightbox takeover, duplicate images

@@ -93,8 +93,9 @@ describe("the settings page", () => {
     clickCaret(container, "mangaTools-readerTakeover");
     clickCaret(container, "mangaTools-manageChapters");
     const notes = [...container.querySelectorAll(".sub-heading .text-muted")];
-    expect(notes, "the three setting notes").toHaveLength(3);
+    expect(notes, "the four setting notes").toHaveLength(4);
     expect(notes[0]?.textContent).toContain("lightbox");
+    expect(notes[1]?.textContent).toContain("image lightboxes");
     expect(
       container.querySelector(".manga-tools-settings-note"),
       "no custom callout wrapper"
