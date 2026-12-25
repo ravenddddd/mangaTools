@@ -88,7 +88,7 @@ import {
   lightboxIsLoading,
   pressEscape,
 } from "./stash/stash-lightbox";
-import { centred, fitView, isZoomed } from "./layout/zoom";
+import { clampPan, centred, fitView, isZoomed } from "./layout/zoom";
 import {
   cancelGestures,
   onNavClick,
@@ -1222,6 +1222,7 @@ export function deactivate(): void {
   // This much is for the container that had one: the lightbox is gone and nothing
   // should be waiting on its release.
   reader.view = fitView();
+  reader.panBox = null;
 
   // The header goes with the drawing, and the lightbox gets Stash's own back: the
   // class that hides its chrome is the one that carries this plugin's.
@@ -1327,6 +1328,7 @@ export function measureAgain(): void {
     // changed it, and the rows are in pixels and would keep the old size without this.
     // The other two modes measure themselves as they draw; this one has nothing to draw.
     if (readSettings().readingMode === "scroll") refitColumn(columnZoom());
+    reader.panBox = null;
     if (!reader.root) return;
     lastSync = null;
     sync(reader.root);
@@ -1358,6 +1360,17 @@ export function applyView(): void {
   // class is toggled all the same, because what it says is that there is something here
   // to drag, which is true of a zoomed column: the drag scrolls it.
   if (readSettings().readingMode !== "scroll") {
+    if (isZoomed(reader.view) || reader.view.x !== 0 || reader.view.y !== 0) {
+      let box = reader.panBox;
+      if (!box || box.width <= 0 || box.height <= 0) {
+        box = {
+          width: reader.container.clientWidth,
+          height: reader.container.clientHeight,
+        };
+        reader.panBox = box;
+      }
+      reader.view = clampPan(reader.view, box.width, box.height);
+    }
     reader.container.style.transform = `translate(${reader.view.x}px, ${reader.view.y}px) scale(${reader.view.zoom})`;
   }
   reader.container.classList.toggle(CLASS_ZOOMED, zoomedNow());

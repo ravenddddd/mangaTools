@@ -25,6 +25,18 @@ const wheel = (container: Element, deltaY: number, init: WheelEventInit = {}) =>
     })
   );
 
+/** Gives the container a laid-out box, which jsdom does not measure. */
+function size(container: HTMLElement): void {
+  Object.defineProperty(container, "clientWidth", {
+    value: 1000,
+    configurable: true,
+  });
+  Object.defineProperty(container, "clientHeight", {
+    value: 1000,
+    configurable: true,
+  });
+}
+
 beforeEach(() => {
   resetClient();
 });
@@ -76,6 +88,7 @@ describe("the wheel", () => {
       mode: "single",
     });
     const view = world.container as HTMLElement;
+    size(view);
     wheel(view, -120, { shiftKey: true });
     await settle();
     expect(view.style.transform).toContain("translate(0px, 75px)");
@@ -89,6 +102,7 @@ describe("the wheel", () => {
       mode: "single",
     });
     const view = world.container as HTMLElement;
+    size(view);
     wheel(view, -4, { shiftKey: true });
     await settle();
     expect(view.style.transform).toContain("translate(0px, 2px)");
@@ -103,10 +117,41 @@ describe("the wheel", () => {
     });
     const view = world.container as HTMLElement;
     const display = view.parentElement as HTMLElement;
+    size(view);
 
-    wheel(display, -120, { shiftKey: true });
+    wheel(display, -120, { ctrlKey: true });
     await settle();
-    expect(view.style.transform).toContain("translate(0px, 75px)");
+    expect(view.style.transform).toContain("scale(1.1)");
+  });
+
+  it("stops panning when the pages have just left the picture area", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const view = world.container as HTMLElement;
+    size(view);
+    const panY = () => {
+      const match = /translate\([^,]+,\s*([-\d.e]+)px\)/.exec(
+        view.style.transform
+      );
+      return match ? Number(match[1]) : NaN;
+    };
+
+    for (let i = 0; i < 20; i++) wheel(view, -120, { shiftKey: true });
+    await settle();
+    expect(panY()).toBeCloseTo(1001, 3);
+
+    for (let i = 0; i < 40; i++) wheel(view, 120, { shiftKey: true });
+    await settle();
+    expect(panY()).toBeCloseTo(-1001, 3);
+
+    wheel(view, -120, { ctrlKey: true });
+    for (let i = 0; i < 30; i++) wheel(view, -120, { shiftKey: true });
+    await settle();
+    expect(panY()).toBeCloseTo(1051, 3);
   });
 
   it("zooms a trackpad pinch in proportion rather than one step per event", async () => {

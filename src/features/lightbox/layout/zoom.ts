@@ -10,11 +10,10 @@
  * is one screenful, which in a two-page view is two of them. A pair zooms together,
  * because that is what a reader looking closer at a spread means.
  *
- * **The drag is Stash's own, which is to say unbounded.** Its image follows the
- * pointer wherever it goes, and what brings it back is the next image: the position
- * is reset every time the picture changes. Clamping the pan to the edge of the
- * screen looks tidier and is not what a reader who has used Stash's lightbox
- * expects, so it is not what this does.
+ * **The pan stops when the pages have just left the picture area.** `clampPan`
+ * lets the pages move far enough for their top or bottom edge to reach the opposite
+ * edge of the box, but no further. The bounds are applied when the view is drawn,
+ * so every way of moving it gets the same limit.
  *
  * **What keeps the pages off the header is the clip, not arithmetic.** Stash's own
  * slides are painted with containment, so a zoomed image is cut off at the edge of
@@ -37,6 +36,9 @@ export interface MangaReaderView {
   /** How far the pages have been moved vertically from the middle, in pixels */
   y: number;
 }
+
+/** Extra travel past the edge, so subpixel rounding cannot leave a sliver visible */
+const PAN_SAFETY_PX = 1;
 
 /** The floor Stash puts under its own zoom */
 export const VIEW_MIN_ZOOM = 0.1;
@@ -75,7 +77,7 @@ export function settledZoom(
   wanted: number,
   snapFromFit = false
 ): number {
-  const bounded = Math.min(Math.max(wanted, VIEW_MIN_ZOOM), VIEW_MAX_ZOOM);
+  const bounded = clamp(wanted, VIEW_MIN_ZOOM, VIEW_MAX_ZOOM);
   // Snap when returning to the fit, so the first tiny fine-delta scroll works.
   const snappable = snapFromFit || from !== 1;
   return snappable && Math.abs(bounded - 1) < VIEW_SNAP ? 1 : bounded;
@@ -139,12 +141,7 @@ export function zoomed(view: MangaReaderView, factor: number): MangaReaderView {
 }
 
 /**
- * The pages moved by a pointer's worth of pixels.
- *
- * Nowhere in particular, and that is the point: Stash's own image follows the
- * pointer past the edge of the screen and stays there until the next image puts it
- * back in the middle. A pan that stopped at the edge would be this plugin's idea of
- * where the reader meant to stop, and it is not one worth having.
+ * The pages moved by a pointer's worth of pixels. Not clamped here; see clampPan.
  *
  * @param view - The view to move
  * @param dx - Horizontal movement in pixels
@@ -157,6 +154,40 @@ export function panned(
   dy: number
 ): MangaReaderView {
   return { zoom: view.zoom, x: view.x + dx, y: view.y + dy };
+}
+
+function clamp(value: number, low: number, high: number): number {
+  return Math.min(Math.max(value, low), high);
+}
+
+/**
+ * Clamps a view's pan so the pages stop once they have just left the picture area.
+ *
+ * The transform is applied about the container's middle. At zoom `z` the scaled
+ * box spans `size * z`, so moving its top edge to the bottom of the box needs
+ * `size * (1 + z) / 2` of travel; the same distance the other way moves its bottom
+ * edge to the top. One extra pixel keeps subpixel rounding from leaving a sliver
+ * visible. A zero-sized box (before layout, or in a DOM test without one) leaves
+ * the view alone.
+ *
+ * @param view - The view to bound
+ * @param width - Picture area width, in pixels
+ * @param height - Picture area height, in pixels
+ * @returns The view with its pan within the picture area
+ */
+export function clampPan(
+  view: MangaReaderView,
+  width: number,
+  height: number
+): MangaReaderView {
+  if (!(width > 0) || !(height > 0)) return view;
+
+  const maxX = (width * (1 + view.zoom)) / 2 + PAN_SAFETY_PX;
+  const maxY = (height * (1 + view.zoom)) / 2 + PAN_SAFETY_PX;
+  const x = clamp(view.x, -maxX, maxX);
+  const y = clamp(view.y, -maxY, maxY);
+  if (x === view.x && y === view.y) return view;
+  return { zoom: view.zoom, x, y };
 }
 
 /**

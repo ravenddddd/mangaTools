@@ -31,6 +31,16 @@ export const reader = {
    */
   view: fitView() as MangaReaderView,
   /**
+   * The untransformed picture area's size, cached for pan bounds so a drag does not
+   * read layout on every pointer move. Cleared on resize and deactivate.
+   */
+  panBox: null as {
+    /** Picture area width, in pixels */
+    width: number;
+    /** Picture area height, in pixels */
+    height: number;
+  } | null,
+  /**
    * The galleries whose pages are in hand, by id. Bounded; a session convenience,
    * not a store.
    */
