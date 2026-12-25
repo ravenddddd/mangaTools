@@ -3,7 +3,7 @@
  *
  * @packageDocumentation
  */
-import type { MangaReaderTap } from "./input/touch";
+import type { MangaReaderTouchPoint } from "./input/touch";
 import type { MangaReaderPage } from "./layout/spreads";
 import { fitView } from "./layout/zoom";
 import type { MangaReaderView } from "./layout/zoom";
@@ -219,7 +219,7 @@ export const reader = {
    */
   held: false,
   /** Active touch pointers, by pointer id. */
-  touches: new Map<number, MangaReaderTap>(),
+  touches: new Map<number, MangaReaderTouchPoint>(),
   /** The first finger of this gesture, while it is the only one */
   touchDown: null as {
     /** Horizontal position where the first finger went down, in viewport pixels. */
@@ -254,8 +254,6 @@ export const reader = {
     /** The view the pinch began from. */
     view: MangaReaderView;
   } | null,
-  /** The last tap lifted, for the double tap's time-and-place test */
-  lastTap: null as MangaReaderTap | null,
   /**
    * When the last touch that answered for itself ended, on the events' own clock.
    * Tells the follow-up click apart from a mouse click; cleared as used.

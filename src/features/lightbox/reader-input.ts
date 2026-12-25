@@ -15,17 +15,9 @@ import {
   wheelPanDistance,
   wheelZoomFactor,
 } from "./input/wheel";
-import {
-  TOUCH_ZOOM,
-  isDoubleTap,
-  pinchPoints,
-  pinched,
-  tapZone,
-  touchGesture,
-} from "./input/touch";
+import { pinchPoints, pinched, tapZone, touchGesture } from "./input/touch";
 import {
   VIEW_CLICK_MS,
-  fitView,
   isZoomed,
   panned,
   zoomed,
@@ -840,7 +832,6 @@ export function zoomColumnTo(next: number): void {
  *   - **tap** in the outer thirds: back and forward;
  *   - **swipe** (48px, mostly horizontal): a page turn;
  *   - **two fingers**: a pinch about the point between them;
- *   - **double tap**: the fit and TOUCH_ZOOM, about the place tapped;
  *   - **drag while zoomed**: a pan, as with the mouse.
  *
  * A click follows a tap, always. Each gesture answers for itself and records that it
@@ -859,7 +850,6 @@ export function onTouchDown(event: Event): void {
   reader.touches.set(down.pointerId, {
     x: down.clientX,
     y: down.clientY,
-    at: down.timeStamp,
   });
 
   if (reader.touches.size === 1) {
@@ -909,7 +899,6 @@ export function onTouchMove(event: Event): void {
   reader.touches.set(move.pointerId, {
     x: move.clientX,
     y: move.clientY,
-    at: move.timeStamp,
   });
 
   // A pinch is read from the two fingers that are down, whatever the first one did.
@@ -978,7 +967,6 @@ export function cancelGestures(): void {
   reader.touchDown = null;
   reader.touchPan = null;
   reader.pinch = null;
-  reader.lastTap = null;
   reader.touchAnsweredAt = 0;
   reader.dragFrom = null;
   reader.pressed = null;
@@ -1026,24 +1014,12 @@ export function onTouchUp(event: Event): void {
   const gesture = touchGesture(dx, dy, up.timeStamp - start.at);
 
   if (gesture === "tap") {
-    if (tapChrome(lightbox, up.clientX, up.clientY)) {
-      reader.lastTap = null;
-      return;
+    if (!tapChrome(lightbox, up.clientX, up.clientY)) {
+      tapAt(lightbox, up.clientX);
     }
-
-    const tap = { x: up.clientX, y: up.clientY, at: up.timeStamp };
-    if (isDoubleTap(reader.lastTap, tap)) {
-      reader.lastTap = null;
-      toggleZoomAt(tap.x, tap.y);
-      return;
-    }
-
-    reader.lastTap = tap;
-    tapAt(lightbox, tap.x);
     return;
   }
 
-  reader.lastTap = null;
   if (gesture !== "forward" && gesture !== "back") return;
 
   // A drag on a zoomed screen or column is a pan, and a pan does not turn pages.
@@ -1073,25 +1049,6 @@ export function tapAt(lightbox: Element, x: number): void {
   if (!zone) return;
 
   turnBy(lightbox, turnSign(zone === 1));
-}
-
-/**
- * A double tap: the fit and TOUCH_ZOOM, about the place tapped.
- *
- * @param x - Horizontal position of the double tap, in client pixels
- * @param y - Vertical position of the double tap, in client pixels
- */
-export function toggleZoomAt(x: number, y: number): void {
-  if (readSettings().readingMode === "scroll") {
-    zoomColumnTo(columnZoom() === 1 ? TOUCH_ZOOM : 1);
-    return;
-  }
-
-  reader.view = isZoomed(reader.view)
-    ? fitView()
-    : zoomedAbout(fitView(), TOUCH_ZOOM, localPoint(x, y));
-  applyView();
-  redrawChrome();
 }
 
 /**

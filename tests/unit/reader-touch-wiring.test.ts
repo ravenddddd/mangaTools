@@ -19,7 +19,6 @@ import {
   settle,
   startReader,
 } from "../support/reader";
-import { TOUCH_ZOOM } from "../../src/features/lightbox/input/touch";
 import { columnZoom } from "../../src/features/lightbox/layout/scroll";
 import {
   localPoint,
@@ -33,6 +32,27 @@ const IDS = ["401", "402", "403", "404", "405"];
 const scaleOf = (view: HTMLElement): number | null => {
   const match = /scale\(([\d.]+)\)/.exec(view.style.transform || "");
   return match ? Number(match[1]) : null;
+};
+
+/** A two-finger pinch starting at x 400/500, y 300; steps move a finger or assert */
+const pinch = (
+  view: HTMLElement,
+  steps: ([1 | 2, number] | (() => void))[]
+): void => {
+  const xs: Record<1 | 2, number> = { 1: 400, 2: 500 };
+  view.dispatchEvent(pointer("pointerdown", { id: 1, x: xs[1], y: 300 }));
+  view.dispatchEvent(pointer("pointerdown", { id: 2, x: xs[2], y: 300 }));
+  for (const step of steps) {
+    if (typeof step === "function") {
+      step();
+      continue;
+    }
+    const [id, x] = step;
+    xs[id] = x;
+    document.dispatchEvent(pointer("pointermove", { id, x, y: 300 }));
+  }
+  document.dispatchEvent(pointer("pointerup", { id: 1, x: xs[1], y: 300 }));
+  document.dispatchEvent(pointer("pointerup", { id: 2, x: xs[2], y: 300 }));
 };
 
 beforeEach(() => {
@@ -124,38 +144,6 @@ describe("a swipe", () => {
   });
 });
 
-describe("a double tap", () => {
-  const tap = (view: HTMLElement, x: number, y: number) => {
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x, y }));
-    document.dispatchEvent(pointer("pointerup", { id: 1, x, y }));
-  };
-
-  it("zooms to the gesture's own zoom, and again puts the pages back", async () => {
-    const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
-    await settle();
-    const view = world.container as HTMLElement;
-    layOut(view, { left: 0, top: 0, width: 900, height: 600 });
-
-    // The middle third: a single tap there does nothing, which is what makes the
-    // second one a double tap rather than a page turn.
-    tap(view, 450, 300);
-    tap(view, 450, 300);
-    await settle();
-
-    expect(scaleOf(view), "two taps zoom to the one zoom a gesture has").toBe(
-      TOUCH_ZOOM
-    );
-    expect(drawn(), "and it is a zoom, not a page turn").toStrictEqual([
-      "/image/401/image",
-    ]);
-
-    tap(view, 450, 300);
-    tap(view, 450, 300);
-    await settle();
-    expect(scaleOf(view), "a second double tap is the fit again").toBe(1);
-  });
-});
-
 describe("a pinch", () => {
   it("zooms about the point between the fingers", async () => {
     const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
@@ -163,11 +151,7 @@ describe("a pinch", () => {
     const view = world.container as HTMLElement;
     layOut(view, { left: 0, top: 0, width: 900, height: 600 });
 
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 400, y: 300 }));
-    view.dispatchEvent(pointer("pointerdown", { id: 2, x: 500, y: 300 }));
-    document.dispatchEvent(pointer("pointermove", { id: 1, x: 300, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 300, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 2, x: 500, y: 300 }));
+    pinch(view, [[1, 300]]);
     await settle();
 
     expect(scaleOf(view), "two fingers zoom the pages").toBe(2);
@@ -183,22 +167,26 @@ describe("a pinch", () => {
     const view = world.container as HTMLElement;
     layOut(view, { left: 0, top: 0, width: 900, height: 600 });
 
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 400, y: 300 }));
-    view.dispatchEvent(pointer("pointerdown", { id: 2, x: 500, y: 300 }));
-    document.dispatchEvent(pointer("pointermove", { id: 2, x: 2400, y: 300 }));
-    expect(scaleOf(view), "clamped at the ceiling").toBe(8);
-    document.dispatchEvent(pointer("pointermove", { id: 2, x: 700, y: 300 }));
-    expect(
-      scaleOf(view),
-      "coming back inside the ceiling follows the fingers"
-    ).toBe(3);
-    document.dispatchEvent(pointer("pointermove", { id: 2, x: 1200, y: 300 }));
-    expect(
-      scaleOf(view),
-      "and back at the ceiling at 8x the start spread"
-    ).toBe(8);
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 400, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 2, x: 1200, y: 300 }));
+    pinch(view, [
+      [2, 2400],
+      () => {
+        expect(scaleOf(view), "clamped at the ceiling").toBe(8);
+      },
+      [2, 700],
+      () => {
+        expect(
+          scaleOf(view),
+          "coming back inside the ceiling follows the fingers"
+        ).toBe(3);
+      },
+      [2, 1200],
+      () => {
+        expect(
+          scaleOf(view),
+          "and back at the ceiling at 8x the start spread"
+        ).toBe(8);
+      },
+    ]);
     await settle();
   });
 });
@@ -210,11 +198,8 @@ describe("a drag on a zoomed page", () => {
     const view = world.container as HTMLElement;
     layOut(view, { left: 0, top: 0, width: 900, height: 600 });
 
-    // Zoom first, so there is something to pan.
-    for (let i = 0; i < 2; i++) {
-      view.dispatchEvent(pointer("pointerdown", { id: 1, x: 450, y: 300 }));
-      document.dispatchEvent(pointer("pointerup", { id: 1, x: 450, y: 300 }));
-    }
+    // Zoom first with a pinch, so there is something to pan.
+    pinch(view, [[2, 600]]);
     await settle();
     const before = drawn();
 
@@ -318,11 +303,7 @@ describe("a pinch on the column", () => {
       view.querySelector(".manga-reader-scroll-page") as HTMLElement;
     const wide = Number.parseFloat(row().style.width);
 
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 400, y: 300 }));
-    view.dispatchEvent(pointer("pointerdown", { id: 2, x: 500, y: 300 }));
-    document.dispatchEvent(pointer("pointermove", { id: 1, x: 300, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 300, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 2, x: 500, y: 300 }));
+    pinch(view, [[1, 300]]);
     await settle();
 
     expect(
@@ -338,12 +319,10 @@ describe("a pinch on the column", () => {
   it("keeps measuring against where the pinch began as the fingers move again", async () => {
     const { view } = await openColumn();
 
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 400, y: 300 }));
-    view.dispatchEvent(pointer("pointerdown", { id: 2, x: 500, y: 300 }));
-    document.dispatchEvent(pointer("pointermove", { id: 1, x: 300, y: 300 }));
-    document.dispatchEvent(pointer("pointermove", { id: 1, x: 200, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 200, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 2, x: 500, y: 300 }));
+    pinch(view, [
+      [1, 300],
+      [1, 200],
+    ]);
     await settle();
 
     expect(columnZoom()).toBeCloseTo(3, 2);

@@ -4,8 +4,8 @@
  * Pure decisions, no DOM — the wiring lives in reader-input.ts and the bar's own in
  * progress.tsx. What is here is the part that can be wrong in a way nothing else
  * notices: how far a finger may move and still be a tap, how far it must move to be a
- * swipe, which third of the page a tap landed in, whether two taps are a double tap,
- * and how far a pinch has taken the zoom.
+ * swipe, which third of the page a tap landed in, and how far a pinch has taken
+ * the zoom.
  *
  * **The numbers.** A tap is ten pixels and four hundred milliseconds — a thumb on
  * glass wanders a little, and a pause before lifting is not a drag. A swipe is forty-
@@ -30,14 +30,6 @@ export const TOUCH_TAP_SLOP = 10;
 export const TOUCH_SWIPE = 48;
 /** How long a touch may last and still be a tap, in milliseconds */
 export const TOUCH_TAP_MS = 400;
-/** The gap between two taps that makes them a double tap, in milliseconds */
-export const TOUCH_DOUBLE_MS = 320;
-/** How far apart two taps may land and still be the same double tap, in pixels */
-export const TOUCH_DOUBLE_SLOP = 40;
-/** What a double tap zooms to — close enough to read small print, far enough to keep
- * the page's own shape in sight. Not a setting: a gesture is not where a reader goes
- * looking for preferences, and the wheel's own zoom is still there for the rest. */
-export const TOUCH_ZOOM = 2.5;
 
 /** What a finger did, as the reader cares about it */
 export type MangaReaderTouchGesture = "tap" | "forward" | "back" | "none";
@@ -98,39 +90,12 @@ export function tapZone(x: number, left: number, width: number): -1 | 0 | 1 {
   return 0;
 }
 
-/** The spot a tap landed on, for the double tap's own comparison */
-export interface MangaReaderTap {
-  /** Horizontal position of the tap, in client pixels */
+/** A finger position, for the gestures that compare touches */
+export interface MangaReaderTouchPoint {
+  /** Horizontal position of the touch, in client pixels */
   x: number;
-  /** Vertical position of the tap, in client pixels */
+  /** Vertical position of the touch, in client pixels */
   y: number;
-  /** When it was lifted, on the same clock as the next one */
-  at: number;
-}
-
-/**
- * Whether a tap is the second half of a double tap.
- *
- * Close in time and in place. A second tap far away is a new gesture — the reader
- * moved their hand — and turning it into a zoom would zoom something they were not
- * looking at.
- *
- * @param previous - The previous tap, or null when there is none
- * @param next - The tap being tested
- * @returns Whether the two taps form a double tap
- */
-export function isDoubleTap(
-  previous: MangaReaderTap | null,
-  next: MangaReaderTap
-): boolean {
-  if (!previous) return false;
-
-  const gap = next.at - previous.at;
-  if (gap < 0 || gap > TOUCH_DOUBLE_MS) return false;
-
-  return (
-    Math.hypot(next.x - previous.x, next.y - previous.y) <= TOUCH_DOUBLE_SLOP
-  );
 }
 
 /**
@@ -167,8 +132,8 @@ export function pinched(
  * @returns The midpoint and distance between the two touches
  */
 export function pinchPoints(
-  a: MangaReaderTap,
-  b: MangaReaderTap
+  a: MangaReaderTouchPoint,
+  b: MangaReaderTouchPoint
 ): {
   /** Horizontal midpoint of the two touches, in client pixels */
   x: number;

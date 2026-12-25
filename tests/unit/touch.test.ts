@@ -3,13 +3,12 @@
  *
  * Ported from the decisions block of `tests/reader/20-touch.js`. Pure arithmetic,
  * and the part that can be wrong in a way no DOM test notices: how far a tap may
- * wander, how far a swipe must travel, which third a tap landed in, when two taps
- * are one, and how far a pinch has taken the zoom.
+ * wander, how far a swipe must travel, which third a tap landed in, and how far a
+ * pinch has taken the zoom.
  */
 import { describe, expect, it } from "vitest";
 import { VIEW_MAX_ZOOM } from "../../src/features/lightbox/layout/zoom";
 import {
-  isDoubleTap,
   pinched,
   tapZone,
   touchGesture,
@@ -48,22 +47,6 @@ describe("which third a tap landed in", () => {
       tapZone(450, 0, 0),
       "a box that cannot be measured is the middle: nothing is the honest answer"
     ).toBe(0);
-  });
-});
-
-describe("two taps", () => {
-  it("are one double tap when they are close in time and place", () => {
-    expect(
-      isDoubleTap({ x: 10, y: 10, at: 1000 }, { x: 12, y: 11, at: 1200 })
-    ).toBe(true);
-    expect(
-      isDoubleTap({ x: 10, y: 10, at: 1000 }, { x: 200, y: 10, at: 1200 }),
-      "a second tap across the screen is a new gesture"
-    ).toBe(false);
-    expect(
-      isDoubleTap({ x: 10, y: 10, at: 1000 }, { x: 10, y: 10, at: 2000 }),
-      "one a second later is just the next tap"
-    ).toBe(false);
   });
 });
 
