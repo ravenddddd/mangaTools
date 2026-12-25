@@ -14,7 +14,9 @@ import { resetClient } from "./fakes/store";
 import {
   clickPage,
   drawn,
+  keysAfter,
   layOut,
+  layOutPage,
   pointer,
   settle,
   startReader,
@@ -55,17 +57,23 @@ const pinch = (
   document.dispatchEvent(pointer("pointerup", { id: 2, x: xs[2], y: 300 }));
 };
 
+/** Opens the reader with its view and first page image laid out for tap tests */
+const openTapView = async (at = 1, pageHeight = 600) => {
+  const world = await startReader({ galleryId: "8", ids: IDS, at });
+  await settle();
+  const view = world.container as HTMLElement;
+  layOut(view, { left: 0, top: 0, width: 900, height: 600 });
+  layOutPage(view, { left: 0, top: 0, width: 900, height: pageHeight });
+  return { world, view };
+};
+
 beforeEach(() => {
   resetClient();
 });
 
 describe("a tap on the page", () => {
   it("turns one page, and the click it sends turns nothing more", async () => {
-    const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
-    await settle();
-
-    const view = world.container as HTMLElement;
-    layOut(view, { left: 0, top: 0, width: 900, height: 600 });
+    const { view } = await openTapView();
 
     // The right third goes on in left-to-right reading.
     view.dispatchEvent(pointer("pointerdown", { id: 1, x: 800, y: 300 }));
@@ -93,10 +101,7 @@ describe("a tap on the page", () => {
   });
 
   it("handles a touch that starts on the untransformed picture area", async () => {
-    const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
-    await settle();
-    const view = world.container as HTMLElement;
-    layOut(view, { left: 0, top: 0, width: 900, height: 600 });
+    const { view } = await openTapView();
     const display = view.parentElement as HTMLElement;
 
     display.dispatchEvent(pointer("pointerdown", { id: 1, x: 800, y: 300 }));
@@ -108,17 +113,64 @@ describe("a tap on the page", () => {
   });
 
   it("goes back from the left third", async () => {
-    const world = await startReader({ galleryId: "8", ids: IDS, at: 2 });
-    await settle();
-
-    const view = world.container as HTMLElement;
-    layOut(view, { left: 0, top: 0, width: 900, height: 600 });
+    const { view } = await openTapView(2);
 
     view.dispatchEvent(pointer("pointerdown", { id: 1, x: 100, y: 300 }));
     document.dispatchEvent(pointer("pointerup", { id: 1, x: 100, y: 300 }));
     await settle();
 
     expect(drawn()).toStrictEqual(["/image/401/image"]);
+  });
+});
+
+describe("a tap outside the page", () => {
+  const blankTap = (view: HTMLElement) => {
+    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 800, y: 500 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 800, y: 500 }));
+  };
+
+  it("closes without the follow-up click reaching the page underneath", async () => {
+    const { view } = await openTapView(1, 400);
+    const under = document.createElement("button");
+    const landed: string[] = [];
+    under.addEventListener("click", () => landed.push("click"));
+    document.body.appendChild(under);
+    try {
+      let prevented = false;
+      const keys = await keysAfter(() => {
+        blankTap(view);
+        prevented = !under.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, cancelable: true })
+        );
+      });
+
+      expect(keys, "a blank tap asks Stash to close").toStrictEqual(["Escape"]);
+      expect(
+        prevented,
+        "the click is swallowed instead of clicking through"
+      ).toBe(true);
+      expect(landed).toStrictEqual([]);
+      expect(drawn(), "and it does not turn the page").toStrictEqual([
+        "/image/401/image",
+      ]);
+    } finally {
+      under.remove();
+    }
+  });
+
+  it("does nothing in fullscreen", async () => {
+    const { world, view } = await openTapView(1, 400);
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      value: world.box.lightbox,
+    });
+    try {
+      const keys = await keysAfter(() => blankTap(view));
+      expect(keys).toStrictEqual([]);
+      expect(drawn()).toStrictEqual(["/image/401/image"]);
+    } finally {
+      Reflect.deleteProperty(document, "fullscreenElement");
+    }
   });
 });
 

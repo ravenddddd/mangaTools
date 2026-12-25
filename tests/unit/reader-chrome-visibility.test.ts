@@ -7,7 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { drawn, layOut, pointer, settle, startReader } from "../support/reader";
+import {
+  drawn,
+  layOut,
+  layOutPage,
+  pointer,
+  settle,
+  startReader,
+} from "../support/reader";
 import {
   CHROME_HOVER_HIDE_MS,
   CHROME_TOUCH_IDLE_MS,
@@ -393,12 +400,9 @@ describe("touching a hidden bar", () => {
     });
     await settle();
     stubBars(world);
-    layOut(world.container as HTMLElement, {
-      left: 0,
-      top: 0,
-      width: 900,
-      height: 600,
-    });
+    const view = world.container as HTMLElement;
+    layOut(view, { left: 0, top: 0, width: 900, height: 600 });
+    layOutPage(view, { left: 0, top: 0, width: 900, height: 600 });
 
     tap(world, 800, 20);
     await settle();

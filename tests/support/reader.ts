@@ -564,6 +564,17 @@ export function layOut(
   });
 }
 
+/** Lays out the first page image, for tap hit tests */
+export function layOutPage(
+  container: Element,
+  rect: { left: number; top: number; width: number; height: number }
+): void {
+  const image = container.querySelector(
+    ".manga-reader-page img"
+  ) as HTMLElement | null;
+  if (image) layOut(image, rect);
+}
+
 export interface FlipBox {
   x: number;
   y: number;

@@ -437,6 +437,22 @@ function pageHitAt(event: MouseEvent): PageHit | null {
 }
 
 /**
+ * Closes the lightbox for a press that missed the pages, unless it is fullscreen.
+ *
+ * In fullscreen a click on the space around the pages does nothing at all: leaving
+ * fullscreen is the header's button or Escape, and a reader who has filled the
+ * screen with a book and then clicks the margin has asked for nothing.
+ *
+ * @param lightbox - The lightbox to close
+ * @returns Whether it was closed
+ */
+function closeOnBlank(lightbox: Element): boolean {
+  if (inFullscreen(lightbox)) return false;
+  pressEscape();
+  return true;
+}
+
+/**
  * A click on this plugin's own pages, and on the space around them.
  *
  * Both are Stash's behaviours, which the container would otherwise swallow by
@@ -481,18 +497,8 @@ export function onSpreadClick(event: Event): void {
   if (readSettings().readingMode === "scroll" && hit) return;
 
   if (!hit) {
-    // In fullscreen, a click on the space around the pages does nothing at all.
-    // Leaving fullscreen is the header's button or Escape, and nobody asking for a
-    // page turn hits the letterbox by accident — whereas a reader who has filled the
-    // screen with a book and then clicks the margin has asked for nothing, and being
-    // given their browser back is not nothing.
-    if (inFullscreen(lightbox)) {
-      event.stopPropagation();
-      return;
-    }
-
     event.stopPropagation();
-    pressEscape();
+    closeOnBlank(lightbox);
     return;
   }
 
@@ -763,6 +769,32 @@ export function onSpreadRelease(event: Event): void {
 const TOUCH_CLICK_GRACE_MS = 500;
 
 /**
+ * Swallows the click a touch sends after it has closed the lightbox, so the click
+ * cannot reach whatever is underneath now the lightbox is gone. It disarms on the
+ * click, on the next press or key, or after the touch-click grace in case no click
+ * follows.
+ */
+function suppressNextClick(): void {
+  let timer = 0;
+  function cleanup(): void {
+    document.removeEventListener("click", swallow, true);
+    document.removeEventListener("pointerdown", cleanup, true);
+    document.removeEventListener("keydown", cleanup, true);
+    window.clearTimeout(timer);
+  }
+  function swallow(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    cleanup();
+  }
+
+  document.addEventListener("click", swallow, true);
+  document.addEventListener("pointerdown", cleanup, true);
+  document.addEventListener("keydown", cleanup, true);
+  timer = window.setTimeout(cleanup, TOUCH_CLICK_GRACE_MS);
+}
+
+/**
  * A screen point in the pages' own space — from the container's middle, before the
  * transform. What a zoom about a point needs: see zoomedAbout in zoom.ts.
  *
@@ -829,7 +861,8 @@ export function zoomColumnTo(next: number): void {
  * stylesheet decides what the browser may do with a touch — `touch-action: none`
  * over the pages, `pan-y` over the column.
  *
- *   - **tap** in the outer thirds: back and forward;
+ *   - **tap** on a page in the outer thirds: back and forward;
+ *   - **tap** outside the pages: close the lightbox, unless fullscreen;
  *   - **swipe** (48px, mostly horizontal): a page turn;
  *   - **two fingers**: a pinch about the point between them;
  *   - **drag while zoomed**: a pan, as with the mouse.
@@ -1014,9 +1047,14 @@ export function onTouchUp(event: Event): void {
   const gesture = touchGesture(dx, dy, up.timeStamp - start.at);
 
   if (gesture === "tap") {
-    if (!tapChrome(lightbox, up.clientX, up.clientY)) {
-      tapAt(lightbox, up.clientX);
+    if (tapChrome(lightbox, up.clientX, up.clientY)) return;
+
+    if (!pageHitAt(up)) {
+      if (closeOnBlank(lightbox)) suppressNextClick();
+      return;
     }
+
+    tapAt(lightbox, up.clientX);
     return;
   }
 
