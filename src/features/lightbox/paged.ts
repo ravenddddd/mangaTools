@@ -131,15 +131,22 @@ export function loadChunk(
 
       const start = chunk * paging.chunkSize;
       const remaining = Math.max(0, paging.total - start);
-      const count = Math.min(result.pages.length, remaining);
-      const pages = result.pages.slice(0, count);
-      const images = result.images.slice(0, count);
+      const expected = Math.min(paging.chunkSize, remaining);
+      const pages = result.pages.slice(0, expected);
+      const images = result.images.slice(0, expected);
+      if (pages.length < expected) return false;
 
       if (paging.complete) {
+        for (let i = 0; i < expected; i++) {
+          const current = gallery.pages[start + i];
+          if (!current || String(current.id) !== String(pages[i].id)) {
+            return false;
+          }
+        }
         let layoutChanged = false;
-        for (let i = 0; i < pages.length; i++) {
+        let urlChanged = false;
+        for (let i = 0; i < expected; i++) {
           const at = start + i;
-          if (at >= gallery.pages.length) break;
           const current = gallery.pages[at];
           if (
             current.width !== pages[i].width ||
@@ -147,21 +154,18 @@ export function loadChunk(
           ) {
             layoutChanged = true;
           }
+          if (current.url !== pages[i].url) urlChanged = true;
           Object.assign(current, pages[i]);
           gallery.images[at] = images[i] ?? gallery.images[at];
         }
         paging.loaded.add(chunk);
-        if (layoutChanged) gallery.pairedWith = "";
+        if (layoutChanged) gallery.rescreens = true;
+        if (layoutChanged || urlChanged) gallery.pages = gallery.pages.slice();
         return true;
       }
 
       const target = paging.target;
       const wanted = target === undefined || target === chunk;
-      if (pages.length === 0) {
-        if (wanted) paging.loaded.add(chunk);
-        return false;
-      }
-
       const windowStart = pageBase(gallery);
       const windowEnd = windowStart + gallery.pages.length;
       const startChunk = Math.floor(windowStart / paging.chunkSize);
@@ -195,7 +199,7 @@ export function loadChunk(
         return false;
       }
       paging.loaded.add(chunk);
-      gallery.pairedWith = "";
+      gallery.rescreens = true;
       return true;
     })
     .catch((error: unknown) => {
@@ -213,32 +217,43 @@ export function loadChunk(
  * @param gallery - The reader gallery
  * @param index - Global page index
  * @param onChange - Called after an asynchronous chunk changes the gallery
+ * @param onFailure - Called when the current page's chunk request fails
  * @returns Whether the page's chunk is loaded now
  */
 export function ensurePageLoaded(
   gallery: MangaReaderGallery,
   index: number,
-  onChange: () => void
+  onChange: () => void,
+  onFailure?: (error: unknown) => void
 ): boolean {
   const paging = gallery.paging;
   if (!paging) return true;
   if (index < 0 || index >= pageTotal(gallery)) return true;
 
-  const request = (target: number, failure: string): void => {
-    if (paging.loading.has(target)) return;
+  const request = (
+    target: number,
+    failure: string,
+    onError?: (error: unknown) => void
+  ): void => {
+    const inFlight = paging.loading.get(target);
+    if (inFlight) {
+      if (onError) void inFlight.catch((error: unknown) => onError(error));
+      return;
+    }
     void loadChunk(gallery, target)
       .then((changed) => {
         if (changed) onChange();
       })
       .catch((error: unknown) => {
-        console.error(failure, error);
+        if (onError) onError(error);
+        else console.error(failure, error);
       });
   };
 
   const chunk = Math.floor(index / paging.chunkSize);
   if (!paging.complete) paging.target = chunk;
   if (!paging.loaded.has(chunk)) {
-    request(chunk, "[mangaReader] could not load a page chunk:");
+    request(chunk, "[mangaReader] could not load a page chunk:", onFailure);
     return false;
   }
 

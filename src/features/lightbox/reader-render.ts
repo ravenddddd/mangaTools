@@ -50,6 +50,7 @@ import {
 import {
   current,
   ensurePlace,
+  failGallery,
   laidOut,
   pairingKey,
   placeForGallery,
@@ -94,6 +95,7 @@ import {
   columnWidth,
   columnZoom,
   forgetColumn,
+  rowOffset,
   scrollColumnTo,
   scrollColumnToFraction,
   setColumnZoom,
@@ -216,6 +218,20 @@ function sameSync(a: SyncSnapshot, b: SyncSnapshot): boolean {
   );
 }
 
+/** Whether two re-cut screens still show the same pages in the same places */
+function sameScreen(
+  a: MangaReaderScreen | undefined,
+  b: MangaReaderScreen | undefined
+): boolean {
+  return (
+    a !== undefined &&
+    b !== undefined &&
+    a.start === b.start &&
+    a.pages.length === b.pages.length &&
+    a.pages.every((page, index) => page.id === b.pages[index].id)
+  );
+}
+
 /**
  * Reconciles the reader UI with the current gallery and state.
  *
@@ -245,11 +261,23 @@ export function sync(lightbox: Element, silent = false): void {
   // page that is *measured* from the pages — see progressState, where it says that what
   // is in the picture area belongs to a layout that is no longer the one on show.
   let relaid = false;
+  let quietWindow = false;
   if (gallery.pairedWith !== pairingKey()) {
     gallery.screens = laidOut(gallery.pages, pageBase(gallery));
     gallery.pairedWith = pairingKey();
+    gallery.rescreens = false;
     reader.shownAt = -1;
     relaid = true;
+  } else if (gallery.rescreens) {
+    const previous = gallery.screens;
+    const shownBefore = reader.shownAt;
+    gallery.screens = laidOut(gallery.pages, pageBase(gallery));
+    gallery.rescreens = false;
+    const old = shownBefore >= 0 ? previous[shownBefore] : undefined;
+    if (old && !sameScreen(old, gallery.screens[shownBefore])) {
+      reader.shownAt = -1;
+      quietWindow = screenAt(previous, reader.place) === shownBefore;
+    }
   }
 
   if (reader.place < 0) {
@@ -266,9 +294,22 @@ export function sync(lightbox: Element, silent = false): void {
   }
 
   if (
-    !ensurePageLoaded(gallery, reader.place, () => {
-      if (reader.root) step();
-    })
+    !ensurePageLoaded(
+      gallery,
+      reader.place,
+      () => {
+        if (reader.root) step();
+      },
+      (error) => {
+        if (current() !== gallery) return;
+        failGallery(
+          lightbox,
+          gallery.id,
+          "[mangaReader] could not load this gallery's page, handing it back:",
+          error
+        );
+      }
+    )
   ) {
     return;
   }
@@ -347,7 +388,7 @@ export function sync(lightbox: Element, silent = false): void {
       return;
     }
 
-    const animateQuietly = reader.opening || relaid || silent;
+    const animateQuietly = reader.opening || relaid || silent || quietWindow;
     reader.opening = false;
     draw(gallery.screens[at], at, animateQuietly);
   } finally {
@@ -663,6 +704,23 @@ export function ensureContainer(lightbox: Element): void {
   lightbox.classList.add(CLASS_ACTIVE);
 }
 
+/** Finds the old top page in a rebuilt column and its offset inside that row */
+function columnRestore(
+  oldPages: MangaReaderGallery["pages"],
+  newPages: MangaReaderGallery["pages"],
+  container: HTMLElement
+): { page: number; within: number } | null {
+  const top = container.scrollTop || 0;
+  const oldAt = columnPageAt(container);
+  if (oldAt < 0) return null;
+  const oldPage = oldPages[oldAt];
+  const oldOffset = rowOffset(container, oldAt) ?? top;
+  const newAt = oldPage ? newPages.indexOf(oldPage) : -1;
+  return newAt >= 0
+    ? { page: newAt, within: Math.max(0, top - oldOffset) }
+    : null;
+}
+
 /**
  * The column of pages: built once per gallery, and then scrolled rather than drawn.
  *
@@ -699,6 +757,9 @@ export function ensureColumn(
   reader.view = fitView();
 
   let built = false;
+  let restore: { page: number; within: number } | null = null;
+  const sameColumn =
+    reader.columnFor === gallery.id && reader.columnIn === reader.container;
   // **The pages, not only the gallery.** A revalidated gallery is rebuilt from a
   // fresh answer: same id and same container, a different list — and the column's
   // window and its offsets are that list's, so it is built again. A pass over a
@@ -708,6 +769,14 @@ export function ensureColumn(
     reader.columnIn !== reader.container ||
     reader.columnPagesOf !== gallery.pages
   ) {
+    const previousZoom = sameColumn ? columnZoom() : 1;
+    if (sameColumn && reader.columnPagesOf && reader.scrollTo === null) {
+      restore = columnRestore(
+        reader.columnPagesOf,
+        gallery.pages,
+        reader.container
+      );
+    }
     buildColumn(reader.container, gallery.pages, (page) => pageUrl(page));
     reader.columnFor = gallery.id;
     reader.columnIn = reader.container;
@@ -719,7 +788,12 @@ export function ensureColumn(
     // this reader's for as long as they are reading, and coming back to the mode is
     // not asking for the last one. Here rather than above, because this runs on every
     // pass — and a reset on every pass is a zoom that never happens.
-    refitColumn(1);
+    refitColumn(previousZoom);
+    if (restore) {
+      scrollColumnTo(reader.container, restore.page, restore.within);
+      refreshScrollProgress();
+      return true;
+    }
   } else {
     // The column is already built and already fitted — but fitted *with* something, and
     // the bar may have arrived since: it is drawn in this pass, by ensureProgress, and a

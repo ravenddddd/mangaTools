@@ -24,7 +24,7 @@ import {
   zoomedAbout,
 } from "./layout/zoom";
 import { columnZoom, zoomedBy } from "./layout/scroll";
-import { stepsToAdjacent } from "./layout/spreads";
+import { screenEdge, stepsToAdjacent } from "./layout/spreads";
 import {
   CLASS_NAVBUTTON,
   galleryIdFromPath,
@@ -213,13 +213,18 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
   const steps = stepsToAdjacent(gallery.screens, reader.place, direction);
   if (steps === 0) {
     if (gallery.paging) {
-      const target = reader.place + direction;
+      const target = screenEdge(gallery.screens, at, direction);
       const chunkSize = gallery.paging.chunkSize;
-      if (target >= 0 && target < pageTotal(gallery)) {
+      if (target !== null && target >= 0 && target < pageTotal(gallery)) {
         const from = reader.place;
         void loadChunk(gallery, Math.floor(target / chunkSize))
           .then((changed) => {
-            if (changed && reader.root && reader.place === from) {
+            if (
+              changed &&
+              reader.root === lightbox &&
+              current() === gallery &&
+              reader.place === from
+            ) {
               reader.place = target;
               step();
             }

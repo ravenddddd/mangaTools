@@ -21,7 +21,7 @@ function windowedGallery() {
     requestedOrder: { sort: "path", direction: "ASC" },
     canonical: false,
     physicalMode: false,
-    pairedWith: "",
+    pairedWith: "pairing",
     screens: [],
     chapters: [],
     base: 0,
@@ -46,6 +46,37 @@ function windowedGallery() {
     },
   };
   return { gallery, pending };
+}
+
+function completeGallery(
+  fetchChunk: (chunk: number) => Promise<{
+    pages: { id: string; width: number; height: number; url: string }[];
+    images: [];
+  }>
+): MangaReaderGallery {
+  return {
+    id: "7",
+    pages: [
+      { id: "a", width: 100, height: 100, url: "" },
+      { id: "b", width: 100, height: 100, url: "" },
+    ],
+    images: [],
+    order: { sort: "path", direction: "ASC" },
+    requestedOrder: { sort: "path", direction: "ASC" },
+    canonical: true,
+    physicalMode: false,
+    pairedWith: "pairing",
+    screens: [],
+    chapters: [],
+    paging: {
+      chunkSize: 2,
+      total: 2,
+      complete: true,
+      loaded: new Set(),
+      loading: new Map(),
+      fetchChunk,
+    },
+  };
 }
 
 describe("windowed page chunks", () => {
@@ -122,5 +153,61 @@ describe("windowed page chunks", () => {
     pending.get(2)?.();
     expect(await late).toBe(false);
     expect(pageBase(gallery), "the old chunk is not applied").toBe(5);
+  });
+
+  it("marks a grown window for re-screening without changing pairing settings", async () => {
+    const { gallery, pending } = windowedGallery();
+
+    ensurePageLoaded(gallery, 0, () => {});
+    pending.get(1)?.();
+    await tick();
+
+    expect(gallery.pairedWith).toBe("pairing");
+    expect(gallery.rescreens).toBe(true);
+  });
+});
+
+describe("complete page chunks", () => {
+  it("rejects a chunk whose pages do not match the index", async () => {
+    const gallery = completeGallery(async () => ({
+      pages: [
+        { id: "b", width: 100, height: 100, url: "/image/b/image" },
+        { id: "a", width: 100, height: 100, url: "/image/a/image" },
+      ],
+      images: [],
+    }));
+
+    expect(await loadChunk(gallery, 0)).toBe(false);
+    expect(gallery.paging?.loaded.size).toBe(0);
+    expect(gallery.pages.map((page) => page.url)).toStrictEqual(["", ""]);
+  });
+
+  it("rejects a short chunk without marking it loaded", async () => {
+    const gallery = completeGallery(async () => ({
+      pages: [{ id: "a", width: 100, height: 100, url: "/image/a/image" }],
+      images: [],
+    }));
+
+    expect(await loadChunk(gallery, 0)).toBe(false);
+    expect(gallery.paging?.loaded.size).toBe(0);
+  });
+
+  it("refreshes the page list when chunk details supply URLs", async () => {
+    const gallery = completeGallery(async () => ({
+      pages: [
+        { id: "a", width: 100, height: 100, url: "/image/a/image?t=1" },
+        { id: "b", width: 100, height: 100, url: "/image/b/image?t=2" },
+      ],
+      images: [],
+    }));
+    const oldPages = gallery.pages;
+
+    expect(await loadChunk(gallery, 0)).toBe(true);
+    expect(gallery.paging?.loaded.has(0)).toBe(true);
+    expect(gallery.pages).not.toBe(oldPages);
+    expect(gallery.pages.map((page) => page.url)).toStrictEqual([
+      "/image/a/image?t=1",
+      "/image/b/image?t=2",
+    ]);
   });
 });

@@ -304,6 +304,8 @@ export const answers: {
   failQueries: boolean;
   /** Every write is refused, as a server that would not take it */
   failMutations: boolean;
+  /** Page chunk queries reject, while the rest of GraphQL still answers */
+  failPageQueries: boolean;
   /** What every page URL ends with, as Stash stamps its images; null for none */
   pageQuery: string | null;
   /** Which galleries each image belongs to, for the reader's image lookup */
@@ -336,6 +338,7 @@ export const answers: {
   physicalGallery: null,
   failQueries: false,
   failMutations: false,
+  failPageQueries: false,
   pageQuery: null,
   imageGalleries: {},
   imageCards: {},
@@ -532,6 +535,9 @@ export const client = {
       return reply(readerPayload(gallery, ordered));
     }
     if (text.includes("MangaReaderGalleryPage")) {
+      if (answers.failPageQueries) {
+        return Promise.reject(new Error("page chunk failed"));
+      }
       const vars = options.variables as
         | {
             filter?: { page?: number; per_page?: number; sort?: string };

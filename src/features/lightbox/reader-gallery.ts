@@ -52,7 +52,14 @@ import {
   DEFAULT_PAGE_SIZE,
   fetchGalleryDefaultPageSize,
 } from "./stash/page-size";
-import { imageSourceId, isImageSourceId, pageBase, pageTotal } from "./paged";
+import {
+  imageSourceId,
+  isImageSourceId,
+  isWindowed,
+  pageAt,
+  pageBase,
+  pageTotal,
+} from "./paged";
 import type { MangaReaderGallery, MangaReaderOrder } from "./types";
 import type { MangaReaderPage, MangaReaderScreen } from "./layout/spreads";
 import type { GalleryFileScope } from "@/core/gallery-files";
@@ -423,8 +430,11 @@ export function laidOut(
   base = 0
 ): MangaReaderScreen[] {
   const settings = readSettings();
+  const evenBase = base % 2 === 0;
   const screens = layout(pages, {
-    coverAlone: settings.coverAlone && base === 0,
+    // The window starts mid-book, so its pairing phase comes from the global
+    // parity of its first page rather than from the window's local index 0.
+    coverAlone: settings.coverAlone ? evenBase : !evenBase,
     detectSpreads: settings.detectSpreads,
     double: settings.readingMode === "double",
   });
@@ -505,6 +515,40 @@ interface GalleryLoad {
   failure: string;
 }
 
+/** Whether the pending read belongs to this gallery and lightbox pair */
+function pendingIs(id: string, lightbox: Element): boolean {
+  return (
+    reader.pending !== null &&
+    reader.pending.id === id &&
+    reader.pending.lightbox === lightbox
+  );
+}
+
+/** Clears the pending read only when it is still this gallery and lightbox */
+function clearPending(id: string, lightbox: Element): void {
+  if (pendingIs(id, lightbox)) reader.pending = null;
+}
+
+/**
+ * Hands a lightbox back to Stash after its gallery read fails.
+ *
+ * @param lightbox - The lightbox whose read failed
+ * @param id - Gallery id to mark failed for this lightbox
+ * @param message - Console message prefix
+ * @param error - Failure that ended the read
+ */
+export function failGallery(
+  lightbox: Element,
+  id: string,
+  message: string,
+  error: unknown
+): void {
+  if (reader.root !== lightbox || reader.failedGallery === id) return;
+  console.error(message, error);
+  reader.failedGallery = id;
+  deactivate();
+}
+
 /**
  * Runs one gallery read and commits its answer to the reader.
  *
@@ -524,13 +568,7 @@ function startGalleryLoad(load: GalleryLoad): void {
       // one that matters, and this one must not be drawn over it. Matching the
       // lightbox as well as the gallery is what keeps an old answer from consuming
       // and so silencing a new read for the same gallery.
-      if (
-        !reader.pending ||
-        reader.pending.id !== id ||
-        reader.pending.lightbox !== lightbox
-      ) {
-        return;
-      }
+      if (!pendingIs(id, lightbox)) return;
       reader.pending = null;
 
       // The lightbox can have been closed or another opened while that was in
@@ -549,21 +587,14 @@ function startGalleryLoad(load: GalleryLoad): void {
       step();
     })
     .catch((e) => {
-      if (
-        reader.pending &&
-        reader.pending.id === id &&
-        reader.pending.lightbox === lightbox
-      ) {
-        reader.pending = null;
-      }
+      clearPending(id, lightbox);
       // A failure for a lightbox that is gone must not turn the new one off.
-      if (reader.root !== lightbox) return;
-      console.error(
+      failGallery(
+        lightbox,
+        id,
         "[mangaReader] " + load.failure + ", turning the spread view off:",
         e
       );
-      reader.failedGallery = id;
-      deactivate();
     });
 }
 
@@ -591,16 +622,18 @@ export function loadGallery(id: string): void {
   // One read per opening: a second pass over the same lightbox drops the ask. A
   // *different* lightbox asking for the same gallery is a new opening, so its read
   // must start even while the old one is still out.
-  if (
-    forLightbox &&
-    reader.pending?.id === id &&
-    reader.pending.lightbox === forLightbox
-  ) {
-    return;
-  }
+  if (forLightbox && pendingIs(id, forLightbox)) return;
 
   const already = reader.loaded.get(id);
   const paged = pluginSettings.galleryLoading === "paged";
+  const physicalMode = chapterManagementActiveFor(id);
+  const sizeOk = (candidate: MangaReaderGallery, size: number): boolean =>
+    !paged || candidate.paging?.chunkSize === size;
+  let sizePromise: Promise<number> | null = null;
+  const pageSize = (): Promise<number> => {
+    if (!sizePromise) sizePromise = galleryPageSize(id);
+    return sizePromise;
+  };
   // **The list Stash itself would ask for, which depends on where the lightbox came
   // from.** A gallery card's preview belongs to the gallery and is path whatever the
   // galleries list is sorted by. Stash's own `useGalleriesLightbox` asks for
@@ -622,10 +655,12 @@ export function loadGallery(id: string): void {
   if (forLightbox && !canonicalOpening) {
     const filtered = filteredQueryFor(id);
     if (filtered && snapshotMatchesLightbox(filtered.snapshot, forLightbox)) {
+      const filteredChunkSize = snapshotPageSize(filtered.snapshot);
       if (
         already &&
         already.filterKey === filtered.key &&
         !!already.paging === paged &&
+        sizeOk(already, filteredChunkSize) &&
         orderAgrees(already, forLightbox)
       ) {
         reader.galleryId = id;
@@ -645,7 +680,7 @@ export function loadGallery(id: string): void {
                 id,
                 filtered.findFilter,
                 filtered.imageFilter,
-                filtered.snapshot.itemsPerPage || DEFAULT_PAGE_SIZE
+                filteredChunkSize
               )
             : await fetchFilteredGallery(
                 id,
@@ -673,58 +708,101 @@ export function loadGallery(id: string): void {
   // read for one order and one identity kind; opening the same gallery from
   // another list or under a filter is another list. Checking it here is also what
   // keeps a list that was read wrongly once from staying wrong for the session.
-  if (
-    already &&
-    (!forLightbox ||
-      (!already.filterKey &&
-        !!already.paging === paged &&
-        already.canonical === canonical &&
-        already.physicalMode === chapterManagementActiveFor(id) &&
-        already.requestedOrder.sort === order.sort &&
-        already.requestedOrder.direction === order.direction &&
-        orderAgrees(already, forLightbox)))
-  ) {
+  const baseCacheOk = (candidate: MangaReaderGallery): boolean =>
+    !candidate.filterKey &&
+    !!candidate.paging === paged &&
+    candidate.canonical === canonical &&
+    candidate.physicalMode === physicalMode &&
+    candidate.requestedOrder.sort === order.sort &&
+    candidate.requestedOrder.direction === order.direction &&
+    (!forLightbox || orderAgrees(candidate, forLightbox));
+  const activateCached = (): void => {
     reader.galleryId = id;
     reader.shownAt = -1;
     step();
-
     // The list in hand may be older than the gallery it describes: a page list is
     // kept for the session, and deleting or adding an image announces itself to
     // nobody here. Ask the count — the cheapest question that notices — and read
     // the pages again only if it has moved. See revalidate.
     revalidate(id);
-    return;
+  };
+  const beginLoad = (lightbox: Element): void => {
+    startGalleryLoad({
+      id,
+      lightbox,
+      requestedOrder: order,
+      read: async () => {
+        if (!paged) return loadPages(id, order, lightbox, canonical);
+        const chunkSize = await pageSize();
+        return loadPages(
+          id,
+          order,
+          lightbox,
+          canonical,
+          (galleryId, sorted, canonicalRead) =>
+            fetchGalleryPaged(galleryId, sorted, canonicalRead, chunkSize)
+        );
+      },
+      failure: "could not read this gallery's pages",
+    });
+  };
+
+  if (already && baseCacheOk(already)) {
+    if (!forLightbox || !paged) {
+      activateCached();
+      return;
+    }
+    const knownSize = knownGalleryPageSize(id);
+    if (knownSize === null) {
+      const lightbox = forLightbox;
+      reader.pending = { id, lightbox };
+      void pageSize()
+        .then((size) => {
+          if (!pendingIs(id, lightbox)) return;
+          reader.pending = null;
+          if (reader.root !== lightbox) return;
+          const current = reader.loaded.get(id);
+          if (current && baseCacheOk(current) && sizeOk(current, size)) {
+            activateCached();
+            return;
+          }
+          if (current) reader.loaded.delete(id);
+          beginLoad(lightbox);
+        })
+        .catch((error: unknown) => {
+          clearPending(id, lightbox);
+          console.error(
+            "[mangaReader] could not check the gallery page size:",
+            error
+          );
+        });
+      return;
+    }
+    if (sizeOk(already, knownSize)) {
+      activateCached();
+      return;
+    }
+    sizePromise = Promise.resolve(knownSize);
   }
 
   if (already) reader.loaded.delete(id);
 
   if (!forLightbox) return;
-  startGalleryLoad({
-    id,
-    lightbox: forLightbox,
-    requestedOrder: order,
-    read: async () => {
-      if (!paged) return loadPages(id, order, forLightbox, canonical);
-      const chunkSize = await galleryPageSize(id);
-      return loadPages(
-        id,
-        order,
-        forLightbox,
-        canonical,
-        (galleryId, sorted, canonicalRead) =>
-          fetchGalleryPaged(galleryId, sorted, canonicalRead, chunkSize)
-      );
-    },
-    failure: "could not read this gallery's pages",
-  });
+  beginLoad(forLightbox);
+}
+
+function snapshotPageSize(snapshot: StashImageListSnapshot): number {
+  return snapshot.itemsPerPage > 0 ? snapshot.itemsPerPage : DEFAULT_PAGE_SIZE;
+}
+
+function knownGalleryPageSize(galleryId: string): number | null {
+  if (currentGalleryImagesId() !== galleryId) return null;
+  const snapshot = currentImageListSnapshot(galleryId);
+  return snapshot && snapshot.itemsPerPage > 0 ? snapshot.itemsPerPage : null;
 }
 
 async function galleryPageSize(galleryId: string): Promise<number> {
-  if (currentGalleryImagesId() === galleryId) {
-    const snapshot = currentImageListSnapshot(galleryId);
-    if (snapshot && snapshot.itemsPerPage > 0) return snapshot.itemsPerPage;
-  }
-  return fetchGalleryDefaultPageSize();
+  return knownGalleryPageSize(galleryId) ?? fetchGalleryDefaultPageSize();
 }
 
 function imageSourceGallery(
@@ -736,8 +814,7 @@ function imageSourceGallery(
   >[0];
   const pages = pagesFromGalleryImages(rows);
   const images = lightboxImagesFromGalleryImages(rows, "", undefined);
-  const chunkSize =
-    snapshot.itemsPerPage > 0 ? snapshot.itemsPerPage : DEFAULT_PAGE_SIZE;
+  const chunkSize = snapshotPageSize(snapshot);
   const chunk = Math.max(0, snapshot.currentPage - 1);
   const query = pagedQueryFor(snapshot, snapshot.currentPage);
   const paging = {
@@ -840,19 +917,20 @@ export function revalidate(id: string): void {
   // A filtered list's page count is the filtered count, not the gallery's image
   // count, so the gallery count cannot validate it. Its cache entry is matched by
   // filter identity on opening instead.
-  if (cached?.filterKey || cached?.paging) return;
+  if (cached?.filterKey) return;
   if (reader.counting.has(id)) return;
   reader.counting.add(id);
 
   // The question follows the list: physical pages are revalidated by the file
   // count, where the deduped list is revalidated by the image count. A duplicate
   // occurrence added or removed changes the first and not the second.
+  const total = cached ? pageTotal(cached) : -1;
   const asked = cached?.fileScope
     ? fetchGalleryFileCount(id, cached.fileScope).then((count) =>
-        count === null ? null : { count, was: cached.fileTotal ?? -1 }
+        count === null ? null : { count, was: cached.fileTotal ?? total }
       )
     : fetchImageCount(id).then((count) =>
-        count === null ? null : { count, was: cached?.pages.length ?? -1 }
+        count === null ? null : { count, was: total }
       );
 
   asked
@@ -889,8 +967,9 @@ export function refresh(id: string): void {
   const old = reader.loaded.get(id);
   if (!old) return;
   // A filtered list is refetched by its own query on the next opening, not
-  // re-read through the full-gallery query this refresh uses.
-  if (old.filterKey || old.paging) return;
+  // re-read through the full-gallery query this refresh uses. A windowed image
+  // list has no gallery query to re-read it with either.
+  if (old.filterKey || isWindowed(old)) return;
   const seq = ++reader.refreshing;
 
   // `fetchGallery` rather than `loadPages`: the pairing checks there ask whether
@@ -901,8 +980,11 @@ export function refresh(id: string): void {
   // would be a different list, drawn under a reader who is halfway through this one.
   const order = old.order;
   const canonical = old.canonical;
+  const read = old.paging
+    ? fetchGalleryPaged(id, order, canonical, old.paging.chunkSize)
+    : fetchGallery(id, order, canonical);
 
-  fetchGallery(id, order, canonical)
+  read
     .then((answer) => {
       // A newer re-read, or a lightbox that closed or changed while this one was
       // out: its answer is not this one's to apply.
@@ -910,7 +992,7 @@ export function refresh(id: string): void {
       if (reader.root !== forLightbox || reader.galleryId !== id) return;
 
       const was = reader.place;
-      const wasId = was >= 0 ? old.pages[was]?.id : undefined;
+      const wasId = was >= 0 ? pageAt(old, was)?.id : undefined;
 
       remember(id, galleryFrom(id, answer, order, old.requestedOrder));
 

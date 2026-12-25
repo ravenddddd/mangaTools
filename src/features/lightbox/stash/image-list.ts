@@ -9,7 +9,7 @@
  *
  * @packageDocumentation
  */
-import { currentGalleryImagesId } from "@/core/location";
+import { currentGalleryImagesId, pathNow } from "@/core/location";
 import { rememberRecent } from "@/utils/lru";
 import type { MangaReaderOrder } from "../types";
 
@@ -33,6 +33,8 @@ export interface StashListFilter {
 
 /** The minimal shape of the list page Stash showed. */
 export interface StashImageListSnapshot {
+  /** Pathname the list was rendered on. */
+  path: string;
   /** The gallery page the list belongs to, or "" outside a gallery Images tab. */
   galleryId: string;
   /** Whether the raw list filter narrows the list with a search or criterion. */
@@ -72,8 +74,13 @@ const EFFECTIVE_FILTER_LIMIT = 8;
 let lastList: StashImageListSnapshot | null = null;
 const effectiveFilters = new Map<string, StashListFilter>();
 const wrappedHooks = new WeakMap<FilterHook, FilterHook>();
-let lastHookFilter: StashListFilter | null = null;
-let lastHookPath = "";
+
+function listFilterKey(
+  galleryId = currentGalleryImagesId(),
+  path = pathNow()
+): string {
+  return galleryId || path;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -85,11 +92,10 @@ function positiveNumber(value: unknown, fallback: number): number {
 }
 
 function rememberEffectiveFilter(filter: StashListFilter): void {
-  const galleryId = currentGalleryImagesId();
-  if (!galleryId) return;
-  if (effectiveFilters.get(galleryId) === filter) return;
+  const key = listFilterKey();
+  if (effectiveFilters.get(key) === filter) return;
 
-  rememberRecent(effectiveFilters, galleryId, filter, EFFECTIVE_FILTER_LIMIT);
+  rememberRecent(effectiveFilters, key, filter, EFFECTIVE_FILTER_LIMIT);
 }
 
 /**
@@ -109,13 +115,9 @@ export function publishImageListProps(props: unknown): void {
   const images = props.images as ImagePage;
   const galleryId = currentGalleryImagesId();
   const rawFilter = filter as StashListFilter;
-  const path = window.location?.pathname || "";
+  const path = pathNow();
   const filterModel =
-    lastHookPath === path && lastHookFilter ? lastHookFilter : rawFilter;
-  if (lastHookPath === path) {
-    lastHookFilter = null;
-    lastHookPath = "";
-  }
+    effectiveFilters.get(listFilterKey(galleryId, path)) ?? rawFilter;
   const filtered = hasListFilter(rawFilter);
   const currentPage = positiveNumber(filter.currentPage, 1);
   const itemsPerPage = positiveNumber(filter.itemsPerPage, images.length);
@@ -135,6 +137,7 @@ export function publishImageListProps(props: unknown): void {
 
   const unchanged =
     lastList !== null &&
+    lastList.path === path &&
     lastList.galleryId === galleryId &&
     lastList.filtered === filtered &&
     lastList.currentPage === currentPage &&
@@ -151,6 +154,7 @@ export function publishImageListProps(props: unknown): void {
   }
 
   lastList = {
+    path,
     galleryId,
     filtered,
     currentPage,
@@ -180,10 +184,9 @@ export function wrapImageListFilterHook(hook: FilterHook): FilterHook {
     const effective = isRecord(result) ? result : filter;
     if (isRecord(effective)) {
       rememberEffectiveFilter(effective as StashListFilter);
-      const path = window.location?.pathname || "";
-      lastHookFilter = effective as StashListFilter;
-      lastHookPath = path;
-      if (lastList) lastList.filterModel = effective as StashListFilter;
+      if (lastList && lastList.path === pathNow()) {
+        lastList.filterModel = effective as StashListFilter;
+      }
     }
     return result;
   };
@@ -282,7 +285,7 @@ export function filteredQueryFor(galleryId: string): StashFilteredQuery | null {
   const snapshot = currentImageListSnapshot(galleryId);
   if (!snapshot?.filtered) return null;
 
-  const effective = effectiveFilters.get(galleryId);
+  const effective = effectiveFilters.get(listFilterKey(galleryId));
   if (!effective) return null;
   return buildQuery(snapshot, effective, 1, -1, galleryId);
 }
@@ -296,8 +299,6 @@ export function filteredQueryFor(galleryId: string): StashFilteredQuery | null {
 export function resetImageListCapture(): void {
   lastList = null;
   effectiveFilters.clear();
-  lastHookFilter = null;
-  lastHookPath = "";
 }
 
 /**

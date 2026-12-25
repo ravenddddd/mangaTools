@@ -1096,6 +1096,9 @@ export async function fetchFilteredGallery(
 const GALLERY_INDEX_SELECTION = [
   "    images {",
   "      id",
+  "      paths {",
+  "        image",
+  "      }",
   "      visual_files {",
   "        __typename",
   "        ... on ImageFile {",
@@ -1381,7 +1384,7 @@ async function fetchPhysicalIndexPaged(
     imageId: file.imageId,
     width: file.width,
     height: file.height,
-    url: "",
+    url: detailById.get(file.imageId)?.paths?.image || "",
   }));
   const images = list.files.map((file) => physicalImage(file, undefined, back));
   const paging: MangaReaderPaging = {

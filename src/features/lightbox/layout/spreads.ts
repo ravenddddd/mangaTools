@@ -279,3 +279,23 @@ export function stepsToAdjacent(
 
   return target.start - pageIndex;
 }
+
+/**
+ * The page just past one screen's edge, in reading order.
+ *
+ * @param screens - Screens in reading order
+ * @param at - Index of the screen whose edge is wanted
+ * @param direction - 1 for the page after the screen, -1 for the page before it
+ * @returns The page index, or null when there is no such screen
+ */
+export function screenEdge(
+  screens: MangaReaderScreen[],
+  at: number,
+  direction: 1 | -1
+): number | null {
+  const screen = screens[at];
+  if (!screen) return null;
+  return direction === 1
+    ? screen.start + screen.pages.length
+    : screen.start - 1;
+}

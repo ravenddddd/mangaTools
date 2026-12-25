@@ -10,16 +10,22 @@ import { resetClient } from "./fakes/store";
 import { drawn, layOut, press, settle, startReader } from "../support/reader";
 import { filterModel } from "../support/filter-model";
 import { settings } from "../../src/core/settings";
+import {
+  columnZoom,
+  setColumnZoom,
+} from "../../src/features/lightbox/layout/scroll";
 
 const pageQueries = () =>
   queries.filter((query) => query.text.includes("MangaReaderGalleryPage"));
 
-const pageNumbers = () =>
+const pageFilterValues = (field: "page" | "per_page") =>
   pageQueries().map(
     (query) =>
-      (query.variables as { filter?: { page?: number } } | undefined)?.filter
-        ?.page ?? 0
+      (query.variables as { filter?: Record<string, number> } | undefined)
+        ?.filter?.[field] ?? 0
   );
+
+const pageNumbers = () => pageFilterValues("page");
 
 const mouse = (type: string, clientX: number, clientY = 0) =>
   new MouseEvent(type, {
@@ -302,9 +308,70 @@ describe("standalone image lightboxes", () => {
     ).toBe("151 / 200");
     expect(drawn()).toContain("/image/151/image");
   });
+
+  it("turns past the end of a loaded window in double mode", async () => {
+    settings.readerTakeover = "everything";
+    const world = await startReader({
+      ...standaloneOptions(1, 2, 6),
+      mode: "double",
+      profile: { coverAlone: false, detectSpreads: false },
+    });
+    expect(drawn()).toStrictEqual(["/image/1/image", "/image/2/image"]);
+
+    press("ArrowRight");
+    await settle(200);
+
+    expect(pageQueries()[0]?.variables).toMatchObject({
+      filter: { page: 2, per_page: 2 },
+    });
+    expect(drawn()).toStrictEqual(["/image/3/image", "/image/4/image"]);
+    expect(
+      world.box.lightbox.querySelector(".manga-reader-counter")?.textContent
+    ).toBe("3 / 6");
+  });
+
+  it("keeps the global pairing phase when a window starts mid-list", async () => {
+    settings.readerTakeover = "everything";
+    await startReader({
+      ...standaloneOptions(3, 2, 10),
+      mode: "double",
+      profile: { coverAlone: true, detectSpreads: false },
+    });
+
+    expect(drawn(), "image 5 keeps its global partner image 4").toStrictEqual([
+      "/image/4/image",
+      "/image/5/image",
+    ]);
+  });
+
+  it("keeps the column zoom when a chunk grows the window", async () => {
+    settings.readerTakeover = "everything";
+    await startReader({ ...standaloneOptions(1, 2, 6), mode: "scroll" });
+    await settle();
+    setColumnZoom(2, 0);
+
+    press("ArrowRight");
+    await settle(200);
+
+    expect(pageQueries().length).toBe(1);
+    expect(columnZoom()).toBe(2);
+  });
 });
 
 describe("paged gallery loading", () => {
+  const directGalleryOptions = {
+    galleryId: "7",
+    ids: ["1", "2", "3", "4"],
+    at: 1,
+    total: 4,
+  };
+  const usePagedDirectGallery = (defaultPageSize = 2) => {
+    settings.galleryLoading = "paged";
+    settings.readerTakeover = "all";
+    settings.manageChapters = false;
+    answers.galleryDefaultPageSize = defaultPageSize;
+  };
+
   it("uses the gallery Images list's current page size when paged", async () => {
     settings.galleryLoading = "paged";
     settings.readerTakeover = "all";
@@ -455,6 +522,58 @@ describe("paged gallery loading", () => {
     expect(drawn()).toStrictEqual(["/image/1/image"]);
     expect(document.querySelector(".manga-reader-counter")?.textContent).toBe(
       "1 / 2"
+    );
+  });
+
+  it("reloads a cached paged gallery when the default page size changes", async () => {
+    usePagedDirectGallery(2);
+    await startReader(directGalleryOptions);
+    await settle(150);
+    expect(pageFilterValues("per_page")).toStrictEqual([2]);
+
+    document.querySelector(".Lightbox")?.remove();
+    await settle();
+    answers.galleryDefaultPageSize = 4;
+    await startReader(directGalleryOptions);
+    await settle(300);
+
+    expect(pageFilterValues("per_page")).toStrictEqual([2, 4]);
+  });
+
+  it("refreshes a cached paged gallery when its image count changes", async () => {
+    usePagedDirectGallery(2);
+    const indexQueries = () =>
+      queries.filter((query) => query.text.includes("MangaReaderGalleryIndex"))
+        .length;
+    await startReader(directGalleryOptions);
+    await settle(150);
+    const first = indexQueries();
+
+    document.querySelector(".Lightbox")?.remove();
+    await settle();
+    answers.readerImageCount = 6;
+    await startReader(directGalleryOptions);
+    await settle(300);
+
+    expect(indexQueries()).toBeGreaterThan(first);
+  });
+
+  it("hands a paged gallery back when its page chunk fails", async () => {
+    usePagedDirectGallery(2);
+    answers.failPageQueries = true;
+    const world = await startReader({
+      galleryId: "7",
+      ids: ["1", "2"],
+      at: 1,
+      total: 2,
+    });
+    await settle(200);
+
+    expect(world.box.lightbox.classList.contains("manga-reader-active")).toBe(
+      false
+    );
+    expect(world.box.lightbox.classList.contains("manga-reader-takeover")).toBe(
+      false
     );
   });
 });

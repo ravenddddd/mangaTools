@@ -122,6 +122,11 @@ export interface MangaReaderGallery {
    */
   pairedWith: string;
   /**
+   * Whether chunk loading changed the loaded pages so the screens need re-cutting
+   * without treating the layout settings as changed.
+   */
+  rescreens?: boolean;
+  /**
    * The gallery's chapters, placed in the order the pages came back in.
    *
    * Placed when the gallery is read, and replaced when the chapter list changes.

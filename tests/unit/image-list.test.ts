@@ -4,8 +4,10 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  currentImageListSnapshot,
   filteredQueryFor,
   hasListFilter,
+  pagedQueryFor,
   publishImageListProps,
   resetImageListCapture,
   wrapImageListFilterHook,
@@ -91,5 +93,67 @@ describe("capturing a filtered image list", () => {
     );
 
     expect(filteredQueryFor("78")).toBeNull();
+  });
+});
+
+describe("standalone image list snapshots", () => {
+  it("keeps the effective filter across publishes that do not rerun the hook", () => {
+    window.history.replaceState({}, "", "/images");
+    const raw = {
+      searchTerm: "",
+      criteria: [],
+      currentPage: 1,
+      itemsPerPage: 40,
+    };
+    const effective = filterModel({
+      searchTerm: "needle",
+      criteria: [{ id: "tag" }],
+      galleryId: "",
+      currentPage: 1,
+      itemsPerPage: 40,
+    });
+    publishImageListProps({
+      filter: raw,
+      images: [{ id: "1" }],
+      totalCount: 3,
+    });
+    wrapImageListFilterHook(() => effective)(raw);
+    publishImageListProps({
+      filter: raw,
+      images: [{ id: "1" }],
+      totalCount: 3,
+    });
+
+    const snapshot = currentImageListSnapshot("");
+    expect(snapshot).not.toBeNull();
+    expect(pagedQueryFor(snapshot!, 2)?.findFilter).toMatchObject({
+      q: "needle",
+      page: 2,
+      per_page: 40,
+    });
+  });
+
+  it("does not mutate a snapshot from another path", () => {
+    capture(
+      {
+        searchTerm: "needle",
+        criteria: [{ id: "tag" }],
+        currentPage: 1,
+        itemsPerPage: 40,
+      },
+      filterModel({ currentPage: 1 })
+    );
+    const original = currentImageListSnapshot("77")?.filterModel;
+
+    window.history.replaceState({}, "", "/performers/12/images");
+    const other = filterModel({ searchTerm: "other", currentPage: 1 });
+    wrapImageListFilterHook(() => other)({
+      searchTerm: "other",
+      criteria: [],
+      currentPage: 1,
+      itemsPerPage: 40,
+    });
+
+    expect(currentImageListSnapshot("77")?.filterModel).toBe(original);
   });
 });

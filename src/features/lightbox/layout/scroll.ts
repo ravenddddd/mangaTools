@@ -680,13 +680,18 @@ export function scrollColumnToFraction(
  *
  * @param into - Container element holding the column
  * @param page - Row index to scroll to
+ * @param within - Extra pixels to scroll past the row's top
  */
-export function scrollColumnTo(into: HTMLElement, page: number): void {
+export function scrollColumnTo(
+  into: HTMLElement,
+  page: number,
+  within = 0
+): void {
   const offset = rowOffset(into, page);
   if (offset === null) return;
 
   if (virtual && into === column) renderWindow(page);
-  into.scrollTop = offset;
+  into.scrollTop = offset + within;
 }
 
 /**
