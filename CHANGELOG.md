@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-26
+
+### Added
+
+- **Image lightbox takeover.** The takeover setting now offers “All galleries
+  and images”, covering standalone image lightboxes.
+- **Chunked page loading.** Lightboxes load pages in chunks as you read
+  instead of loading everything up front.
+- **Header and footer visibility.** The header and footer can stay visible or
+  appear on hover, either in reserved space or over the pages. The footer can
+  also be completely hidden.
+
+### Fixed
+
+- **Lightbox scrollbar shift.** Opening or closing the lightbox no longer shifts
+  the page sideways on systems with classic scrollbars.
+- **Wall view.** Taking over lightboxes opened from gallery cards now works in
+  Wall view as well as Grid view.
+- **Reader interaction.** Pointer and touch input now covers the whole picture
+  area, blank taps close the lightbox, and double-tap zoom is removed.
+- **Small UI fixes.** Mobile header alignment, progress bar width after
+  re-layout, and touch-screen cover badge placement are corrected.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added
