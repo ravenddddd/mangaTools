@@ -8,6 +8,8 @@ import type { MangaReaderPage } from "./layout/spreads";
 import { fitView } from "./layout/zoom";
 import type { MangaReaderView } from "./layout/zoom";
 import type { MangaReaderGallery } from "./types";
+import type { StashImageListSnapshot } from "./stash/image-list";
+import { pageAt } from "./paged";
 
 /** Pointer press position and timestamp for reader gestures. */
 export interface MangaReaderPress {
@@ -70,7 +72,9 @@ export const reader = {
    * depends on where the lightbox was opened from, so this keeps that source with
    * the id for loadGallery.
    */
-  gallerySource: null as "path" | "card" | "image" | null,
+  gallerySource: null as "path" | "card" | "image" | "images" | null,
+  /** Snapshot of the standalone ImageList lightbox being opened */
+  imageSourceSnapshot: null as StashImageListSnapshot | null,
   /**
    * Set by the bridge when openReader hands over a canonical path-ordered list
    * (Chapters tab), with the image the request starts on. Consumed by loadGallery;
@@ -188,6 +192,11 @@ export const reader = {
    */
   scrollTo: null as number | null,
   /**
+   * Page a windowed progress-bar drag is waiting to release at, or null when none.
+   * Kept apart from scrollTo so passes during the drag do not consume it early.
+   */
+  columnSeek: null as number | null,
+  /**
    * The reserve the column was last fitted with, or null before it has been fitted
    * at all — see refitIfReserveChanged.
    */
@@ -285,7 +294,7 @@ export const reader = {
 export const readingPageIdNow = (galleryKey: string): string | null => {
   const gallery = reader.loaded.get(galleryKey);
   if (gallery && reader.place >= 0) {
-    return gallery.pages[reader.place]?.id ?? null;
+    return pageAt(gallery, reader.place)?.id ?? null;
   }
   if (reader.lastPage?.galleryId === galleryKey) {
     return reader.lastPage.pageId;

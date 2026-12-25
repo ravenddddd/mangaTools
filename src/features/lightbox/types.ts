@@ -37,6 +37,42 @@ export type MangaReaderWheelEffect =
   | "scroll"
   | "none";
 
+/** One page chunk fetched for a paged list. */
+export interface MangaReaderPageChunk {
+  /** Pages in the chunk */
+  pages: MangaReaderPage[];
+  /** The same images in Stash's lightbox shape */
+  images: LightboxImage[];
+}
+
+/** Lazy page loading state for a gallery or standalone image list. */
+export interface MangaReaderPaging {
+  /** Pages per chunk */
+  chunkSize: number;
+  /** Total pages in the source list */
+  total: number;
+  /** Whether pages/images already span the whole list and chunks fill details only */
+  complete: boolean;
+  /** Chunk numbers loaded */
+  loaded: Set<number>;
+  /** Chunk requests in flight */
+  loading: Map<number, Promise<boolean>>;
+  /**
+   * Windowed paging only: the chunk containing the reader's current place.
+   *
+   * A far chunk answer replaces the loaded window only while it is still this
+   * chunk, so an older request cannot move the window away from the reader.
+   */
+  target?: number;
+  /**
+   * Reads one chunk of page details from the server.
+   *
+   * @param chunk - Zero-based chunk number
+   * @returns The chunk's pages and lightbox images
+   */
+  fetchChunk(chunk: number): Promise<MangaReaderPageChunk>;
+}
+
 /** What is being read: the pages, where the reader is, and where its chapters are. */
 export interface MangaReaderGallery {
   /** Identity of the gallery being read */
@@ -102,4 +138,8 @@ export interface MangaReaderGallery {
   fileScope?: GalleryFileScope;
   /** How many files the server counted, present with fileScope */
   fileTotal?: number;
+  /** Global page index of `pages[0]`; absent means zero */
+  base?: number;
+  /** Chunk loading state, when the pages load lazily */
+  paging?: MangaReaderPaging;
 }

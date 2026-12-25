@@ -261,6 +261,17 @@ export interface ReaderOptions {
   canonicalOpening?: boolean;
   /** Captures a filtered Images-tab list before the lightbox is built */
   filtered?: ReaderFilteredList;
+  /** Captures a standalone image list page before the lightbox is built */
+  standalone?: {
+    images: unknown[];
+    filter: unknown;
+    effectiveFilter?: unknown;
+    currentPage: number;
+    itemsPerPage: number;
+    totalCount: number;
+  };
+  /** All pages of a standalone image list, for the fake page query */
+  imageListPages?: { id: string; width?: number; height?: number }[];
 }
 
 export interface ReaderWorld {
@@ -294,7 +305,12 @@ export async function startReader(
   // The reader's settings panel changes settings that the app has already read.
   settings.settingsLoaded = true;
   const route =
-    options.path ?? (options.card ? "/galleries" : "/galleries/" + galleryId);
+    options.path ??
+    (options.standalone
+      ? "/images"
+      : options.card
+        ? "/galleries"
+        : "/galleries/" + galleryId);
   window.history.replaceState({}, "", route + (search || ""));
   if (isScenePath(route)) {
     document.body.appendChild(buildSceneGalleryPane());
@@ -355,6 +371,25 @@ export async function startReader(
   // publishes a change; a mode set after that import has to be announced before
   // the lightbox is drawn, or the first screen is drawn with the old ones.
   emit();
+
+  answers.imageListPages = options.imageListPages ?? null;
+  if (options.standalone) {
+    const standalone = options.standalone;
+    publishImageListProps({
+      filter: {
+        ...(standalone.filter as Record<string, unknown>),
+        currentPage: standalone.currentPage,
+        itemsPerPage: standalone.itemsPerPage,
+      },
+      images: standalone.images,
+      totalCount: standalone.totalCount,
+    });
+    if (standalone.effectiveFilter) {
+      wrapImageListFilterHook(() => standalone.effectiveFilter)(
+        standalone.filter
+      );
+    }
+  }
 
   if (options.card) {
     const wall = options.card.kind === "wall";

@@ -17,14 +17,20 @@
  */
 import {
   fetchGalleryFilesForGallery,
+  filesInScope,
   galleryScopeOf,
+  type GalleryFileEntry,
   type GalleryFileScope,
 } from "@/core/gallery-files";
 import { chapterManagementActiveFor } from "@/core/fields";
 import { lazyGqlDoc } from "@/core/client";
 import { isScenePath } from "@/core/location";
 import { gqlDoc, requirePluginApi } from "@/core/plugin-api";
-import type { MangaReaderOrder } from "@/features/lightbox/types";
+import type {
+  MangaReaderOrder,
+  MangaReaderPaging,
+  MangaReaderPageChunk,
+} from "@/features/lightbox/types";
 import type { MangaReaderPage } from "@/features/lightbox/layout/spreads";
 
 /**
@@ -553,7 +559,15 @@ interface GalleryPayload {
   };
 }
 
-function pagesFromGalleryImages(images: GalleryImage[]): MangaReaderPage[] {
+/**
+ * Converts Stash image rows into reader pages.
+ *
+ * @param images - Image rows from Stash
+ * @returns Reader pages in the same order
+ */
+export function pagesFromGalleryImages(
+  images: GalleryImage[]
+): MangaReaderPage[] {
   return images.map((image) => {
     const file = (image.visual_files || []).find(
       (f) => typeof f?.width === "number" && typeof f?.height === "number"
@@ -571,7 +585,15 @@ function pagesFromGalleryImages(images: GalleryImage[]): MangaReaderPage[] {
   });
 }
 
-function lightboxImagesFromGalleryImages(
+/**
+ * Converts Stash image rows into the image objects Stash's lightbox reads.
+ *
+ * @param images - Image rows from Stash
+ * @param galleryId - The gallery whose files are attached to each image
+ * @param files - The gallery's files for footer fallback names
+ * @returns Lightbox images in the same order
+ */
+export function lightboxImagesFromGalleryImages(
   images: GalleryImage[],
   galleryId: string,
   files?: Array<{ path?: string }> | null
@@ -742,6 +764,8 @@ export interface GalleryAnswer {
    * answer at twice the price.
    */
   pathIds: string[] | null;
+  /** Lazy page loading state, when this answer is loaded in chunks */
+  paging?: MangaReaderPaging;
 }
 
 /**
@@ -1067,6 +1091,401 @@ export async function fetchFilteredGallery(
     .then((res) => res?.data as GalleryPayload | undefined);
 
   return galleryAnswerFrom(data, galleryId, false);
+}
+
+const GALLERY_INDEX_SELECTION = [
+  "    images {",
+  "      id",
+  "      visual_files {",
+  "        __typename",
+  "        ... on ImageFile {",
+  "          width",
+  "          height",
+  "        }",
+  "      }",
+  "    }",
+].join("\n");
+
+const GALLERY_INDEX_QUERY_TEXT = [
+  "query MangaReaderGalleryIndex($galleryId: ID!, $filter: FindFilterType, $image_filter: ImageFilterType) {",
+  GALLERY_META_SELECTION,
+  "  pages: findImages(filter: $filter, image_filter: $image_filter) {",
+  GALLERY_INDEX_SELECTION,
+  "  }",
+  "}",
+].join("\n");
+
+const GALLERY_PAGE_QUERY_TEXT = [
+  "query MangaReaderGalleryPage($filter: FindFilterType, $image_filter: ImageFilterType) {",
+  "  pages: findImages(filter: $filter, image_filter: $image_filter) {",
+  GALLERY_IMAGES_SELECTION,
+  "  }",
+  "}",
+].join("\n");
+
+const galleryIndexQuery = lazyGqlDoc(GALLERY_INDEX_QUERY_TEXT);
+const galleryPageQuery = lazyGqlDoc(GALLERY_PAGE_QUERY_TEXT);
+
+interface PagePayload {
+  pages?: {
+    images?: GalleryImage[] | null;
+  };
+}
+
+/**
+ * Runs one reader query without Apollo's cache.
+ *
+ * @typeParam T - Expected data shape
+ * @param query - GraphQL document
+ * @param variables - Query variables
+ * @returns The query data, or undefined when nothing came back
+ */
+async function queryReader<T>(
+  query: unknown,
+  variables: Record<string, unknown>
+): Promise<T | undefined> {
+  return requirePluginApi()
+    .utils.StashService.getClient()
+    .query({ query, variables, fetchPolicy: "no-cache" })
+    .then((res) => res?.data as T | undefined);
+}
+
+/**
+ * Reads one page of full image details using a Stash list filter.
+ *
+ * @param filter - Find filter carrying page, page size and sort
+ * @param imageFilter - Image filter carrying criteria and gallery scope
+ * @param galleryId - Gallery whose files are attached to each image
+ * @param files - Gallery files for footer fallback names
+ * @returns Reader pages and lightbox images for this page
+ */
+export async function fetchImagesPage(
+  filter: Record<string, unknown>,
+  imageFilter: Record<string, unknown> | null | undefined,
+  galleryId = "",
+  files?: Array<{ path?: string }> | null
+): Promise<MangaReaderPageChunk> {
+  const query = galleryPageQuery();
+  if (!query) throw new Error("[mangaReader] no page query document");
+  const data = await queryReader<PagePayload>(query, {
+    filter,
+    image_filter: imageFilter || {},
+  });
+  const images = data?.pages?.images || [];
+  return {
+    pages: pagesFromGalleryImages(images),
+    images: lightboxImagesFromGalleryImages(images, galleryId, files),
+  };
+}
+
+interface GalleryIndexPayload extends PagePayload {
+  findGallery?: {
+    id?: string;
+    files?: Array<{ path?: string }> | null;
+    custom_fields?: unknown;
+    chapters?: Array<{ title?: string; image_index?: number }>;
+  };
+}
+
+async function fetchGalleryIndexPaged(
+  galleryId: string,
+  filter: Record<string, unknown>,
+  imageFilter: Record<string, unknown>,
+  canonical: boolean,
+  chunkSize: number
+): Promise<GalleryAnswer> {
+  const query = galleryIndexQuery();
+  if (!query) throw new Error("[mangaReader] no gallery index query document");
+  const data = await queryReader<GalleryIndexPayload>(query, {
+    galleryId,
+    filter,
+    image_filter: imageFilter,
+  });
+  const list = data?.pages?.images || [];
+  const meta = data?.findGallery;
+  const baseFilter = { ...filter };
+  const paging: MangaReaderPaging = {
+    chunkSize,
+    total: list.length,
+    complete: true,
+    loaded: new Set<number>(),
+    loading: new Map<number, Promise<boolean>>(),
+    fetchChunk: async (chunk) => {
+      const pageFilter = {
+        ...baseFilter,
+        page: chunk + 1,
+        per_page: chunkSize,
+      };
+      return fetchImagesPage(pageFilter, imageFilter, galleryId, meta?.files);
+    },
+  };
+  const answer = galleryAnswerFrom(data, galleryId, canonical);
+  answer.paging = paging;
+  return answer;
+}
+
+const PHYSICAL_INDEX_QUERY_TEXT = [
+  "query MangaReaderPhysicalIndex($galleryId: ID!) {",
+  "  findGallery(id: $galleryId) {",
+  "    id",
+  "    folder {",
+  "      id",
+  "      path",
+  "    }",
+  "    files {",
+  "      id",
+  "      path",
+  "    }",
+  "    custom_fields",
+  "    chapters {",
+  "      title",
+  "      image_index",
+  "    }",
+  "  }",
+  "  all: findImages(",
+  "    image_filter: { galleries: { value: [$galleryId], modifier: INCLUDES } }",
+  '    filter: { per_page: -1, sort: "path", direction: ASC }',
+  "  ) {",
+  "    images {",
+  "      id",
+  "      title",
+  "      paths {",
+  "        image",
+  "      }",
+  "      visual_files {",
+  "        __typename",
+  "        ... on ImageFile {",
+  "          id",
+  "          path",
+  "          width",
+  "          height",
+  "          parent_folder {",
+  "            id",
+  "          }",
+  "          zip_file {",
+  "            id",
+  "          }",
+  "        }",
+  "      }",
+  "    }",
+  "  }",
+  "}",
+].join("\n");
+
+let physicalIndexQuery: unknown = null;
+
+interface PhysicalIndexPayload {
+  findGallery?: {
+    id?: string | number;
+    folder?: { id?: string | number; path?: string } | null;
+    files?: { id?: string | number; path?: string }[];
+    custom_fields?: unknown;
+    chapters?: Array<{ title?: string; image_index?: number }>;
+  } | null;
+  all?: {
+    images?: Array<{
+      id?: string | number;
+      title?: string | null;
+      paths?: { image?: string } | null;
+      visual_files?: Array<{
+        __typename?: string;
+        id?: string | number;
+        path?: string;
+        width?: number;
+        height?: number;
+        parent_folder?: { id?: string | number } | null;
+        zip_file?: { id?: string | number } | null;
+      }>;
+    }>;
+  };
+}
+
+function physicalImage(
+  file: GalleryFileEntry,
+  detail: { title?: string; paths?: { image?: string } | null } | undefined,
+  back: LightboxImage["galleries"][number]
+): LightboxImage {
+  const url = detail?.paths?.image || "";
+  return {
+    id: file.imageId,
+    title: detail?.title ?? file.title ?? "",
+    paths: { image: url ? url + "#" + file.fileId : url },
+    galleries: [back],
+    visual_files: [
+      {
+        __typename: "ImageFile",
+        path: file.path,
+        width: file.width,
+        height: file.height,
+      },
+    ],
+  };
+}
+
+async function fetchPhysicalIndexPaged(
+  galleryId: string,
+  chunkSize: number
+): Promise<GalleryAnswer | null> {
+  if (!physicalIndexQuery) {
+    physicalIndexQuery = lazyGqlDoc(PHYSICAL_INDEX_QUERY_TEXT)();
+  }
+  const query = physicalIndexQuery;
+  if (!query) return null;
+  const data = await queryReader<PhysicalIndexPayload>(query, { galleryId });
+  const meta = data?.findGallery;
+  const scope = galleryScopeOf(meta);
+  const detailById = new Map<
+    string,
+    { title: string; paths?: { image?: string } | null }
+  >();
+  const entries: GalleryFileEntry[] = [];
+  for (const image of data?.all?.images || []) {
+    const imageId = image.id ? String(image.id) : "";
+    if (!imageId) continue;
+    detailById.set(imageId, {
+      title: String(image.title ?? ""),
+      paths: image.paths,
+    });
+    for (const file of image.visual_files || []) {
+      if (file.__typename !== "ImageFile") continue;
+      const path = String(file.path || "");
+      entries.push({
+        fileId: String(file.id),
+        imageId,
+        path,
+        basename: path.slice(path.lastIndexOf("/") + 1),
+        width: typeof file.width === "number" ? file.width : 0,
+        height: typeof file.height === "number" ? file.height : 0,
+        title: "",
+        imageUrl: "",
+        thumbnail: "",
+        preview: "",
+        parentFolderId: file.parent_folder?.id
+          ? String(file.parent_folder.id)
+          : null,
+        zipFileId: file.zip_file?.id ? String(file.zip_file.id) : null,
+      });
+    }
+  }
+  const list = filesInScope(entries, scope);
+  if (list.files.length === 0) return null;
+
+  const back = toLightboxGallery({
+    id: meta?.id ?? galleryId,
+    title: undefined,
+    files: meta?.files,
+    folder: meta?.folder,
+  });
+  const pages: MangaReaderPage[] = list.files.map((file) => ({
+    id: file.fileId,
+    imageId: file.imageId,
+    width: file.width,
+    height: file.height,
+    url: "",
+  }));
+  const images = list.files.map((file) => physicalImage(file, undefined, back));
+  const paging: MangaReaderPaging = {
+    chunkSize,
+    total: list.files.length,
+    complete: true,
+    loaded: new Set<number>(),
+    loading: new Map<number, Promise<boolean>>(),
+    fetchChunk: async (chunk) => {
+      const files = list.files.slice(
+        chunk * chunkSize,
+        (chunk + 1) * chunkSize
+      );
+      return {
+        pages: files.map((file) => ({
+          id: file.fileId,
+          imageId: file.imageId,
+          width: file.width,
+          height: file.height,
+          url: detailById.get(file.imageId)?.paths?.image || "",
+        })),
+        images: files.map((file) =>
+          physicalImage(file, detailById.get(file.imageId), back)
+        ),
+      };
+    },
+  };
+  return {
+    pages,
+    images,
+    customFields: meta?.custom_fields || {},
+    physical: true,
+    canonical: true,
+    stashChapters: meta?.chapters || [],
+    pathIds: (data?.all?.images || []).map((image) => String(image.id)),
+    fileScope: scope,
+    fileTotal: list.total,
+    paging,
+  };
+}
+
+/**
+ * Reads a gallery's lightweight index and lazy page chunks.
+ *
+ * @param galleryId - Gallery id
+ * @param order - Sort order Stash is showing
+ * @param canonical - Whether this is the canonical path list
+ * @param chunkSize - Pages per chunk
+ * @returns The paged gallery answer
+ */
+export async function fetchGalleryPaged(
+  galleryId: string,
+  order: MangaReaderOrder,
+  canonical: boolean,
+  chunkSize: number
+): Promise<GalleryAnswer> {
+  if (
+    chapterManagementActiveFor(galleryId) &&
+    canonical &&
+    isPathAscending(order)
+  ) {
+    const physical = await fetchPhysicalIndexPaged(galleryId, chunkSize);
+    if (physical) return physical;
+  }
+  const filter = {
+    page: 1,
+    per_page: -1,
+    sort: order.sort,
+    direction: order.direction,
+  };
+  const imageFilter = {
+    galleries: { value: [galleryId], modifier: "INCLUDES" },
+  };
+  return fetchGalleryIndexPaged(
+    galleryId,
+    filter,
+    imageFilter,
+    canonical,
+    chunkSize
+  );
+}
+
+/**
+ * Reads a filtered gallery list's lightweight index and lazy page chunks.
+ *
+ * @param galleryId - Gallery id
+ * @param filter - Full filtered find filter
+ * @param imageFilter - Effective Stash image filter
+ * @param chunkSize - Pages per chunk
+ * @returns The paged gallery answer
+ */
+export async function fetchFilteredGalleryPaged(
+  galleryId: string,
+  filter: Record<string, unknown>,
+  imageFilter: Record<string, unknown>,
+  chunkSize: number
+): Promise<GalleryAnswer> {
+  return fetchGalleryIndexPaged(
+    galleryId,
+    filter,
+    imageFilter,
+    false,
+    chunkSize
+  );
 }
 
 /**

@@ -38,8 +38,11 @@ export type GroupOrder = "name" | "use";
 /** Which file galleries hide Stash's Images/Add tab bar. */
 export type HideFileGalleryTabsMode = "off" | "manga" | "all";
 
-/** Which galleries use the plugin's lightbox instead of Stash's. */
-export type ReaderTakeoverMode = "off" | "manga" | "all";
+/** Which lightboxes use the plugin's reader instead of Stash's. */
+export type ReaderTakeoverMode = "off" | "manga" | "all" | "everything";
+
+/** How gallery pages are loaded into the reader. */
+export type GalleryLoadingMode = "all" | "paged";
 
 /**
  * Reads the reader takeover scope, including the boolean values older builds
@@ -79,8 +82,10 @@ export interface PluginSettings {
   /** Whether the language badge is drawn on gallery covers */
   showCoverBadge: boolean;
 
-  /** Which galleries use the plugin's lightbox instead of Stash's */
+  /** Which lightboxes use the plugin's reader instead of Stash's */
   readerTakeover: ReaderTakeoverMode;
+  /** Whether gallery pages load all at once or by page chunks */
+  galleryLoading: GalleryLoadingMode;
   /** Whether shop links are recognised and badged */
   shopLinks: boolean;
   /** Whether the plugin takes over the Chapters tab */
@@ -133,6 +138,7 @@ export const settings: PluginSettings = {
   showCoverBadge: settingBool(null, "showCoverBadge"),
 
   readerTakeover: parseReaderTakeover(null),
+  galleryLoading: settingEnum(null, "galleryLoading") as GalleryLoadingMode,
   shopLinks: settingBool(null, "shopLinks"),
   manageChapters: settingBool(null, "manageChapters"),
 

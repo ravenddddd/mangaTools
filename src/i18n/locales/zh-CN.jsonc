@@ -113,6 +113,7 @@
   "mangaTools.settings.common.help.card.date": "2026-09-30",
   "mangaTools.settings.common.help.card.title": "示例漫画标题",
   "mangaTools.settings.common.options.all": "全部图库",
+  "mangaTools.settings.common.options.everything": "全部图库和图片",
   "mangaTools.settings.common.options.manga": "仅漫画图库",
   "mangaTools.settings.common.options.off": "关闭",
   // The settings-save failure toast shared across sections.
@@ -196,6 +197,10 @@
   "mangaTools.settings.maintenance.clearFields.queued": "已加入 Stash 任务队列——进度和日志见「设置 → 任务」。",
   "mangaTools.settings.maintenance.clearFields.scanFailed": "无法统计带有这些字段的图库数量。",
   "mangaTools.settings.maintenance.clearFields.total": "将会影响 {n} 个图库",
+  "mangaTools.settings.reader.galleryLoading": "图库加载方式",
+  "mangaTools.settings.reader.galleryLoading.hint": "全部加载会一次读取图库的所有页面。按分页加载会在阅读时逐页加载页面数据。",
+  "mangaTools.settings.reader.galleryLoading.options.all": "全部加载",
+  "mangaTools.settings.reader.galleryLoading.options.paged": "按分页加载",
   // The settings page's Reader section: the lightbox takeover, duplicate images
   // and chapter management.
   "mangaTools.settings.reader.manageChapters": "接管 Stash 的章节系统",
@@ -205,7 +210,7 @@
   "mangaTools.settings.reader.physicalPages.hint": "接管章节系统时始终开启：每个文件都会单独显示为一页，重复图片也会分别显示。",
   "mangaTools.settings.reader.physicalPages.note": "只适用于没有搜索、没有筛选、按路径升序的完整列表。在 Images 标签页点击工具栏的重复图片按钮即可切换到该视图。阅读器在图库以这个顺序打开时也会使用它。",
   "mangaTools.settings.reader.readerTakeover": "接管 Stash 原生灯箱",
-  "mangaTools.settings.reader.readerTakeover.hint": "图库在插件重新设计的灯箱中阅读，不会更改原生灯箱设置。章节接管和重复图片仍仅适用于漫画图库。仅影响图库灯箱，图片灯箱不受影响。",
+  "mangaTools.settings.reader.readerTakeover.hint": "使用插件重新设计的阅读器，不会更改原生灯箱设置。章节接管和重复图片仍仅适用于漫画图库。",
   "mangaTools.settings.reader.readerTakeover.note": "插件灯箱相关设置在灯箱页面设置中调整。",
   // The settings page's section headings, one per card.
   "mangaTools.settings.section.fields": "字段",

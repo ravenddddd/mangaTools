@@ -114,6 +114,7 @@
   "mangaTools.settings.common.help.card.date": "2026-09-30",
   "mangaTools.settings.common.help.card.title": "A sample manga title",
   "mangaTools.settings.common.options.all": "All galleries",
+  "mangaTools.settings.common.options.everything": "All galleries and images",
   "mangaTools.settings.common.options.manga": "Manga galleries only",
   "mangaTools.settings.common.options.off": "Off",
   // The settings-save failure toast shared across sections.
@@ -197,6 +198,10 @@
   "mangaTools.settings.maintenance.clearFields.queued": "Added to Stash's task queue — progress and the log are on the Tasks page.",
   "mangaTools.settings.maintenance.clearFields.scanFailed": "Could not count the galleries carrying these fields.",
   "mangaTools.settings.maintenance.clearFields.total": "This would affect {n} gallery(ies)",
+  "mangaTools.settings.reader.galleryLoading": "Gallery loading",
+  "mangaTools.settings.reader.galleryLoading.hint": "Load all reads every page of a gallery at once. Load by pages reads page data as you go.",
+  "mangaTools.settings.reader.galleryLoading.options.all": "Load all",
+  "mangaTools.settings.reader.galleryLoading.options.paged": "Load by pages",
   // The settings page's Reader section: the lightbox takeover, duplicate images
   // and chapter management.
   "mangaTools.settings.reader.manageChapters": "Take over the Chapters tab",
@@ -206,7 +211,7 @@
   "mangaTools.settings.reader.physicalPages.hint": "Always on while Manga Tools manages chapters. Each file in a gallery is shown as its own page, so duplicate images appear separately.",
   "mangaTools.settings.reader.physicalPages.note": "Only applies to the full, unfiltered image list sorted by path, ascending. In the Images tab, the duplicate-images button in the toolbar switches to this view. The reader uses it when the gallery opens in that order.",
   "mangaTools.settings.reader.readerTakeover": "Take over Stash's lightbox",
-  "mangaTools.settings.reader.readerTakeover.hint": "Galleries are read in this plugin's own lightbox, redesigned from the ground up. Nothing about Stash's own lightbox settings is changed. Chapter management and duplicate images stay limited to manga galleries. Only gallery lightboxes are affected; image lightboxes are left to Stash.",
+  "mangaTools.settings.reader.readerTakeover.hint": "Read in this plugin's own lightbox, redesigned from the ground up. Nothing about Stash's own lightbox settings is changed. Chapter management and duplicate images stay limited to manga galleries.",
   "mangaTools.settings.reader.readerTakeover.note": "The lightbox's own settings are adjusted on the lightbox page, not here.",
   // The settings page's section headings, one per card.
   "mangaTools.settings.section.fields": "Fields",

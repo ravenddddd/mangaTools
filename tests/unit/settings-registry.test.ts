@@ -29,8 +29,15 @@ describe("the settings registry", () => {
     expect(settingEnum({ readerTakeover: "all" }, "readerTakeover")).toBe(
       "all"
     );
+    expect(
+      settingEnum({ readerTakeover: "everything" }, "readerTakeover")
+    ).toBe("everything");
     expect(settingEnum({ readerTakeover: "sideways" }, "readerTakeover")).toBe(
       "manga"
+    );
+    expect(settingEnum(null, "galleryLoading")).toBe("all");
+    expect(settingEnum({ galleryLoading: "paged" }, "galleryLoading")).toBe(
+      "paged"
     );
     expect(settingBool({ showFlags: "off" }, "showFlags")).toBe(false);
     expect(settingEnum(null, "groupOrder")).toBe("name");

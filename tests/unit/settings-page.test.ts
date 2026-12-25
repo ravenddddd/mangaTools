@@ -307,6 +307,7 @@ describe("the settings page", () => {
       "Off",
       "Manga galleries only",
       "All galleries",
+      "All galleries and images",
     ]);
 
     fireEvent.change(input, { target: { value: "all" } });
@@ -316,6 +317,31 @@ describe("the settings page", () => {
     const payload = (write()?.variables as { input?: Record<string, unknown> })
       ?.input;
     expect(payload?.readerTakeover).toBe("all");
+
+    fireEvent.change(input, { target: { value: "everything" } });
+    await settle();
+    expect(settings.readerTakeover).toBe("everything");
+  });
+
+  it("writes the gallery loading mode", async () => {
+    const container = page();
+    clickCaret(container, "mangaTools-readerTakeover");
+    const input = container.querySelector(
+      "#mangaTools-galleryLoading"
+    ) as HTMLSelectElement;
+    expect(input).toBeTruthy();
+    expect(input.value).toBe("all");
+    expect([...input.options].map((option) => option.text)).toStrictEqual([
+      "Load all",
+      "Load by pages",
+    ]);
+
+    fireEvent.change(input, { target: { value: "paged" } });
+    await settle();
+    expect(settings.galleryLoading).toBe("paged");
+    const payload = (write()?.variables as { input?: Record<string, unknown> })
+      ?.input;
+    expect(payload?.galleryLoading).toBe("paged");
   });
 
   it("writes the file-gallery tab mode", async () => {

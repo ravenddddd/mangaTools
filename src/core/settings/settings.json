@@ -7,8 +7,13 @@
     "sidebarFilters": { "type": "string", "default": "" },
     "readerTakeover": {
       "type": "enum",
-      "values": ["off", "manga", "all"],
+      "values": ["off", "manga", "all", "everything"],
       "default": "manga"
+    },
+    "galleryLoading": {
+      "type": "enum",
+      "values": ["all", "paged"],
+      "default": "all"
     },
     "shopLinks": { "type": "bool", "default": false },
     "shops": { "type": "json", "default": null },

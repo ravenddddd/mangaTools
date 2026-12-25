@@ -43,6 +43,10 @@ export interface StashImageListSnapshot {
   itemsPerPage: number;
   /** The ids of the images on the current page, in list order. */
   imageIds: string[];
+  /** The raw image rows of the current page, when Stash handed them over. */
+  imageItems: unknown[];
+  /** The effective filter model used to build this list */
+  filterModel: StashListFilter | null;
   /** How many images the filtered list has in total. */
   totalCount: number;
 }
@@ -68,6 +72,8 @@ const EFFECTIVE_FILTER_LIMIT = 8;
 let lastList: StashImageListSnapshot | null = null;
 const effectiveFilters = new Map<string, StashListFilter>();
 const wrappedHooks = new WeakMap<FilterHook, FilterHook>();
+let lastHookFilter: StashListFilter | null = null;
+let lastHookPath = "";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -102,12 +108,30 @@ export function publishImageListProps(props: unknown): void {
 
   const images = props.images as ImagePage;
   const galleryId = currentGalleryImagesId();
-  const filtered = hasListFilter(filter as StashListFilter);
+  const rawFilter = filter as StashListFilter;
+  const path = window.location?.pathname || "";
+  const filterModel =
+    lastHookPath === path && lastHookFilter ? lastHookFilter : rawFilter;
+  if (lastHookPath === path) {
+    lastHookFilter = null;
+    lastHookPath = "";
+  }
+  const filtered = hasListFilter(rawFilter);
   const currentPage = positiveNumber(filter.currentPage, 1);
   const itemsPerPage = positiveNumber(filter.itemsPerPage, images.length);
   const totalCount =
     typeof props.totalCount === "number" ? props.totalCount : images.length;
   const imageIds = images.map((image) => String(image?.id ?? ""));
+  const imageItems = images.map((image) => {
+    const row = image as Record<string, unknown>;
+    return {
+      id: row.id,
+      title: row.title,
+      paths: row.paths,
+      visual_files: row.visual_files,
+      galleries: row.galleries,
+    };
+  });
 
   const unchanged =
     lastList !== null &&
@@ -118,7 +142,13 @@ export function publishImageListProps(props: unknown): void {
     lastList.totalCount === totalCount &&
     lastList.imageIds.length === imageIds.length &&
     lastList.imageIds.every((id, index) => id === imageIds[index]);
-  if (unchanged) return;
+  if (unchanged) {
+    if (lastList) {
+      lastList.imageItems = imageItems;
+      lastList.filterModel = filterModel;
+    }
+    return;
+  }
 
   lastList = {
     galleryId,
@@ -126,6 +156,8 @@ export function publishImageListProps(props: unknown): void {
     currentPage,
     itemsPerPage,
     imageIds,
+    imageItems,
+    filterModel,
     totalCount,
   };
 }
@@ -148,6 +180,10 @@ export function wrapImageListFilterHook(hook: FilterHook): FilterHook {
     const effective = isRecord(result) ? result : filter;
     if (isRecord(effective)) {
       rememberEffectiveFilter(effective as StashListFilter);
+      const path = window.location?.pathname || "";
+      lastHookFilter = effective as StashListFilter;
+      lastHookPath = path;
+      if (lastList) lastList.filterModel = effective as StashListFilter;
     }
     return result;
   };
@@ -184,37 +220,41 @@ export function currentImageListSnapshot(
 }
 
 /**
- * Builds the full filtered list query for a gallery, when its list is filtered.
+ * Builds one list query from a Stash filter model.
  *
- * @param galleryId - The gallery being read
- * @returns The frozen query variables and order, or null when not applicable
+ * @param snapshot - Captured list snapshot
+ * @param model - Stash filter model to clone
+ * @param page - One-based page number
+ * @param pageSize - Page size, or -1 for the whole list
+ * @param keyOwner - Identity prefixed to the cache key
+ * @returns The frozen query variables and order, or null when unavailable
  */
-export function filteredQueryFor(galleryId: string): StashFilteredQuery | null {
-  const snapshot = currentImageListSnapshot(galleryId);
-  if (!snapshot?.filtered) return null;
-
-  const effective = effectiveFilters.get(galleryId);
-  if (!effective) return null;
-
-  const clone = effective.clone?.();
+function buildQuery(
+  snapshot: StashImageListSnapshot,
+  model: StashListFilter,
+  page: number,
+  pageSize: number,
+  keyOwner: string
+): StashFilteredQuery | null {
+  const clone = model.clone?.();
   if (!isRecord(clone)) return null;
 
-  const model = clone as StashListFilter;
+  const filter = clone as StashListFilter;
   if (
-    typeof model.makeFindFilter !== "function" ||
-    typeof model.makeFilter !== "function"
+    typeof filter.makeFindFilter !== "function" ||
+    typeof filter.makeFilter !== "function"
   ) {
     return null;
   }
 
-  model.itemsPerPage = -1;
-  model.currentPage = 1;
-  const findFilter = model.makeFindFilter();
-  const imageFilter = model.makeFilter();
+  filter.itemsPerPage = pageSize;
+  filter.currentPage = page;
+  const findFilter = filter.makeFindFilter();
+  const imageFilter = filter.makeFilter();
   if (!isRecord(findFilter) || !isRecord(imageFilter)) return null;
 
-  findFilter.per_page = -1;
-  findFilter.page = 1;
+  findFilter.per_page = pageSize;
+  findFilter.page = page;
 
   const sort =
     typeof findFilter.sort === "string" && findFilter.sort.length > 0
@@ -228,8 +268,23 @@ export function filteredQueryFor(galleryId: string): StashFilteredQuery | null {
     findFilter,
     imageFilter,
     order: { sort, direction },
-    key: JSON.stringify([galleryId, findFilter, imageFilter]),
+    key: JSON.stringify([keyOwner, findFilter, imageFilter]),
   };
+}
+
+/**
+ * Builds the full filtered list query for a gallery, when its list is filtered.
+ *
+ * @param galleryId - The gallery being read
+ * @returns The frozen query variables and order, or null when not applicable
+ */
+export function filteredQueryFor(galleryId: string): StashFilteredQuery | null {
+  const snapshot = currentImageListSnapshot(galleryId);
+  if (!snapshot?.filtered) return null;
+
+  const effective = effectiveFilters.get(galleryId);
+  if (!effective) return null;
+  return buildQuery(snapshot, effective, 1, -1, galleryId);
 }
 
 /**
@@ -241,4 +296,28 @@ export function filteredQueryFor(galleryId: string): StashFilteredQuery | null {
 export function resetImageListCapture(): void {
   lastList = null;
   effectiveFilters.clear();
+  lastHookFilter = null;
+  lastHookPath = "";
+}
+
+/**
+ * Builds the variables for one page of a captured image list.
+ *
+ * @param snapshot - Captured list snapshot
+ * @param page - One-based Stash page number
+ * @returns Find and image filters and their sort order, or null when unavailable
+ */
+export function pagedQueryFor(
+  snapshot: StashImageListSnapshot,
+  page: number
+): StashFilteredQuery | null {
+  const model = snapshot.filterModel;
+  if (!model) return null;
+  return buildQuery(
+    snapshot,
+    model,
+    page,
+    snapshot.itemsPerPage,
+    snapshot.galleryId
+  );
 }

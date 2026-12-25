@@ -59,6 +59,16 @@ import {
 } from "./reader-gallery";
 
 import { reader } from "./reader-state";
+import {
+  ensurePageLoaded,
+  imageAt,
+  isImageSourceId,
+  isWindowed,
+  pageAt,
+  pageBase,
+  pageReady,
+  pageTotal,
+} from "./paged";
 import type { MangaReaderGallery } from "./types";
 import type {
   MangaReaderAnimation,
@@ -236,7 +246,7 @@ export function sync(lightbox: Element, silent = false): void {
   // is in the picture area belongs to a layout that is no longer the one on show.
   let relaid = false;
   if (gallery.pairedWith !== pairingKey()) {
-    gallery.screens = laidOut(gallery.pages);
+    gallery.screens = laidOut(gallery.pages, pageBase(gallery));
     gallery.pairedWith = pairingKey();
     reader.shownAt = -1;
     relaid = true;
@@ -255,6 +265,14 @@ export function sync(lightbox: Element, silent = false): void {
     }
   }
 
+  if (
+    !ensurePageLoaded(gallery, reader.place, () => {
+      if (reader.root) step();
+    })
+  ) {
+    return;
+  }
+
   const at = screenNow(gallery);
 
   // The footer's own name for the page, which Stash cannot work out for itself: its
@@ -262,7 +280,7 @@ export function sync(lightbox: Element, silent = false): void {
   // where the reader is now. See footer.ts. Before the screen's own early return,
   // because a footer left stale is stale whatever the screen is doing.
   const page = reader.place;
-  syncFooter(lightbox, page < 0 ? null : gallery.images[page] || null);
+  syncFooter(lightbox, page < 0 ? null : imageAt(gallery, page) || null);
 
   const settings = readSettings();
   const scrolling = settings.readingMode === "scroll";
@@ -338,18 +356,63 @@ export function sync(lightbox: Element, silent = false): void {
 }
 
 function columnFraction(): number {
+  const gallery = current();
+  if (gallery && isWindowed(gallery)) {
+    const total = pageTotal(gallery);
+    return total > 1 ? Math.max(0, reader.place) / (total - 1) : 0;
+  }
   const container = reader.container;
   return container ? columnScrollFraction(container) : 0;
 }
 
 function columnPageFraction(page: number): number {
+  const gallery = current();
+  if (gallery && isWindowed(gallery)) {
+    const total = pageTotal(gallery);
+    return total > 1 ? page / (total - 1) : 0;
+  }
   const container = reader.container;
-  return container ? columnPageScrollFraction(container, page) : 0;
+  return container
+    ? columnPageScrollFraction(
+        container,
+        page - (gallery ? pageBase(gallery) : 0)
+      )
+    : 0;
 }
 
 function scrollColumnFraction(fraction: number): number {
+  const gallery = current();
+  if (gallery && isWindowed(gallery)) {
+    const max = Math.max(pageTotal(gallery) - 1, 0);
+    const target = Math.min(Math.max(Math.round(fraction * max), 0), max);
+    reader.columnSeek = target;
+    // A chunk already in the window is free to show while the pointer moves; a
+    // distant one would mean a fetch per pointer move, so it waits for the release.
+    const paging = gallery.paging;
+    if (paging) {
+      const chunk = Math.floor(target / paging.chunkSize);
+      paging.target = chunk;
+      if (paging.loaded.has(chunk) && reader.root) {
+        seekTo(reader.root, target);
+      }
+    }
+    return target;
+  }
   const container = reader.container;
   return container ? scrollColumnToFraction(container, fraction) : -1;
+}
+
+/**
+ * Finishes a column-bar drag, applying a deferred windowed jump if one is waiting.
+ */
+function settleColumn(): void {
+  const target = reader.columnSeek;
+  reader.columnSeek = null;
+  if (target !== null) {
+    if (reader.root) seekTo(reader.root, target);
+    return;
+  }
+  onColumnScroll();
 }
 
 /**
@@ -374,7 +437,9 @@ export function progressState(
   const scrolling = settings.readingMode === "scroll";
   return {
     at: Math.max(reader.place, 0),
-    total: gallery.pages.length,
+    total: pageTotal(gallery),
+    currentPage: () => Math.max(reader.place, 0),
+    readyAt: (page) => pageReady(gallery, page),
     rtl: turnsLeft(settings),
     // The column's bar is a column too, and its extent is the picture area's rather
     // than a measurement of the pages — see progress.tsx.
@@ -396,7 +461,8 @@ export function progressState(
           pageFraction: columnPageFraction,
           layoutKey: columnLayoutVersion,
           scrollToFraction: scrollColumnFraction,
-          settle: onColumnScroll,
+          settle: settleColumn,
+          deferSettle: isWindowed(gallery),
         }
       : undefined,
     idleMs: settings.progressIdleMs,
@@ -412,7 +478,7 @@ export function progressState(
     chapterNameAt: (page) =>
       chapterNameIn(
         gallery.chapters,
-        chapterAt(gallery.chapters, gallery.pages[page]?.id || "")
+        chapterAt(gallery.chapters, pageAt(gallery, page)?.id || "")
       ),
     locale: getLocale(),
     handlers: {
@@ -452,11 +518,11 @@ export function chromeState(
   lightbox: Element
 ): Parameters<typeof ensureChrome>[1] {
   const place = Math.max(reader.place, 0);
-  const pageId = gallery.pages[place]?.id || "";
+  const pageId = pageAt(gallery, place)?.id || "";
 
   return {
     number: place + 1,
-    total: gallery.pages.length,
+    total: pageTotal(gallery),
     chapter: chapterAt(gallery.chapters, pageId),
     placed: gallery.chapters,
     settings: readSettings(),
@@ -671,7 +737,7 @@ export function ensureColumn(
   const to = built ? reader.place : reader.scrollTo;
   reader.scrollTo = null;
   if (to !== null && to >= 0) {
-    scrollColumnTo(reader.container, to);
+    scrollColumnTo(reader.container, to - pageBase(gallery));
     refreshScrollProgress();
   }
   return built;
@@ -686,6 +752,7 @@ export function ensureColumn(
  */
 export function removeColumn(): void {
   reader.scrollTo = null;
+  reader.columnSeek = null;
   reader.fittedWith = null;
   if (reader.columnFor === null) return;
 
@@ -724,19 +791,22 @@ export function onColumnScroll(): void {
   const lightbox = reader.root;
   if (!lightbox || !reader.container) return;
   if (readSettings().readingMode !== "scroll" || !wanted()) return;
+  const gallery = current();
+  if (!gallery) return;
 
   const at = columnPageAt(reader.container);
   if (at < 0) return;
 
   columnScrolled(reader.container);
 
-  if (at === reader.place) {
+  const place = pageBase(gallery) + at;
+  if (place === reader.place) {
     refreshScrollProgress();
     return;
   }
   if (progressScrubbing()) return;
 
-  reader.place = at;
+  reader.place = place;
   sync(lightbox);
 }
 
@@ -1141,7 +1211,7 @@ export function draw(
       "[mangaReader] " +
         gallery.screens.length +
         " screen(s) from " +
-        gallery.pages.length +
+        pageTotal(gallery) +
         " page(s), pairing " +
         pairingKey()
     );
@@ -1262,7 +1332,7 @@ export function deactivate(): void {
     removeProgress(reader.root);
   }
   const gallery = current();
-  const page = gallery?.pages[reader.place];
+  const page = gallery ? pageAt(gallery, reader.place) : undefined;
   if (gallery && page) {
     reader.lastPage = { galleryId: gallery.id, pageId: page.id };
   }
@@ -1285,6 +1355,9 @@ export function closeLightbox(): void {
   reader.handedFor = null;
   reader.startPlace = -1;
   reader.opening = false;
+  for (const key of [...reader.loaded.keys()]) {
+    if (isImageSourceId(key)) reader.loaded.delete(key);
+  }
   // Any read in flight belongs to the element being closed; a reopen starts its
   // own. The answer still checks the element, so this is a tidy-up, not the guard.
   reader.pending = null;
@@ -1294,6 +1367,7 @@ export function closeLightbox(): void {
   deactivate();
   reader.root = null;
   reader.galleryId = null;
+  reader.imageSourceSnapshot = null;
   reader.logged = false;
 }
 

@@ -41,7 +41,7 @@ import {
 } from "./chrome/progress";
 import { tapChrome } from "./chrome/reveal";
 import { CLASS_TAKEOVER } from "./reader";
-import { askAboutImage, current, wanted } from "./reader-gallery";
+import { askAboutImage, current, step, wanted } from "./reader-gallery";
 import {
   applyView,
   refitColumn,
@@ -51,6 +51,7 @@ import {
   zoomedNow,
 } from "./reader-render";
 import { reader } from "./reader-state";
+import { loadChunk, pageTotal } from "./paged";
 import { keysBelongTo } from "@/ui/keyboard";
 import { readSettings, turnsLeft } from "@/core/settings/reader";
 
@@ -196,7 +197,7 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
   if (readSettings().readingMode === "scroll") {
     const next = Math.min(
       Math.max(reader.place + direction, 0),
-      gallery.pages.length - 1
+      pageTotal(gallery) - 1
     );
     if (next === reader.place) return false;
 
@@ -210,7 +211,26 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
   if (at < 0) return false;
 
   const steps = stepsToAdjacent(gallery.screens, reader.place, direction);
-  if (steps === 0) return false;
+  if (steps === 0) {
+    if (gallery.paging) {
+      const target = reader.place + direction;
+      const chunkSize = gallery.paging.chunkSize;
+      if (target >= 0 && target < pageTotal(gallery)) {
+        const from = reader.place;
+        void loadChunk(gallery, Math.floor(target / chunkSize))
+          .then((changed) => {
+            if (changed && reader.root && reader.place === from) {
+              reader.place = target;
+              step();
+            }
+          })
+          .catch((error: unknown) => {
+            console.error("[mangaReader] could not load the next page:", error);
+          });
+      }
+    }
+    return false;
+  }
 
   // Straight to it: the pages are all here, so a turn is where the reader is going
   // rather than an errand aimed at a lightbox that has to be waited for. `sync` draws
@@ -276,7 +296,7 @@ export function seekTo(lightbox: Element, at: number): void {
   const gallery = current();
   if (!gallery) return;
 
-  reader.place = Math.min(Math.max(at, 0), gallery.pages.length - 1);
+  reader.place = Math.min(Math.max(at, 0), pageTotal(gallery) - 1);
   // The column goes where the seek asked: it is the only mode where the place and
   // what is on screen are two different things, so it is the only one that has to be
   // told. Idempotent, so a seek that changes nothing scrolls nowhere.

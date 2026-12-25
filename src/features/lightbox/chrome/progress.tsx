@@ -53,6 +53,19 @@ export interface ProgressState {
   /** How many pages the gallery has, which is what the bar is a fraction of */
   total: number;
   /**
+   * The reader's current page, including a page a chunk load is still fetching.
+   *
+   * @returns The current page index.
+   */
+  currentPage(): number;
+  /**
+   * Whether a page's data is in hand, so seeking to it can draw without a fetch.
+   *
+   * @param page - Page index to check.
+   * @returns True when the page is ready to draw.
+   */
+  readyAt(page: number): boolean;
+  /**
    * Column mode's scroll contract, absent in the screen modes where a page is
    * already a screenful and the bar is a fraction of the page index.
    */
@@ -81,6 +94,11 @@ export interface ProgressState {
     scrollToFraction(fraction: number): number;
     /** Reads the page at the top again after a drag */
     settle(): void;
+    /**
+     * Whether a released seek waits for its page's chunk before moving the column.
+     * True for the lazily windowed column, false for a fully planned one.
+     */
+    deferSettle: boolean;
   };
   /**
    * How long the bar stays after the last thing that woke it, in milliseconds — with the
@@ -131,6 +149,14 @@ export interface ProgressState {
  * is how long the pictures are given, which is what a jump costs.
  */
 export const PROGRESS_SCRUB_MS = 120;
+
+/**
+ * How long a released seek to an unloaded page waits before it is sent.
+ *
+ * A release only sends one jump, but pulling the bar again inside this window
+ * replaces it rather than starting another heavy chunk query.
+ */
+const RELEASE_SEEK_MS = 120;
 
 /**
  * How far a press may drift, in client pixels, and still be a click rather than a drag.
@@ -452,6 +478,10 @@ let lastJump = 0;
 let lastSent: number | null = null;
 let activePointer: number | null = null;
 let pending: number | null = null;
+/** Page a released seek is holding the handle at while its debounce runs */
+let heldPage: number | null = null;
+/** Reader page when that debounce started, so another move discards it */
+let heldFrom: number | null = null;
 /** The timer that will put the bar to sleep */
 let idle: number | null = null;
 
@@ -823,9 +853,13 @@ function update(state: ProgressState): void {
     widthStyle = lastWidth > 0 ? Math.round(lastWidth) + "px" : undefined;
   }
 
+  const livePage = state.currentPage();
+  const held = heldPage !== null && heldFrom === livePage ? heldPage : null;
   const settled = state.column
-    ? state.column.fraction()
-    : pageFraction(state.at);
+    ? held !== null
+      ? fractionOfPage(held, state.total)
+      : state.column.fraction()
+    : pageFraction(held ?? livePage);
   const fraction = pointer === null ? settled : pointer;
 
   const moved =
@@ -1029,6 +1063,8 @@ function wake(): void {
 function cancelPending(): void {
   if (pending !== null) window.clearTimeout(pending);
   pending = null;
+  heldPage = null;
+  heldFrom = null;
 }
 
 function stopTimers(): void {
@@ -1038,10 +1074,40 @@ function stopTimers(): void {
   cancelScheduledScroll();
 }
 
+function currentPage(): number {
+  if (!latest) return 0;
+  return latest.currentPage();
+}
+
 function sendSeek(page: number): void {
   lastJump = Date.now();
   lastSent = page;
   latest?.handlers.onSeek(page);
+}
+
+/**
+ * Holds the handle on a released page and runs its seek after a short debounce.
+ *
+ * A new press cancels the timer through cancelPending, and a move from another
+ * input while the timer is out means this target is no longer wanted.
+ *
+ * @param page - Page the handle stays on while the debounce runs.
+ * @param run - The seek to send once the debounce expires.
+ */
+function holdReleasedSeek(page: number, run: () => void): void {
+  const from = currentPage();
+  heldPage = page;
+  heldFrom = from;
+  pending = window.setTimeout(() => {
+    pending = null;
+    const same = currentPage() === from;
+    heldPage = null;
+    heldFrom = null;
+    if (same) {
+      run();
+      lastSent = null;
+    }
+  }, RELEASE_SEEK_MS);
 }
 
 /** Whether a pointer is down on the bar */
@@ -1115,6 +1181,7 @@ function pressAt(event: React.MouseEvent<HTMLDivElement>): void {
 
   pressed = true;
   lastSent = null;
+  cancelPending();
 
   // A press on a chapter's tick is that chapter, and it goes on the press: the same
   // rule as a press anywhere else on the line, which goes to where it landed. What is
@@ -1225,13 +1292,17 @@ function scrubTo(fraction: number): void {
     fraction,
   });
   redraw();
+  cancelPending();
 
+  // The column's own seek handles loaded and unloaded targets alike.
   if (column) return;
 
   // Already over the page the book is open at — which for a two-page screen is
   // either of its pages, so a drag across a pair asks for nothing — or already sent.
-  cancelPending();
-  if (!latest || target === latest.at || target === lastSent) return;
+  if (!latest || target === currentPage() || target === lastSent) return;
+  // A page whose chunk is not in hand waits for the release: fetching every chunk a
+  // long drag crosses would queue several heavy queries on a large image list.
+  if (!latest.readyAt(target)) return;
 
   const since = Date.now() - lastJump;
   if (since >= PROGRESS_SCRUB_MS) {
@@ -1285,9 +1356,17 @@ function finishDrag(seek: boolean, releasedAt: number): void {
   pointer = null;
   if (seek && column) dragClickAt = releasedAt;
   if (column) {
-    column.settle();
-  } else if (seek && lastSent !== target && target !== latest?.at) {
-    sendSeek(target);
+    if (column.deferSettle && latest && !latest.readyAt(target)) {
+      holdReleasedSeek(target, () => column.settle());
+    } else {
+      column.settle();
+    }
+  } else if (seek && target !== currentPage()) {
+    if (latest && !latest.readyAt(target)) {
+      holdReleasedSeek(target, () => sendSeek(target));
+    } else {
+      sendSeek(target);
+    }
   }
   lastSent = null;
   syncHoldVisibility();

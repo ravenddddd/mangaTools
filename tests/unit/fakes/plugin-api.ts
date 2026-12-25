@@ -284,6 +284,10 @@ export const answers: {
   readerFilteredGallery: FakeReaderGallery | null;
   /** The count the reader's revalidation asks about; null means "as many as the pages" */
   readerImageCount: number | null;
+  /** Stash's configured default page size for gallery Images lists */
+  galleryDefaultPageSize: number;
+  /** Pages of a standalone image list, when testing image lightboxes */
+  imageListPages: FakeReaderPage[] | null;
   /** The gallery as a set of files, for the physical-page mode */
   physicalGallery: {
     id: string;
@@ -327,6 +331,8 @@ export const answers: {
   readerGallery: null,
   readerFilteredGallery: null,
   readerImageCount: null,
+  galleryDefaultPageSize: 40,
+  imageListPages: null,
   physicalGallery: null,
   failQueries: false,
   failMutations: false,
@@ -454,6 +460,113 @@ export const client = {
         ? answers.holdReaderGallery.then(() => payload)
         : Promise.resolve(payload);
 
+    if (text.includes("MangaReaderDefaultFilters")) {
+      return Promise.resolve({
+        data: {
+          configuration: {
+            ui: {
+              defaultFilters: {
+                gallery_images: {
+                  find_filter: {
+                    per_page: answers.galleryDefaultPageSize,
+                    sort: "path",
+                    direction: "ASC",
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+    }
+    if (text.includes("MangaReaderPhysicalIndex")) {
+      const gallery = answers.physicalGallery;
+      const images = new Map<string, unknown>();
+      for (const file of gallery?.files || []) {
+        const existing = images.get(file.imageId) as
+          | {
+              id: string;
+              title: string;
+              paths: { image: string };
+              visual_files: unknown[];
+            }
+          | undefined;
+        const image = existing || {
+          id: file.imageId,
+          title: "",
+          paths: { image: "/image/" + file.imageId + "/image" },
+          visual_files: [],
+        };
+        image.visual_files.push({
+          __typename: "ImageFile",
+          id: file.fileId,
+          path: file.path,
+          width: file.width ?? 1000,
+          height: file.height ?? 1500,
+          parent_folder: { id: gallery?.folderId || "0" },
+          zip_file: { id: gallery?.zipId || "9001" },
+        });
+        images.set(file.imageId, image);
+      }
+      return reply({
+        data: {
+          findGallery: gallery
+            ? {
+                id: gallery.id,
+                ...physicalGalleryAnchor(),
+                custom_fields: answers.readerGallery?.custom_fields || {},
+                chapters: answers.readerGallery?.chapters || [],
+              }
+            : null,
+          all: { images: [...images.values()] },
+        },
+      });
+    }
+    if (text.includes("MangaReaderGalleryIndex")) {
+      const gallery = answers.readerFilteredGallery ?? answers.readerGallery;
+      const filter = (options.variables as { filter?: { sort?: string } })
+        ?.filter;
+      const pages = gallery?.pages || [];
+      const ordered =
+        filter?.sort && filter.sort !== "path" ? [...pages].reverse() : pages;
+      return reply(readerPayload(gallery, ordered));
+    }
+    if (text.includes("MangaReaderGalleryPage")) {
+      const vars = options.variables as
+        | {
+            filter?: { page?: number; per_page?: number; sort?: string };
+          }
+        | undefined;
+      const page = Number(vars?.filter?.page ?? 1);
+      const perPage = Number(vars?.filter?.per_page ?? 40);
+      const source =
+        answers.imageListPages ??
+        answers.readerFilteredGallery?.pages ??
+        answers.readerGallery?.pages ??
+        [];
+      const ordered =
+        vars?.filter?.sort && vars.filter.sort !== "path"
+          ? [...source].reverse()
+          : source;
+      const slice =
+        perPage > 0
+          ? ordered.slice((page - 1) * perPage, page * perPage)
+          : ordered;
+      const gallery = answers.imageListPages
+        ? answers.readerGallery
+        : (answers.readerFilteredGallery ?? answers.readerGallery);
+      const payload = readerPayload(gallery, slice) as {
+        data: { pages?: { images?: unknown[] } };
+      };
+      return reply({
+        data: {
+          pages: {
+            count: ordered.length,
+            images: payload.data.pages?.images || [],
+          },
+        },
+      });
+    }
     // The reader's revalidation asks for one number, not the gallery.
     if (text.includes("image_count")) {
       return Promise.resolve({

@@ -4,7 +4,7 @@
  * @packageDocumentation
  */
 import { chapterManagementActiveFor } from "@/core/fields";
-import { currentGalleryImagesId } from "@/core/location";
+import { currentGalleryImagesId, pathNow } from "@/core/location";
 import { rememberRecent, touchRecent } from "@/utils/lru";
 import { fetchGalleryFileCount } from "@/core/gallery-files";
 import { settings as pluginSettings } from "@/core/settings";
@@ -26,21 +26,33 @@ import {
   carouselImage,
   carouselSlides,
   fetchFilteredGallery,
+  fetchFilteredGalleryPaged,
   fetchGallery,
+  fetchGalleryPaged,
   fetchImageCount,
+  fetchImagesPage,
   imageGalleryIds,
   isPathAscending,
   lightboxCounter,
   lightboxIsFiltered,
   lightboxIsLoading,
   lightboxOrder,
+  lightboxImagesFromGalleryImages,
+  pagesFromGalleryImages,
   pathOrder,
   sceneGalleryViewer,
 } from "./stash/stash-lightbox";
 import {
   type StashImageListSnapshot,
+  currentImageListSnapshot,
   filteredQueryFor,
+  pagedQueryFor,
 } from "./stash/image-list";
+import {
+  DEFAULT_PAGE_SIZE,
+  fetchGalleryDefaultPageSize,
+} from "./stash/page-size";
+import { imageSourceId, isImageSourceId, pageBase, pageTotal } from "./paged";
 import type { MangaReaderGallery, MangaReaderOrder } from "./types";
 import type { MangaReaderPage, MangaReaderScreen } from "./layout/spreads";
 import type { GalleryFileScope } from "@/core/gallery-files";
@@ -50,6 +62,30 @@ import { closeLightbox, deactivate, sync } from "./reader-render";
 
 const CACHE_LIMIT = 8;
 const IMAGE_GALLERY_LIMIT = 128;
+let imageSourceSerial = 0;
+
+function isStandaloneImageListPath(pathname: string): boolean {
+  return (
+    pathname === "/images" ||
+    pathname === "/images/" ||
+    /^\/galleries\/\d+\/add\/?$/.test(pathname) ||
+    /^\/(?:performers|studios|tags)\/\d+\/images\/?$/.test(pathname)
+  );
+}
+
+function openingStandaloneImage(
+  lightbox: Element
+): StashImageListSnapshot | null {
+  if (
+    pluginSettings.readerTakeover !== "everything" ||
+    !isStandaloneImageListPath(pathNow())
+  ) {
+    return null;
+  }
+  const snapshot = currentImageListSnapshot("");
+  if (!snapshot || !snapshotMatchesLightbox(snapshot, lightbox)) return null;
+  return snapshot;
+}
 
 /**
  * The gallery a lightbox belongs to, or null when nothing says yet.
@@ -89,7 +125,12 @@ function markedGalleryOf(galleryIds: string[]): string | null {
 function imageGalleryOf(galleryIds: string[]): string | null {
   const marked = markedGalleryOf(galleryIds);
   if (marked) return marked;
-  if (pluginSettings.readerTakeover !== "all") return null;
+  if (
+    pluginSettings.readerTakeover !== "all" &&
+    pluginSettings.readerTakeover !== "everything"
+  ) {
+    return null;
+  }
   return galleryIds.length === 1 ? galleryIds[0] : null;
 }
 
@@ -101,9 +142,12 @@ function imageGalleryOf(galleryIds: string[]): string | null {
  * @returns The takeover decision for the gallery
  */
 function takeoverDecision(id: string): "read" | "wait" | "leave" {
+  if (isImageSourceId(id)) {
+    return pluginSettings.readerTakeover === "everything" ? "read" : "leave";
+  }
   const scope = pluginSettings.readerTakeover;
   if (scope === "off") return "leave";
-  if (scope === "all") return "read";
+  if (scope === "all" || scope === "everything") return "read";
   const marked = markedInStore(id);
   if (marked === true) return "read";
   return marked === false ? "leave" : "wait";
@@ -143,6 +187,25 @@ export function galleryOf(lightbox: Element): string | null {
     reader.gallerySource = "card";
     reader.startPlace = activated.preview ? 0 : -1;
     return reader.pageGalleryId;
+  }
+
+  const imageSnapshot = openingStandaloneImage(lightbox);
+  if (imageSnapshot) {
+    const id = imageSourceId(++imageSourceSerial);
+    reader.imageSourceSnapshot = imageSnapshot;
+    reader.pageGalleryId = id;
+    reader.gallerySource = "images";
+    const counter = lightboxCounter(lightbox);
+    if (counter && counter.total === imageSnapshot.totalCount) {
+      reader.startPlace = counter.current - 1;
+    } else {
+      const shown = carouselImage(lightbox);
+      const offset =
+        (imageSnapshot.currentPage - 1) * imageSnapshot.itemsPerPage;
+      const local = shown ? imageSnapshot.imageIds.indexOf(shown.id) : -1;
+      if (local >= 0) reader.startPlace = offset + local;
+    }
+    return id;
   }
 
   if (!sceneGalleryViewer()) return null;
@@ -202,6 +265,7 @@ export function step(silent = false): void {
     reader.galleryId = null;
     reader.pageGalleryId = null;
     reader.gallerySource = null;
+    reader.imageSourceSnapshot = null;
     reader.shownAt = -1;
     reader.place = -1;
     reader.reinserts = 0;
@@ -351,15 +415,23 @@ export function current(): MangaReaderGallery | null {
  * gallery that reads differently depending on how it was opened.
  *
  * @param pages - The gallery's pages
+ * @param base - Global index of the first page in a loaded window
  * @returns The pages laid out into screens
  */
-export function laidOut(pages: MangaReaderPage[]): MangaReaderScreen[] {
+export function laidOut(
+  pages: MangaReaderPage[],
+  base = 0
+): MangaReaderScreen[] {
   const settings = readSettings();
-  return layout(pages, {
-    coverAlone: settings.coverAlone,
+  const screens = layout(pages, {
+    coverAlone: settings.coverAlone && base === 0,
     detectSpreads: settings.detectSpreads,
     double: settings.readingMode === "double",
   });
+  if (base !== 0) {
+    for (const screen of screens) screen.start += base;
+  }
+  return screens;
 }
 
 /**
@@ -502,6 +574,20 @@ function startGalleryLoad(load: GalleryLoad): void {
  */
 export function loadGallery(id: string): void {
   const forLightbox = reader.root;
+  if (isImageSourceId(id)) {
+    const snapshot = reader.imageSourceSnapshot;
+    if (!forLightbox || !snapshot) {
+      if (forLightbox) reader.failedGallery = id;
+      return;
+    }
+    remember(id, imageSourceGallery(id, snapshot));
+    reader.galleryId = id;
+    reader.failedGallery = null;
+    reader.shownAt = -1;
+    reader.place = -1;
+    step();
+    return;
+  }
   // One read per opening: a second pass over the same lightbox drops the ask. A
   // *different* lightbox asking for the same gallery is a new opening, so its read
   // must start even while the old one is still out.
@@ -514,6 +600,7 @@ export function loadGallery(id: string): void {
   }
 
   const already = reader.loaded.get(id);
+  const paged = pluginSettings.galleryLoading === "paged";
   // **The list Stash itself would ask for, which depends on where the lightbox came
   // from.** A gallery card's preview belongs to the gallery and is path whatever the
   // galleries list is sorted by. Stash's own `useGalleriesLightbox` asks for
@@ -538,6 +625,7 @@ export function loadGallery(id: string): void {
       if (
         already &&
         already.filterKey === filtered.key &&
+        !!already.paging === paged &&
         orderAgrees(already, forLightbox)
       ) {
         reader.galleryId = id;
@@ -552,11 +640,18 @@ export function loadGallery(id: string): void {
         requestedOrder: filtered.order,
         filterKey: filtered.key,
         read: async () => ({
-          answer: await fetchFilteredGallery(
-            id,
-            filtered.findFilter,
-            filtered.imageFilter
-          ),
+          answer: paged
+            ? await fetchFilteredGalleryPaged(
+                id,
+                filtered.findFilter,
+                filtered.imageFilter,
+                filtered.snapshot.itemsPerPage || DEFAULT_PAGE_SIZE
+              )
+            : await fetchFilteredGallery(
+                id,
+                filtered.findFilter,
+                filtered.imageFilter
+              ),
           order: filtered.order,
         }),
         failure: "could not read this filtered gallery's pages",
@@ -582,6 +677,7 @@ export function loadGallery(id: string): void {
     already &&
     (!forLightbox ||
       (!already.filterKey &&
+        !!already.paging === paged &&
         already.canonical === canonical &&
         already.physicalMode === chapterManagementActiveFor(id) &&
         already.requestedOrder.sort === order.sort &&
@@ -607,9 +703,74 @@ export function loadGallery(id: string): void {
     id,
     lightbox: forLightbox,
     requestedOrder: order,
-    read: () => loadPages(id, order, forLightbox, canonical),
+    read: async () => {
+      if (!paged) return loadPages(id, order, forLightbox, canonical);
+      const chunkSize = await galleryPageSize(id);
+      return loadPages(
+        id,
+        order,
+        forLightbox,
+        canonical,
+        (galleryId, sorted, canonicalRead) =>
+          fetchGalleryPaged(galleryId, sorted, canonicalRead, chunkSize)
+      );
+    },
     failure: "could not read this gallery's pages",
   });
+}
+
+async function galleryPageSize(galleryId: string): Promise<number> {
+  if (currentGalleryImagesId() === galleryId) {
+    const snapshot = currentImageListSnapshot(galleryId);
+    if (snapshot && snapshot.itemsPerPage > 0) return snapshot.itemsPerPage;
+  }
+  return fetchGalleryDefaultPageSize();
+}
+
+function imageSourceGallery(
+  id: string,
+  snapshot: StashImageListSnapshot
+): MangaReaderGallery {
+  const rows = snapshot.imageItems as Parameters<
+    typeof pagesFromGalleryImages
+  >[0];
+  const pages = pagesFromGalleryImages(rows);
+  const images = lightboxImagesFromGalleryImages(rows, "", undefined);
+  const chunkSize =
+    snapshot.itemsPerPage > 0 ? snapshot.itemsPerPage : DEFAULT_PAGE_SIZE;
+  const chunk = Math.max(0, snapshot.currentPage - 1);
+  const query = pagedQueryFor(snapshot, snapshot.currentPage);
+  const paging = {
+    chunkSize,
+    total: snapshot.totalCount,
+    complete: false,
+    loaded: new Set<number>([chunk]),
+    loading: new Map<number, Promise<boolean>>(),
+    target: chunk,
+    fetchChunk: async (target: number) => {
+      const variables = pagedQueryFor(snapshot, target + 1);
+      if (!variables) {
+        throw new Error("[mangaReader] no filter for this image list");
+      }
+      return fetchImagesPage(variables.findFilter, variables.imageFilter);
+    },
+  };
+  const base = chunk * chunkSize;
+  const order = query?.order ?? pathOrder();
+  return {
+    id,
+    pages,
+    images,
+    order,
+    requestedOrder: order,
+    canonical: false,
+    physicalMode: false,
+    pairedWith: pairingKey(),
+    screens: laidOut(pages, base),
+    chapters: [],
+    base,
+    paging,
+  };
 }
 
 /**
@@ -654,6 +815,7 @@ export function galleryFrom(
     ),
     fileScope: answer.fileScope,
     fileTotal: answer.fileTotal,
+    ...(answer.paging ? { paging: answer.paging } : {}),
   };
 }
 
@@ -678,7 +840,7 @@ export function revalidate(id: string): void {
   // A filtered list's page count is the filtered count, not the gallery's image
   // count, so the gallery count cannot validate it. Its cache entry is matched by
   // filter identity on opening instead.
-  if (cached?.filterKey) return;
+  if (cached?.filterKey || cached?.paging) return;
   if (reader.counting.has(id)) return;
   reader.counting.add(id);
 
@@ -728,7 +890,7 @@ export function refresh(id: string): void {
   if (!old) return;
   // A filtered list is refetched by its own query on the next opening, not
   // re-read through the full-gallery query this refresh uses.
-  if (old.filterKey) return;
+  if (old.filterKey || old.paging) return;
   const seq = ++reader.refreshing;
 
   // `fetchGallery` rather than `loadPages`: the pairing checks there ask whether
@@ -778,16 +940,18 @@ export function refresh(id: string): void {
  *
  * @param pages - The pages to search
  * @param id - The image or file id to find, if known
+ * @param base - Global index of the first page in the list
  * @returns The index of the page, or -1
  */
 export function nextIndex(
   pages: MangaReaderPage[],
-  id: string | undefined
+  id: string | undefined,
+  base = 0
 ): number {
   if (!id) return -1;
 
   for (let i = 0; i < pages.length; i++) {
-    if (pages[i].id === id) return i;
+    if (pages[i].id === id) return base + i;
   }
 
   return -1;
@@ -820,9 +984,14 @@ async function loadPages(
   id: string,
   order: MangaReaderOrder,
   lightbox: Element,
-  canonical: boolean
+  canonical: boolean,
+  read: (
+    galleryId: string,
+    sorted: MangaReaderOrder,
+    canonicalList: boolean
+  ) => Promise<GalleryAnswer> = fetchGallery
 ): Promise<{ answer: GalleryAnswer; order: MangaReaderOrder }> {
-  const answer = await fetchGallery(id, order, canonical);
+  const answer = await read(id, order, canonical);
 
   // Where the reader is, found by *which image* the lightbox is showing rather than by
   // counting to it: the carousel says what its current image is, and this plugin's
@@ -866,7 +1035,7 @@ async function loadPages(
   // The second answer is not checked again: it is the last order there is, and the
   // reader draws it whether or not the carousel agrees. It stays projected when the
   // opening was projected, so a non-path list still hides chapters.
-  const again = await fetchGallery(id, byPath, canonical);
+  const again = await read(id, byPath, canonical);
   return { answer: again, order: byPath };
 }
 
@@ -954,7 +1123,7 @@ export function ensurePlace(
   const start = reader.startPlace;
   reader.startPlace = -1;
   reader.place =
-    start >= 0 && start < gallery.pages.length
+    start >= 0 && start < pageTotal(gallery)
       ? start
       : placeOf(gallery, lightbox);
   return reader.place;
@@ -974,18 +1143,19 @@ export function placeOf(
   const shown = carouselImage(lightbox);
   if (!shown) return -1;
 
+  const base = pageBase(gallery);
   // The handed-over list carries the occurrence in the URL's fragment, so a
   // physical page is found exactly even when its image appears several times.
   if (shown.fileId) {
     for (let i = 0; i < gallery.pages.length; i++) {
-      if (gallery.pages[i].id === shown.fileId) return i;
+      if (gallery.pages[i].id === shown.fileId) return base + i;
     }
   }
 
   for (let i = 0; i < gallery.pages.length; i++) {
     // Otherwise the carousel names an image, and the first occurrence of it is
     // where a lightbox opened by Stash lands.
-    if (pageImageId(gallery.pages[i]) === shown.id) return i;
+    if (pageImageId(gallery.pages[i]) === shown.id) return base + i;
   }
 
   return -1;
@@ -1078,7 +1248,7 @@ export function handOverChapters(
   lightbox: Element,
   gallery: MangaReaderGallery
 ): void {
-  if (!bridged()) return;
+  if (!bridged() || gallery.paging) return;
   if (
     reader.handedFor?.lightbox === lightbox &&
     reader.handedFor.gallery === gallery.id &&

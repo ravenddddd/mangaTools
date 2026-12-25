@@ -36,6 +36,7 @@ import {
   parseSettingEnum,
   settings,
   settingValues,
+  type GalleryLoadingMode,
   type GroupOrder,
   type HideFileGalleryTabsMode,
   type PluginSettings,
@@ -59,7 +60,11 @@ const LOCALE_CHOICES = LOCALES.map((code) => ({
 }));
 
 function enumOptions(
-  key: "groupOrder" | "hideFileGalleryTabs" | "readerTakeover",
+  key:
+    | "galleryLoading"
+    | "groupOrder"
+    | "hideFileGalleryTabs"
+    | "readerTakeover",
   labelPrefix: string
 ): { value: string; label: string }[] {
   return settingValues(key).map((value) => ({
@@ -347,6 +352,19 @@ export function MangaToolsSettings() {
           }
           active={settings.readerTakeover !== "off"}
         >
+          <SelectSetting
+            id="mangaTools-galleryLoading"
+            heading={t("mangaTools.settings.reader.galleryLoading")}
+            subHeading={t("mangaTools.settings.reader.galleryLoading.hint")}
+            value={settings.galleryLoading}
+            options={enumOptions(
+              "galleryLoading",
+              "mangaTools.settings.reader.galleryLoading.options"
+            )}
+            onChange={(next: string) =>
+              persist({ galleryLoading: next as GalleryLoadingMode })
+            }
+          />
           <SettingSwitch
             id="mangaTools-manageChapters"
             heading={t("mangaTools.settings.reader.manageChapters")}

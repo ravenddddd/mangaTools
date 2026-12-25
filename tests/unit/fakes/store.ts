@@ -69,6 +69,8 @@ export function resetClient(): void {
   answers.readerGallery = null;
   answers.readerFilteredGallery = null;
   answers.readerImageCount = null;
+  answers.galleryDefaultPageSize = 40;
+  answers.imageListPages = null;
   answers.physicalGallery = null;
   answers.failQueries = false;
   answers.failMutations = false;
