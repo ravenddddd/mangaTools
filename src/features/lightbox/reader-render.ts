@@ -524,6 +524,10 @@ export function ensureContainer(lightbox: Element): void {
   }
 
   watchClicks(lightbox);
+  // The wheel is handled by the untransformed picture area, not the container
+  // below: panning and zooming transform the container and move its hit area with
+  // it, so a listener there would miss wheels landing on the uncovered display.
+  display.addEventListener("wheel", onSpreadWheel);
 
   if (reader.container && reader.container.parentNode === display) return;
 
@@ -545,7 +549,6 @@ export function ensureContainer(lightbox: Element): void {
     reader.container.className = CLASS_SPREAD;
     applyDirection(reader.container);
     reader.container.addEventListener("click", onSpreadClick);
-    reader.container.addEventListener("wheel", onSpreadWheel);
     reader.container.addEventListener("mousedown", onSpreadPress);
     // The same area, for a finger — see reader-input.ts. Pointer events rather than
     // touch ones, and gated on the pointer not being a mouse: the mouse keeps the
@@ -894,7 +897,7 @@ function startFlip(
  * text superimposed are illegible soup for as long as it lasts, which is the opposite
  * of what a fade is for. The slide moves the incoming screen layer in from the
  * reading side while the cloned outgoing screen leaves by the other edge; the
- * container itself stays put, so the wheel and pointer keep their target.
+ * container itself stays put, so pointer events keep their target.
  *
  * The carousel is hidden rather than gone, so what shows through is Stash's own
  * backdrop. Whether it happens, which way, and how long it takes are the reader's

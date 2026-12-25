@@ -94,6 +94,21 @@ describe("the wheel", () => {
     expect(view.style.transform).toContain("translate(0px, 2px)");
   });
 
+  it("handles a wheel event on the untransformed picture area", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const view = world.container as HTMLElement;
+    const display = view.parentElement as HTMLElement;
+
+    wheel(display, -120, { shiftKey: true });
+    await settle();
+    expect(view.style.transform).toContain("translate(0px, 75px)");
+  });
+
   it("zooms a trackpad pinch in proportion rather than one step per event", async () => {
     const world = await startReader({
       galleryId: "8",
