@@ -35,6 +35,19 @@
 }
 
 /*
+ * On touch screens Stash always shows its preview magnifier in the cover's
+ * bottom-right corner (`.preview-button`: a 3em icon in a padded button, 4.5rem
+ * wide). The badge keeps its bottom edge and steps one 0.5rem gap left of that
+ * box so the two never cover each other.
+ */
+
+@media (hover: none), (pointer: coarse) {
+  .manga-tools-badge {
+    right: 5rem;
+  }
+}
+
+/*
  * The text chip, used whenever the badge has no flag to draw. Two cases, which
  * look the same but are not the same thing:
  *

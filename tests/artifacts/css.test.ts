@@ -119,6 +119,10 @@ const TOOLS_RULES: [RegExp, string][] = [
     /\.manga-tools-group-option\s*\{[^}]*justify-content:\s*space-between/,
     "the group menu's row puts the name and the hint at opposite ends",
   ],
+  [
+    /@media \(hover: none\), \(pointer: coarse\)\s*\{[\s\S]*?\.manga-tools-badge\s*\{[^}]*right:\s*5rem/,
+    "the language badge steps left of Stash's always-visible preview button on touch screens",
+  ],
   [/\.manga-tools-hint\s*\{[^}]*opacity/, "the hint flag is drawn faint"],
   [
     /\.manga-tools-hint-text\s*\{[^}]*font-size:\s*0\.75rem/,
