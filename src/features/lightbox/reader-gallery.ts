@@ -66,6 +66,7 @@ import type { GalleryFileScope } from "@/core/gallery-files";
 import { reader } from "./reader-state";
 import { CLASS_ACTIVE, CLASS_TAKEOVER } from "./reader";
 import { closeLightbox, deactivate, sync } from "./reader-render";
+import { syncLightboxScrollbar } from "./scrollbar-gutter";
 
 const CACHE_LIMIT = 8;
 const IMAGE_GALLERY_LIMIT = 128;
@@ -260,6 +261,7 @@ export function step(silent = false): void {
   syncChaptersTab();
 
   const lightbox = document.querySelector(SELECTOR_LIGHTBOX);
+  syncLightboxScrollbar(lightbox);
 
   if (!lightbox) {
     if (reader.root) closeLightbox();

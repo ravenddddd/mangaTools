@@ -40,12 +40,18 @@ describe("the reader in jsdom", () => {
       document.querySelector(".manga-reader-active"),
       "the takeover marks the lightbox as its own"
     ).toBeTruthy();
+    expect(document.body.classList.contains("manga-reader-scrollbar")).toBe(
+      true
+    );
     expect(drawn().length).toBeGreaterThan(0);
     expect(readingPageIdNow("7")).toBe("703");
 
     document.querySelector(".Lightbox")?.remove();
     document.body.appendChild(document.createElement("span"));
     await settle();
+    expect(document.body.classList.contains("manga-reader-scrollbar")).toBe(
+      false
+    );
     expect(
       readingPageIdNow("7"),
       "the last page stays available for the Chapters tab after closing"

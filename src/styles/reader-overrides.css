@@ -1,4 +1,15 @@
 /*
+ * Reserves the page scrollbar gutter while Stash's lightbox hides it; see
+ * scrollbar-gutter.ts.
+ */
+
+body.manga-reader-scrollbar {
+  /* biome-ignore lint/complexity/noImportantStyles: beats a theme's own body
+     padding while the lightbox is open */
+  padding-right: var(--manga-reader-scrollbar-width, 0px) !important;
+}
+
+/*
  * **Nothing in the reader is selectable.**
  *
  * A finger that lands on the progress bar and travels crosses the pages and the

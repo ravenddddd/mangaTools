@@ -42,6 +42,7 @@ import { reader } from "./reader-state";
 import { deactivate, measureAgain, type LocationEvent } from "./reader-render";
 import { noteCardActivation, onKeyDown, prefetchImage } from "./reader-input";
 import { step } from "./reader-gallery";
+import { rememberScrollbarWidth } from "./scrollbar-gutter";
 import { requirePluginApi } from "@/core/plugin-api";
 import { installBridge } from "./stash/bridge";
 import { watchStore } from "@/core/store/store-bridge";
@@ -155,7 +156,9 @@ export function install(): void {
 
   const observer = new MutationObserver(schedulePass);
   observer.observe(document.body, { childList: true, subtree: true });
+  rememberScrollbarWidth();
   window.addEventListener("keydown", onKeyDown, true);
+  document.addEventListener("pointerdown", rememberScrollbarWidth, true);
   // In the capture phase: this only records where the click or key press landed,
   // and it must not be able to change what the page does with it — a card's cover
   // is a link, and this listener has no business in front of its navigation.
@@ -172,7 +175,10 @@ export function install(): void {
   // progress bar is has changed with it — and nothing else here would notice until
   // something else moved. See pictureWidth.
   document.addEventListener("fullscreenchange", measureAgain);
-  window.addEventListener("resize", measureAgain);
+  window.addEventListener("resize", () => {
+    rememberScrollbarWidth();
+    measureAgain();
+  });
   window.addEventListener(LOCALE_CHANGED_EVENT, () => {
     try {
       step();
