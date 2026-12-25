@@ -72,6 +72,21 @@ describe("a tap on the page", () => {
     ).toStrictEqual([]);
   });
 
+  it("handles a touch that starts on the untransformed picture area", async () => {
+    const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
+    await settle();
+    const view = world.container as HTMLElement;
+    layOut(view, { left: 0, top: 0, width: 900, height: 600 });
+    const display = view.parentElement as HTMLElement;
+
+    display.dispatchEvent(pointer("pointerdown", { id: 1, x: 800, y: 300 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 800, y: 300 }));
+    await settle();
+    expect(drawn(), "the tap still turns the page").toStrictEqual([
+      "/image/402/image",
+    ]);
+  });
+
   it("goes back from the left third", async () => {
     const world = await startReader({ galleryId: "8", ids: IDS, at: 2 });
     await settle();

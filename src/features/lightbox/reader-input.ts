@@ -42,7 +42,7 @@ import {
   pressEscape,
   sceneGalleryViewer,
 } from "./stash/stash-lightbox";
-import { CLASS_PAGE } from "./stage";
+import { CLASS_PAGE, CLASS_SCROLL_PAGE } from "./stage";
 import { CLASS_TAKEOVER } from "./reader";
 import { askAboutImage, current, wanted } from "./reader-gallery";
 import {
@@ -354,50 +354,89 @@ export function onNavClick(event: Event): void {
 }
 
 /**
- * Whether an event landed on a page or on the space around one.
- *
- * The two are told apart by the event's own target, and both halves of this module need
- * the answer: a **click** on the letterbox is Stash's close and a click on a page turns
- * it, and a **press** on the letterbox is nothing at all — Stash's drag is the image's
- * own handler, so dragging from beside a page does not move the book there, and it did
- * here for as long as this listener was on the whole picture area.
+ * Whether an event landed on the picture area: the untransformed display or the
+ * reader's own container inside it. Chrome overlays such as Stash's nav buttons
+ * and the progress bar sit in the display too and are left alone.
  *
  * @param event - The event whose target is tested
- * @returns Whether the event landed on a page image
+ * @returns Whether the event belongs to the picture area
  */
-export function isOnPage(event: Event): boolean {
-  return (event.target as HTMLElement | null)?.tagName === "IMG";
+function onPictureArea(event: Event): boolean {
+  const target = event.target as Node | null;
+  const container = reader.container;
+  if (!target || !container) return false;
+  return target === container.parentElement || container.contains(target);
+}
+
+/** A page image found under a pointer, and how it was found. */
+interface PageHit {
+  /** The page image under the pointer. */
+  image: HTMLImageElement;
+  /** The rectangle that matched, or null for a direct hit on the image. */
+  rect: DOMRect | null;
+  /** Whether the event landed on the image itself. */
+  direct: boolean;
+}
+
+/** The image the pointer event itself landed on, if any. */
+function directImageAt(event: MouseEvent): HTMLImageElement | null {
+  const container = reader.container;
+  const target = event.target as HTMLElement | null;
+  if (!container || !target) return null;
+  if (target.tagName !== "IMG" || !container.contains(target)) return null;
+  return target as HTMLImageElement;
 }
 
 /**
- * The reader page under a click, including a page hidden while a turn is in
+ * The page image under a pointer event, including a page hidden while a turn is in
  * flight.
  *
- * A page becoming the leaf's back is `visibility: hidden` until the leaf lands,
- * so a click on its half of the screen targets the container rather than the
- * image. Its layout box is still a page box, not letterbox, so hit-testing it
- * keeps that click from being taken for the margin and closing the lightbox.
+ * A direct hit on an image answers by itself. Otherwise, the event may have landed
+ * on the letterbox inside a page's box, or on the container after a pan moved the
+ * page away; the image rectangles decide whether a page is really under the
+ * pointer, rather than the full-height page box around it.
+ *
+ * @param event - The pointer event to hit-test
+ * @returns The page image and the rect that matched, or null for blank space
  */
-function pageAtClick(event: MouseEvent): HTMLElement | null {
-  const target = event.target as HTMLElement | null;
-  const direct = target?.closest?.("." + CLASS_PAGE) as HTMLElement | null;
-  if (direct || !reader.container) return direct;
-  const pages = Array.from(
-    reader.container.querySelectorAll<HTMLElement>("." + CLASS_PAGE)
+function pageHitAt(event: MouseEvent): PageHit | null {
+  const container = reader.container;
+  if (!container) return null;
+
+  const direct = directImageAt(event);
+  if (direct) return { image: direct, rect: null, direct: true };
+
+  const contains = (rect: DOMRect) =>
+    rect.width > 0 &&
+    rect.height > 0 &&
+    event.clientX >= rect.left &&
+    event.clientX <= rect.right &&
+    event.clientY >= rect.top &&
+    event.clientY <= rect.bottom;
+
+  let unmeasured: PageHit | null = null;
+  const images = Array.from(
+    container.querySelectorAll<HTMLImageElement>("img")
   );
-  return (
-    pages.find((page) => {
-      const rect = page.getBoundingClientRect();
-      return (
-        rect.width > 0 &&
-        rect.height > 0 &&
-        event.clientX >= rect.left &&
-        event.clientX <= rect.right &&
-        event.clientY >= rect.top &&
-        event.clientY <= rect.bottom
-      );
-    }) ?? null
-  );
+  for (const image of images) {
+    const rect = image.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      if (contains(rect)) return { image, rect, direct: false };
+      continue;
+    }
+    // Before layout or while the image is not yet measured, its page box is the
+    // only geometry there is; do not let later measured images hide that fallback.
+    if (!unmeasured) {
+      const page = image.closest(
+        `.${CLASS_PAGE}, .${CLASS_SCROLL_PAGE}`
+      ) as HTMLElement | null;
+      const pageRect = page?.getBoundingClientRect();
+      if (pageRect && contains(pageRect)) {
+        unmeasured = { image, rect: pageRect, direct: false };
+      }
+    }
+  }
+  return unmeasured;
 }
 
 /**
@@ -419,7 +458,7 @@ function pageAtClick(event: MouseEvent): HTMLElement | null {
  */
 export function onSpreadClick(event: Event): void {
   const lightbox = reader.root;
-  if (!lightbox || !reader.container) return;
+  if (!lightbox || !reader.container || !onPictureArea(event)) return;
 
   // **One touch, one page.** The browser sends a click after a tap and after a swipe,
   // and the touch handlers above have already turned the page (or decided not to):
@@ -439,11 +478,10 @@ export function onSpreadClick(event: Event): void {
   // it, only more of the same column, which the reader scrolls. The letterbox below
   // still closes the lightbox, so this is the one click that means nothing.
   const click = event as MouseEvent;
-  const page = pageAtClick(click);
-  const onPage = isOnPage(event) || page !== null;
-  if (readSettings().readingMode === "scroll" && onPage) return;
+  const hit = pageHitAt(click);
+  if (readSettings().readingMode === "scroll" && hit) return;
 
-  if (!onPage) {
+  if (!hit) {
     // In fullscreen, a click on the space around the pages does nothing at all.
     // Leaving fullscreen is the header's button or Escape, and nobody asking for a
     // page turn hits the letterbox by accident — whereas a reader who has filled the
@@ -461,10 +499,12 @@ export function onSpreadClick(event: Event): void {
 
   // A pair has one image on each side: the image itself decides the direction
   // and the half clicked is ignored. A lone image keeps Stash's per-image half
-  // rule. `offsetX` is the click's place inside the image itself; a width that
-  // cannot be compared — nothing laid out yet — goes forward, which is the
-  // direction a click on a page means when there is nothing to read into it.
-  const target = event.target as HTMLElement;
+  // rule. A direct hit on the image uses its `offsetX`; a hit found by geometry
+  // uses the image's own rectangle. A width that cannot be compared goes forward,
+  // which is the direction a click on a page means when there is nothing to read
+  // into it.
+  const { image, direct } = hit;
+  const page = image.closest("." + CLASS_PAGE) as HTMLElement | null;
   const settings = readSettings();
   const screen = page?.parentElement;
   const siblings = screen
@@ -474,13 +514,12 @@ export function onSpreadClick(event: Event): void {
   if (settings.readingMode === "double" && page && siblings.length === 2) {
     const index = siblings.indexOf(page);
     physicalRight = turnsLeft(settings) ? index === 0 : index === 1;
-  } else if (!isOnPage(event) && page) {
-    const rect = page.getBoundingClientRect();
-    physicalRight =
-      rect.width > 0 ? click.clientX >= rect.left + rect.width / 2 : true;
-  } else {
-    const width = target.offsetWidth;
+  } else if (direct) {
+    const width = image.offsetWidth;
     physicalRight = !width || click.offsetX >= width / 2;
+  } else {
+    const rect = hit.rect;
+    physicalRight = rect ? click.clientX >= rect.left + rect.width / 2 : true;
   }
   if (turnBy(lightbox, turnSign(physicalRight))) event.stopPropagation();
 }
@@ -519,7 +558,7 @@ export function actionOf(
  */
 export function onSpreadWheel(event: Event): void {
   const lightbox = reader.root;
-  if (!lightbox || !reader.container) return;
+  if (!lightbox || !reader.container || !onPictureArea(event)) return;
 
   const wheel = event as WheelEvent;
   const scrolling = readSettings().readingMode === "scroll";
@@ -612,6 +651,7 @@ function turnWithWheel(lightbox: Element): void {
  */
 export function onSpreadPress(event: Event): void {
   const press = event as MouseEvent;
+  if (!reader.root || !reader.container || !onPictureArea(event)) return;
   if (press.button !== 0) return;
 
   // **Only a press that lands on a page is a press on the pages.** Stash's own drag is
@@ -623,7 +663,7 @@ export function onSpreadPress(event: Event): void {
   // Nothing is remembered about a press like this: it is not a pan, and it is not a
   // *held* press either, so the click that follows it is a click — which is what the
   // letterbox's own click has to be, since closing the lightbox is Stash's.
-  if (!isOnPage(event)) {
+  if (!directImageAt(press)) {
     reader.pressed = null;
     reader.dragFrom = null;
     reader.held = false;
@@ -805,6 +845,7 @@ export function onTouchDown(event: Event): void {
   const down = event as PointerEvent;
   if (down.pointerType === "mouse") return;
   if (!wanted() || !reader.root || !reader.container) return;
+  if (!onPictureArea(event)) return;
 
   reader.touches.set(down.pointerId, {
     x: down.clientX,

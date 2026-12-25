@@ -154,6 +154,25 @@ describe("the wheel", () => {
     expect(panY()).toBeCloseTo(1051, 3);
   });
 
+  it("ignores wheel events on overlays inside the display", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const view = world.container as HTMLElement;
+    const control = document.createElement("button");
+    (view.parentElement as HTMLElement).appendChild(control);
+    try {
+      wheel(control, -120, { ctrlKey: true });
+      await settle();
+      expect(view.style.transform).not.toContain("scale(1.1)");
+    } finally {
+      control.remove();
+    }
+  });
+
   it("zooms a trackpad pinch in proportion rather than one step per event", async () => {
     const world = await startReader({
       galleryId: "8",

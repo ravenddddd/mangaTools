@@ -524,10 +524,13 @@ export function ensureContainer(lightbox: Element): void {
   }
 
   watchClicks(lightbox);
-  // The wheel is handled by the untransformed picture area, not the container
-  // below: panning and zooming transform the container and move its hit area with
-  // it, so a listener there would miss wheels landing on the uncovered display.
+  // Pointer input lives on the untransformed picture area, not the container below:
+  // panning and zooming transform the container and move its hit area with it, so
+  // listeners there would miss events landing on the uncovered display.
   display.addEventListener("wheel", onSpreadWheel);
+  display.addEventListener("click", onSpreadClick);
+  display.addEventListener("mousedown", onSpreadPress);
+  display.addEventListener("pointerdown", onTouchDown);
 
   if (reader.container && reader.container.parentNode === display) return;
 
@@ -548,12 +551,6 @@ export function ensureContainer(lightbox: Element): void {
     reader.container = document.createElement("div");
     reader.container.className = CLASS_SPREAD;
     applyDirection(reader.container);
-    reader.container.addEventListener("click", onSpreadClick);
-    reader.container.addEventListener("mousedown", onSpreadPress);
-    // The same area, for a finger — see reader-input.ts. Pointer events rather than
-    // touch ones, and gated on the pointer not being a mouse: the mouse keeps the
-    // handlers above, unchanged.
-    reader.container.addEventListener("pointerdown", onTouchDown);
     // The third mode's own way of moving the reader. Harmless in the other two: a
     // screen is not a scroll box and fires nothing.
     reader.container.addEventListener("scroll", onColumnScroll);
