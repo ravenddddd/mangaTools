@@ -11,27 +11,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { layOut, settle, startReader } from "../support/reader";
+import { keysAfter, layOut, settle, startReader } from "../support/reader";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
 beforeEach(() => {
   resetClient();
 });
-
-/** Runs one dispatch and returns the keys pressed while it settles. */
-async function keysAfter(dispatch: () => void): Promise<string[]> {
-  const keys: string[] = [];
-  const onKey = (event: KeyboardEvent) => keys.push(event.key);
-  document.addEventListener("keydown", onKey);
-  try {
-    dispatch();
-    await settle();
-    return keys;
-  } finally {
-    document.removeEventListener("keydown", onKey);
-  }
-}
 
 describe("the letterbox", () => {
   it("asks Stash to close, and nothing else sees the click", async () => {

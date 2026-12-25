@@ -155,12 +155,34 @@ function ChromeRoot(props: {
   const [open, setOpen] = React.useState<Menu | null>(null);
 
   React.useEffect(() => {
+    if (!open) return;
+
+    const outsideHost = (event: Event): boolean =>
+      !props.host.contains(event.target as Node);
     const onClick = (event: Event) => {
-      if (!props.host.contains(event.target as Node)) setOpen(null);
+      if (!outsideHost(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(null);
     };
-    props.lightbox.addEventListener("click", onClick, true);
-    return () => props.lightbox.removeEventListener("click", onClick, true);
-  }, [props.host, props.lightbox]);
+    const onPress = (event: Event) => {
+      if (!outsideHost(event)) return;
+      event.stopPropagation();
+    };
+    const listeners: [string, (event: Event) => void][] = [
+      ["click", onClick],
+      ["mousedown", onPress],
+      ["pointerdown", onPress],
+    ];
+    for (const [type, handler] of listeners) {
+      document.addEventListener(type, handler, true);
+    }
+    return () => {
+      for (const [type, handler] of listeners) {
+        document.removeEventListener(type, handler, true);
+      }
+    };
+  }, [open, props.host]);
 
   return (
     <Chrome

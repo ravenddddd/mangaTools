@@ -143,6 +143,20 @@ export function settle(ms = 50): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Runs one dispatch, settles the reader, and returns the keys pressed meanwhile. */
+export async function keysAfter(dispatch: () => void): Promise<string[]> {
+  const keys: string[] = [];
+  const onKey = (event: KeyboardEvent) => keys.push(event.key);
+  document.addEventListener("keydown", onKey);
+  try {
+    dispatch();
+    await settle();
+    return keys;
+  } finally {
+    document.removeEventListener("keydown", onKey);
+  }
+}
+
 /** The container the reader draws in, if it is drawing */
 export function container(): HTMLElement | null {
   return document.querySelector(".manga-reader-spread");

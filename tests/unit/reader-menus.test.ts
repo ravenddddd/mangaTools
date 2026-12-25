@@ -10,7 +10,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { layOut, settle, startReader } from "../support/reader";
+import {
+  drawn,
+  keysAfter,
+  layOut,
+  settle,
+  startReader,
+} from "../support/reader";
 import { t } from "../../src/i18n";
 
 const IDS = ["401", "402", "403", "404", "405", "406", "407", "408"];
@@ -103,7 +109,32 @@ describe("the header's two menus", () => {
     ).toBe(t("mangaTools.chapters.number", { n: 1 }));
   });
 
-  it("closes an open menu when the page turns by click", async () => {
+  it("closes an open menu without acting on a click outside", async () => {
+    const world = await startReader({
+      galleryId: "32",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    await settle();
+    const chrome = chromeOf(world);
+    const before = drawn();
+    toggleIn(chrome, "settings").click();
+    await settle();
+    expect(menuIn(chrome, "settings").classList.contains("show")).toBe(true);
+
+    world.box.navRight.click();
+    await settle();
+    expect(
+      menuIn(chrome, "settings").classList.contains("show"),
+      "the menu closes on an outside click"
+    ).toBe(false);
+    expect(drawn(), "and the click does not turn the page").toStrictEqual(
+      before
+    );
+  });
+
+  it("closes an open menu without closing the lightbox on a letterbox click", async () => {
     const world = await startReader({
       galleryId: "32",
       ids: IDS,
@@ -116,12 +147,16 @@ describe("the header's two menus", () => {
     await settle();
     expect(menuIn(chrome, "settings").classList.contains("show")).toBe(true);
 
-    world.box.navRight.click();
-    await settle();
+    const keys = await keysAfter(() =>
+      world.container?.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true })
+      )
+    );
     expect(
       menuIn(chrome, "settings").classList.contains("show"),
-      "the menu closes when a nav click turns the page"
+      "the menu closes"
     ).toBe(false);
+    expect(keys, "and the lightbox is not closed").toStrictEqual([]);
   });
 
   it("keeps the settings menu inside the viewport and draws its icons", async () => {

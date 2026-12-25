@@ -13,6 +13,7 @@ import { resetClient } from "./fakes/store";
 import {
   clickPage,
   drawn,
+  keysAfter,
   layOutFlip,
   settle,
   startReader,
@@ -149,26 +150,23 @@ describe("a click on a page", () => {
       { x: 173.5, y: 0, w: 545.5, h: 763 },
       { x: 721, y: 0, w: 545.5, h: 763 },
     ]);
-    const keys: string[] = [];
-    const onKey = (event: KeyboardEvent) => keys.push(event.key);
-    document.addEventListener("keydown", onKey);
     try {
-      view.dispatchEvent(
-        new MouseEvent("click", {
-          bubbles: true,
-          cancelable: true,
-          clientX: LEFT_CLICK_X,
-          clientY: 100,
-        })
+      const keys = await keysAfter(() =>
+        view.dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            clientX: LEFT_CLICK_X,
+            clientY: 100,
+          })
+        )
       );
-      await settle();
       expect(keys, "the lightbox is not closed").toStrictEqual([]);
       expect(drawn(), "the left image turns back").toStrictEqual([
         "/image/401/image",
       ]);
     } finally {
       restore();
-      document.removeEventListener("keydown", onKey);
     }
   });
 
