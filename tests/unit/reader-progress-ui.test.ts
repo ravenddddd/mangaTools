@@ -136,6 +136,50 @@ describe("the progress bar's switches", () => {
     ).toBe(true);
   });
 
+  it("keeps the bar's length when switching from double pages to single", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 2,
+      mode: "double",
+      profile: { progressIdleMs: -1 },
+    });
+    await settle();
+
+    const measurePages = () => {
+      const images = [
+        ...(world.container?.querySelectorAll(
+          ".manga-reader-page img"
+        ) as NodeListOf<HTMLElement>),
+      ];
+      images.forEach((img, index) => {
+        Object.defineProperties(img, {
+          offsetWidth: { configurable: true, value: 400 },
+          offsetLeft: { configurable: true, value: index * 402 },
+        });
+      });
+      return images.length;
+    };
+    const track = () =>
+      world.box.lightbox.querySelector(
+        ".manga-reader-progress-track"
+      ) as HTMLElement;
+
+    expect(measurePages()).toBe(2);
+    window.dispatchEvent(new Event("resize"));
+    await settle();
+    expect(track().style.width).toBe("802px");
+
+    (
+      world.box.lightbox.querySelector(
+        "#manga-reader-single-page"
+      ) as HTMLElement
+    ).click();
+    await settle();
+    expect(measurePages()).toBe(1);
+    expect(track().style.width).toBe("400px");
+  });
+
   it("restarts a running idle clock when the duration changes", async () => {
     const world = await startReader({
       galleryId: "31",

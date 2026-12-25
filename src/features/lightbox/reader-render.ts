@@ -293,11 +293,7 @@ export function sync(lightbox: Element, silent = false): void {
     // the room the fit leaves for the bar is measured from the bar, and a removed element
     // measures nothing. See refitIfReserveChanged, which is what notices.
     if (scrolling) {
-      if (settings.showProgress) {
-        ensureProgress(lightbox, progressState(gallery, at, lightbox, relaid));
-      } else {
-        removeProgress(lightbox);
-      }
+      syncProgressBar(lightbox, gallery, at, relaid);
       const builtColumn = ensureColumn(lightbox, gallery);
       if (chromeModesChanged && !builtColumn) refitColumn(columnZoom());
       return;
@@ -310,11 +306,7 @@ export function sync(lightbox: Element, silent = false): void {
         applySide(reader.container, gallery, reader.shownAt);
       }
     }
-    if (at >= 0 && settings.showProgress) {
-      ensureProgress(lightbox, progressState(gallery, at, lightbox, relaid));
-    } else {
-      removeProgress(lightbox);
-    }
+    syncProgressBar(lightbox, gallery, at, relaid);
 
     if (at < 0) return;
 
@@ -427,6 +419,20 @@ export function progressState(
       onSeek: (to: number) => seekTo(lightbox, to),
     },
   };
+}
+
+/** Draws or removes the progress bar for the screen in hand */
+function syncProgressBar(
+  lightbox: Element,
+  gallery: MangaReaderGallery,
+  at: number,
+  relaid: boolean
+): void {
+  if (at >= 0 && readSettings().showProgress) {
+    ensureProgress(lightbox, progressState(gallery, at, lightbox, relaid));
+  } else {
+    removeProgress(lightbox);
+  }
 }
 
 /**
@@ -1092,6 +1098,16 @@ export function draw(
       } else {
         dropOutgoing(outgoing);
       }
+    }
+
+    // A quiet screen is a re-laid or opening one, and it can reuse an image from
+    // the screen before it (double pages to single), so no load event fires to
+    // measure it. Measure the bar now instead of leaving it at the zero width the
+    // re-layout pass wrote.
+    if (silent) {
+      const lightbox = reader.root;
+      const gallery = current();
+      if (lightbox && gallery) syncProgressBar(lightbox, gallery, at, false);
     }
 
     // The neighbours are warmed *after* this screen is up rather than alongside it:
