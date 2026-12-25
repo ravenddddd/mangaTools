@@ -13,7 +13,7 @@
  *
  * @packageDocumentation
  */
-import { React } from "@/ui/react";
+import { React, flushSyncWork } from "@/ui/react";
 import { t } from "@/i18n";
 import { useLocale } from "@/ui/use-locale";
 import { requirePluginApi } from "@/core/plugin-api";
@@ -72,7 +72,8 @@ export function ShopDialog(props: {
   const listRef = useSortable({
     items: rows,
     handle: ".manga-tools-shop-grip",
-    onStart: () => setOpen((current) => (current ? "" : current)),
+    forceFallback: true,
+    onDragEnd: () => setOpen(""),
     onChange: (from, to, current) => {
       setRows(moveItem(current, from, to, from < to));
     },
@@ -169,6 +170,13 @@ export function ShopDialog(props: {
                   <span
                     className="manga-tools-shop-grip"
                     title={t("mangaTools.shopLinks.reorder")}
+                    onPointerDownCapture={(e: React.PointerEvent) => {
+                      if (e.button !== 0 || !isOpen) return;
+                      // Fold before SortableJS measures the row so the drag starts
+                      // from the compact entry.
+                      flushSyncWork(() => setOpen(""));
+                    }}
+                    onClick={(e: React.MouseEvent) => e.stopPropagation()}
                   >
                     <Icon icon={gripIcon} />
                   </span>

@@ -21,7 +21,7 @@ interface DragEvent {
 interface SortableOptions {
   handle?: string;
   draggable?: string;
-  onStart?: () => void;
+  forceFallback?: boolean;
   onEnd?: (event: DragEvent) => void;
 }
 
@@ -68,6 +68,11 @@ describe("the shop editor's drag", () => {
     ).toBe(false);
   });
 
+  it("uses the fallback drag so a collapsing row still drags", () => {
+    renderDialog();
+    expect(panel(".manga-tools-shop-grip").forceFallback).toBe(true);
+  });
+
   it("re-emits the list in the order Sortable left it", () => {
     const container = renderDialog();
     const names = () =>
@@ -89,15 +94,44 @@ describe("the shop editor's drag", () => {
     ]);
   });
 
-  it("folds the open form when a drag starts", () => {
+  it("folds the open row before its grip starts a drag", () => {
     const container = renderDialog();
     fireEvent.click(
       container.querySelector(".manga-tools-shop-row") as HTMLElement
     );
-    expect(container.querySelector(".manga-tools-shop-form")).toBeTruthy();
+    const form = () =>
+      container.querySelector<HTMLElement>(".manga-tools-shop-form");
+    expect(form()).toBeTruthy();
+
+    const grip = container.querySelector(
+      ".manga-tools-shop-grip"
+    ) as HTMLElement;
+    fireEvent.pointerDown(grip, { button: 0 });
+    expect(
+      form(),
+      "the row is compact before SortableJS measures it"
+    ).toBeNull();
+
+    fireEvent.click(grip);
+    expect(form(), "pressing the grip does not reopen the row").toBeNull();
+  });
+
+  it("folds any open form when another row's drag ends", () => {
+    const container = renderDialog();
+    fireEvent.click(
+      container.querySelector(".manga-tools-shop-row") as HTMLElement
+    );
+    const otherGrip = container.querySelectorAll(
+      ".manga-tools-shop-grip"
+    )[1] as HTMLElement;
+    fireEvent.pointerDown(otherGrip, { button: 0 });
+    expect(
+      container.querySelector(".manga-tools-shop-form"),
+      "another row's drag leaves the open form in place"
+    ).toBeTruthy();
 
     act(() => {
-      panel(".manga-tools-shop-grip").onStart?.();
+      panel(".manga-tools-shop-grip").onEnd?.({ oldIndex: 1, newIndex: 2 });
     });
 
     expect(container.querySelector(".manga-tools-shop-form")).toBeNull();
