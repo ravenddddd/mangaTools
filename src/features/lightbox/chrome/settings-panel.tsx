@@ -424,9 +424,6 @@ export function SettingsPanel(props: {
 
         <hr className="manga-reader-divider" />
         <div className="manga-reader-group">
-          <span className="manga-reader-group-label">
-            {t("mangaTools.reader.options.progress")}
-          </span>
           <SwitchRow
             id="manga-reader-show-progress"
             textId="mangaTools.reader.options.progress.show"
@@ -467,9 +464,6 @@ export function SettingsPanel(props: {
 
         <hr className="manga-reader-divider" />
         <div className="manga-reader-group">
-          <span className="manga-reader-group-label">
-            {t("mangaTools.reader.options.chrome")}
-          </span>
           <SelectRow
             id="manga-reader-header-mode"
             textId="mangaTools.reader.options.chrome.header"
@@ -490,9 +484,6 @@ export function SettingsPanel(props: {
 
         <hr className="manga-reader-divider" />
         <div className="manga-reader-group">
-          <span className="manga-reader-group-label">
-            {t("mangaTools.reader.options.wheel")}
-          </span>
           {WHEEL_CHORDS.map((chord) => (
             <SelectRow
               key={chord.id}
