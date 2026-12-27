@@ -86,6 +86,8 @@ export interface PluginSettings {
   readerTakeover: ReaderTakeoverMode;
   /** Whether gallery pages load all at once or by page chunks */
   galleryLoading: GalleryLoadingMode;
+  /** Whether paged Stash image lists follow the reader across page boundaries */
+  syncListPage: boolean;
   /** Whether shop links are recognised and badged */
   shopLinks: boolean;
   /** Whether the plugin takes over the Chapters tab */
@@ -139,6 +141,7 @@ export const settings: PluginSettings = {
 
   readerTakeover: parseReaderTakeover(null),
   galleryLoading: settingEnum(null, "galleryLoading") as GalleryLoadingMode,
+  syncListPage: settingBool(null, "syncListPage"),
   shopLinks: settingBool(null, "shopLinks"),
   manageChapters: settingBool(null, "manageChapters"),
 

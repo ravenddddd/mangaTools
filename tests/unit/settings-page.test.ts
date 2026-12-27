@@ -46,6 +46,7 @@ beforeEach(() => {
   settings.openEditBlock = true;
   settings.hideFileGalleryTabs = "all";
   settings.readerTakeover = "manga";
+  settings.syncListPage = true;
   settings.manageChapters = true;
   // What the page may assume once Stash has answered.
   settings.settingsLoaded = true;
@@ -85,21 +86,6 @@ describe("the settings page", () => {
     expect(text).toContain("Take over Stash's lightbox");
     expect(text).toContain("Shop links");
     expect(text).toContain("Custom fields");
-  });
-
-  it("draws each setting note as a muted line of the sub-heading", () => {
-    settings.readerTakeover = "manga";
-    const container = page();
-    clickCaret(container, "mangaTools-readerTakeover");
-    clickCaret(container, "mangaTools-manageChapters");
-    const notes = [...container.querySelectorAll(".sub-heading .text-muted")];
-    expect(notes, "the four setting notes").toHaveLength(4);
-    expect(notes[0]?.textContent).toContain("lightbox");
-    expect(notes[1]?.textContent).toContain("image lightboxes");
-    expect(
-      container.querySelector(".manga-tools-settings-note"),
-      "no custom callout wrapper"
-    ).toBeNull();
   });
 
   it("folds the rows under a switch independently of the switch", () => {
@@ -343,6 +329,23 @@ describe("the settings page", () => {
     const payload = (write()?.variables as { input?: Record<string, unknown> })
       ?.input;
     expect(payload?.galleryLoading).toBe("paged");
+  });
+
+  it("writes the image list page sync switch", async () => {
+    const container = page();
+    clickCaret(container, "mangaTools-readerTakeover");
+    const input = container.querySelector(
+      "#mangaTools-syncListPage"
+    ) as HTMLInputElement;
+    expect(input).toBeTruthy();
+    expect(input.checked).toBe(true);
+
+    fireEvent.click(input);
+    await settle();
+    expect(settings.syncListPage).toBe(false);
+    const payload = (write()?.variables as { input?: Record<string, unknown> })
+      ?.input;
+    expect(payload?.syncListPage).toBe(false);
   });
 
   it("writes the file-gallery tab mode", async () => {

@@ -212,6 +212,8 @@
   "mangaTools.settings.reader.readerTakeover": "接管 Stash 原生燈箱",
   "mangaTools.settings.reader.readerTakeover.hint": "使用外掛重新設計的閱讀器，不會更改原生燈箱設定。章節接管和重複圖片仍僅適用於漫畫圖庫。",
   "mangaTools.settings.reader.readerTakeover.note": "外掛燈箱相關設定在燈箱頁面設定中調整。",
+  "mangaTools.settings.reader.syncListPage": "同步圖片列表分頁",
+  "mangaTools.settings.reader.syncListPage.hint": "當燈箱是從分頁的圖片列表開啟時，翻頁進入列表的下一頁時，背後的 Stash 列表和 URL 也會一起切到該頁。",
   // The settings page's section headings, one per card.
   "mangaTools.settings.section.fields": "欄位",
   "mangaTools.settings.section.interface": "介面",

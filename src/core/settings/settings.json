@@ -15,6 +15,7 @@
       "values": ["all", "paged"],
       "default": "all"
     },
+    "syncListPage": { "type": "bool", "default": false },
     "shopLinks": { "type": "bool", "default": false },
     "shops": { "type": "json", "default": null },
     "icons": {

@@ -373,6 +373,13 @@ export function MangaToolsSettings() {
             }
           />
           <SettingSwitch
+            id="mangaTools-syncListPage"
+            heading={t("mangaTools.settings.reader.syncListPage")}
+            subHeading={t("mangaTools.settings.reader.syncListPage.hint")}
+            checked={settings.syncListPage}
+            onChange={writeFlag("syncListPage")}
+          />
+          <SettingSwitch
             id="mangaTools-manageChapters"
             heading={t("mangaTools.settings.reader.manageChapters")}
             subHeading={

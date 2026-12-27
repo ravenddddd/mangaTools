@@ -213,6 +213,8 @@
   "mangaTools.settings.reader.readerTakeover": "Take over Stash's lightbox",
   "mangaTools.settings.reader.readerTakeover.hint": "Read in this plugin's own lightbox, redesigned from the ground up. Nothing about Stash's own lightbox settings is changed. Chapter management and duplicate images stay limited to manga galleries.",
   "mangaTools.settings.reader.readerTakeover.note": "The lightbox's own settings are adjusted on the lightbox page, not here.",
+  "mangaTools.settings.reader.syncListPage": "Sync the image list page",
+  "mangaTools.settings.reader.syncListPage.hint": "When the lightbox was opened from a paged image list, turning into the list's next page also switches the Stash list behind it and the URL to that page.",
   // The settings page's section headings, one per card.
   "mangaTools.settings.section.fields": "Fields",
   "mangaTools.settings.section.interface": "Interface",

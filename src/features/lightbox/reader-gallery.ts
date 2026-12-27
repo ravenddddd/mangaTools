@@ -624,6 +624,7 @@ function requestListPage(
   lightbox: Element,
   known?: ListPageRequest
 ): void {
+  if (!pluginSettings.syncListPage) return;
   if (reader.listSync !== sync || reader.root !== lightbox) return;
   const request = known ?? currentListPageRequest(sync);
   if (!request) return;
@@ -654,6 +655,10 @@ export function syncListPage(
   lightbox: Element,
   scrolling: boolean
 ): void {
+  if (!pluginSettings.syncListPage) {
+    cancelListPageTimer();
+    return;
+  }
   if (reader.galleryId !== gallery.id || reader.place < 0) return;
 
   const sync = reader.listSync;

@@ -39,6 +39,7 @@ describe("the settings registry", () => {
     expect(settingEnum({ galleryLoading: "paged" }, "galleryLoading")).toBe(
       "paged"
     );
+    expect(settingBool(null, "syncListPage")).toBe(false);
     expect(settingBool({ showFlags: "off" }, "showFlags")).toBe(false);
     expect(settingEnum(null, "groupOrder")).toBe("name");
     expect(settingEnum({ groupOrder: "sideways" }, "groupOrder")).toBe("name");

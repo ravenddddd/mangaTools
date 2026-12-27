@@ -27,6 +27,7 @@ beforeEach(() => {
   resetClient();
   settings.readerTakeover = "manga";
   settings.galleryLoading = "all";
+  settings.syncListPage = true;
 });
 
 const nextPage = async (wait?: number) => {
@@ -106,6 +107,16 @@ describe("paged gallery Images lists", () => {
     await nextPage();
     expect(onChangePage).toHaveBeenCalledTimes(1);
     expect(onChangePage).toHaveBeenLastCalledWith(3);
+  });
+
+  it("stays off when the list page sync setting is disabled", async () => {
+    settings.syncListPage = false;
+    const onChangePage = vi.fn();
+    await startReader(galleryImagesOptions({ galleryId: "10", onChangePage }));
+
+    await nextPage();
+    await nextPage();
+    expect(onChangePage).not.toHaveBeenCalled();
   });
 
   it("does not follow a list whose total disagrees with the reader's pages", async () => {
