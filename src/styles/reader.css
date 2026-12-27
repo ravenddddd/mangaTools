@@ -668,6 +668,21 @@
 }
 
 /*
+ * Stash's range thumb is `#394b59`, which is the popover's own background, so
+ * inside this panel the handle vanishes into the surface behind it. Take the
+ * dark fill the segmented control above it sits in (`rgba(16, 22, 26, 0.3)`
+ * over that same popover) instead, and leave the track as Stash draws it.
+ */
+
+.manga-reader-settings .custom-range::-webkit-slider-thumb {
+  background: #2f3b47;
+}
+
+.manga-reader-settings .custom-range::-moz-range-thumb {
+  background: #2f3b47;
+}
+
+/*
  * What a slider in the panel is set to, read off at the far end of its own row.
  *
  * In the row rather than after the slider — which is what this is here to say: the slider

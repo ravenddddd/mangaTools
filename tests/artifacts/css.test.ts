@@ -343,6 +343,15 @@ const READER_RULES: [RegExp, string][] = [
     "the slider input carries no margin of its own: the field gap spaces it",
   ],
   [
+    /\.manga-reader-settings\s+\.custom-range::-webkit-slider-thumb\s*\{[^}]*background:\s*#2f3b47/,
+    "the slider's thumb takes the dark fill of the segmented control, or Stash's " +
+      "own popover colour makes it disappear",
+  ],
+  [
+    /\.manga-reader-settings\s+\.custom-range::-moz-range-thumb\s*\{[^}]*background:\s*#2f3b47/,
+    "…and Firefox's thumb gets the same fill",
+  ],
+  [
     /\.manga-reader-progress-node::before\s*\{[^}]*height:\s*4px/,
     "a chapter's tick is drawn within the height of the line",
   ],
