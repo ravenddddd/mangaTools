@@ -7,11 +7,12 @@
  * mode beside the rest of the reader's settings. Closing the lightbox or leaving the
  * page stops it, and opening another one starts with it off.
  *
- * **The screen modes count from the screen, not from the turn.** The next turn is
- * scheduled when the newly drawn screen is on show (see autoPlayScreenReady, called
- * from draw), so a page whose images are still arriving is not skipped over. Manual
- * turns go through the same draw and reset the countdown, as Stash's slideshow resets
- * its timer on a manual turn.
+ * **The screen modes count from the settled screen, not from the turn.** The next
+ * turn is scheduled when the newly drawn screen is on show and its arrival animation
+ * has finished (see autoPlayScreenReady, called from draw), so a page whose images
+ * are still arriving or whose turn animation is still running is not skipped over.
+ * Manual turns go through the same draw and reset the countdown, as Stash's slideshow
+ * resets its timer on a manual turn.
  *
  * **The column is scrolled a frame at a time.** requestAnimationFrame advances the
  * position by the configured pixels per second, and the reader's normal scroll
@@ -67,6 +68,10 @@ export function isAutoPlaying(): boolean {
 
 function screenMode(): boolean {
   return readSettings().readingMode !== "scroll";
+}
+
+function screenSettled(): boolean {
+  return reader.awaiting < 0 && !reader.animating;
 }
 
 function clockNow(): number {
@@ -126,7 +131,7 @@ function turnPage(): void {
     scheduleTurn();
     return;
   }
-  if (reader.place < 0 || reader.awaiting >= 0) return;
+  if (reader.place < 0 || !screenSettled()) return;
   turnBy(lightbox, 1);
 }
 
@@ -215,7 +220,7 @@ function beginPlayback(): void {
   cancelScrollFrame();
   lastChunkRequestAt = 0;
   if (screenMode()) {
-    if (reader.awaiting < 0) scheduleTurn();
+    if (screenSettled()) scheduleTurn();
     return;
   }
   startScroll();
@@ -291,7 +296,7 @@ export function autoPlaySettingsChanged(
     return;
   }
   if (screenMode() && "autoPlayIntervalMs" in next) {
-    if (reader.awaiting < 0) scheduleTurn();
+    if (screenSettled()) scheduleTurn();
   }
 }
 

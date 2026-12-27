@@ -141,6 +141,11 @@ export const reader = {
    * DOM change during the wait cannot redraw the screen and reset the wait.
    */
   awaiting: -1,
+  /**
+   * Whether the current screen's arrival animation is still running. Auto-play
+   * waits for it to finish before starting the next countdown.
+   */
+  animating: false,
   /** How many times the reader's container was reinserted after removal. */
   reinserts: 0,
   /** This lightbox was given up on after repeated container removals */

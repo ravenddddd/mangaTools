@@ -24,6 +24,23 @@ const IDS = ["501", "502", "503", "504"];
 const playButton = (world: Awaited<ReturnType<typeof startReader>>) =>
   world.box.lightbox.querySelector(".manga-reader-autoplay") as HTMLElement;
 
+/** Holds every Element.animate() until the returned function resolves them. */
+function holdAnimations(): () => void {
+  const finishes: (() => void)[] = [];
+  vi.spyOn(Element.prototype, "animate").mockImplementation(
+    () =>
+      ({
+        cancel() {},
+        finished: new Promise<void>((resolve) => {
+          finishes.push(resolve);
+        }),
+      }) as unknown as Animation
+  );
+  return () => {
+    for (const resolve of finishes.splice(0)) resolve();
+  };
+}
+
 beforeEach(() => {
   resetClient();
 });
@@ -123,6 +140,74 @@ describe("auto-play in the screen modes", () => {
       ).toStrictEqual(["/image/502/image"]);
 
       await vi.advanceTimersByTimeAsync(100);
+      expect(drawn()).toStrictEqual(["/image/503/image"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("waits for the arrival animation before starting the next countdown", async () => {
+    const world = await startReader({
+      galleryId: "56",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+      profile: { autoPlayIntervalMs: 1000, animation: "fade" },
+    });
+    const finishAnimations = holdAnimations();
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      playButton(world).click();
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(drawn()).toStrictEqual(["/image/502/image"]);
+
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(
+        drawn(),
+        "no turn happens while the animation is running"
+      ).toStrictEqual(["/image/502/image"]);
+
+      finishAnimations();
+      await vi.advanceTimersByTimeAsync(0);
+
+      await vi.advanceTimersByTimeAsync(999);
+      expect(drawn(), "the interval starts after the animation").toStrictEqual([
+        "/image/502/image",
+      ]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(drawn()).toStrictEqual(["/image/503/image"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("waits for a running animation when play starts during it", async () => {
+    const world = await startReader({
+      galleryId: "57",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+      profile: { autoPlayIntervalMs: 1000, animation: "fade" },
+    });
+    const finishAnimations = holdAnimations();
+
+    try {
+      turn(world.box);
+      expect(drawn()).toStrictEqual(["/image/502/image"]);
+
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      playButton(world).click();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(
+        drawn(),
+        "play does not schedule a turn while the animation is running"
+      ).toStrictEqual(["/image/502/image"]);
+
+      finishAnimations();
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(1000);
       expect(drawn()).toStrictEqual(["/image/503/image"]);
     } finally {
       vi.useRealTimers();

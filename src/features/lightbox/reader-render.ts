@@ -1056,10 +1056,13 @@ function forgetAnimation(animation: TrackedAnimation): void {
   runningAnimations = runningAnimations.filter((item) => item !== animation);
 }
 
-/** Tracks the arrival animation so a later draw can cancel it */
-function trackArrival(animation: TrackedAnimation): void {
+/** Tracks an animation so a later draw can cancel it, then runs `done` if given */
+function trackArrival(animation: TrackedAnimation, done?: () => void): void {
   runningAnimations.push(animation);
-  whenAnimationDone(animation, () => forgetAnimation(animation));
+  whenAnimationDone(animation, () => {
+    forgetAnimation(animation);
+    done?.();
+  });
 }
 
 /** Takes away the outgoing snapshot layer */
@@ -1191,52 +1194,46 @@ function startFlip(
  * @param forward - Whether the turn goes forward in reading order
  * @param animation - The arrival animation to play
  * @param outgoing - The cloned outgoing screen for the slide's exit half, if any
+ * @returns The incoming screen's animation
  */
 export function animateScreen(
   element: HTMLElement,
   forward: boolean,
   animation: ScreenAnimation,
   outgoing: HTMLElement | null
-): void {
+): Animation {
   const settings = readSettings();
+  let arrival: Animation;
   if (animation === "fade") {
-    trackArrival(
-      element.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: animationDuration(settings, "fade"),
-        easing: "ease-out",
-      })
-    );
-    return;
-  }
-
-  const duration = animationDuration(settings, "slide");
-  const reading = turnsLeft(settings) ? -1 : 1;
-  const from = forward ? reading : -reading;
-  const offset = from > 0 ? "100%" : "-100%";
-  trackArrival(
-    element.animate(
+    arrival = element.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: animationDuration(settings, "fade"),
+      easing: "ease-out",
+    });
+  } else {
+    const duration = animationDuration(settings, "slide");
+    const reading = turnsLeft(settings) ? -1 : 1;
+    const from = forward ? reading : -reading;
+    const offset = from > 0 ? "100%" : "-100%";
+    arrival = element.animate(
       [{ transform: `translateX(${offset})` }, { transform: "translateX(0)" }],
       { duration, easing: "ease-out" }
-    )
-  );
-  if (!outgoing) return;
-
-  const outBase = outgoing.style.transform;
-  const leave = from > 0 ? "-100%" : "100%";
-  const exit = outgoing.animate(
-    [
-      { transform: outBase || "translateX(0)" },
-      {
-        transform: `${outBase ? `${outBase} ` : ""}translateX(${leave})`,
-      },
-    ],
-    { duration, easing: "ease-out" }
-  );
-  runningAnimations.push(exit);
-  whenAnimationDone(exit, () => {
-    forgetAnimation(exit);
-    dropOutgoing(outgoing);
-  });
+    );
+    if (outgoing) {
+      const outBase = outgoing.style.transform;
+      const leave = from > 0 ? "-100%" : "100%";
+      const exit = outgoing.animate(
+        [
+          { transform: outBase || "translateX(0)" },
+          {
+            transform: `${outBase ? `${outBase} ` : ""}translateX(${leave})`,
+          },
+        ],
+        { duration, easing: "ease-out" }
+      );
+      trackArrival(exit, () => dropOutgoing(outgoing));
+    }
+  }
+  return arrival;
 }
 
 let revealTimer: number | null = null;
@@ -1250,6 +1247,7 @@ function cancelPendingScreen(): void {
   reader.drawGeneration += 1;
   clearRevealTimer();
   reader.awaiting = -1;
+  reader.animating = false;
   clearScreenAnimation();
 }
 
@@ -1333,6 +1331,7 @@ export function draw(
     applySide(reader.container, current(), at);
     renderStage(reader.container, { kind: "screen", pages });
     hideLoading(reader.root);
+    let arrival: TrackedAnimation | null = null;
     if (animation) {
       const incoming = reader.container.querySelector(
         "." + CLASS_SCREEN
@@ -1340,10 +1339,9 @@ export function draw(
       if (incoming) {
         if (animation === "flip") {
           const handle = startFlip(reader.container, previous, forward);
-          if (handle) trackArrival(handle);
-          else animateScreen(incoming, forward, "fade", null);
+          arrival = handle ?? animateScreen(incoming, forward, "fade", null);
         } else {
-          animateScreen(incoming, forward, animation, outgoing);
+          arrival = animateScreen(incoming, forward, animation, outgoing);
         }
       } else {
         dropOutgoing(outgoing);
@@ -1364,7 +1362,17 @@ export function draw(
     // they are four more images, and on a cold screen they would be competing for
     // the same bandwidth as the pair the reader is waiting for.
     preload(at);
-    autoPlayScreenReady();
+    if (!arrival) {
+      autoPlayScreenReady();
+    } else {
+      reader.animating = true;
+      const settled = (): void => {
+        if (mine !== reader.drawGeneration) return;
+        reader.animating = false;
+        autoPlayScreenReady();
+      };
+      trackArrival(arrival, settled);
+    }
   };
 
   // Already in the browser's cache — or a DOM that cannot say — means there is
