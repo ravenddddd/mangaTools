@@ -23,6 +23,7 @@ import {
   columnScrolled,
   columnWidth,
   columnZoom,
+  columnZoomLeft,
   forgetColumn,
   pageAtOffset,
   rowOffset,
@@ -103,6 +104,25 @@ describe("where the column is scrolled", () => {
     expect(element.scrollTop).toBe(400);
     scrollColumnToFraction(element, 2);
     expect(element.scrollTop).toBe(800);
+  });
+});
+
+describe("keeping the column's centre while zooming", () => {
+  it("starts from the middle when the column first becomes wider than the viewport", () => {
+    expect(columnZoomLeft(0, 1000, 1000, 2000)).toBe(500);
+  });
+
+  it("keeps the viewport centre on the same point of a zoomed column", () => {
+    expect(columnZoomLeft(200, 1000, 2000, 3000)).toBe(550);
+  });
+
+  it("clamps to the new horizontal scroll range", () => {
+    expect(
+      columnZoomLeft(500, 1000, 2000, 1000),
+      "zooming back to fit returns to the start"
+    ).toBe(0);
+    expect(columnZoomLeft(900, 1000, 1000, 500)).toBe(0);
+    expect(columnZoomLeft(1000, 1000, 2000, 3000)).toBe(1750);
   });
 });
 

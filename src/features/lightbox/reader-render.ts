@@ -120,6 +120,7 @@ import {
   rowOffset,
   scrollColumnTo,
   scrollColumnToFraction,
+  setColumnWidth,
   setColumnZoom,
 } from "./layout/scroll";
 import {
@@ -1547,17 +1548,20 @@ export function closeLightbox(): void {
  * @param next - The column zoom factor to fit at
  */
 export function refitColumn(next: number): void {
-  if (!reader.container) return;
+  const container = reader.container;
+  if (!container) return;
 
   // The pages stay centred: the fit takes the bar's room off *both* sides of the width,
   // so the middle of a page stays the middle of the picture area and the bar gets the
   // same space on either hand. Nothing is padded or shifted — a page moved across to
   // make room is a page the reader has to find again.
-  const areaWidth = reader.container.getBoundingClientRect().width;
+  const areaWidth = container.getBoundingClientRect().width;
   const reserve = barReserve();
   reader.fittedWith = reserve;
   setColumnZoom(next, reserve);
-  placeVerticalBar(areaWidth, columnWidth(), reserve);
+  const widest = columnWidth();
+  setColumnWidth(container, widest);
+  placeVerticalBar(areaWidth, widest, reserve);
 }
 
 /**

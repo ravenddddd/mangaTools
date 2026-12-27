@@ -634,8 +634,49 @@ export function columnScrollMax(into: HTMLElement): number {
   return Math.max(0, (into.scrollHeight || 0) - (into.clientHeight || 0));
 }
 
-let offsetLayer: HTMLElement | null = null;
+let columnLayer: HTMLElement | null = null;
 let offsetTransform = "";
+
+function layerOf(into: HTMLElement): HTMLElement | null {
+  if (columnLayer?.parentElement === into) return columnLayer;
+  columnLayer = into.querySelector<HTMLElement>("." + CLASS_COLUMN);
+  return columnLayer;
+}
+
+/**
+ * The horizontal scroll that keeps the viewport centre on the same point of the
+ * column after its width changes from `beforeWidth` to `afterWidth`.
+ *
+ * @param left - Current horizontal scroll offset
+ * @param viewport - Visible width of the scroll container
+ * @param beforeWidth - Scrollable width before the change
+ * @param afterWidth - Scrollable width after the change
+ * @returns The anchored scroll offset, clamped to the new scroll range
+ */
+export function columnZoomLeft(
+  left: number,
+  viewport: number,
+  beforeWidth: number,
+  afterWidth: number
+): number {
+  if (!(viewport > 0) || !(beforeWidth > 0)) return 0;
+  const centre = (left + viewport / 2) * (afterWidth / beforeWidth);
+  const max = Math.max(0, afterWidth - viewport);
+  return Math.min(Math.max(centre - viewport / 2, 0), max);
+}
+
+/**
+ * Sizes the column layer from the whole column's widest row; the stylesheet keeps
+ * the viewport as a floor.
+ *
+ * @param into - Container element holding the column
+ * @param width - Width of the widest row at the current zoom, in pixels
+ */
+export function setColumnWidth(into: HTMLElement, width: number): void {
+  const layer = layerOf(into);
+  if (!layer) return;
+  layer.style.width = width > 0 ? width + "px" : "";
+}
 
 /**
  * Moves the column layer by a sub-pixel scroll remainder. The browser rounds
@@ -645,13 +686,8 @@ let offsetTransform = "";
  * @param offset - Visual offset in pixels
  */
 export function setColumnOffset(into: HTMLElement, offset: number): void {
-  let layer = offsetLayer;
-  if (!layer || layer.parentElement !== into) {
-    layer = into.querySelector<HTMLElement>("." + CLASS_COLUMN);
-    if (!layer) return;
-    offsetLayer = layer;
-    offsetTransform = "";
-  }
+  const layer = layerOf(into);
+  if (!layer) return;
   const rounded = Math.round(offset * 1000) / 1000;
   const transform = `translate3d(0, ${rounded}px, 0)`;
   if (transform === offsetTransform) return;
@@ -661,10 +697,8 @@ export function setColumnOffset(into: HTMLElement, offset: number): void {
 
 /** Removes the sub-pixel offset from the column layer. */
 export function clearColumnOffset(): void {
-  const layer = offsetLayer;
-  offsetLayer = null;
   offsetTransform = "";
-  if (layer) layer.style.transform = "";
+  if (columnLayer) columnLayer.style.transform = "";
 }
 
 /**
@@ -776,6 +810,7 @@ export function columnScrolled(into: HTMLElement): void {
  */
 export function forgetColumn(): void {
   clearColumnOffset();
+  columnLayer = null;
   column = null;
   virtual = null;
   columnPages = [];

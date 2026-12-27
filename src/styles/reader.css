@@ -197,6 +197,7 @@
 .manga-reader-spread.is-scroll {
   flex-direction: column;
   justify-content: flex-start;
+  align-items: flex-start;
   overflow-y: auto;
   /* Both ways, because a zoomed column is wider than the picture area — see the note
      on `zoom` in scroll.ts. At 1:1 there is nothing to the side and this costs
@@ -217,30 +218,18 @@
  * auto-scroll moves this layer by the sub-pixel remainder of each step. The layer is
  * a flex column in reading order, with rows centred.
  *
- * Centred — and `safe`, which is a different thing the moment a row is wider than
- * this layer. Centring an item that overflows puts half of that overflow outside the
- * *start* edge, and the start-side half is not in a scroll box's scrollable area:
- * measured in Chrome, a 900px row in a 400px box gives a `scrollWidth` of 650 —
- * the right-hand overflow only — so the left 250px of every page is out of reach
- * of the scroll and of the drag alike. Nothing shows it at the size the pages fit
- * at, which is the size the mode opens in: it begins with the first notch of zoom,
- * which is the one thing this column does that a screen does not.
- *
- * `safe center` gives the centring up only when the item does not fit, and falls
- * back to `start`: the whole page is in the range, and a row that fits is centred
- * as it was. The plain `center` above it is what a browser that does not know the
- * keyword keeps — this is what it was, not a second guess.
+ * The layer's inline width comes from the whole column's widest row, with `100%` as
+ * the fallback and floor. Rows therefore never overflow the layer's start edge, so
+ * plain centring is enough and both sides stay in the scroll range.
  */
 
 .manga-reader-column {
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* biome-ignore lint/suspicious/noDuplicateProperties: the duplicate *is* the
-     point — plain centring is the fallback for browsers without `safe`. */
-  align-items: safe center;
   gap: 2px;
   width: 100%;
+  min-width: 100%;
   flex-shrink: 0;
 }
 

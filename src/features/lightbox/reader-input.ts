@@ -23,7 +23,12 @@ import {
   zoomed,
   zoomedAbout,
 } from "./layout/zoom";
-import { columnZoom, zoomedBy } from "./layout/scroll";
+import {
+  columnWidth,
+  columnZoom,
+  columnZoomLeft,
+  zoomedBy,
+} from "./layout/scroll";
 import { screenEdge, stepsToAdjacent } from "./layout/spreads";
 import {
   CLASS_NAVBUTTON,
@@ -867,9 +872,12 @@ export function zoomColumnTo(next: number): void {
   // Where the reader is *in the column*, read before the pages change size — a read
   // forces the layout, so read after it and this is already the clamped new position
   // rather than the one they were reading at.
+  const container = reader.container;
+  const viewport = container.clientWidth;
+  const beforeWidth = Math.max(viewport, columnWidth());
   const wasAt = {
-    top: reader.container.scrollTop || 0,
-    left: reader.container.scrollLeft || 0,
+    top: container.scrollTop || 0,
+    left: container.scrollLeft || 0,
   };
 
   refitColumn(next);
@@ -878,9 +886,15 @@ export function zoomColumnTo(next: number): void {
   // zoom multiplies *every* height by the same factor — the position that keeps the
   // same words under the eyes is the old one times that factor. Snapping to the
   // page's own top instead is a reader in the middle of a long page thrown back to
-  // the beginning of it.
-  reader.container.scrollTop = wasAt.top * (next / was);
-  reader.container.scrollLeft = wasAt.left * (next / was);
+  // the beginning of it. Horizontally the column is centred, so keep the viewport's
+  // centre point rather than scaling from the left edge.
+  container.scrollTop = wasAt.top * (next / was);
+  container.scrollLeft = columnZoomLeft(
+    wasAt.left,
+    viewport,
+    beforeWidth,
+    Math.max(viewport, columnWidth())
+  );
 
   if (lightbox) sync(lightbox);
 }

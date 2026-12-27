@@ -515,15 +515,17 @@ describe("the reader's rules that must not be written", () => {
     ).toBe(-1);
   });
 
-  it("centres a column row safely, with plain centring as the fallback", () => {
+  it("sizes the column layer from its widest row so centring keeps both sides scrollable", () => {
+    const scroll = withoutComments(
+      /\.manga-reader-spread\.is-scroll\s*\{([^}]*)\}/.exec(styles())?.[1] ?? ""
+    );
     const column = withoutComments(
       /\.manga-reader-column\s*\{([^}]*)\}/.exec(styles())?.[1] ?? ""
     );
-    expect(
-      /align-items:\s*center;\s*align-items:\s*safe center/.test(column),
-      "plain centring alone puts the left edge of a zoomed page outside the box's " +
-        "scroll range"
-    ).toBe(true);
+    expect(scroll).toMatch(/align-items:\s*flex-start/);
+    expect(column).toMatch(/align-items:\s*center/);
+    expect(column).toMatch(/width:\s*100%/);
+    expect(column).toMatch(/min-width:\s*100%/);
   });
 
   it("lays the bar out as a row rather than over the pages", () => {
