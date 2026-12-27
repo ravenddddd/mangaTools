@@ -3,10 +3,6 @@
  *
  * @packageDocumentation
  */
-import type {
-  MangaReaderWheelAction,
-  MangaReaderWheelGesture,
-} from "@/core/settings/reader";
 import {
   WHEEL_TURN,
   wheelDelta,
@@ -566,22 +562,6 @@ export function onSpreadClick(event: Event): void {
 export const WHEEL_REST_MS = 250;
 
 /**
- * What the reader has this chord bound to.
- *
- * Out of the set for the mode in hand, which is what `settings` *is*: the three sets are kept
- * apart in the settings' own storage, and what a reader of them reads is the one that belongs
- * to the way they are reading. See core/settings/reader.ts.
- *
- * @param gesture - The wheel gesture whose bound action is read
- * @returns The action bound to the gesture in the active reading mode
- */
-export function actionOf(
-  gesture: MangaReaderWheelGesture
-): MangaReaderWheelAction {
-  return readSettings().wheel[gesture];
-}
-
-/**
  * The wheel: turns a page, zooms, pans or scrolls according to the reader's
  * bindings for the reading mode in hand (see wheel.ts).
  *
@@ -592,23 +572,41 @@ export function actionOf(
  * The event is consumed even when the chord is off, so ctrl+wheel cannot zoom
  * the interface.
  *
- * @param event - The wheel event over the pages
+ * On the pages every chord is the reader's. Over the lightbox's chrome and Stash's
+ * controls only the modifier chords are: plain wheel there belongs to the control
+ * under the pointer (a scrolling menu, a slider), while shift and ctrl keep the
+ * reader's actions instead of doing nothing or letting the browser zoom.
+ *
+ * @param event - The wheel event over the lightbox
  */
 export function onSpreadWheel(event: Event): void {
   const lightbox = reader.root;
-  if (!lightbox || !reader.container || !onPictureArea(event)) return;
+  if (!lightbox || !reader.container) return;
 
   const wheel = event as WheelEvent;
-  const scrolling = readSettings().readingMode === "scroll";
   const gesture = wheelGesture(wheel);
-  const effect = wheelEffect(actionOf(gesture), scrolling);
-  const delta = wheelDelta(wheel);
+  const onPages = onPictureArea(event);
+  if (!onPages && gesture === "plain") return;
+  if (!onPages) event.stopPropagation();
 
-  // The one binding that is not this plugin's to do: in the column, "scroll" is the
-  // browser's own, and is handed over by *not* taking the event — its smooth scrolling is
-  // better than anything written here would be.
+  const settings = readSettings();
+  const scrolling = settings.readingMode === "scroll";
+  const effect = wheelEffect(settings.wheel[gesture], scrolling);
+
+  // In the column, plain scrolling is handed to the browser without taking the event.
+  // A modifier chord bound to scroll cannot be the browser's own scrolling: ctrl is its
+  // zoom and shift its horizontal scroll, so scroll the column here instead.
   if (effect === "scroll") {
-    pauseAutoPlay();
+    if (gesture === "plain") {
+      pauseAutoPlay();
+      return;
+    }
+    wheel.preventDefault();
+    const delta = wheelDelta(wheel);
+    if (delta !== 0) {
+      reader.container.scrollTop = (reader.container.scrollTop || 0) + delta;
+      pauseAutoPlay();
+    }
     return;
   }
 
@@ -616,7 +614,9 @@ export function onSpreadWheel(event: Event): void {
   // chord has been turned off: that is where a browser puts its own page zoom, and a reader
   // who has unbound it did not ask to zoom the whole interface instead.
   wheel.preventDefault();
-  if (effect === "none" || delta === 0) return;
+  if (effect === "none") return;
+  const delta = wheelDelta(wheel);
+  if (delta === 0) return;
 
   if (effect === "zoom" && scrolling) {
     // Not the machinery the other two modes use, and it cannot be. There the zoom is a

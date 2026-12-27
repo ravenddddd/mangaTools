@@ -147,8 +147,8 @@ export const reader = {
   abandoned: false,
   /** Whether the session's first gallery read has been logged. */
   logged: false,
-  /** The lightbox whose clicks this plugin is listening to, if any. See watchClicks. */
-  clickRoot: null as Element | null,
+  /** The lightbox whose clicks and wheel events this plugin is listening to, if any. See watchLightboxInput. */
+  inputRoot: null as Element | null,
   /**
    * The gallery whose pages are on their way, and the lightbox that asked. One
    * fetch per opening; both id and element must match for an answer to count.

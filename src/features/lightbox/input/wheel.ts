@@ -101,9 +101,9 @@ export function wheelPanDistance(delta: number): number {
  * What a chord actually does, once the mode has been asked as well.
  *
  * Four answers, and two pairs of them are only the same word: "pan" is a transform over
- * pages fitted to a screen, which is what "scroll" means there; "scroll" is the browser's
- * own scrolling, which is what it means in the column — handed over rather than done,
- * because the browser's smooth scrolling is better than anything this plugin would write.
+ * pages fitted to a screen, which is what "scroll" means there; "scroll" is scrolling the
+ * column — the plain wheel is handed to the browser, because its smooth scrolling is better
+ * than anything this plugin would write, and a modifier chord is applied directly.
  * "None" is the chord turned off: the event is taken and nothing is done with it, so that
  * off means off in every mode rather than in the two that have something to scroll.
  *

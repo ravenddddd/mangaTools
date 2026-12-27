@@ -713,23 +713,43 @@ export function chromeState(
   };
 }
 
+/** Capture listeners the reader keeps on its lightbox root. */
+function lightboxInputListeners(): ReadonlyArray<
+  [type: string, handler: (event: Event) => void]
+> {
+  return [
+    ["click", onNavClick],
+    ["wheel", onSpreadWheel],
+  ];
+}
+
+function detachLightboxInput(root: Element | null): void {
+  if (!root) return;
+  for (const [type, handler] of lightboxInputListeners()) {
+    root.removeEventListener(type, handler, true);
+  }
+}
+
 /**
- * Starts listening for clicks on Stash's nav buttons, once per lightbox.
+ * Starts listening for clicks on Stash's nav buttons and for wheel gestures over the
+ * lightbox, once per lightbox.
  *
  * In the capture phase on the lightbox itself, which is what puts this in front of
  * Stash's own React handler: React listens on the root container, and an event that
- * has already been stopped on the way down never reaches it.
+ * has already been stopped on the way down never reaches it. The wheel listener is
+ * on the lightbox rather than the picture area, so a modifier + wheel over the
+ * chrome keeps the reader's binding rather than the browser's zoom or nothing.
  *
- * @param lightbox - The lightbox to attach the click listener to
+ * @param lightbox - The lightbox to attach the input listeners to
  */
-export function watchClicks(lightbox: Element): void {
-  if (reader.clickRoot === lightbox) return;
+export function watchLightboxInput(lightbox: Element): void {
+  if (reader.inputRoot === lightbox) return;
 
-  if (reader.clickRoot)
-    reader.clickRoot.removeEventListener("click", onNavClick, true);
-
-  lightbox.addEventListener("click", onNavClick, true);
-  reader.clickRoot = lightbox;
+  detachLightboxInput(reader.inputRoot);
+  for (const [type, handler] of lightboxInputListeners()) {
+    lightbox.addEventListener(type, handler, true);
+  }
+  reader.inputRoot = lightbox;
 }
 
 /**
@@ -748,11 +768,10 @@ export function ensureContainer(lightbox: Element): void {
     return;
   }
 
-  watchClicks(lightbox);
+  watchLightboxInput(lightbox);
   // Pointer input lives on the untransformed picture area, not the container below:
   // panning and zooming transform the container and move its hit area with it, so
   // listeners there would miss events landing on the uncovered display.
-  display.addEventListener("wheel", onSpreadWheel);
   display.addEventListener("click", onSpreadClick);
   display.addEventListener("mousedown", onSpreadPress);
   display.addEventListener("pointerdown", onTouchDown);
@@ -1471,10 +1490,8 @@ export function deactivate(): void {
   preloaded.clear();
   removeColumn();
 
-  if (reader.clickRoot) {
-    reader.clickRoot.removeEventListener("click", onNavClick, true);
-    reader.clickRoot = null;
-  }
+  detachLightboxInput(reader.inputRoot);
+  reader.inputRoot = null;
 
   if (reader.container) {
     unmountStage();

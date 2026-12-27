@@ -154,7 +154,7 @@ describe("the wheel", () => {
     expect(panY()).toBeCloseTo(1051, 3);
   });
 
-  it("ignores wheel events on overlays inside the display", async () => {
+  it("keeps plain wheel events on overlays inside the display untouched", async () => {
     const world = await startReader({
       galleryId: "8",
       ids: IDS,
@@ -165,12 +165,100 @@ describe("the wheel", () => {
     const control = document.createElement("button");
     (view.parentElement as HTMLElement).appendChild(control);
     try {
-      wheel(control, -120, { ctrlKey: true });
+      const before = view.style.transform;
+      expect(wheel(control, -120), "the control keeps its own wheel").toBe(
+        true
+      );
       await settle();
-      expect(view.style.transform).not.toContain("scale(1.1)");
+      expect(view.style.transform).toBe(before);
+      expect(drawn()).toStrictEqual(["/image/401/image"]);
     } finally {
       control.remove();
     }
+  });
+
+  it("pans with shift + wheel over the footer", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const view = world.container as HTMLElement;
+    size(view);
+    const footer = world.box.lightbox.querySelector(
+      ".Lightbox-footer"
+    ) as HTMLElement;
+
+    expect(
+      wheel(footer, -120, { shiftKey: true }),
+      "shift + wheel pans instead of doing nothing"
+    ).toBe(false);
+    await settle();
+    expect(view.style.transform).toContain("translate(0px, 75px)");
+  });
+
+  it("zooms with ctrl + wheel over a page arrow", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const view = world.container as HTMLElement;
+    size(view);
+
+    expect(
+      wheel(world.box.navRight, -120, { ctrlKey: true }),
+      "ctrl + wheel zooms over a page arrow instead of browser zoom"
+    ).toBe(false);
+    await settle();
+    expect(view.style.transform).toContain("scale(1.1)");
+  });
+
+  it("zooms with ctrl + wheel over the progress bar", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const view = world.container as HTMLElement;
+    size(view);
+    const bar = world.box.lightbox.querySelector(
+      ".manga-reader-progress"
+    ) as HTMLElement;
+
+    expect(
+      wheel(bar, -120, { ctrlKey: true }),
+      "ctrl + wheel zooms over the column bar instead of browser zoom"
+    ).toBe(false);
+    await settle();
+    expect(view.style.transform).toContain("scale(1.1)");
+  });
+
+  it("scrolls the column for a modifier chord bound to scroll", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "scroll",
+      profile: { wheel: { plain: "scroll", shift: "scroll", ctrl: "zoom" } },
+    });
+    const view = world.container as HTMLElement;
+    Object.defineProperty(view, "scrollHeight", {
+      configurable: true,
+      value: 2000,
+    });
+    Object.defineProperty(view, "clientHeight", {
+      configurable: true,
+      value: 1000,
+    });
+    view.scrollTop = 0;
+
+    expect(wheel(view, 120, { shiftKey: true })).toBe(false);
+    await settle();
+    expect(view.scrollTop).toBe(120);
   });
 
   it("zooms a trackpad pinch in proportion rather than one step per event", async () => {
