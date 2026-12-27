@@ -269,6 +269,10 @@ export interface MangaReaderProfile {
   fitMode?: MangaReaderFitMode;
   /** Whether pages smaller than the fitted width may be enlarged; single pages and scroll mode only */
   scaleUp?: boolean;
+  /** Interval between automatic page turns, in milliseconds; screen modes only */
+  autoPlayIntervalMs?: number;
+  /** Speed of automatic scrolling, in pixels per second; scroll mode only */
+  autoScrollSpeed?: number;
   /** Whether the first page is given a screen of its own; double pages only. */
   coverAlone?: boolean;
   /** Whether a page wider than it is tall is taken for a spread; double pages only. */
@@ -280,12 +284,18 @@ export interface MangaReaderScreenProfile extends MangaReaderProfile {
   direction: MangaReaderDirection;
   animation: MangaReaderAnimation;
   duration: MangaAnimationDuration;
+  autoPlayIntervalMs: number;
 }
 
 /** Double pages add the pairing rules */
 export interface MangaReaderDoubleProfile extends MangaReaderScreenProfile {
   coverAlone: boolean;
   detectSpreads: boolean;
+}
+
+/** The scroll column adds the auto-scroll speed */
+export interface MangaReaderScrollProfile extends MangaReaderProfile {
+  autoScrollSpeed: number;
 }
 
 /** The three sets, one per way of reading, each with only the fields it uses */
@@ -295,7 +305,7 @@ export type MangaReaderProfiles = {
   /** The profile for double-page reading */
   double: MangaReaderDoubleProfile;
   /** The profile for the continuous scroll column */
-  scroll: MangaReaderProfile;
+  scroll: MangaReaderScrollProfile;
 };
 
 /** The stored shape: the mode in hand and its table of per-mode profiles */
@@ -343,6 +353,26 @@ export const PROGRESS_NEVER = -1;
 
 /** The longest progress-bar idle duration the slider offers. */
 export const PROGRESS_IDLE_MAX_MS = 10000;
+
+/** Default auto-play interval, taken from the registry defaults. */
+export const AUTO_PLAY_INTERVAL_DEFAULT_MS =
+  READER_DEFAULTS.profiles.single.autoPlayIntervalMs;
+/** Shortest auto-play interval offered by the slider, in milliseconds. */
+export const AUTO_PLAY_INTERVAL_MIN_MS = 1000;
+/** Longest auto-play interval offered by the slider, in milliseconds. */
+export const AUTO_PLAY_INTERVAL_MAX_MS = 60000;
+/** Step between auto-play intervals offered by the slider, in milliseconds. */
+export const AUTO_PLAY_INTERVAL_STEP_MS = 1000;
+
+/** Default auto-scroll speed, taken from the registry defaults. */
+export const AUTO_SCROLL_SPEED_DEFAULT =
+  READER_DEFAULTS.profiles.scroll.autoScrollSpeed;
+/** Slowest auto-scroll speed offered by the slider, in pixels per second. */
+export const AUTO_SCROLL_SPEED_MIN = 10;
+/** Fastest auto-scroll speed offered by the slider, in pixels per second. */
+export const AUTO_SCROLL_SPEED_MAX = 500;
+/** Step between auto-scroll speeds offered by the slider, in pixels per second. */
+export const AUTO_SCROLL_SPEED_STEP = 10;
 
 /** A profile copied deeply enough that a write never mutates the source */
 function copyProfile(profile: MangaReaderProfile): MangaReaderProfile {
@@ -447,8 +477,18 @@ function readProfile(
       ? (at[key] as boolean)
       : fallback[key] === true;
 
-  const clampMs = (value: number, min: number, max: number): number =>
+  const clampInt = (value: number, min: number, max: number): number =>
     Math.min(Math.max(Math.round(value), min), max);
+
+  const numberIn = (
+    value: unknown,
+    fallbackValue: number,
+    min: number,
+    max: number
+  ): number =>
+    typeof value === "number" && Number.isFinite(value)
+      ? clampInt(value, min, max)
+      : fallbackValue;
 
   /**
    * How long the bar stays, in milliseconds — with the two ends of it that are not lengths of
@@ -467,19 +507,14 @@ function readProfile(
 
     if (value === PROGRESS_NEVER || value === PROGRESS_HOLD_MS) return value;
 
-    return clampMs(value, PROGRESS_HOLD_MS, PROGRESS_IDLE_MAX_MS);
+    return clampInt(value, PROGRESS_HOLD_MS, PROGRESS_IDLE_MAX_MS);
   };
 
   const readDuration = (): MangaAnimationDuration => {
     const raw = asObject(at.duration);
     const defaults = fallback.duration ?? DEFAULT_DURATION;
-    const durationOf = (key: keyof MangaAnimationDuration): number => {
-      const value = raw[key];
-      if (typeof value !== "number" || !Number.isFinite(value)) {
-        return defaults[key];
-      }
-      return clampMs(value, ANIMATION_MIN_MS, ANIMATION_MAX_MS);
-    };
+    const durationOf = (key: keyof MangaAnimationDuration): number =>
+      numberIn(raw[key], defaults[key], ANIMATION_MIN_MS, ANIMATION_MAX_MS);
     return {
       fade: durationOf("fade"),
       slide: durationOf("slide"),
@@ -514,12 +549,29 @@ function readProfile(
     wheel: wheel(),
   };
 
+  const intervalMs = (): number =>
+    numberIn(
+      at.autoPlayIntervalMs,
+      fallback.autoPlayIntervalMs ?? AUTO_PLAY_INTERVAL_DEFAULT_MS,
+      AUTO_PLAY_INTERVAL_MIN_MS,
+      AUTO_PLAY_INTERVAL_MAX_MS
+    );
+
+  const scrollSpeed = (): number =>
+    numberIn(
+      at.autoScrollSpeed,
+      fallback.autoScrollSpeed ?? AUTO_SCROLL_SPEED_DEFAULT,
+      AUTO_SCROLL_SPEED_MIN,
+      AUTO_SCROLL_SPEED_MAX
+    );
+
   if (mode !== "scroll") {
     profile.direction = isDirection(at.direction)
       ? at.direction
       : fallback.direction;
     profile.animation = readAnimation(at, fallback);
     profile.duration = readDuration();
+    profile.autoPlayIntervalMs = intervalMs();
   }
 
   if (mode === "double") {
@@ -528,6 +580,7 @@ function readProfile(
   } else {
     profile.fitMode = isFitMode(at.fitMode) ? at.fitMode : fallback.fitMode;
     profile.scaleUp = flag("scaleUp");
+    if (mode === "scroll") profile.autoScrollSpeed = scrollSpeed();
   }
 
   return profile;
@@ -676,6 +729,30 @@ export function readerFit(settings: MangaReaderSettings): MangaReaderFit {
     mode,
     scaleUp: mode !== "original" && settings.scaleUp === true,
   };
+}
+
+/**
+ * The auto-play interval in effect for settings in hand.
+ *
+ * @param settings - Settings in hand
+ * @returns The interval between automatic page turns, in milliseconds
+ */
+export function readerAutoPlayInterval(
+  settings: Pick<MangaReaderProfile, "autoPlayIntervalMs">
+): number {
+  return settings.autoPlayIntervalMs ?? AUTO_PLAY_INTERVAL_DEFAULT_MS;
+}
+
+/**
+ * The auto-scroll speed in effect for settings in hand.
+ *
+ * @param settings - Settings in hand
+ * @returns The scrolling speed, in pixels per second
+ */
+export function readerAutoScrollSpeed(
+  settings: Pick<MangaReaderProfile, "autoScrollSpeed">
+): number {
+  return settings.autoScrollSpeed ?? AUTO_SCROLL_SPEED_DEFAULT;
 }
 
 /**

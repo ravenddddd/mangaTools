@@ -85,6 +85,12 @@ describe("the settings registry", () => {
     }
     expect(defaults.profiles.double).not.toHaveProperty("fitMode");
     expect(defaults.profiles.double).not.toHaveProperty("scaleUp");
+    expect(defaults.profiles.single.autoPlayIntervalMs).toBe(5000);
+    expect(defaults.profiles.double.autoPlayIntervalMs).toBe(5000);
+    expect(defaults.profiles.scroll).not.toHaveProperty("autoPlayIntervalMs");
+    expect(defaults.profiles.single).not.toHaveProperty("autoScrollSpeed");
+    expect(defaults.profiles.double).not.toHaveProperty("autoScrollSpeed");
+    expect(defaults.profiles.scroll.autoScrollSpeed).toBe(60);
     for (const profile of Object.values(defaults.profiles)) {
       expect(profile.showArrows).toBe(true);
     }

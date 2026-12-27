@@ -66,12 +66,14 @@
   "mangaTools.gallery.physical.repeatsOne": "1 page repeats an image",
   // The reader's lightbox chrome buttons and footer.
   "mangaTools.reader.chrome.closeLightbox": "Close Lightbox",
+  "mangaTools.reader.chrome.pause": "Pause auto-play",
+  "mangaTools.reader.chrome.play": "Start auto-play",
   "mangaTools.reader.chrome.resetZoom": "Reset zoom",
   "mangaTools.reader.chrome.toggleFullscreen": "Toggle Fullscreen",
   "mangaTools.reader.footer.noFileName": "No File Name",
   "mangaTools.reader.imageFailed": "Image failed to load",
-  // The reader's options panel, grouped by its reading, animation, progress
-  // and wheel sections.
+  // The reader's options panel, grouped by its reading, animation, auto-play,
+  // progress and wheel sections.
   "mangaTools.reader.options": "Reading options",
   "mangaTools.reader.options.animation": "Animation",
   "mangaTools.reader.options.animation.duration": "{name} duration",
@@ -80,6 +82,10 @@
   "mangaTools.reader.options.animation.milliseconds": "{n} ms",
   "mangaTools.reader.options.animation.off": "None",
   "mangaTools.reader.options.animation.slide": "Slide",
+  "mangaTools.reader.options.autoplay": "Auto-play",
+  "mangaTools.reader.options.autoplay.interval": "Page interval",
+  "mangaTools.reader.options.autoplay.pxPerSecond": "{n} px/s",
+  "mangaTools.reader.options.autoplay.speed": "Scroll speed",
   "mangaTools.reader.options.chrome.always": "Always visible",
   "mangaTools.reader.options.chrome.arrows": "Page arrows",
   "mangaTools.reader.options.chrome.footer": "Footer",

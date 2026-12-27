@@ -40,6 +40,7 @@
 import { LOCALE_CHANGED_EVENT } from "@/i18n";
 import { reader } from "./reader-state";
 import { deactivate, measureAgain } from "./reader-render";
+import { pauseAutoPlay } from "./autoplay";
 import { locationEventPathname } from "@/core/location";
 import { noteCardActivation, onKeyDown, prefetchImage } from "./reader-input";
 import { step } from "./reader-gallery";
@@ -182,6 +183,9 @@ export function install(): void {
   // progress bar is has changed with it — and nothing else here would notice until
   // something else moved. See pictureWidth.
   document.addEventListener("fullscreenchange", measureAgain);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pauseAutoPlay();
+  });
   window.addEventListener("resize", () => {
     rememberScrollbarWidth();
     measureAgain();

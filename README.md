@@ -13,7 +13,8 @@ and replaces its lightbox with a configurable reader.
 - **Reader.** Replace Stash's lightbox with a configurable reader whose scope
   ranges from manga-marked galleries to all galleries and images. It offers
   single-page, double-page and continuous-scroll modes, a progress bar with
-  chapter marks, and keyboard, wheel and touch controls. Related upstream
+  chapter marks, keyboard, wheel and touch controls, and auto-play that turns
+  pages on an interval or scrolls the column smoothly. Related upstream
   requests include
   [stashapp/stash#4640](https://github.com/stashapp/stash/issues/4640).
 - **Chapters.** On manga galleries, take over the Chapters tab to create,
@@ -59,8 +60,6 @@ priorities are welcome in
   DLsite or E-Hentai, or through torrent workflows like stashDiscoverLite.
 - **Reading history.** Remember reading position and finished state, similar
   to Stash's scene play history.
-- **Reader autoplay.** Turn pages automatically in the reader, similar to
-  Stash's lightbox slideshow.
 
 ## Development
 

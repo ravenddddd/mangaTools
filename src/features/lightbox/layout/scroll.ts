@@ -27,6 +27,7 @@ import {
   readerFit,
 } from "@/core/settings/reader";
 import {
+  CLASS_COLUMN,
   CLASS_SCROLL_PAGE,
   pageAspectRatio,
   renderStage,
@@ -217,7 +218,7 @@ let column: HTMLElement | null = null;
 const COLUMN_WINDOW = 12;
 /** Rows kept above the page at the top, so a flick has somewhere to land */
 const COLUMN_LEAD = 3;
-/** Flex gap between column children, matching `.manga-reader-spread.is-scroll` */
+/** Flex gap between column children, matching `.manga-reader-column` */
 export const COLUMN_GAP = 2;
 
 /**
@@ -623,9 +624,47 @@ function clamp01(value: number): number {
   return Math.min(Math.max(value, 0), 1);
 }
 
-/** How far the column can scroll, in pixels */
-function columnScrollMax(into: HTMLElement): number {
+/**
+ * How far the column can scroll, in pixels
+ *
+ * @param into - Container element holding the column
+ * @returns The scrollable distance in pixels
+ */
+export function columnScrollMax(into: HTMLElement): number {
   return Math.max(0, (into.scrollHeight || 0) - (into.clientHeight || 0));
+}
+
+let offsetLayer: HTMLElement | null = null;
+let offsetTransform = "";
+
+/**
+ * Moves the column layer by a sub-pixel scroll remainder. The browser rounds
+ * scrollTop to whole pixels, so this carries the fraction during auto-scroll.
+ *
+ * @param into - Container element holding the column
+ * @param offset - Visual offset in pixels
+ */
+export function setColumnOffset(into: HTMLElement, offset: number): void {
+  let layer = offsetLayer;
+  if (!layer || layer.parentElement !== into) {
+    layer = into.querySelector<HTMLElement>("." + CLASS_COLUMN);
+    if (!layer) return;
+    offsetLayer = layer;
+    offsetTransform = "";
+  }
+  const rounded = Math.round(offset * 1000) / 1000;
+  const transform = `translate3d(0, ${rounded}px, 0)`;
+  if (transform === offsetTransform) return;
+  offsetTransform = transform;
+  layer.style.transform = transform;
+}
+
+/** Removes the sub-pixel offset from the column layer. */
+export function clearColumnOffset(): void {
+  const layer = offsetLayer;
+  offsetLayer = null;
+  offsetTransform = "";
+  if (layer) layer.style.transform = "";
 }
 
 /**
@@ -736,6 +775,7 @@ export function columnScrolled(into: HTMLElement): void {
  * reader-render.ts, which is the only caller).
  */
 export function forgetColumn(): void {
+  clearColumnOffset();
   column = null;
   virtual = null;
   columnPages = [];

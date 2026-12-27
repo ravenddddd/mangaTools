@@ -20,6 +20,8 @@ export interface ChromeHandlers {
    * @param next - The settings to change
    */
   onSetting(next: Partial<MangaReaderSettings>): void;
+  /** Starts or pauses auto-play */
+  onToggleAutoPlay(): void;
   /** Back to the fitted size, from whatever the pages have been zoomed to */
   onResetZoom(): void;
   /** Close, by Stash's own path */
@@ -32,6 +34,8 @@ interface ChromeStateCommon {
   settings: MangaReaderSettings;
   /** Current interface locale, so a language change redraws the labels */
   locale: string;
+  /** Whether auto-play is running, which the header's play button reflects */
+  autoPlay: boolean;
   /** Callbacks the header's controls invoke */
   handlers: ChromeHandlers;
 }

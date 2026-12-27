@@ -52,6 +52,12 @@ import {
   zoomedNow,
 } from "./reader-render";
 import { reader } from "./reader-state";
+import {
+  stopAutoPlay,
+  holdAutoPlay,
+  pauseAutoPlay,
+  autoPlayTurnBlocked,
+} from "./autoplay";
 import { loadChunk, pageTotal } from "./paged";
 import { keysBelongTo } from "@/ui/keyboard";
 import { readSettings, turnsLeft } from "@/core/settings/reader";
@@ -204,6 +210,7 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
 
     reader.place = next;
     reader.scrollTo = next;
+    stopAutoPlay();
     sync(lightbox);
     return true;
   }
@@ -213,27 +220,36 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
 
   const steps = stepsToAdjacent(gallery.screens, reader.place, direction);
   if (steps === 0) {
-    if (gallery.paging) {
-      const target = screenEdge(gallery.screens, at, direction);
-      const chunkSize = gallery.paging.chunkSize;
-      if (target !== null && target >= 0 && target < pageTotal(gallery)) {
-        const from = reader.place;
-        void loadChunk(gallery, Math.floor(target / chunkSize))
-          .then((changed) => {
-            if (
-              changed &&
-              reader.root === lightbox &&
-              current() === gallery &&
-              reader.place === from
-            ) {
-              reader.place = target;
-              step();
-            }
-          })
-          .catch((error: unknown) => {
-            console.error("[mangaReader] could not load the next page:", error);
-          });
-      }
+    const paging = gallery.paging;
+    const target = paging ? screenEdge(gallery.screens, at, direction) : null;
+    if (
+      paging &&
+      target !== null &&
+      target >= 0 &&
+      target < pageTotal(gallery)
+    ) {
+      holdAutoPlay();
+      const from = reader.place;
+      const settled = () =>
+        reader.root === lightbox &&
+        current() === gallery &&
+        reader.place === from;
+      void loadChunk(gallery, Math.floor(target / paging.chunkSize))
+        .then((changed) => {
+          if (!settled()) return;
+          if (!changed) {
+            pauseAutoPlay();
+            return;
+          }
+          reader.place = target;
+          step();
+        })
+        .catch((error: unknown) => {
+          console.error("[mangaReader] could not load the next page:", error);
+          pauseAutoPlay();
+        });
+    } else {
+      autoPlayTurnBlocked(direction);
     }
     return false;
   }
@@ -241,6 +257,7 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
   // Straight to it: the pages are all here, so a turn is where the reader is going
   // rather than an errand aimed at a lightbox that has to be waited for. `sync` draws
   // the screen the new place is in.
+  holdAutoPlay();
   reader.place += steps;
   sync(lightbox);
   return true;
@@ -288,7 +305,10 @@ export function seekTo(lightbox: Element, at: number): void {
   // The column goes where the seek asked: it is the only mode where the place and
   // what is on screen are two different things, so it is the only one that has to be
   // told. Idempotent, so a seek that changes nothing scrolls nowhere.
-  if (readSettings().readingMode === "scroll") reader.scrollTo = reader.place;
+  if (readSettings().readingMode === "scroll") {
+    reader.scrollTo = reader.place;
+    stopAutoPlay();
+  }
 
   sync(lightbox);
 }
@@ -582,7 +602,10 @@ export function onSpreadWheel(event: Event): void {
   // The one binding that is not this plugin's to do: in the column, "scroll" is the
   // browser's own, and is handed over by *not* taking the event — its smooth scrolling is
   // better than anything written here would be.
-  if (effect === "scroll") return;
+  if (effect === "scroll") {
+    pauseAutoPlay();
+    return;
+  }
 
   // Everything below has taken the event. Ctrl is why it has to be taken even when the
   // chord has been turned off: that is where a browser puts its own page zoom, and a reader
@@ -724,6 +747,7 @@ export function onSpreadMove(event: Event): void {
   // — and this is why it needs no guard against the wheel. Both of them move the same
   // scroll position, so neither can be surprised by the other.
   if (reader.dragFrom) {
+    pauseAutoPlay();
     const drag = event as MouseEvent;
     reader.container.scrollLeft =
       reader.dragFrom.left - (drag.clientX - reader.dragFrom.x);
@@ -887,6 +911,7 @@ export function onTouchDown(event: Event): void {
   clearProgressDragClick();
   if (!wanted() || !reader.root || !reader.container) return;
   if (!onPictureArea(event)) return;
+  if (readSettings().readingMode === "scroll") pauseAutoPlay();
 
   reader.touches.set(down.pointerId, {
     x: down.clientX,

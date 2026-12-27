@@ -18,6 +18,8 @@ export const CLASS_PAGE = "manga-reader-page";
 export const CLASS_SCROLL_PAGE = "manga-reader-scroll-page";
 /** A stand-in for the column rows outside the drawn window */
 export const CLASS_SCROLL_PAD = "manga-reader-scroll-pad";
+/** The single layer holding the scroll column's rows and pads */
+export const CLASS_COLUMN = "manga-reader-column";
 
 /** The untransformed extent of a screen's page boxes. */
 export interface PageSpan {
@@ -262,7 +264,7 @@ function ReaderStage(props: { view: StageView }) {
   if (view.kind === "screen") return <ScreenPages pages={view.pages} />;
 
   return (
-    <>
+    <div className={CLASS_COLUMN}>
       {view.pads ? (
         <div
           className={CLASS_SCROLL_PAD}
@@ -276,7 +278,7 @@ function ReaderStage(props: { view: StageView }) {
           style={{ height: view.pads.bottom + "px" }}
         />
       ) : null}
-    </>
+    </div>
   );
 }
 

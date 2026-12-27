@@ -517,7 +517,7 @@ describe("the reader's rules that must not be written", () => {
 
   it("centres a column row safely, with plain centring as the fallback", () => {
     const column = withoutComments(
-      /\.manga-reader-spread\.is-scroll\s*\{([^}]*)\}/.exec(styles())?.[1] ?? ""
+      /\.manga-reader-column\s*\{([^}]*)\}/.exec(styles())?.[1] ?? ""
     );
     expect(
       /align-items:\s*center;\s*align-items:\s*safe center/.test(column),

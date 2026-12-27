@@ -13,10 +13,18 @@ import {
   ANIMATION_MIN_MS,
   ANIMATION_STEP_MS,
   ANIMATIONS,
+  AUTO_PLAY_INTERVAL_MAX_MS,
+  AUTO_PLAY_INTERVAL_MIN_MS,
+  AUTO_PLAY_INTERVAL_STEP_MS,
+  AUTO_SCROLL_SPEED_MAX,
+  AUTO_SCROLL_SPEED_MIN,
+  AUTO_SCROLL_SPEED_STEP,
   FIT_MODES,
   HEADER_MODES,
   PROGRESS_IDLE_MAX_MS,
   PROGRESS_NEVER,
+  readerAutoPlayInterval,
+  readerAutoScrollSpeed,
   readerDuration,
   readerFit,
   READING_MODES,
@@ -157,6 +165,7 @@ const FIT_OPTIONS = FIT_MODES.map((value) => ({
   textId: FIT_WORDS[value],
 }));
 
+const SECOND_MS = 1000;
 const IDLE_STEP_MS = 500;
 const IDLE_TOP_STEP = PROGRESS_IDLE_MAX_MS / IDLE_STEP_MS;
 const IDLE_NEVER_STEP = IDLE_TOP_STEP + 1;
@@ -338,6 +347,8 @@ export function SettingsPanel(props: {
   const screenMode = settings.readingMode !== "scroll";
   const fit = paired ? null : readerFit(settings);
   const duration = readerDuration(settings);
+  const autoPlayInterval = readerAutoPlayInterval(settings);
+  const autoScrollSpeed = readerAutoScrollSpeed(settings);
   const activeAnimation =
     settings.animation && settings.animation !== "none"
       ? settings.animation
@@ -457,6 +468,44 @@ export function SettingsPanel(props: {
 
         <hr className="manga-reader-divider" />
         <div className="manga-reader-group">
+          <span className="manga-reader-group-label">
+            {t("mangaTools.reader.options.autoplay")}
+          </span>
+          {screenMode ? (
+            <SliderRow
+              id="manga-reader-autoplay-interval"
+              textId="mangaTools.reader.options.autoplay.interval"
+              readout={t("mangaTools.reader.options.progress.seconds", {
+                n: autoPlayInterval / SECOND_MS,
+              })}
+              min={AUTO_PLAY_INTERVAL_MIN_MS / SECOND_MS}
+              max={AUTO_PLAY_INTERVAL_MAX_MS / SECOND_MS}
+              step={AUTO_PLAY_INTERVAL_STEP_MS / SECOND_MS}
+              value={autoPlayInterval / SECOND_MS}
+              onChange={(seconds) =>
+                handlers.onSetting({ autoPlayIntervalMs: seconds * SECOND_MS })
+              }
+            />
+          ) : (
+            <SliderRow
+              id="manga-reader-autoscroll-speed"
+              textId="mangaTools.reader.options.autoplay.speed"
+              readout={t("mangaTools.reader.options.autoplay.pxPerSecond", {
+                n: autoScrollSpeed,
+              })}
+              min={AUTO_SCROLL_SPEED_MIN}
+              max={AUTO_SCROLL_SPEED_MAX}
+              step={AUTO_SCROLL_SPEED_STEP}
+              value={autoScrollSpeed}
+              onChange={(speed) =>
+                handlers.onSetting({ autoScrollSpeed: speed })
+              }
+            />
+          )}
+        </div>
+
+        <hr className="manga-reader-divider" />
+        <div className="manga-reader-group">
           <SwitchRow
             id="manga-reader-show-progress"
             textId="mangaTools.reader.options.progress.show"
@@ -480,7 +529,7 @@ export function SettingsPanel(props: {
                   settings.progressIdleMs === PROGRESS_NEVER
                     ? t("mangaTools.reader.options.progress.never")
                     : t("mangaTools.reader.options.progress.seconds", {
-                        n: settings.progressIdleMs / 1000,
+                        n: settings.progressIdleMs / SECOND_MS,
                       })
                 }
                 min={0}

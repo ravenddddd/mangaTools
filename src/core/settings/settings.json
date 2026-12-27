@@ -63,6 +63,7 @@
             "direction": "ltr",
             "animation": "fade",
             "duration": { "fade": 200, "slide": 200, "flip": 1000 },
+            "autoPlayIntervalMs": 5000,
             "showProgress": true,
             "showChapterMarks": true,
             "progressIdleMs": 2000,
@@ -77,6 +78,7 @@
             "detectSpreads": true,
             "animation": "fade",
             "duration": { "fade": 200, "slide": 200, "flip": 1000 },
+            "autoPlayIntervalMs": 5000,
             "showProgress": true,
             "showChapterMarks": true,
             "progressIdleMs": 2000,
@@ -88,6 +90,7 @@
           "scroll": {
             "fitMode": "screen",
             "scaleUp": false,
+            "autoScrollSpeed": 60,
             "showProgress": true,
             "showChapterMarks": true,
             "progressIdleMs": 2000,

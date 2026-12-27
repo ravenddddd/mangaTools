@@ -57,12 +57,14 @@ function sameChromeState(a: ChromeState, b: ChromeState): boolean {
       a.loading === b.loading &&
       a.settings === b.settings &&
       a.locale === b.locale &&
+      a.autoPlay === b.autoPlay &&
       a.handlers === b.handlers
     );
   }
   return (
     a.settings === b.settings &&
     a.locale === b.locale &&
+    a.autoPlay === b.autoPlay &&
     a.handlers === b.handlers &&
     a.number === b.number &&
     a.total === b.total &&
@@ -254,6 +256,11 @@ function Chrome(props: {
   const chapter = loaded ? loaded.chapter : null;
   const zoomed = loaded?.zoomed ?? false;
 
+  const autoPlayLabel = t(
+    state.autoPlay
+      ? "mangaTools.reader.chrome.pause"
+      : "mangaTools.reader.chrome.play"
+  );
   const resetZoomLabel = zoomed ? t("mangaTools.reader.chrome.resetZoom") : "";
   const fullscreenLabel = document.fullscreenEnabled
     ? t("mangaTools.reader.chrome.toggleFullscreen")
@@ -362,6 +369,18 @@ function Chrome(props: {
             />
           </div>
         </div>
+
+        <Tip label={autoPlayLabel}>
+          <button
+            type="button"
+            className="btn btn-link manga-reader-autoplay"
+            aria-label={autoPlayLabel}
+            aria-pressed={state.autoPlay ? "true" : "false"}
+            onClick={act(handlers.onToggleAutoPlay)}
+          >
+            {glyph(state.autoPlay ? "faPause" : "faPlay")}
+          </button>
+        </Tip>
 
         {zoomed ? (
           <Tip label={resetZoomLabel}>

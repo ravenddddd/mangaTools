@@ -182,6 +182,36 @@ describe("settings are parsed defensively", () => {
     expect(at({ showArrows: "no" }, "double").showArrows).toBe(true);
   });
 
+  it("reads the auto-play interval and scroll speed for their own modes", () => {
+    for (const mode of ["single", "double"] as const) {
+      expect(at({}, mode).autoPlayIntervalMs).toBe(5000);
+      expect(at({ autoPlayIntervalMs: 12000 }, mode).autoPlayIntervalMs).toBe(
+        12000
+      );
+      expect(at({ autoPlayIntervalMs: 10 }, mode).autoPlayIntervalMs).toBe(
+        1000
+      );
+      expect(at({ autoPlayIntervalMs: 999999 }, mode).autoPlayIntervalMs).toBe(
+        60000
+      );
+      expect(at({ autoPlayIntervalMs: "long" }, mode).autoPlayIntervalMs).toBe(
+        5000
+      );
+      expect(
+        at({ autoScrollSpeed: 120 }, mode).autoScrollSpeed
+      ).toBeUndefined();
+    }
+
+    expect(at({}, "scroll").autoScrollSpeed).toBe(60);
+    expect(at({ autoScrollSpeed: 120 }, "scroll").autoScrollSpeed).toBe(120);
+    expect(at({ autoScrollSpeed: 1 }, "scroll").autoScrollSpeed).toBe(10);
+    expect(at({ autoScrollSpeed: 999 }, "scroll").autoScrollSpeed).toBe(500);
+    expect(at({ autoScrollSpeed: "fast" }, "scroll").autoScrollSpeed).toBe(60);
+    expect(
+      at({ autoPlayIntervalMs: 12000 }, "scroll").autoPlayIntervalMs
+    ).toBeUndefined();
+  });
+
   it("reads the header and footer modes, each on its own", () => {
     expect(at({}).headerMode).toBe("always");
     expect(at({}).footerMode).toBe("always");

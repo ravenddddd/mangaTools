@@ -213,6 +213,8 @@ const FontAwesomeSolid = {
   faCheckCircle: "faCheckCircle",
   faTimesCircle: "faTimesCircle",
   faBars: "faBars",
+  faPause: "faPause",
+  faPlay: "faPlay",
   faSearchMinus: "faSearchMinus",
   faExpand: "faExpand",
   faQuestionCircle: "faQuestionCircle",

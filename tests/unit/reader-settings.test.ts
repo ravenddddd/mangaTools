@@ -285,6 +285,54 @@ describe("the pairing itself", () => {
     ]);
   });
 
+  it("shows the auto-play controls for each mode and saves them", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const interval = settingControl(
+      world,
+      "manga-reader-autoplay-interval"
+    ) as HTMLInputElement;
+    expect(interval).not.toBeNull();
+    expect(interval.value).toBe("5");
+    expect(settingControl(world, "manga-reader-autoscroll-speed")).toBeNull();
+
+    fireEvent.change(interval, { target: { value: "12" } });
+    await settle();
+    expect(settings.readerSettings.profiles.single.autoPlayIntervalMs).toBe(
+      12000
+    );
+
+    clickSetting(world, "manga-reader-scroll");
+    await settle();
+    const speed = settingControl(
+      world,
+      "manga-reader-autoscroll-speed"
+    ) as HTMLInputElement;
+    expect(speed).not.toBeNull();
+    expect(speed.value).toBe("60");
+    expect(settingControl(world, "manga-reader-autoplay-interval")).toBeNull();
+
+    fireEvent.change(speed, { target: { value: "120" } });
+    await settle();
+    expect(settings.readerSettings.profiles.scroll.autoScrollSpeed).toBe(120);
+
+    clickSetting(world, "manga-reader-double-page");
+    await settle();
+    expect(
+      (
+        settingControl(
+          world,
+          "manga-reader-autoplay-interval"
+        ) as HTMLInputElement
+      ).value,
+      "double pages keep their own interval"
+    ).toBe("5");
+  });
+
   it("places the page arrows switch above the header and footer modes", async () => {
     const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
     const arrows = settingControl(world, "manga-reader-show-arrows");

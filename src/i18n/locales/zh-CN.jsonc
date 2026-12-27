@@ -65,12 +65,14 @@
   "mangaTools.gallery.physical.repeatsOne": "重复 1 页",
   // The reader's lightbox chrome buttons and footer.
   "mangaTools.reader.chrome.closeLightbox": "关闭灯箱",
+  "mangaTools.reader.chrome.pause": "暂停自动播放",
+  "mangaTools.reader.chrome.play": "开始自动播放",
   "mangaTools.reader.chrome.resetZoom": "重置缩放",
   "mangaTools.reader.chrome.toggleFullscreen": "切换全屏",
   "mangaTools.reader.footer.noFileName": "无文件名",
   "mangaTools.reader.imageFailed": "图片加载失败",
-  // The reader's options panel, grouped by its reading, animation, progress
-  // and wheel sections.
+  // The reader's options panel, grouped by its reading, animation, auto-play,
+  // progress and wheel sections.
   "mangaTools.reader.options": "阅读选项",
   "mangaTools.reader.options.animation": "动画",
   "mangaTools.reader.options.animation.duration": "{name}时长",
@@ -79,6 +81,10 @@
   "mangaTools.reader.options.animation.milliseconds": "{n} 毫秒",
   "mangaTools.reader.options.animation.off": "无",
   "mangaTools.reader.options.animation.slide": "滑动",
+  "mangaTools.reader.options.autoplay": "自动播放",
+  "mangaTools.reader.options.autoplay.interval": "翻页间隔",
+  "mangaTools.reader.options.autoplay.pxPerSecond": "{n} 像素/秒",
+  "mangaTools.reader.options.autoplay.speed": "滚动速度",
   "mangaTools.reader.options.chrome.always": "不隐藏",
   "mangaTools.reader.options.chrome.arrows": "翻页箭头",
   "mangaTools.reader.options.chrome.footer": "页脚",

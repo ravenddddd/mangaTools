@@ -50,6 +50,15 @@ import {
 } from "./stage";
 import { hideLoading, showLoading } from "./loading";
 import {
+  autoPlayScreenReady,
+  autoPlaySettingsChanged,
+  holdAutoPlay,
+  isAutoPlaying,
+  pauseAutoPlay,
+  stopAutoPlay,
+  toggleAutoPlay,
+} from "./autoplay";
+import {
   type FlipPages,
   type PageCurlHandle,
   playPageCurl,
@@ -456,6 +465,7 @@ function columnPageFraction(page: number): number {
 }
 
 function scrollColumnFraction(fraction: number): number {
+  pauseAutoPlay();
   const gallery = current();
   if (gallery && isWindowed(gallery)) {
     const max = Math.max(pageTotal(gallery) - 1, 0);
@@ -625,15 +635,20 @@ function chromeHandlers(lightbox: Element): ChromeHandlers {
       applyView();
       sync(lightbox);
     },
+    onToggleAutoPlay: toggleAutoPlay,
     onChapter: (to: number) => {
       reader.place = to;
       // A chapter is a page to go to, and in the column that means scrolling to it;
       // in the screen modes the next pass draws the screen it is in.
-      if (readSettings().readingMode === "scroll") reader.scrollTo = to;
+      if (readSettings().readingMode === "scroll") {
+        reader.scrollTo = to;
+        stopAutoPlay();
+      }
       step();
     },
     onSetting: (next: Partial<MangaReaderSettings>) => {
       saveReaderSettings(next);
+      autoPlaySettingsChanged(next);
 
       // Three of these settings are questions about how the pages are laid out —
       // one page or two, whether the cover stands alone, whether a wide page is a
@@ -652,8 +667,7 @@ function chromeHandlers(lightbox: Element): ChromeHandlers {
       // pair of buttons does not — the half that was pressed has to *become* the
       // chosen one, and a mark that only moves on the next pass is a press that
       // looks like it did nothing.
-      if (current()) sync(lightbox);
-      else applyChromeState(lightbox);
+      redrawChrome();
     },
     onClose: () => pressEscape(),
   };
@@ -680,6 +694,7 @@ export function chromeState(
   const common = {
     settings: readSettings(),
     locale: getLocale(),
+    autoPlay: isAutoPlaying(),
     handlers: chromeHandlers(lightbox),
   };
   if (!gallery) return { ...common, loading: true };
@@ -1241,6 +1256,7 @@ export function draw(
   silent: boolean
 ): void {
   if (!reader.container) return;
+  holdAutoPlay();
 
   // Which edge the arriving screen comes from for the slide animation. A relaid or
   // first screen has no previous index, so it counts as moving forward.
@@ -1328,6 +1344,7 @@ export function draw(
     // they are four more images, and on a cold screen they would be competing for
     // the same bandwidth as the pair the reader is waiting for.
     preload(at);
+    autoPlayScreenReady();
   };
 
   // Already in the browser's cache — or a DOM that cannot say — means there is
@@ -1443,6 +1460,7 @@ export function screenNow(gallery: MangaReaderGallery): number {
  * switched off in settings at any moment, and the lightbox may already be closing.
  */
 export function deactivate(): void {
+  stopAutoPlay();
   reader.counting.clear();
   lastSync = null;
   resetListPageSync();
@@ -1693,12 +1711,22 @@ export function zoomedNow(): boolean {
 }
 
 /**
- * Draws the header again, because a zoom is a thing the header says something about.
+ * Draws the header again, because a zoom or auto-play is a thing the header says
+ * something about.
  *
  * Through `sync` rather than at the header directly: it is the one path that decides
  * what is drawn, it is cheap when nothing has changed, and a second way in would be a
- * second set of conditions to keep in step with the first.
+ * second set of conditions to keep in step with the first. While there is no gallery
+ * in hand, sync does not reach the chrome, so the header state is applied directly
+ * instead; while Stash is replacing the lightbox with its loading state, both are
+ * left alone until the next pass finds it back.
  */
 export function redrawChrome(): void {
-  if (reader.root) sync(reader.root);
+  const lightbox = reader.root;
+  if (!lightbox) return;
+  if (current() && !lightboxIsLoading(lightbox)) {
+    sync(lightbox);
+    return;
+  }
+  if (!current()) applyChromeState(lightbox, null);
 }
