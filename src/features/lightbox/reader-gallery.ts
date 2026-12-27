@@ -43,10 +43,14 @@ import {
   sceneGalleryViewer,
 } from "./stash/stash-lightbox";
 import {
+  type StashImageListIdentity,
+  type StashImageListPager,
   type StashImageListSnapshot,
+  currentImageListPager,
   currentImageListSnapshot,
   filteredQueryFor,
   pagedQueryFor,
+  sameImageListIdentity,
 } from "./stash/image-list";
 import {
   DEFAULT_PAGE_SIZE,
@@ -63,7 +67,7 @@ import {
 import type { MangaReaderGallery, MangaReaderOrder } from "./types";
 import type { MangaReaderPage, MangaReaderScreen } from "./layout/spreads";
 import type { GalleryFileScope } from "@/core/gallery-files";
-import { reader } from "./reader-state";
+import { type MangaReaderListSync, reader } from "./reader-state";
 import { CLASS_ACTIVE, CLASS_TAKEOVER } from "./reader";
 import {
   applyChromeState,
@@ -76,7 +80,11 @@ import { syncLightboxScrollbar } from "./scrollbar-gutter";
 
 const CACHE_LIMIT = 8;
 const IMAGE_GALLERY_LIMIT = 128;
+const LIST_PAGE_SYNC_MS = 150;
 let imageSourceSerial = 0;
+let listPageTimer: number | null = null;
+let listPageTimerTarget: number | null = null;
+let listOriginChecked = false;
 
 function isStandaloneImageListPath(pathname: string): boolean {
   return (
@@ -347,6 +355,7 @@ export function step(silent = false): void {
     // the canonical list. Reading the carousel afterwards would resolve against
     // the replaced list and could land on the wrong occurrence.
     if (ensurePlace(gallery, lightbox) >= 0) {
+      recordListOrigin(gallery, lightbox);
       handOverChapters(lightbox, gallery);
     }
   }
@@ -511,6 +520,165 @@ function snapshotMatchesLightbox(
   }
 
   return snapshot.totalCount <= 1;
+}
+
+function cancelListPageTimer(): void {
+  if (listPageTimer === null) return;
+  window.clearTimeout(listPageTimer);
+  listPageTimer = null;
+  listPageTimerTarget = null;
+}
+
+/**
+ * Forgets the list page the reader was following and cancels a pending scroll sync.
+ */
+export function resetListPageSync(): void {
+  cancelListPageTimer();
+  reader.listSync = null;
+  listOriginChecked = false;
+}
+
+/**
+ * The captured Stash list page a lightbox opened from, when it can follow the reader.
+ *
+ * Only a list whose total matches the reader's own pages can map a global reader
+ * page to a list page. A standalone image list was already validated when its
+ * lightbox opened; a gallery Images tab is checked against the lightbox's own
+ * carousel and counter.
+ */
+function listOriginSnapshot(
+  gallery: MangaReaderGallery,
+  lightbox: Element
+): StashImageListSnapshot | null {
+  const source = reader.gallerySource;
+  if (source !== "images" && source !== "path") return null;
+  const snapshot =
+    source === "images"
+      ? reader.imageSourceSnapshot
+      : currentImageListSnapshot(gallery.id);
+  if (!snapshot || snapshot.itemsPerPage <= 0) return null;
+  if (snapshot.path !== pathNow()) return null;
+  if (pageTotal(gallery) !== snapshot.totalCount) return null;
+  if (source === "path" && !snapshotMatchesLightbox(snapshot, lightbox)) {
+    return null;
+  }
+  return snapshot;
+}
+
+/**
+ * Records the Stash list the lightbox opened from, before handing chapters over.
+ *
+ * Handing over the canonical list replaces Stash's own carousel and counter, so
+ * the check against them has to happen first; once recorded, the list stays attached
+ * even as later page changes rewrite the carousel.
+ */
+function recordListOrigin(
+  gallery: MangaReaderGallery,
+  lightbox: Element
+): void {
+  if (reader.listSync || listOriginChecked) return;
+  listOriginChecked = true;
+  const snapshot = listOriginSnapshot(gallery, lightbox);
+  if (!snapshot) return;
+  reader.listSync = {
+    galleryId: gallery.id,
+    origin: {
+      path: snapshot.path,
+      galleryId: snapshot.galleryId,
+      itemsPerPage: snapshot.itemsPerPage,
+      totalCount: snapshot.totalCount,
+    },
+    pendingPage: null,
+  };
+}
+
+function matchingPager(sync: MangaReaderListSync): StashImageListPager | null {
+  const pager = currentImageListPager();
+  if (!pager || !sameImageListIdentity(sync.origin, pager.snapshot)) {
+    return null;
+  }
+  return pager;
+}
+
+function listPageTarget(origin: StashImageListIdentity, place: number): number {
+  const pages = Math.max(1, Math.ceil(origin.totalCount / origin.itemsPerPage));
+  return Math.min(pages, Math.floor(place / origin.itemsPerPage) + 1);
+}
+
+interface ListPageRequest {
+  pager: StashImageListPager;
+  target: number;
+}
+
+function currentListPageRequest(
+  sync: MangaReaderListSync
+): ListPageRequest | null {
+  if (reader.place < 0) return null;
+  const pager = matchingPager(sync);
+  if (!pager) return null;
+  return { pager, target: listPageTarget(sync.origin, reader.place) };
+}
+
+function requestListPage(
+  sync: MangaReaderListSync,
+  lightbox: Element,
+  known?: ListPageRequest
+): void {
+  if (reader.listSync !== sync || reader.root !== lightbox) return;
+  const request = known ?? currentListPageRequest(sync);
+  if (!request) return;
+  const { pager, target } = request;
+  if (pager.snapshot.currentPage === target) {
+    sync.pendingPage = null;
+    return;
+  }
+  if (sync.pendingPage === target) return;
+  sync.pendingPage = target;
+  pager.onChangePage(target);
+}
+
+/**
+ * Keeps the paged Stash list under the lightbox on the page the reader is in.
+ *
+ * The lightbox opened from one page of Stash's `ImageList`; once the reader crosses
+ * that page's boundary, the list's own page change callback moves Stash to the new
+ * page, as Stash's native lightbox does. Screen modes request the page at once;
+ * scrolling debounces so passing several boundaries asks only for where it stops.
+ *
+ * @param gallery - The gallery being read
+ * @param lightbox - The open lightbox
+ * @param scrolling - Whether the reader is in scrolling mode
+ */
+export function syncListPage(
+  gallery: MangaReaderGallery,
+  lightbox: Element,
+  scrolling: boolean
+): void {
+  if (reader.galleryId !== gallery.id || reader.place < 0) return;
+
+  const sync = reader.listSync;
+  if (!sync || sync.galleryId !== gallery.id) return;
+
+  const request = currentListPageRequest(sync);
+  if (!request) return;
+  if (request.pager.snapshot.currentPage === request.target) {
+    sync.pendingPage = null;
+    cancelListPageTimer();
+    return;
+  }
+  if (sync.pendingPage === request.target) return;
+  if (!scrolling) {
+    requestListPage(sync, lightbox, request);
+    return;
+  }
+  if (listPageTimerTarget === request.target) return;
+  cancelListPageTimer();
+  listPageTimerTarget = request.target;
+  listPageTimer = window.setTimeout(() => {
+    listPageTimer = null;
+    listPageTimerTarget = null;
+    requestListPage(sync, lightbox);
+  }, LIST_PAGE_SYNC_MS);
 }
 
 interface GalleryLoad {

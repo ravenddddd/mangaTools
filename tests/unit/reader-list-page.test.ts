@@ -1,0 +1,201 @@
+// @vitest-environment jsdom
+/**
+ * A paged Stash list follows the reader across its page boundaries.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import "./fakes/plugin-api";
+import "./fakes/intl";
+import { resetClient } from "./fakes/store";
+import { drawn, press, settle, startReader } from "../support/reader";
+import { filterModel } from "../support/filter-model";
+import { settings } from "../../src/core/settings";
+
+const IDS = ["1", "2", "3", "4", "5", "6"];
+
+const rawFilter = (
+  currentPage: number,
+  itemsPerPage: number,
+  filtered = false
+) => ({
+  searchTerm: filtered ? "needle" : "",
+  criteria: filtered ? [{ id: "tag" }] : [],
+  currentPage,
+  itemsPerPage,
+});
+
+beforeEach(() => {
+  resetClient();
+  settings.readerTakeover = "manga";
+  settings.galleryLoading = "all";
+});
+
+const nextPage = async (wait?: number) => {
+  press("ArrowRight");
+  await settle(wait);
+};
+
+const galleryImagesOptions = ({
+  galleryId,
+  onChangePage,
+  offset = 0,
+  totalCount = IDS.length,
+  filtered = false,
+}: {
+  galleryId: string;
+  onChangePage: (page: number) => void;
+  offset?: number;
+  totalCount?: number;
+  filtered?: boolean;
+}) => {
+  const ids = IDS.map((id) => String(Number(id) + offset));
+  const raw = rawFilter(2, 2, filtered);
+  const images = ids.slice(2, 4).map((id) => ({ id }));
+  return {
+    galleryId,
+    ids,
+    filtered: {
+      pages: ids.map((id) => ({ id })),
+      filter: raw,
+      effectiveFilter: filterModel({ ...raw, galleryId }),
+      images,
+      totalCount,
+      onChangePage,
+    },
+    carousel: { ids: images.map((image) => image.id), current: 1, total: 2 },
+    counterText: `3 / ${totalCount}`,
+  };
+};
+
+describe("paged gallery Images lists", () => {
+  it("moves the list to the next page when the reader crosses its boundary", async () => {
+    const onChangePage = vi.fn();
+    await startReader(galleryImagesOptions({ galleryId: "7", onChangePage }));
+    expect(drawn()).toStrictEqual(["/image/3/image"]);
+    expect(onChangePage).not.toHaveBeenCalled();
+
+    await nextPage();
+    expect(
+      onChangePage,
+      "the fourth image is still on page 2"
+    ).not.toHaveBeenCalled();
+
+    await nextPage();
+    expect(onChangePage).toHaveBeenCalledTimes(1);
+    expect(onChangePage).toHaveBeenLastCalledWith(3);
+
+    await nextPage();
+    expect(
+      onChangePage,
+      "the sixth image is still on page 3"
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows a filtered list using its own page size", async () => {
+    settings.galleryLoading = "paged";
+    const onChangePage = vi.fn();
+    await startReader(
+      galleryImagesOptions({
+        galleryId: "8",
+        onChangePage,
+        offset: 10,
+        filtered: true,
+      })
+    );
+
+    await nextPage();
+    await nextPage();
+    expect(onChangePage).toHaveBeenCalledTimes(1);
+    expect(onChangePage).toHaveBeenLastCalledWith(3);
+  });
+
+  it("does not follow a list whose total disagrees with the reader's pages", async () => {
+    const onChangePage = vi.fn();
+    await startReader(
+      galleryImagesOptions({
+        galleryId: "9",
+        onChangePage,
+        totalCount: IDS.length - 1,
+      })
+    );
+
+    await nextPage();
+    await nextPage();
+    expect(onChangePage).not.toHaveBeenCalled();
+  });
+});
+
+describe("standalone image lists", () => {
+  beforeEach(() => {
+    settings.readerTakeover = "everything";
+  });
+
+  const standaloneOptions = (
+    currentPage: number,
+    onChangePage: (page: number) => void
+  ) => {
+    const all = IDS.map((id) => ({ id }));
+    const start = (currentPage - 1) * 2;
+    const images = all.slice(start, start + 2);
+    const filter = {
+      currentPage,
+      itemsPerPage: 2,
+      sortBy: "path",
+      sortDirection: "ASC",
+    };
+    return {
+      ids: images.map((image) => image.id),
+      path: "/images",
+      counterText: `${start + 1} / ${IDS.length}`,
+      imageListPages: all,
+      standalone: {
+        images,
+        filter: filterModel(filter),
+        effectiveFilter: filterModel({ ...filter, galleryId: "" }),
+        currentPage,
+        itemsPerPage: 2,
+        totalCount: IDS.length,
+        onChangePage,
+      },
+    };
+  };
+
+  it("does not request the page the lightbox opened on", async () => {
+    const onChangePage = vi.fn();
+    await startReader(standaloneOptions(2, onChangePage));
+    expect(onChangePage).not.toHaveBeenCalled();
+  });
+
+  it("moves the list when a chunk boundary crosses a list page", async () => {
+    const onChangePage = vi.fn();
+    await startReader(standaloneOptions(1, onChangePage));
+    expect(drawn()).toStrictEqual(["/image/1/image"]);
+    expect(onChangePage).not.toHaveBeenCalled();
+
+    await nextPage();
+    expect(onChangePage).not.toHaveBeenCalled();
+
+    await nextPage(400);
+    expect(onChangePage).toHaveBeenCalledTimes(1);
+    expect(onChangePage).toHaveBeenLastCalledWith(2);
+  });
+
+  it("debounces the page change while scrolling", async () => {
+    const onChangePage = vi.fn();
+    await startReader({
+      ...standaloneOptions(1, onChangePage),
+      mode: "scroll",
+    });
+
+    await nextPage();
+    press("ArrowRight");
+    await settle(50);
+    expect(
+      onChangePage,
+      "the asking waits for the scroll to settle"
+    ).not.toHaveBeenCalled();
+
+    await settle(200);
+    expect(onChangePage).toHaveBeenCalledTimes(1);
+    expect(onChangePage).toHaveBeenLastCalledWith(2);
+  });
+});

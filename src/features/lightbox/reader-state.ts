@@ -8,8 +8,21 @@ import type { MangaReaderPage } from "./layout/spreads";
 import { fitView } from "./layout/zoom";
 import type { MangaReaderView } from "./layout/zoom";
 import type { MangaReaderGallery } from "./types";
-import type { StashImageListSnapshot } from "./stash/image-list";
+import type {
+  StashImageListIdentity,
+  StashImageListSnapshot,
+} from "./stash/image-list";
 import { pageAt } from "./paged";
+
+/** A paged Stash ImageList that follows the reader across its page boundaries. */
+export interface MangaReaderListSync {
+  /** The reader's gallery id for this lightbox */
+  galleryId: string;
+  /** Identity of the list being followed */
+  origin: StashImageListIdentity;
+  /** The page last requested from Stash, or null when none is pending */
+  pendingPage: number | null;
+}
 
 /** Pointer press position and timestamp for reader gestures. */
 export interface MangaReaderPress {
@@ -75,6 +88,11 @@ export const reader = {
   gallerySource: null as "path" | "card" | "image" | "images" | null,
   /** Snapshot of the standalone ImageList lightbox being opened */
   imageSourceSnapshot: null as StashImageListSnapshot | null,
+  /**
+   * The paged Stash list whose page follows the reader, once the lightbox was
+   * confirmed to have opened from it. Null when the list does not follow.
+   */
+  listSync: null as MangaReaderListSync | null,
   /**
    * Set by the bridge when openReader hands over a canonical path-ordered list
    * (Chapters tab), with the image the request starts on. Consumed by loadGallery;

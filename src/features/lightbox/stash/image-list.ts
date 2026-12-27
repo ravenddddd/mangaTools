@@ -31,26 +31,30 @@ export interface StashListFilter {
   makeFilter?: () => unknown;
 }
 
-/** The minimal shape of the list page Stash showed. */
-export interface StashImageListSnapshot {
+/** The identity fields that tie a list, its pager and a reader sync together. */
+export interface StashImageListIdentity {
   /** Pathname the list was rendered on. */
   path: string;
   /** The gallery page the list belongs to, or "" outside a gallery Images tab. */
   galleryId: string;
+  /** How many images Stash puts on one page. */
+  itemsPerPage: number;
+  /** How many images the filtered list has in total. */
+  totalCount: number;
+}
+
+/** The minimal shape of the list page Stash showed. */
+export interface StashImageListSnapshot extends StashImageListIdentity {
   /** Whether the raw list filter narrows the list with a search or criterion. */
   filtered: boolean;
   /** The page Stash is showing, one-based. */
   currentPage: number;
-  /** How many images Stash puts on one page. */
-  itemsPerPage: number;
   /** The ids of the images on the current page, in list order. */
   imageIds: string[];
   /** The raw image rows of the current page, when Stash handed them over. */
   imageItems: unknown[];
   /** The effective filter model used to build this list */
   filterModel: StashListFilter | null;
-  /** How many images the filtered list has in total. */
-  totalCount: number;
 }
 
 /** The full filtered list query derived from Stash's captured state. */
@@ -67,11 +71,43 @@ export interface StashFilteredQuery {
   key: string;
 }
 
+/** The paging handle Stash's `ImageList` exposes through its props. */
+export interface StashImageListPager {
+  /** The snapshot of the list the callback belongs to */
+  snapshot: StashImageListSnapshot;
+  /**
+   * Stash's own page change callback.
+   *
+   * @param page - One-based page to show
+   */
+  onChangePage: (page: number) => void;
+}
+
+/**
+ * Whether two list identities describe the same list shape.
+ *
+ * @param a - One list identity
+ * @param b - The other list identity
+ * @returns True when path, gallery, page size and total agree
+ */
+export function sameImageListIdentity(
+  a: StashImageListIdentity,
+  b: StashImageListIdentity
+): boolean {
+  return (
+    a.path === b.path &&
+    a.galleryId === b.galleryId &&
+    a.itemsPerPage === b.itemsPerPage &&
+    a.totalCount === b.totalCount
+  );
+}
+
 type FilterHook = (filter: unknown) => unknown;
 type ImagePage = { id?: unknown }[];
 
 const EFFECTIVE_FILTER_LIMIT = 8;
 let lastList: StashImageListSnapshot | null = null;
+let lastOnChangePage: ((page: number) => void) | null = null;
 const effectiveFilters = new Map<string, StashListFilter>();
 const wrappedHooks = new WeakMap<FilterHook, FilterHook>();
 
@@ -134,6 +170,11 @@ export function publishImageListProps(props: unknown): void {
       galleries: row.galleries,
     };
   });
+
+  const onChangePage = props.onChangePage;
+  if (typeof onChangePage === "function") {
+    lastOnChangePage = onChangePage as (page: number) => void;
+  }
 
   const unchanged =
     lastList !== null &&
@@ -298,7 +339,22 @@ export function filteredQueryFor(galleryId: string): StashFilteredQuery | null {
  */
 export function resetImageListCapture(): void {
   lastList = null;
+  lastOnChangePage = null;
   effectiveFilters.clear();
+}
+
+/**
+ * The current paging handle of Stash's `ImageList`, when it handed one over.
+ *
+ * The snapshot already persists while `ImageList` is temporarily replaced by
+ * Stash's loading indicator for a page fetch; only the callback has to be kept
+ * alongside it.
+ *
+ * @returns The pager handle, or null
+ */
+export function currentImageListPager(): StashImageListPager | null {
+  if (!lastList || !lastOnChangePage) return null;
+  return { snapshot: lastList, onChangePage: lastOnChangePage };
 }
 
 /**

@@ -57,7 +57,9 @@ import {
   laidOut,
   pairingKey,
   placeForGallery,
+  resetListPageSync,
   step,
+  syncListPage,
   unclaim,
   wanted,
 } from "./reader-gallery";
@@ -299,6 +301,8 @@ export function sync(lightbox: Element, silent = false): void {
   // The header's static controls can be drawn as soon as the gallery data is in,
   // even while the current page chunk is still arriving.
   const settings = readSettings();
+  const scrolling = settings.readingMode === "scroll";
+  syncListPage(gallery, lightbox, scrolling);
   const chromeModesChanged = applyChromeState(lightbox, gallery, settings);
 
   if (
@@ -332,7 +336,6 @@ export function sync(lightbox: Element, silent = false): void {
   const page = reader.place;
   syncFooter(lightbox, page < 0 ? null : imageAt(gallery, page) || null);
 
-  const scrolling = settings.readingMode === "scroll";
   const snapshot = captureSync(lightbox, gallery, settings, at);
   if (lastSync && sameSync(snapshot, lastSync)) return;
 
@@ -1406,6 +1409,7 @@ export function screenNow(gallery: MangaReaderGallery): number {
 export function deactivate(): void {
   reader.counting.clear();
   lastSync = null;
+  resetListPageSync();
   cancelGestures();
   cancelPendingScreen();
   releasePageCurlResources();

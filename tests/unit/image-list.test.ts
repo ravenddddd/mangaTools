@@ -4,6 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  currentImageListPager,
   currentImageListSnapshot,
   filteredQueryFor,
   hasListFilter,
@@ -93,6 +94,36 @@ describe("capturing a filtered image list", () => {
     );
 
     expect(filteredQueryFor("78")).toBeNull();
+  });
+});
+
+describe("the image list's pager", () => {
+  it("keeps Stash's page change callback with the list identity", () => {
+    const onChangePage = (): void => {};
+    publishImageListProps({
+      filter: {
+        searchTerm: "",
+        criteria: [],
+        currentPage: 2,
+        itemsPerPage: 10,
+      },
+      images: [{ id: "11" }, { id: "12" }],
+      totalCount: 25,
+      onChangePage,
+    });
+
+    const pager = currentImageListPager();
+    expect(pager?.snapshot).toMatchObject({
+      path: "/galleries/77",
+      galleryId: "77",
+      currentPage: 2,
+      itemsPerPage: 10,
+      totalCount: 25,
+    });
+    expect(pager?.onChangePage).toBe(onChangePage);
+
+    resetImageListCapture();
+    expect(currentImageListPager()).toBeNull();
   });
 });
 

@@ -217,6 +217,8 @@ export interface ReaderFilteredList {
   images?: Array<{ id: string }>;
   /** The filtered total Stash reports */
   totalCount: number;
+  /** Stash's page change callback */
+  onChangePage?: (page: number) => void;
 }
 
 export interface ReaderOptions {
@@ -269,6 +271,8 @@ export interface ReaderOptions {
     currentPage: number;
     itemsPerPage: number;
     totalCount: number;
+    /** Stash's page change callback */
+    onChangePage?: (page: number) => void;
   };
   /** All pages of a standalone image list, for the fake page query */
   imageListPages?: { id: string; width?: number; height?: number }[];
@@ -338,6 +342,7 @@ export async function startReader(
       filter: filtered.filter,
       images,
       totalCount: filtered.totalCount,
+      onChangePage: filtered.onChangePage,
     });
     const hook = wrapImageListFilterHook(() => filtered.effectiveFilter);
     hook(filtered.filter);
@@ -383,6 +388,7 @@ export async function startReader(
       },
       images: standalone.images,
       totalCount: standalone.totalCount,
+      onChangePage: standalone.onChangePage,
     });
     if (standalone.effectiveFilter) {
       wrapImageListFilterHook(() => standalone.effectiveFilter)(
