@@ -8,7 +8,6 @@
 import { t } from "@/i18n";
 import { cx, Icon, solidGlyph } from "@/native/stash";
 import { mountRoot, React } from "@/ui/react";
-import { Tip } from "@/ui/tip";
 import type { ReactRoot } from "@/ui/react";
 import { inFullscreen } from "@/features/lightbox/stash/stash-lightbox";
 import { chapterName, chapterNameIn } from "./chapter-name";
@@ -370,57 +369,49 @@ function Chrome(props: {
           </div>
         </div>
 
-        <Tip label={autoPlayLabel}>
-          <button
-            type="button"
-            className="btn btn-link manga-reader-autoplay"
-            aria-label={autoPlayLabel}
-            aria-pressed={state.autoPlay ? "true" : "false"}
-            onClick={act(handlers.onToggleAutoPlay)}
-          >
-            {glyph(state.autoPlay ? "faPause" : "faPlay")}
-          </button>
-        </Tip>
+        <button
+          type="button"
+          className="btn btn-link manga-reader-autoplay"
+          aria-label={autoPlayLabel}
+          aria-pressed={state.autoPlay ? "true" : "false"}
+          onClick={act(handlers.onToggleAutoPlay)}
+        >
+          {glyph(state.autoPlay ? "faPause" : "faPlay")}
+        </button>
 
         {zoomed ? (
-          <Tip label={resetZoomLabel}>
-            <button
-              type="button"
-              className="btn btn-link manga-reader-zoom"
-              aria-label={resetZoomLabel}
-              onClick={act(handlers.onResetZoom)}
-            >
-              {glyph("faSearchMinus")}
-            </button>
-          </Tip>
+          <button
+            type="button"
+            className="btn btn-link manga-reader-zoom"
+            aria-label={resetZoomLabel}
+            onClick={act(handlers.onResetZoom)}
+          >
+            {glyph("faSearchMinus")}
+          </button>
         ) : null}
 
         {document.fullscreenEnabled ? (
-          <Tip label={fullscreenLabel}>
-            <button
-              type="button"
-              className="btn btn-link manga-reader-fullscreen"
-              aria-label={fullscreenLabel}
-              onClick={act(() => {
-                if (inFullscreen(props.lightbox)) document.exitFullscreen();
-                else props.lightbox.requestFullscreen();
-              })}
-            >
-              {glyph("faExpand")}
-            </button>
-          </Tip>
-        ) : null}
-
-        <Tip label={closeLabel}>
           <button
             type="button"
-            className="btn btn-link manga-reader-close"
-            aria-label={closeLabel}
-            onClick={act(handlers.onClose)}
+            className="btn btn-link manga-reader-fullscreen"
+            aria-label={fullscreenLabel}
+            onClick={act(() => {
+              if (inFullscreen(props.lightbox)) document.exitFullscreen();
+              else props.lightbox.requestFullscreen();
+            })}
           >
-            {glyph("faTimes")}
+            {glyph("faExpand")}
           </button>
-        </Tip>
+        ) : null}
+
+        <button
+          type="button"
+          className="btn btn-link manga-reader-close"
+          aria-label={closeLabel}
+          onClick={act(handlers.onClose)}
+        >
+          {glyph("faTimes")}
+        </button>
       </div>
     </>
   );
