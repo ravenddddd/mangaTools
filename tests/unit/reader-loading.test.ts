@@ -25,6 +25,13 @@ import {
 
 const IDS = ["401", "402", "403", "404", "405"];
 
+/** Mimics Stash's busy lightbox: the indicator sits directly under `.Lightbox`. */
+function stashBusy(lightbox: Element): void {
+  const spinner = document.createElement("div");
+  spinner.className = "LoadingIndicator";
+  lightbox.appendChild(spinner);
+}
+
 beforeEach(() => {
   resetClient();
   settings.readerTakeover = "manga";
@@ -163,6 +170,49 @@ describe("the data-level spinner", () => {
 
     expect(world.box.lightbox.querySelector("." + CLASS_LOADING)).toBeNull();
     expect(container()).not.toBeNull();
+  });
+
+  it("covers the lightbox while Stash has not rendered its display yet", async () => {
+    const world = await startReader({ galleryId: "8", ids: IDS });
+    expect(container()).not.toBeNull();
+
+    world.box.lightbox.remove();
+    const lightbox = document.createElement("div");
+    lightbox.className = "Lightbox";
+    stashBusy(lightbox);
+    document.body.appendChild(lightbox);
+    await settle();
+
+    const overlay = lightbox.querySelector("." + CLASS_LOADING);
+    expect(
+      overlay?.parentElement,
+      "the overlay sits on the lightbox while the display is absent"
+    ).toBe(lightbox);
+    expect(
+      overlay?.querySelector(".LoadingIndicator .spinner-border")
+    ).not.toBeNull();
+
+    const display = document.createElement("div");
+    display.className = "Lightbox-display";
+    lightbox.appendChild(display);
+    await settle();
+    expect(
+      overlay?.parentElement,
+      "once Stash renders the display, the overlay moves inside it"
+    ).toBe(display);
+  });
+
+  it("puts the overlay back when Stash replaces the display with a spinner", async () => {
+    const world = await startReader({ galleryId: "9", ids: IDS });
+    world.box.lightbox.querySelector(".Lightbox-display")?.remove();
+    stashBusy(world.box.lightbox);
+    await settle();
+
+    const overlay = world.box.lightbox.querySelector("." + CLASS_LOADING);
+    expect(
+      overlay?.parentElement,
+      "a detached container does not count as something to draw on"
+    ).toBe(world.box.lightbox);
   });
 
   it("is never shown for images the browser already has", async () => {

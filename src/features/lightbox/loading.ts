@@ -3,8 +3,9 @@
  *
  * Both levels use the copied Stash `LoadingIndicator`: page-level ones are
  * rendered by the stage inside each page box, and the data-level one covers the
- * display while a chunk or the first screen is pending. Stash's indicator fades
- * in after 200ms, so a cached or local image never flashes a spinner.
+ * display while a chunk or the first screen is pending. While Stash is still loading
+ * it has no display yet, so the overlay sits on the lightbox itself. Stash's
+ * indicator fades in after 200ms, so a cached or local image never flashes a spinner.
  *
  * @packageDocumentation
  */
@@ -12,7 +13,7 @@ import { LoadingIndicator } from "@/native/components/Shared/LoadingIndicator";
 import { mountRoot, React, type ReactRoot } from "@/ui/react";
 import { SELECTOR_DISPLAY } from "./stash/stash-lightbox";
 
-/** Class on the data-level loading overlay inside Stash's display area. */
+/** Class on the data-level loading overlay inside Stash's display area or the lightbox. */
 export const CLASS_LOADING = "manga-reader-loading";
 
 /** Class on the spinner wrapper laid over one page box while its image loads. */
@@ -42,15 +43,20 @@ function cleanup(): void {
  * @param lightbox - The lightbox being read
  */
 export function showLoading(lightbox: Element): void {
-  if (active && active.lightbox === lightbox && active.host.isConnected) return;
+  // Stash renders its own busy indicator in place of the display while its lightbox
+  // is loading. The overlay goes on the lightbox then, so the takeover that hides
+  // Stash's indicator still leaves a spinner on screen.
+  const parent = lightbox.querySelector(SELECTOR_DISPLAY) || lightbox;
 
-  const display = lightbox.querySelector(SELECTOR_DISPLAY);
-  if (!display) return;
+  if (active && active.lightbox === lightbox && active.host.isConnected) {
+    if (active.host.parentElement !== parent) parent.appendChild(active.host);
+    return;
+  }
 
   cleanup();
   const host = document.createElement("div");
   host.className = CLASS_LOADING;
-  display.appendChild(host);
+  parent.appendChild(host);
   const root = mountRoot(host);
   root.render(React.createElement(LoadingIndicator, { message: "" }));
   active = { lightbox, host, root };

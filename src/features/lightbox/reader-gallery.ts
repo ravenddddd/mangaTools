@@ -379,7 +379,9 @@ export function step(silent = false): void {
  */
 export function claim(lightbox: Element): void {
   lightbox.classList.add(CLASS_ACTIVE, CLASS_TAKEOVER);
-  if (!reader.container) showLoading(lightbox);
+  if (!reader.container || !lightbox.contains(reader.container)) {
+    showLoading(lightbox);
+  }
 }
 
 /**
