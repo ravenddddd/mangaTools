@@ -298,10 +298,18 @@ describe("standalone image lightboxes", () => {
     document.dispatchEvent(mouse("mouseup", 400));
     await settle(160);
     expect(pageNumbers()).toStrictEqual([51]);
+    expect(
+      world.box.lightbox.querySelector("." + CLASS_LOADING),
+      "the far chunk is still loading, so the overlay covers the display"
+    ).not.toBeNull();
 
     track.dispatchEvent(mouse("mousedown", 0));
     document.dispatchEvent(mouse("mouseup", 0));
     expect(drawn()).toStrictEqual(["/image/1/image"]);
+    expect(
+      world.box.lightbox.querySelector("." + CLASS_LOADING),
+      "returning to the drawn page takes the overlay down"
+    ).toBeNull();
 
     release();
     await settle(150);

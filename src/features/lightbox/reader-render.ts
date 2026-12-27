@@ -379,10 +379,12 @@ export function sync(lightbox: Element, silent = false): void {
   syncFooter(lightbox, page < 0 ? null : imageAt(gallery, page) || null);
 
   const snapshot = captureSync(lightbox, gallery, settings, at);
-  if (lastSync && sameSync(snapshot, lastSync)) return;
 
   let record = true;
+  let drawing = false;
   try {
+    if (lastSync && sameSync(snapshot, lastSync)) return;
+
     // The same position said as a fraction of the book, and the one gesture that
     // crosses it. See progress.tsx. In the third mode the bar is a column too, and it is
     // drawn in the picture area rather than in a row of its own.
@@ -395,7 +397,6 @@ export function sync(lightbox: Element, silent = false): void {
     if (scrolling) {
       syncProgressBar(lightbox, gallery, at, relaid);
       const builtColumn = ensureColumn(lightbox, gallery);
-      hideLoading(lightbox);
       if (chromeModesChanged && !builtColumn) refitColumn(columnZoom());
       return;
     }
@@ -418,7 +419,6 @@ export function sync(lightbox: Element, silent = false): void {
       lightbox.contains(reader.container) &&
       (reader.container.childElementCount || reader.awaiting === at)
     ) {
-      hideLoading(lightbox);
       return;
     }
 
@@ -434,8 +434,13 @@ export function sync(lightbox: Element, silent = false): void {
 
     const animateQuietly = reader.opening || relaid || silent || quietWindow;
     reader.opening = false;
+    drawing = true;
     draw(gallery.screens[at], at, animateQuietly);
   } finally {
+    // A draw takes the overlay down when its screen is revealed (see `draw`). Every
+    // other exit has nothing left on screen to wait for, so the overlay must not stay
+    // over the page — including when a seek back lands on the screen already drawn.
+    if (!drawing) hideLoading(lightbox);
     if (record) lastSync = captureSync(lightbox, gallery, settings, at);
   }
 }
