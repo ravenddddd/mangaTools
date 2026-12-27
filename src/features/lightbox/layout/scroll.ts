@@ -89,6 +89,7 @@ export interface ColumnFit {
 }
 
 let fit: ColumnFit = unmeasuredFit();
+let viewportWidth = 0;
 let layoutVersion = 0;
 
 function hasFitBox(fit: ColumnFit): boolean {
@@ -102,7 +103,11 @@ function unmeasuredFit(): ColumnFit {
 /** The current box and fit settings, or a zero-sized fit when not laid out */
 function measuredFit(reserved: number): ColumnFit {
   const box = column?.getBoundingClientRect();
-  if (!box || !(box.width > 0) || !(box.height > 0)) return unmeasuredFit();
+  if (!box || !(box.width > 0) || !(box.height > 0)) {
+    viewportWidth = 0;
+    return unmeasuredFit();
+  }
+  viewportWidth = box.width;
   return {
     width: Math.max(1, box.width - 2 * reserved),
     height: box.height,
@@ -146,6 +151,15 @@ export function columnWidth(): number {
     width = Math.max(width, columnRowWidth(page, fit));
   }
   return zoom * width;
+}
+
+/**
+ * Whether the column is wider than the viewport it scrolls in.
+ *
+ * @returns True when there is sideways scroll room
+ */
+export function columnOverflows(): boolean {
+  return viewportWidth > 0 && columnWidth() > viewportWidth + 1;
 }
 
 /**
@@ -818,5 +832,6 @@ export function forgetColumn(): void {
   columnUrlOf = null;
   columnUrls.clear();
   zoom = 1;
+  viewportWidth = 0;
   fit = unmeasuredFit();
 }

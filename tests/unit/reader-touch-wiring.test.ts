@@ -353,17 +353,25 @@ describe("the bar", () => {
 });
 
 describe("a pinch on the column", () => {
-  const openColumn = async () => {
+  const openColumn = async (profile?: Record<string, unknown>) => {
     const world = await startReader({
       galleryId: "81",
       ids: IDS,
       at: 1,
       mode: "scroll",
+      profile,
     });
     await settle();
     const view = world.container as HTMLElement;
     layOut(view, { left: 0, top: 0, width: 800, height: 600 });
     return { world, view };
+  };
+
+  const dragColumn = async (view: HTMLElement) => {
+    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 500, y: 300 }));
+    document.dispatchEvent(pointer("pointermove", { id: 1, x: 420, y: 300 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 420, y: 300 }));
+    await settle();
   };
 
   it("zooms it the wheel's way, by drawing the pages wider", async () => {
@@ -422,10 +430,20 @@ describe("a pinch on the column", () => {
     const place = reader.place;
     view.scrollLeft = 100;
 
-    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 500, y: 300 }));
-    document.dispatchEvent(pointer("pointermove", { id: 1, x: 420, y: 300 }));
-    document.dispatchEvent(pointer("pointerup", { id: 1, x: 420, y: 300 }));
+    await dragColumn(view);
+
+    expect(view.scrollLeft, "the column follows the finger sideways").toBe(180);
+    expect(reader.place, "and the swipe turns no page").toBe(place);
+  });
+
+  it("pans a wide original-fit column at zoom 1, without turning", async () => {
+    const { view } = await openColumn({ fitMode: "original" });
+    window.dispatchEvent(new Event("resize"));
     await settle();
+    const place = reader.place;
+    view.scrollLeft = 100;
+
+    await dragColumn(view);
 
     expect(view.scrollLeft, "the column follows the finger sideways").toBe(180);
     expect(reader.place, "and the swipe turns no page").toBe(place);

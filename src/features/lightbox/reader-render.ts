@@ -109,6 +109,7 @@ import {
   CLASS_SCROLLING,
   buildColumn,
   columnLayoutVersion,
+  columnOverflows,
   columnPageAt,
   columnPageScrollFraction,
   columnScrolled,
@@ -1674,7 +1675,7 @@ function screenContentSize(): { width: number; height: number } {
  */
 export function canPan(): boolean {
   const settings = readSettings();
-  if (settings.readingMode === "scroll") return columnZoom() !== 1;
+  if (settings.readingMode === "scroll") return columnOverflows();
   if (isZoomed(reader.view)) return true;
   if (readerFitMode(settings) === "screen") return false;
   const container = reader.container;

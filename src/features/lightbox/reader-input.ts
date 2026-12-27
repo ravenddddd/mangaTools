@@ -50,7 +50,6 @@ import {
   screenNow,
   redrawChrome,
   sync,
-  zoomedNow,
 } from "./reader-render";
 import { reader } from "./reader-state";
 import {
@@ -1015,10 +1014,12 @@ export function onTouchMove(event: Event): void {
   reader.touchPan = { x: move.clientX, y: move.clientY };
 
   if (readSettings().readingMode === "scroll") {
-    // The column's vertical scrolling is the browser's own; at a zoom its sides
-    // are still out of reach because touch-action allows only vertical panning.
-    if (zoomedNow() && reader.container) {
-      reader.container.scrollLeft = (reader.container.scrollLeft || 0) - dx;
+    // The column's vertical scrolling is the browser's own; its sides are still out
+    // of reach because touch-action allows only vertical panning, so a zoomed or
+    // overflowing column pans horizontally here instead.
+    const container = reader.container;
+    if (container && canPan()) {
+      container.scrollLeft = (container.scrollLeft || 0) - dx;
     }
     return;
   }
