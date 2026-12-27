@@ -60,6 +60,7 @@ export {
   refreshesStoreAfter,
   stashClient,
 } from "../client";
+import { locationEventPathname, pathNow } from "../location";
 export { currentGalleryId, isGalleryContext, pathNow } from "../location";
 export { saveReaderSettings, saveSettings } from "../settings/sync";
 
@@ -633,12 +634,21 @@ export function start(): void {
   // it — and it used to be the last statement here, behind two network calls. The
   // one failure that costs the most was therefore the one most easily reached.
   if (pluginApi().Event?.addEventListener) {
-    pluginApi().Event.addEventListener("stash:location", () => {
-      refresh();
-      refreshSettings();
-      // Tell subscribers to recompute isGalleryContext(), without treating the
-      // route update as a gallery-data change.
-      emitRoute();
+    let lastPath = pathNow();
+    pluginApi().Event.addEventListener("stash:location", (event: unknown) => {
+      const path = locationEventPathname(event) ?? pathNow();
+      // Closing a lightbox steps back through its history entry and reports the
+      // same path again, and a list's sort or filter only rewrites the query.
+      // Neither is a navigation of this half's: only a new pathname needs the
+      // store and settings read again.
+      if (path !== lastPath) {
+        lastPath = path;
+        refresh();
+        refreshSettings();
+        // Tell subscribers to recompute isGalleryContext(), without treating the
+        // route update as a gallery-data change.
+        emitRoute();
+      }
     });
   } else {
     // Loud, because it is silent otherwise: with no event the plugin still reads

@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { answers } from "./fakes/plugin-api";
+import { answers, countQueries } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { settings } from "../../src/core/settings";
 import { getLocale, setLocaleOverride } from "../../src/i18n";
@@ -167,5 +167,19 @@ describe("refreshSettings", () => {
     refreshSettings();
     await settle();
     expect(settings.readerTakeover).toBe("manga");
+  });
+
+  it("coalesces a refresh requested while one is already in flight", async () => {
+    settings.settingsLoaded = false;
+    answers.pluginConfig = { mangaTools: {} };
+
+    refreshSettings();
+    refreshSettings();
+    await settle();
+
+    expect(
+      countQueries("MangaToolsSettings"),
+      "the second request joins the first"
+    ).toBe(1);
   });
 });

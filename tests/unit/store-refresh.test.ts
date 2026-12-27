@@ -13,7 +13,12 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { answers, mutations, queries } from "./fakes/plugin-api";
+import {
+  answers,
+  countQueries,
+  eventListeners,
+  mutations,
+} from "./fakes/plugin-api";
 import { resetClient, storeOf } from "./fakes/store";
 import { emitRoute, subscribe } from "../../src/core/store/events";
 import { watchStore } from "../../src/core/store/store-bridge";
@@ -28,8 +33,7 @@ import { MANGA_FIELD_NAME } from "../../src/core/fields";
 import { recordPendingFields } from "../../src/core/fields/pending-fields";
 import { pendingValuesOf } from "./fakes/pending";
 
-const reads = () =>
-  queries.filter((query) => query.text.includes("findGalleries")).length;
+const reads = () => countQueries("findGalleries");
 
 /** Lets a deferred refresh land */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
@@ -58,9 +62,17 @@ const sentFull = () =>
     }
   )?.input?.custom_fields?.full;
 
+let onLocation: ((event: unknown) => void) | null = null;
+
 beforeAll(() => {
   start();
+  onLocation = eventListeners["stash:location"]?.[0] ?? null;
 });
+
+/** Fires Stash's location event for one pathname. */
+function fireLocation(pathname: string): void {
+  onLocation?.({ detail: { data: { location: { pathname } } } });
+}
 
 beforeEach(() => {
   resetClient();
@@ -277,5 +289,23 @@ describe("a mutation Stash made itself", () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe("location events", () => {
+  it("refreshes the store and settings only when the pathname changes", async () => {
+    await settle();
+    const beforeReads = reads();
+    const beforeSettings = countQueries("MangaToolsSettings");
+
+    fireLocation(window.location.pathname);
+    expect(reads(), "the same pathname is not a navigation").toBe(beforeReads);
+    expect(countQueries("MangaToolsSettings")).toBe(beforeSettings);
+
+    fireLocation("/galleries/99");
+    await settle();
+
+    expect(reads()).toBeGreaterThan(beforeReads);
+    expect(countQueries("MangaToolsSettings")).toBeGreaterThan(beforeSettings);
   });
 });

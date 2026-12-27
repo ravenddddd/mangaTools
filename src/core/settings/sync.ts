@@ -133,20 +133,29 @@ function projectSnapshot(): void {
 
 subscribePluginSettings(projectSnapshot);
 
+let settingsRefresh: Promise<void> | null = null;
+
 /**
  * Refetches the plugin settings and updates the live values.
  *
- * Runs on startup and on every navigation. It waits for the write queue first:
- * a read that started before a pending write would otherwise publish the old
- * map over the change the reader just made.
+ * Runs on startup and when the page path changes. It waits for the write queue
+ * first: a read that started before a pending write would otherwise publish the
+ * old map over the change the reader just made. Calls made while a refresh is in
+ * flight share it.
  */
 export function refreshSettings(): void {
-  void settingsWritesSettled()
-    .then(() => readPluginSettings(true))
-    .catch((e: unknown) => {
+  if (settingsRefresh) return;
+  settingsRefresh = (async () => {
+    try {
+      await settingsWritesSettled();
+      await readPluginSettings(true);
+    } catch (e: unknown) {
       // Keep whatever was last read; a stale answer beats none.
       console.error("[mangaTools] failed to fetch plugin settings:", e);
-    });
+    } finally {
+      settingsRefresh = null;
+    }
+  })();
 }
 
 /** The stored value of one live setting, in the form Stash keeps. */

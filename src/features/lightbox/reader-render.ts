@@ -1702,18 +1702,3 @@ export function zoomedNow(): boolean {
 export function redrawChrome(): void {
   if (reader.root) sync(reader.root);
 }
-
-/** Stash's "stash:location" payload, which is `Event.dispatch("location", ...)` */
-export type LocationEvent = {
-  /** The custom event's detail payload. */
-  detail?: {
-    /** Wrapper around the dispatched router data. */
-    data?: {
-      /** The router location being reported. */
-      location?: {
-        /** The path of the page the router navigated to. */
-        pathname?: string;
-      };
-    };
-  };
-};

@@ -24,6 +24,33 @@ export function pathNow(): string {
   return window.location?.pathname || "";
 }
 
+/** Stash's "stash:location" payload, which is `Event.dispatch("location", ...)` */
+export interface LocationEvent {
+  /** The custom event's detail payload. */
+  detail?: {
+    /** Wrapper around the dispatched router data. */
+    data?: {
+      /** The router location being reported. */
+      location?: {
+        /** The path of the page the router navigated to. */
+        pathname?: string;
+      };
+    };
+  };
+}
+
+/**
+ * The pathname a Stash location event names, when its payload carries one.
+ *
+ * @param event - The event handed to a `stash:location` listener
+ * @returns The pathname, or null when the payload has none
+ */
+export function locationEventPathname(event: unknown): string | null {
+  const pathname = (event as LocationEvent | null | undefined)?.detail?.data
+    ?.location?.pathname;
+  return typeof pathname === "string" ? pathname : null;
+}
+
 /**
  * Whether the page in front of the reader is about galleries.
  *

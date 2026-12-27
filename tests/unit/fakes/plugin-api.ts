@@ -372,6 +372,16 @@ export const queries: {
   variables?: unknown;
   fetchPolicy?: string;
 }[] = [];
+
+/**
+ * Counts the queries whose document text includes the given needle.
+ *
+ * @param needle - Text to look for in the query document
+ * @returns The number of matching queries
+ */
+export function countQueries(needle: string): number {
+  return queries.filter((query) => query.text.includes(needle)).length;
+}
 /** Every mutation the plugin sent, with its variables */
 export const mutations: { text: string; variables?: unknown }[] = [];
 

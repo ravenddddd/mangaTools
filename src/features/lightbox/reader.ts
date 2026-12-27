@@ -39,7 +39,8 @@
  */
 import { LOCALE_CHANGED_EVENT } from "@/i18n";
 import { reader } from "./reader-state";
-import { deactivate, measureAgain, type LocationEvent } from "./reader-render";
+import { deactivate, measureAgain } from "./reader-render";
+import { locationEventPathname } from "@/core/location";
 import { noteCardActivation, onKeyDown, prefetchImage } from "./reader-input";
 import { step } from "./reader-gallery";
 import { rememberScrollbarWidth } from "./scrollbar-gutter";
@@ -107,8 +108,8 @@ export const MAX_REINSERTS = 8;
  * a change it is already following.
  */
 function onLocation(event: unknown): void {
-  const path = (event as LocationEvent)?.detail?.data?.location?.pathname;
-  if (typeof path !== "string") return;
+  const path = locationEventPathname(event);
+  if (path === null) return;
 
   const moved = reader.seenPath !== null && path !== reader.seenPath;
   reader.seenPath = path;
