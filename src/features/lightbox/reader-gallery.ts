@@ -531,6 +531,12 @@ function cancelListPageTimer(): void {
   listPageTimerTarget = null;
 }
 
+/** Cancels a queued list page change and forgets the page waiting on Stash */
+function clearPendingListPage(sync: MangaReaderListSync | null): void {
+  if (sync) sync.pendingPage = null;
+  cancelListPageTimer();
+}
+
 /**
  * Forgets the list page the reader was following and cancels a pending scroll sync.
  */
@@ -626,13 +632,19 @@ function requestListPage(
   lightbox: Element,
   known?: ListPageRequest
 ): void {
-  if (!pluginSettings.syncListPage) return;
+  if (!pluginSettings.syncListPage) {
+    clearPendingListPage(sync);
+    return;
+  }
   if (reader.listSync !== sync || reader.root !== lightbox) return;
   const request = known ?? currentListPageRequest(sync);
-  if (!request) return;
+  if (!request) {
+    clearPendingListPage(sync);
+    return;
+  }
   const { pager, target } = request;
   if (pager.snapshot.currentPage === target) {
-    sync.pendingPage = null;
+    clearPendingListPage(sync);
     return;
   }
   if (sync.pendingPage === target) return;
@@ -658,7 +670,7 @@ export function syncListPage(
   scrolling: boolean
 ): void {
   if (!pluginSettings.syncListPage) {
-    cancelListPageTimer();
+    clearPendingListPage(reader.listSync);
     return;
   }
   if (reader.galleryId !== gallery.id || reader.place < 0) return;
@@ -667,10 +679,8 @@ export function syncListPage(
   if (!sync || sync.galleryId !== gallery.id) return;
 
   const request = currentListPageRequest(sync);
-  if (!request) return;
-  if (request.pager.snapshot.currentPage === request.target) {
-    sync.pendingPage = null;
-    cancelListPageTimer();
+  if (!request || request.pager.snapshot.currentPage === request.target) {
+    clearPendingListPage(sync);
     return;
   }
   if (sync.pendingPage === request.target) return;

@@ -171,6 +171,29 @@ describe("standalone image lists", () => {
     expect(onChangePage).toHaveBeenLastCalledWith(2);
   });
 
+  it("requests the page again after the setting is toggled off and on", async () => {
+    const onChangePage = vi.fn();
+    await startReader(pageOptions(1, onChangePage));
+    await nextPage(400);
+    await nextPage(400);
+    expect(onChangePage).toHaveBeenCalledTimes(1);
+    expect(onChangePage).toHaveBeenLastCalledWith(2);
+
+    settings.syncListPage = false;
+    await nextPage();
+    expect(
+      onChangePage,
+      "the disabled setting makes no request"
+    ).toHaveBeenCalledTimes(1);
+
+    settings.syncListPage = true;
+    press("ArrowLeft");
+    await settle();
+
+    expect(onChangePage).toHaveBeenCalledTimes(2);
+    expect(onChangePage).toHaveBeenLastCalledWith(2);
+  });
+
   it("debounces the page change while scrolling", async () => {
     const onChangePage = vi.fn();
     await startReader({
