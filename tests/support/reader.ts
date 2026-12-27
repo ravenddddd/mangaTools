@@ -638,6 +638,30 @@ export function layOutPage(
   if (image) layOut(image, rect);
 }
 
+/**
+ * Gives every page box a layout width and left offset, for the progress bar's
+ * width measurement.
+ *
+ * jsdom lays nothing out, so `offsetWidth` and `offsetLeft` stay 0. The boxes
+ * are placed side by side with the given gap.
+ */
+export function layOutPageBoxes(
+  container: Element | null,
+  width: number,
+  gap = 0
+): HTMLElement[] {
+  const pages = Array.from(
+    container?.querySelectorAll<HTMLElement>(".manga-reader-page") ?? []
+  );
+  for (const [index, page] of pages.entries()) {
+    Object.defineProperties(page, {
+      offsetWidth: { configurable: true, value: width },
+      offsetLeft: { configurable: true, value: index * (width + gap) },
+    });
+  }
+  return pages;
+}
+
 export interface FlipBox {
   x: number;
   y: number;

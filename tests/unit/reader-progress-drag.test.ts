@@ -14,6 +14,7 @@ import {
   drawn,
   keysAfter,
   layOut,
+  layOutPageBoxes,
   pointer,
   settle,
   startReader,
@@ -22,14 +23,7 @@ import {
 const IDS = ["401", "402", "403", "404", "405"];
 
 const givePageWidth = (world: { container: HTMLElement | null }) => {
-  const img = world.container?.querySelector(
-    ".manga-reader-page img"
-  ) as HTMLElement | null;
-  if (!img) return;
-  Object.defineProperty(img, "offsetWidth", {
-    configurable: true,
-    value: 800,
-  });
+  if (!layOutPageBoxes(world.container, 800).length) return;
   window.dispatchEvent(new Event("resize"));
 };
 

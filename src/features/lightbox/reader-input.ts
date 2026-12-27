@@ -248,10 +248,13 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
 /**
  * How wide the pages on show are drawn, which is the width the progress bar takes.
  *
- * Measured from layout boxes (`offsetWidth`/`offsetLeft`, untouched by zoom) as
- * the span from leftmost to rightmost image. Returns 0 when a screen has not
- * fully sized yet or the container still shows another layout's rows: a partial
- * or stale measurement makes the bar jump. See `lastWidth` in progress.tsx.
+ * Measured from the page boxes (`offsetWidth`/`offsetLeft`, untouched by zoom) as
+ * the span from leftmost to rightmost page. The boxes, not the images inside them:
+ * a failed image collapses to its alt text while its box keeps the width reserved by
+ * the aspect ratio, so measuring the image would shrink the bar to a few pixels.
+ * Returns 0 when a screen has not fully sized yet or the container still shows
+ * another layout's rows: a partial or stale measurement makes the bar jump. See
+ * `lastWidth` in progress.tsx.
  *
  * @param pages - How many pages are on the screen; 0 when there are none
  * @returns The picture width in pixels, or 0 when not measurable
@@ -259,25 +262,16 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
 export function pictureWidth(pages: number): number {
   if (!reader.container || pages <= 0) return 0;
 
-  // Two queries rather than one descendant selector, because the tests' DOM answers a
-  // selector of one class and a selector of one tag, and nothing with a space in it —
-  // and because this is what it means: the boxes a screen is made of, and the picture in
-  // each. A column's row is not one of these boxes.
-  const images = Array.from(
-    reader.container.querySelectorAll("." + CLASS_PAGE)
-  ).flatMap((box) => Array.from(box.querySelectorAll("img")) as HTMLElement[]);
-  if (!images.length) return 0;
-
-  for (const image of images) {
-    if (!image.offsetWidth) return 0;
-  }
-
+  const boxes = reader.container.querySelectorAll<HTMLElement>(
+    "." + CLASS_PAGE
+  );
   let left = Number.POSITIVE_INFINITY;
   let right = 0;
 
-  for (const image of images) {
-    left = Math.min(left, image.offsetLeft);
-    right = Math.max(right, image.offsetLeft + image.offsetWidth);
+  for (const box of boxes) {
+    if (!box.offsetWidth) return 0;
+    left = Math.min(left, box.offsetLeft);
+    right = Math.max(right, box.offsetLeft + box.offsetWidth);
   }
 
   return right > left ? right - left : 0;

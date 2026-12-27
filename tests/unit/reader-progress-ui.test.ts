@@ -13,7 +13,7 @@ import "./fakes/intl";
 import { mutations } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { readSettings } from "../../src/core/settings/reader";
-import { settle, startReader } from "../support/reader";
+import { layOutPageBoxes, settle, startReader } from "../support/reader";
 import { settings } from "../../src/core/settings";
 
 const IDS = ["401", "402", "403", "404", "405", "406", "407", "408"];
@@ -146,20 +146,7 @@ describe("the progress bar's switches", () => {
     });
     await settle();
 
-    const measurePages = () => {
-      const images = [
-        ...(world.container?.querySelectorAll(
-          ".manga-reader-page img"
-        ) as NodeListOf<HTMLElement>),
-      ];
-      images.forEach((img, index) => {
-        Object.defineProperties(img, {
-          offsetWidth: { configurable: true, value: 400 },
-          offsetLeft: { configurable: true, value: index * 402 },
-        });
-      });
-      return images.length;
-    };
+    const measurePages = () => layOutPageBoxes(world.container, 400, 2).length;
     const track = () =>
       world.box.lightbox.querySelector(
         ".manga-reader-progress-track"
@@ -178,6 +165,32 @@ describe("the progress bar's switches", () => {
     await settle();
     expect(measurePages()).toBe(1);
     expect(track().style.width).toBe("400px");
+  });
+
+  it("keeps the page box width when a page image fails", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 2,
+      profile: { progressIdleMs: -1 },
+    });
+    await settle();
+
+    const page = layOutPageBoxes(world.container, 400)[0];
+    const image = page.querySelector("img") as HTMLImageElement;
+    Object.defineProperty(image, "offsetWidth", {
+      configurable: true,
+      value: 20,
+    });
+
+    fireEvent.error(image);
+    window.dispatchEvent(new Event("resize"));
+    await settle();
+
+    const track = world.box.lightbox.querySelector(
+      ".manga-reader-progress-track"
+    ) as HTMLElement;
+    expect(track.style.width).toBe("400px");
   });
 
   it("restarts a running idle clock when the duration changes", async () => {
