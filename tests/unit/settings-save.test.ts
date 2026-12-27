@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
-import { answers, countQueries } from "./fakes/plugin-api";
+import { answers, client, countQueries } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
 import { settings } from "../../src/core/settings";
 import { getLocale, setLocaleOverride } from "../../src/i18n";
@@ -181,5 +181,41 @@ describe("refreshSettings", () => {
       countQueries("MangaToolsSettings"),
       "the second request joins the first"
     ).toBe(1);
+  });
+
+  it("runs another refresh when a request arrives during the read", async () => {
+    settings.settingsLoaded = false;
+    answers.pluginConfig = { mangaTools: { fields: false } };
+    const original = client.query.bind(client);
+    let release = () => {};
+    let held = false;
+    const spy = vi.spyOn(client, "query").mockImplementation((options) => {
+      if (!held && String(options.query ?? "").includes("MangaToolsSettings")) {
+        held = true;
+        const first = original(options);
+        return new Promise((resolve) => {
+          release = () => resolve(first);
+        });
+      }
+      return original(options);
+    });
+    try {
+      refreshSettings();
+      await settle();
+      expect(countQueries("MangaToolsSettings")).toBe(1);
+
+      answers.pluginConfig = { mangaTools: { fields: true } };
+      refreshSettings();
+      release();
+      await settle();
+      await settle();
+
+      expect(countQueries("MangaToolsSettings")).toBe(2);
+      expect(settings.fields, "the second read brings the newer value").toBe(
+        true
+      );
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
