@@ -165,12 +165,13 @@ function PageImage(props: { src: string; alt: string; lazy?: boolean }) {
   } | null>(null);
   const image = React.useRef<HTMLImageElement | null>(null);
 
-  React.useEffect(() => {
+  // A cached image is already complete before the first paint. Marking it loaded
+  // in a layout effect keeps it from starting hidden for a frame; images that still
+  // have to load keep the spinner until onLoad and decoding settle.
+  React.useLayoutEffect(() => {
     const element = image.current;
     if (element?.complete && element.naturalWidth > 0) {
-      whenDecoded(element, () =>
-        setSettled({ src: props.src, status: "loaded" })
-      );
+      setSettled({ src: props.src, status: "loaded" });
     }
   }, [props.src]);
 

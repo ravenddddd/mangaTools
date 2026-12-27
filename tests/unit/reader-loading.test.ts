@@ -22,6 +22,7 @@ import {
   CLASS_PAGE_ERROR,
   CLASS_PAGE_SPINNER,
 } from "../../src/features/lightbox/loading";
+import { renderStage, unmountStage } from "../../src/features/lightbox/stage";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
@@ -30,6 +31,13 @@ function stashBusy(lightbox: Element): void {
   const spinner = document.createElement("div");
   spinner.className = "LoadingIndicator";
   lightbox.appendChild(spinner);
+}
+
+/** Makes the fake browser report every image as a complete 1000px one. */
+function completeImages() {
+  return vi
+    .spyOn(HTMLImageElement.prototype, "naturalWidth", "get")
+    .mockReturnValue(1000);
 }
 
 beforeEach(() => {
@@ -119,6 +127,27 @@ describe("page-level spinners", () => {
     expect(row.querySelector("." + CLASS_PAGE_ERROR)?.textContent).toContain(
       "Image failed to load"
     );
+  });
+
+  it("shows a cached page on its first paint rather than a loading frame", () => {
+    const naturalWidth = completeImages();
+    const host = document.createElement("div");
+    try {
+      renderStage(host, {
+        kind: "screen",
+        pages: [{ url: "/image/1/image", alt: "1" }],
+      });
+
+      const image = host.querySelector("img") as HTMLImageElement;
+      expect(
+        image.classList.contains("is-loading"),
+        "a complete image is not hidden behind the loading class"
+      ).toBe(false);
+      expect(host.querySelector("." + CLASS_PAGE_SPINNER)).toBeNull();
+    } finally {
+      unmountStage();
+      naturalWidth.mockRestore();
+    }
   });
 
   it("gives each page of a double spread its own spinner and shape", async () => {
@@ -216,9 +245,7 @@ describe("the data-level spinner", () => {
   });
 
   it("is never shown for images the browser already has", async () => {
-    const naturalWidth = vi
-      .spyOn(HTMLImageElement.prototype, "naturalWidth", "get")
-      .mockReturnValue(1000);
+    const naturalWidth = completeImages();
     try {
       const world = await startReader({ galleryId: "9", ids: ["1"] });
       expect(
