@@ -80,6 +80,7 @@
   "mangaTools.reader.options.animation.off": "無",
   "mangaTools.reader.options.animation.slide": "滑動",
   "mangaTools.reader.options.chrome.always": "不隱藏",
+  "mangaTools.reader.options.chrome.arrows": "翻頁箭頭",
   "mangaTools.reader.options.chrome.footer": "頁腳",
   "mangaTools.reader.options.chrome.header": "頁眉",
   "mangaTools.reader.options.chrome.hidden": "完全不顯示",

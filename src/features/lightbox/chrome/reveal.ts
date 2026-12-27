@@ -31,6 +31,8 @@ export const CLASS_FOOTER_HIDDEN = "manga-reader-footer-hidden";
 export const CLASS_HEADER_OFF = "manga-reader-header-off";
 /** Class on the lightbox while the footer is hidden until revealed */
 export const CLASS_FOOTER_OFF = "manga-reader-footer-off";
+/** Class on the lightbox while Stash's page arrows are hidden */
+export const CLASS_ARROWS_HIDDEN = "manga-reader-arrows-hidden";
 
 const MODE_CLASSES = [
   CLASS_HEADER_RESERVE,
@@ -39,7 +41,12 @@ const MODE_CLASSES = [
   CLASS_FOOTER_OVERLAY,
   CLASS_FOOTER_HIDDEN,
 ];
-const ALL_CLASSES = [...MODE_CLASSES, CLASS_HEADER_OFF, CLASS_FOOTER_OFF];
+const ALL_CLASSES = [
+  ...MODE_CLASSES,
+  CLASS_HEADER_OFF,
+  CLASS_FOOTER_OFF,
+  CLASS_ARROWS_HIDDEN,
+];
 
 /** How long the pointer must leave a hover bar before it goes away */
 export const CHROME_HOVER_HIDE_MS = 180;

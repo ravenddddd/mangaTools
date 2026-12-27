@@ -85,6 +85,9 @@ describe("the settings registry", () => {
     }
     expect(defaults.profiles.double).not.toHaveProperty("fitMode");
     expect(defaults.profiles.double).not.toHaveProperty("scaleUp");
+    for (const profile of Object.values(defaults.profiles)) {
+      expect(profile.showArrows).toBe(true);
+    }
     expect(defaults.profiles.single).toMatchObject({
       duration: { fade: 200, slide: 200, flip: 1000 },
     });

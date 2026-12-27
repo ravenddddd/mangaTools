@@ -66,6 +66,7 @@
             "showProgress": true,
             "showChapterMarks": true,
             "progressIdleMs": 2000,
+            "showArrows": true,
             "headerMode": "always",
             "footerMode": "always",
             "wheel": { "plain": "turn", "shift": "scroll", "ctrl": "zoom" }
@@ -79,6 +80,7 @@
             "showProgress": true,
             "showChapterMarks": true,
             "progressIdleMs": 2000,
+            "showArrows": true,
             "headerMode": "always",
             "footerMode": "always",
             "wheel": { "plain": "turn", "shift": "scroll", "ctrl": "zoom" }
@@ -89,6 +91,7 @@
             "showProgress": true,
             "showChapterMarks": true,
             "progressIdleMs": 2000,
+            "showArrows": true,
             "headerMode": "always",
             "footerMode": "always",
             "wheel": { "plain": "scroll", "shift": "turn", "ctrl": "zoom" }

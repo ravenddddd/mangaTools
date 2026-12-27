@@ -307,6 +307,10 @@ const READER_RULES: [RegExp, string][] = [
     "the centre column's own padding does not shift its name off centre",
   ],
   [
+    /\.Lightbox\.manga-reader-takeover\.manga-reader-arrows-hidden\s+\.Lightbox-navbutton\s*\{[^}]*display:\s*none/,
+    "the page arrows are hidden when the reader turns them off",
+  ],
+  [
     /\.manga-reader-progress\s*\{[^}]*flex-shrink:\s*0/,
     "the bar is a row of the lightbox rather than an overlay on the pages",
   ],

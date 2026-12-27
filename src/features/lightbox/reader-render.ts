@@ -11,6 +11,7 @@ import type { ChromeHandlers, ChromeState } from "./chrome/types";
 import { chapterNameIn } from "./chrome/chapter-name";
 import { syncFooter } from "./chrome/footer";
 import {
+  CLASS_ARROWS_HIDDEN,
   CLASS_CHROME,
   applyChromeModes,
   removeChromeModes,
@@ -590,6 +591,7 @@ export function applyChromeState(
 ): boolean {
   ensureChrome(lightbox, chromeState(gallery, lightbox));
   lightbox.classList.add(CLASS_TAKEOVER);
+  lightbox.classList.toggle(CLASS_ARROWS_HIDDEN, !settings.showArrows);
   if (applyChromeModes(lightbox, settings.headerMode, settings.footerMode)) {
     reader.panBox = null;
     applyView();

@@ -497,6 +497,12 @@ export function SettingsPanel(props: {
 
         <hr className="manga-reader-divider" />
         <div className="manga-reader-group">
+          <SwitchRow
+            id="manga-reader-show-arrows"
+            textId="mangaTools.reader.options.chrome.arrows"
+            checked={settings.showArrows}
+            onChange={(showArrows) => handlers.onSetting({ showArrows })}
+          />
           <SelectRow
             id="manga-reader-header-mode"
             textId="mangaTools.reader.options.chrome.header"

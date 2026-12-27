@@ -248,6 +248,8 @@ export interface MangaReaderProfile {
    * How Stash's footer behaves: the three header choices, plus hidden completely.
    */
   footerMode: MangaReaderFooterMode;
+  /** Whether Stash's previous and next arrows are shown */
+  showArrows: boolean;
   /**
    * What each of the wheel's chords does — for the way of reading in hand, out of
    * `profiles[readingMode]`. See MangaReaderWheelBindings and wheel.ts.
@@ -508,6 +510,7 @@ function readProfile(
     footerMode: isFooterMode(at.footerMode)
       ? at.footerMode
       : fallback.footerMode,
+    showArrows: flag("showArrows"),
     wheel: wheel(),
   };
 

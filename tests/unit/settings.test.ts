@@ -176,6 +176,12 @@ describe("settings are parsed defensively", () => {
     expect(at({ direction: "sideways" }).direction).toBe("ltr");
   });
 
+  it("reads the page arrows switch", () => {
+    expect(at({}).showArrows).toBe(true);
+    expect(at({ showArrows: false }, "scroll").showArrows).toBe(false);
+    expect(at({ showArrows: "no" }, "double").showArrows).toBe(true);
+  });
+
   it("reads the header and footer modes, each on its own", () => {
     expect(at({}).headerMode).toBe("always");
     expect(at({}).footerMode).toBe("always");

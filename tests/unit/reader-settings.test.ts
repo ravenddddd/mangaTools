@@ -285,6 +285,21 @@ describe("the pairing itself", () => {
     ]);
   });
 
+  it("places the page arrows switch above the header and footer modes", async () => {
+    const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
+    const arrows = settingControl(world, "manga-reader-show-arrows");
+    const header = settingControl(world, "manga-reader-header-mode");
+    const footer = settingControl(world, "manga-reader-footer-mode");
+    expect(
+      arrows.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING,
+      "the arrows switch sits above the header mode"
+    ).toBeTruthy();
+    expect(
+      header.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
+      "and the footer comes after the header"
+    ).toBeTruthy();
+  });
+
   it("applies the fit mode and scale up classes to the screen", async () => {
     const world = await startReader({
       galleryId: "8",

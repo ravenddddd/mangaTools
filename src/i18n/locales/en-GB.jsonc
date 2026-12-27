@@ -81,6 +81,7 @@
   "mangaTools.reader.options.animation.off": "None",
   "mangaTools.reader.options.animation.slide": "Slide",
   "mangaTools.reader.options.chrome.always": "Always visible",
+  "mangaTools.reader.options.chrome.arrows": "Page arrows",
   "mangaTools.reader.options.chrome.footer": "Footer",
   "mangaTools.reader.options.chrome.header": "Header",
   "mangaTools.reader.options.chrome.hidden": "Hidden",

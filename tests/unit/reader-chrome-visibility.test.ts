@@ -18,6 +18,7 @@ import {
 import {
   CHROME_HOVER_HIDE_MS,
   CHROME_TOUCH_IDLE_MS,
+  CLASS_ARROWS_HIDDEN,
   CLASS_FOOTER_HIDDEN,
   CLASS_FOOTER_OFF,
   CLASS_FOOTER_OVERLAY,
@@ -135,6 +136,25 @@ describe("the mode classes", () => {
       lightboxOf(world).querySelector(".manga-reader-progress"),
       "the progress bar is not tied to the footer's visibility"
     ).toBeTruthy();
+  });
+
+  it("hides the page arrows when the switch is off", async () => {
+    const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });
+    const lightbox = lightboxOf(world);
+    const arrows = lightbox.querySelector(
+      "#manga-reader-show-arrows"
+    ) as HTMLInputElement;
+    expect(has(world, CLASS_ARROWS_HIDDEN)).toBe(false);
+    expect(arrows.checked).toBe(true);
+
+    arrows.click();
+    await settle();
+    expect(has(world, CLASS_ARROWS_HIDDEN)).toBe(true);
+    expect(settings.readerSettings.profiles.single.showArrows).toBe(false);
+    expect(
+      settings.readerSettings.profiles.double.showArrows,
+      "another mode keeps its own choice"
+    ).toBe(true);
   });
 });
 
