@@ -5,15 +5,20 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
+import { answers } from "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import {
   drawn,
   holdGallery,
+  pageQueries,
   settle,
+  standaloneOptions,
   startReader,
   turn,
+  type ReaderOptions,
 } from "../support/reader";
+import { settings } from "../../src/core/settings";
 import {
   isAutoPlaying,
   stopAutoPlay,
@@ -333,13 +338,17 @@ describe("auto-play in the screen modes", () => {
 });
 
 describe("auto-play in scroll mode", () => {
-  const scrollWorld = async (profile: Record<string, unknown> = {}) => {
+  const scrollWorld = async (
+    profile: Record<string, unknown> = {},
+    options: ReaderOptions = {}
+  ) => {
     const world = await startReader({
       galleryId: "54",
       ids: ["541", "542", "543"],
       at: 1,
       mode: "scroll",
       profile,
+      ...options,
     });
     const container = world.container as HTMLElement;
     Object.defineProperty(container, "scrollHeight", {
@@ -489,6 +498,46 @@ describe("auto-play in scroll mode", () => {
       expect(isAutoPlaying()).toBe(false);
     } finally {
       frames.restore();
+    }
+  });
+
+  it("pauses when the next page chunk fails", async () => {
+    const previous = settings.readerTakeover;
+    settings.readerTakeover = "everything";
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { world, container } = await scrollWorld(
+        { autoScrollSpeed: 120 },
+        standaloneOptions(1, 2, 4)
+      );
+      container.scrollTop = 1000;
+      answers.failPageQueries = true;
+
+      const frames = stubFrames();
+      try {
+        playButton(world).click();
+        await Promise.resolve();
+        expect(isAutoPlaying()).toBe(true);
+        frames.run(1000);
+        frames.run(1200);
+        await settle();
+
+        expect(isAutoPlaying(), "a failed next chunk stops playback").toBe(
+          false
+        );
+        expect(playButton(world).getAttribute("aria-label")).toBe(
+          "Start auto-play"
+        );
+        expect(pageQueries().length, "the failed chunk is not retried").toBe(1);
+        expect(error).toHaveBeenCalledWith(
+          "[mangaReader] could not load the next page chunk:",
+          expect.any(Error)
+        );
+      } finally {
+        frames.restore();
+      }
+    } finally {
+      settings.readerTakeover = previous;
     }
   });
 

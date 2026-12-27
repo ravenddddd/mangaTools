@@ -6,7 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
-import { drawn, press, settle, startReader } from "../support/reader";
+import {
+  drawn,
+  press,
+  settle,
+  standaloneOptions,
+  startReader,
+} from "../support/reader";
 import { filterModel } from "../support/filter-model";
 import { settings } from "../../src/core/settings";
 
@@ -140,45 +146,20 @@ describe("standalone image lists", () => {
     settings.readerTakeover = "everything";
   });
 
-  const standaloneOptions = (
+  const pageOptions = (
     currentPage: number,
     onChangePage: (page: number) => void
-  ) => {
-    const all = IDS.map((id) => ({ id }));
-    const start = (currentPage - 1) * 2;
-    const images = all.slice(start, start + 2);
-    const filter = {
-      currentPage,
-      itemsPerPage: 2,
-      sortBy: "path",
-      sortDirection: "ASC",
-    };
-    return {
-      ids: images.map((image) => image.id),
-      path: "/images",
-      counterText: `${start + 1} / ${IDS.length}`,
-      imageListPages: all,
-      standalone: {
-        images,
-        filter: filterModel(filter),
-        effectiveFilter: filterModel({ ...filter, galleryId: "" }),
-        currentPage,
-        itemsPerPage: 2,
-        totalCount: IDS.length,
-        onChangePage,
-      },
-    };
-  };
+  ) => standaloneOptions(currentPage, 2, IDS.length, onChangePage);
 
   it("does not request the page the lightbox opened on", async () => {
     const onChangePage = vi.fn();
-    await startReader(standaloneOptions(2, onChangePage));
+    await startReader(pageOptions(2, onChangePage));
     expect(onChangePage).not.toHaveBeenCalled();
   });
 
   it("moves the list when a chunk boundary crosses a list page", async () => {
     const onChangePage = vi.fn();
-    await startReader(standaloneOptions(1, onChangePage));
+    await startReader(pageOptions(1, onChangePage));
     expect(drawn()).toStrictEqual(["/image/1/image"]);
     expect(onChangePage).not.toHaveBeenCalled();
 
@@ -193,7 +174,7 @@ describe("standalone image lists", () => {
   it("debounces the page change while scrolling", async () => {
     const onChangePage = vi.fn();
     await startReader({
-      ...standaloneOptions(1, onChangePage),
+      ...pageOptions(1, onChangePage),
       mode: "scroll",
     });
 

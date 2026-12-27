@@ -63,6 +63,7 @@ let scrollResumeTimer: number | null = null;
 let lastFrameAt: number | null = null;
 let scrollPosition: number | null = null;
 let lastChunkRequestAt = 0;
+let playSession = 0;
 
 /**
  * Whether auto-play is running.
@@ -147,14 +148,26 @@ function turnPage(): void {
 /** Asks for the windowed list's next chunk when the column is held at its loaded bottom */
 function requestNextChunk(
   gallery: NonNullable<ReturnType<typeof current>>,
+  next: number,
   now: number
 ): void {
   if (now - lastChunkRequestAt < CHUNK_RETRY_MS) return;
   lastChunkRequestAt = now;
-  const last = pageBase(gallery) + gallery.pages.length - 1;
-  ensurePageLoaded(gallery, Math.max(last, 0), () => {
-    if (reader.root) step();
-  });
+  const session = playSession;
+  ensurePageLoaded(
+    gallery,
+    next,
+    () => {
+      if (reader.root) step();
+    },
+    (error) => {
+      if (!playing || session !== playSession || current() !== gallery) {
+        return;
+      }
+      console.error("[mangaReader] could not load the next page chunk:", error);
+      pauseAutoPlay();
+    }
+  );
 }
 
 function runScrollFrame(now: number): void {
@@ -201,7 +214,7 @@ function runScrollFrame(now: number): void {
     if (isWindowed(gallery) && loadedEnd < pageTotal(gallery)) {
       scrollPosition = max;
       setColumnOffset(container, 0);
-      requestNextChunk(gallery, at);
+      requestNextChunk(gallery, loadedEnd, at);
       scrollFrame = requestFrame(runScrollFrame);
       return;
     }
@@ -241,6 +254,7 @@ function beginPlayback(): void {
 export function startAutoPlay(): void {
   if (playing) return;
   playing = true;
+  playSession += 1;
   beginPlayback();
 }
 

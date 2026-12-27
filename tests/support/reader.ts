@@ -6,6 +6,7 @@
  */
 import {
   answers,
+  queries,
   type FakeReaderGallery,
   type FakeReaderPage,
 } from "../unit/fakes/plugin-api";
@@ -26,6 +27,7 @@ import {
 import { storeOf } from "../unit/fakes/store";
 import { emit } from "../../src/core/store";
 import { settings } from "../../src/core/settings";
+import { filterModel } from "./filter-model";
 import { vi } from "vitest";
 
 export interface LightboxBox {
@@ -169,6 +171,13 @@ export function drawn(): string[] {
   );
 }
 
+/** Page-chunk queries the fake client was asked for. */
+export function pageQueries() {
+  return queries.filter((query) =>
+    query.text.includes("MangaReaderGalleryPage")
+  );
+}
+
 /** Stash's scene galleries pane, with the single-gallery viewer grid. */
 export function buildSceneGalleryPane(image?: HTMLElement): HTMLElement {
   const pane = document.createElement("div");
@@ -282,6 +291,49 @@ export interface ReaderWorld {
   box: LightboxBox;
   container: HTMLElement | null;
   drawn: string[];
+}
+
+/**
+ * Options for opening a reader from a paged standalone image list.
+ *
+ * @param currentPage - Page the lightbox is on
+ * @param itemsPerPage - Size of one list page, which is also the chunk size
+ * @param totalCount - Images in the whole filtered list
+ * @param onChangePage - Stash's page change callback, when the list clears it
+ * @returns Options to pass to `startReader`
+ */
+export function standaloneOptions(
+  currentPage = 1,
+  itemsPerPage = 2,
+  totalCount = 4,
+  onChangePage?: (page: number) => void
+) {
+  const all = Array.from({ length: totalCount }, (_, index) => ({
+    id: String(index + 1),
+  }));
+  const start = (currentPage - 1) * itemsPerPage;
+  const images = all.slice(start, start + itemsPerPage);
+  const filter = {
+    currentPage,
+    itemsPerPage,
+    sortBy: "path",
+    sortDirection: "ASC",
+  };
+  return {
+    ids: images.map((image) => image.id),
+    path: "/images",
+    counterText: `${start + 1} / ${totalCount}`,
+    imageListPages: all,
+    standalone: {
+      images,
+      filter: filterModel(filter),
+      effectiveFilter: filterModel({ ...filter, galleryId: "" }),
+      currentPage,
+      itemsPerPage,
+      totalCount,
+      ...(onChangePage ? { onChangePage } : {}),
+    },
+  };
 }
 
 /**

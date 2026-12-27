@@ -11,8 +11,10 @@ import {
   drawn,
   holdGallery,
   layOut,
+  pageQueries,
   press,
   settle,
+  standaloneOptions,
   startReader,
 } from "../support/reader";
 import { filterModel } from "../support/filter-model";
@@ -22,9 +24,6 @@ import {
   setColumnZoom,
 } from "../../src/features/lightbox/layout/scroll";
 import { CLASS_LOADING } from "../../src/features/lightbox/loading";
-
-const pageQueries = () =>
-  queries.filter((query) => query.text.includes("MangaReaderGalleryPage"));
 
 const pageFilterValues = (field: "page" | "per_page") =>
   pageQueries().map(
@@ -43,34 +42,6 @@ const mouse = (type: string, clientX: number, clientY = 0) =>
     clientX,
     clientY,
   });
-
-function standaloneOptions(currentPage = 1, itemsPerPage = 2, totalCount = 4) {
-  const all = Array.from({ length: totalCount }, (_, index) => ({
-    id: String(index + 1),
-  }));
-  const start = (currentPage - 1) * itemsPerPage;
-  const images = all.slice(start, start + itemsPerPage);
-  const filter = {
-    currentPage,
-    itemsPerPage,
-    sortBy: "path",
-    sortDirection: "ASC",
-  };
-  return {
-    ids: images.map((image) => image.id),
-    path: "/images",
-    counterText: `${start + 1} / ${totalCount}`,
-    imageListPages: all,
-    standalone: {
-      images,
-      filter: filterModel(filter),
-      effectiveFilter: filterModel({ ...filter, galleryId: "" }),
-      currentPage,
-      itemsPerPage,
-      totalCount,
-    },
-  };
-}
 
 beforeEach(() => {
   resetClient();
