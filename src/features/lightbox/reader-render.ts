@@ -26,7 +26,10 @@ import {
 } from "./chrome/progress";
 import {
   CLASS_ACTIVE,
+  CLASS_FIT_ORIGINAL,
+  CLASS_FIT_WIDTH,
   CLASS_LTR,
+  CLASS_SCALE_UP,
   CLASS_SIDE_LEFT,
   CLASS_SIDE_RIGHT,
   CLASS_SINGLE,
@@ -40,6 +43,7 @@ import {
   CLASS_SCREEN,
   decodedImage,
   mountStage,
+  pageSpan,
   renderStage,
   unmountStage,
 } from "./stage";
@@ -85,6 +89,8 @@ import { pageUrl, screenAt, singleSide } from "./layout/spreads";
 import {
   animationDuration,
   readSettings,
+  readerFit,
+  readerFitMode,
   turnsLeft,
 } from "@/core/settings/reader";
 import { saveReaderSettings } from "@/core/store";
@@ -96,6 +102,7 @@ import {
   columnPageAt,
   columnPageScrollFraction,
   columnScrolled,
+  columnFitChanged,
   columnScrollFraction,
   columnWidth,
   columnZoom,
@@ -126,6 +133,30 @@ import {
 /** Puts the reading direction on the container */
 function applyDirection(container: HTMLElement): void {
   container.classList.toggle(CLASS_LTR, readSettings().direction === "ltr");
+}
+
+/** Puts the screen fit mode on the container, for the stylesheet to size pages */
+function applyFit(container: HTMLElement): void {
+  const settings = readSettings();
+  const screen = settings.readingMode !== "scroll";
+  const fit = readerFit(settings);
+  const width = screen && fit.mode === "width";
+  const original = screen && fit.mode === "original";
+  const scaleUp = screen && fit.scaleUp;
+  if (
+    container.classList.contains(CLASS_FIT_WIDTH) === width &&
+    container.classList.contains(CLASS_FIT_ORIGINAL) === original &&
+    container.classList.contains(CLASS_SCALE_UP) === scaleUp
+  ) {
+    return;
+  }
+  container.classList.toggle(CLASS_FIT_WIDTH, width);
+  container.classList.toggle(CLASS_FIT_ORIGINAL, original);
+  container.classList.toggle(CLASS_SCALE_UP, scaleUp);
+  if (screen && reader.container === container) {
+    reader.view = centred(reader.view);
+    applyView();
+  }
 }
 
 /**
@@ -361,6 +392,7 @@ export function sync(lightbox: Element, silent = false): void {
     removeColumn();
     if (reader.container) {
       applyDirection(reader.container);
+      applyFit(reader.container);
       if (reader.awaiting < 0) {
         applySide(reader.container, gallery, reader.shownAt);
       }
@@ -746,6 +778,7 @@ export function ensureContainer(lightbox: Element): void {
   // Stash's own layers above this one are positioned; this makes the display the
   // containing block for the container rather than the page.
   (display as HTMLElement).style.position = "relative";
+  applyFit(reader.container);
   display.appendChild(reader.container);
   mountStage(reader.container);
   lightbox.classList.add(CLASS_ACTIVE);
@@ -791,6 +824,7 @@ export function ensureColumn(
 ): boolean {
   ensureContainer(lightbox);
   if (!reader.container) return false;
+  applyFit(reader.container);
   reader.opening = false;
   cancelPendingScreen();
 
@@ -1521,7 +1555,7 @@ export function refitColumn(next: number): void {
  */
 export function refitIfReserveChanged(): void {
   if (!reader.container) return;
-  if (barReserve() !== reader.fittedWith) {
+  if (barReserve() !== reader.fittedWith || columnFitChanged()) {
     refitColumn(columnZoom());
   }
 }
@@ -1556,6 +1590,50 @@ export function measureAgain(): void {
 }
 
 /**
+ * The untransformed size of the screen's page boxes, or the picture area when the
+ * boxes have not been laid out.
+ *
+ * Fit width and Original can make a screen taller or wider than the picture area, so
+ * the pan needs the content's size rather than the box's. Layout offsets are used
+ * because they ignore the container transform; a DOM without layout answers zero and
+ * falls back to the picture area.
+ */
+function screenContentSize(): { width: number; height: number } {
+  const container = reader.container;
+  if (!container) return { width: 0, height: 0 };
+  const span = pageSpan(container, true);
+  if (!span.complete || !(span.width > 0) || !(span.height > 0)) {
+    return {
+      width: container.clientWidth,
+      height: container.clientHeight,
+    };
+  }
+  return { width: span.width, height: span.height };
+}
+
+/**
+ * Whether a touch drag should pan the pages rather than turn them.
+ *
+ * A zoom always pans, as before. A fit width or Original screen can overflow the
+ * picture area at zoom 1, and a zoomed column scrolls sideways with a drag.
+ *
+ * @returns True when there is something to pan
+ */
+export function canPan(): boolean {
+  const settings = readSettings();
+  if (settings.readingMode === "scroll") return columnZoom() !== 1;
+  if (isZoomed(reader.view)) return true;
+  if (readerFitMode(settings) === "screen") return false;
+  const container = reader.container;
+  if (!container) return false;
+  const content = screenContentSize();
+  return (
+    content.width > container.clientWidth + 1 ||
+    content.height > container.clientHeight + 1
+  );
+}
+
+/**
  * Puts the view on the pages.
  *
  * The whole screen is scaled as one thing, because that is the unit this half reads
@@ -1570,11 +1648,12 @@ export function measureAgain(): void {
 export function applyView(): void {
   if (!reader.container) return;
 
+  const settings = readSettings();
   // In the column there is no transform — the zoom is the pages' own width, and a
   // transform on a scroll box would leave its scroll range behind (see scroll.ts). The
   // class is toggled all the same, because what it says is that there is something here
   // to drag, which is true of a zoomed column: the drag scrolls it.
-  if (readSettings().readingMode !== "scroll") {
+  if (settings.readingMode !== "scroll") {
     if (isZoomed(reader.view) || reader.view.x !== 0 || reader.view.y !== 0) {
       let box = reader.panBox;
       if (!box || box.width <= 0 || box.height <= 0) {
@@ -1584,7 +1663,17 @@ export function applyView(): void {
         };
         reader.panBox = box;
       }
-      reader.view = clampPan(reader.view, box.width, box.height);
+      const content =
+        readerFitMode(settings) !== "screen"
+          ? screenContentSize()
+          : { width: box.width, height: box.height };
+      reader.view = clampPan(
+        reader.view,
+        box.width,
+        box.height,
+        content.width,
+        content.height
+      );
     }
     reader.container.style.transform = `translate(${reader.view.x}px, ${reader.view.y}px) scale(${reader.view.zoom})`;
   }

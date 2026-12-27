@@ -58,6 +58,8 @@
         "readingMode": "single",
         "profiles": {
           "single": {
+            "fitMode": "screen",
+            "scaleUp": false,
             "direction": "ltr",
             "animation": "fade",
             "duration": { "fade": 200, "slide": 200, "flip": 1000 },
@@ -82,6 +84,8 @@
             "wheel": { "plain": "turn", "shift": "scroll", "ctrl": "zoom" }
           },
           "scroll": {
+            "fitMode": "screen",
+            "scaleUp": false,
             "showProgress": true,
             "showChapterMarks": true,
             "progressIdleMs": 2000,

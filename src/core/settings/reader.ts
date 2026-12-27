@@ -108,6 +108,20 @@ export type MangaReaderHeaderMode = "always" | "reserve" | "overlay";
 /** How Stash's footer behaves while a gallery is open. */
 export type MangaReaderFooterMode = MangaReaderHeaderMode | "hidden";
 
+/** How a page chooses the width it is drawn at. */
+export type MangaReaderFitMode = "screen" | "width" | "original";
+
+/** The fit choices, in the order the panel offers them */
+export const FIT_MODES: MangaReaderFitMode[] = ["screen", "width", "original"];
+
+/** The fit rules in effect: the mode and whether smaller pages may grow. */
+export interface MangaReaderFit {
+  /** How pages choose their width */
+  mode: MangaReaderFitMode;
+  /** Whether a page smaller than the target width may be enlarged */
+  scaleUp: boolean;
+}
+
 /** The header choices, in the order the panel offers them */
 export const HEADER_MODES: MangaReaderHeaderMode[] = [
   "always",
@@ -190,9 +204,10 @@ export function isDirection(value: unknown): value is MangaReaderDirection {
  * **What a reader has set for one way of reading.**
  *
  * Everything in the lightbox's options panel except the way of reading itself, kept once
- * per mode. Which fields a mode has follows what its panel shows: the progress bar and the
- * wheel are in all three, the reading direction and animation belong to the screen modes, and
- * the pairing rules belong only to double pages. A mode's default in
+ * per mode. Which fields a mode has follows what its panel shows: the progress bar and
+ * the wheel are in all three, the reading direction and animation belong to the screen
+ * modes, the fit settings belong to single pages and the column, and the pairing rules
+ * belong only to double pages. A mode's default in
  * `core/settings/settings.json`
  * has only the fields that mode uses.
  */
@@ -248,6 +263,10 @@ export interface MangaReaderProfile {
   animation?: MangaReaderAnimation;
   /** How long each animation takes, in milliseconds; absent in the column. */
   duration?: MangaAnimationDuration;
+  /** How pages choose their width; single pages and scroll mode only */
+  fitMode?: MangaReaderFitMode;
+  /** Whether pages smaller than the fitted width may be enlarged; single pages and scroll mode only */
+  scaleUp?: boolean;
   /** Whether the first page is given a screen of its own; double pages only. */
   coverAlone?: boolean;
   /** Whether a page wider than it is tall is taken for a spread; double pages only. */
@@ -381,6 +400,16 @@ export function isReadingMode(value: unknown): value is MangaReaderReadingMode {
   return isOneOf(READING_MODES, value);
 }
 
+/**
+ * Whether a value is a scroll fit mode
+ *
+ * @param value - Value to check
+ * @returns Whether the value is a fit mode.
+ */
+export function isFitMode(value: unknown): value is MangaReaderFitMode {
+  return isOneOf(FIT_MODES, value);
+}
+
 /** Which of the three ways the pages are laid out, out of stored JSON */
 function readMode(stored: Record<string, unknown>): MangaReaderReadingMode {
   const value = stored.readingMode;
@@ -493,6 +522,9 @@ function readProfile(
   if (mode === "double") {
     profile.coverAlone = flag("coverAlone");
     profile.detectSpreads = flag("detectSpreads");
+  } else {
+    profile.fitMode = isFitMode(at.fitMode) ? at.fitMode : fallback.fitMode;
+    profile.scaleUp = flag("scaleUp");
   }
 
   return profile;
@@ -609,6 +641,37 @@ export function applyReaderSettingsPatch(
   return {
     readingMode: mode,
     profiles: profiles as unknown as MangaReaderProfiles,
+  };
+}
+
+/**
+ * The fit mode in effect for settings in hand.
+ *
+ * Double pages never store a fit mode and keep the screen fit.
+ *
+ * @param settings - Settings in hand
+ * @returns The effective fit mode
+ */
+export function readerFitMode(
+  settings: Pick<MangaReaderProfile, "fitMode">
+): MangaReaderFitMode {
+  return settings.fitMode ?? "screen";
+}
+
+/**
+ * The fit rules in effect for settings in hand.
+ *
+ * Double pages keep the screen fit and never read these fields; Original never scales,
+ * so its effective scale-up is always off; the other modes follow the stored flag.
+ *
+ * @param settings - Settings in hand
+ * @returns The effective fit mode and scale-up flag
+ */
+export function readerFit(settings: MangaReaderSettings): MangaReaderFit {
+  const mode = readerFitMode(settings);
+  return {
+    mode,
+    scaleUp: mode !== "original" && settings.scaleUp === true,
   };
 }
 

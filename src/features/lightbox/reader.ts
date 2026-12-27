@@ -58,6 +58,12 @@ export const CLASS_SIDE_RIGHT = "is-side-right";
 export const CLASS_LTR = "is-ltr";
 /** On the pages while they are zoomed: the one thing about a zoom the CSS can see */
 export const CLASS_ZOOMED = "is-zoomed";
+/** On the screen pages while they fill the available width */
+export const CLASS_FIT_WIDTH = "is-fit-width";
+/** On the screen pages at their natural pixel size */
+export const CLASS_FIT_ORIGINAL = "is-fit-original";
+/** On the screen pages while smaller images may grow to fit */
+export const CLASS_SCALE_UP = "is-scale-up";
 
 /** Class on Stash's lightbox while this plugin is drawing inside it */
 export const CLASS_ACTIVE = "manga-reader-active";

@@ -22,6 +22,11 @@
  */
 import type { MangaReaderPage } from "./spreads";
 import {
+  type MangaReaderFitMode,
+  readSettings,
+  readerFit,
+} from "@/core/settings/reader";
+import {
   CLASS_SCROLL_PAGE,
   pageAspectRatio,
   renderStage,
@@ -69,8 +74,46 @@ export const CLASS_SCROLLING = "manga-reader-position-scrolling";
  * every row, so it is this module's number.
  */
 let zoom = 1;
-let fit = 0;
+
+/** The picture-area box and width rule used to size scroll rows at zoom 1. */
+export interface ColumnFit {
+  /** Usable area width, with the progress bar's reserve taken off both sides */
+  width: number;
+  /** Picture area height, in pixels */
+  height: number;
+  /** How each page chooses its target width */
+  mode: MangaReaderFitMode;
+  /** Whether pages smaller than the target width may be enlarged */
+  scaleUp: boolean;
+}
+
+let fit: ColumnFit = unmeasuredFit();
 let layoutVersion = 0;
+
+function hasFitBox(fit: ColumnFit): boolean {
+  return fit.width > 0 && fit.height > 0;
+}
+
+function unmeasuredFit(): ColumnFit {
+  return { width: 0, height: 0, ...readerFit(readSettings()) };
+}
+
+/** The current box and fit settings, or a zero-sized fit when not laid out */
+function measuredFit(reserved: number): ColumnFit {
+  const box = column?.getBoundingClientRect();
+  if (!box || !(box.width > 0) || !(box.height > 0)) return unmeasuredFit();
+  return {
+    width: Math.max(1, box.width - 2 * reserved),
+    height: box.height,
+    ...readerFit(readSettings()),
+  };
+}
+
+/** Whether fit options changed since the column was last fitted */
+export function columnFitChanged(): boolean {
+  const wanted = readerFit(readSettings());
+  return fit.mode !== wanted.mode || fit.scaleUp !== wanted.scaleUp;
+}
 
 /**
  * How far the column is zoomed, as a multiplier of the picture area's width
@@ -96,50 +139,12 @@ export function columnLayoutVersion(): number {
  * @returns The column's width in pixels at the current zoom
  */
 export function columnWidth(): number {
+  if (!hasFitBox(fit)) return 0;
   let width = 0;
   for (const page of columnPages) {
     width = Math.max(width, columnRowWidth(page, fit));
   }
   return zoom * width;
-}
-
-/**
- * How wide a page is fitted in the column, given the picture area.
- *
- * The area's width — or its height, whichever is smaller. Filling the width is right
- * on a window that is taller than it is wide, and too much on one that is not: a page
- * as wide as a 1600×900 window is a page three and a half screenfuls tall, read by
- * scrolling through it at a size that never shows a whole screenful of anything. So
- * the fit is capped at the height, which is the rule the other two modes already
- * follow — a page is never drawn larger than a screenful of it.
- *
- * `reserved` is the room the progress bar stands on, taken off **each side** of the
- * width and not off the height: the bar is down one side, and the pages are centred, so
- * both sides give it up or the page ends up off the middle. (The width is the only side
- * either way: a page capped by its height is already clear of a bar down the side.)
- * Nothing else is reserved — a zoom is free to run under it.
- *
- * It is a measurement and not a share of the box, which is why it is a number of pixels
- * rather than a percentage: `min(width, height)` has no percentage form. Zero means the
- * box has not been measured — a container not in the document yet, or the unit
- * tests' DOM, which has no layout — and the caller fills the box instead, as it
- * always did.
- *
- * @param width - Picture area's width, in pixels
- * @param height - Picture area's height, in pixels
- * @param reserved - Room kept for the progress bar on each side, in pixels
- * @returns The fitted width in pixels, or 0 when the box cannot be measured
- */
-export function columnFitted(
-  width: number,
-  height: number,
-  reserved = 0
-): number {
-  if (!(width > 0) || !(height > 0)) return 0;
-  // Twice the reserve, because the pages are centred: a reserve taken off one side only
-  // would be a page pushed off the middle, which is the wrong shape of answer — the
-  // reader asked for the page to keep out of the bar's way, not to move across.
-  return Math.max(1, Math.min(width - 2 * reserved, height));
 }
 
 /**
@@ -175,17 +180,17 @@ export function setColumnZoom(next: number, reserved = 0): number {
 
   layoutVersion += 1;
   zoom = next;
-  const fitted = fittedWidth(reserved);
+  const nextFit = measuredFit(reserved);
 
   if (virtual) {
-    if (fitted > 0) replan(fitted);
+    if (hasFitBox(nextFit)) replan(nextFit);
     const at = zoomChanged || !column ? before : columnPageAt(column);
     renderWindow(at >= 0 ? at : 0, true);
     return zoom;
   }
 
   if (!column || columnPages.length === 0) return zoom;
-  fit = fitted;
+  fit = nextFit;
   renderColumn();
   return zoom;
 }
@@ -216,15 +221,26 @@ const COLUMN_LEAD = 3;
 export const COLUMN_GAP = 2;
 
 /**
- * The width a page row is drawn at at zoom 1: the fit, capped by the page's pixels
+ * The width a page row is drawn at at zoom 1 for one fit.
+ *
+ * Fit screen caps the target width at the picture area's height as well as its usable
+ * width; Fit width uses the usable width alone; Original uses the page's own pixels.
+ * Scale up allows a page narrower than the target to grow to it; otherwise the page's
+ * own width caps the row.
  *
  * @param page - Page whose row is measured
- * @param fitted - Fitted width for the column, in pixels
+ * @param fit - Picture area box and width rule
  * @returns The row's pixel width at zoom 1
  */
-export function columnRowWidth(page: MangaReaderPage, fitted: number): number {
+export function columnRowWidth(page: MangaReaderPage, fit: ColumnFit): number {
   const natural = page.width > 0 ? page.width : 0;
-  return Math.min(natural > 0 ? natural : fitted, fitted);
+  if (fit.mode === "original") {
+    return natural > 0 ? natural : fit.width;
+  }
+  const target =
+    fit.mode === "width" ? fit.width : Math.min(fit.width, fit.height);
+  if (fit.scaleUp) return target;
+  return Math.min(natural > 0 ? natural : target, target);
 }
 
 /**
@@ -243,19 +259,21 @@ export function columnRowWidth(page: MangaReaderPage, fitted: number): number {
  * multiplied where it is used.
  *
  * @param pages - Pages in reading order
- * @param fitted - Fitted width for the column, in pixels
+ * @param fit - Picture area box and width rule
  * @returns The per-row heights and cumulative offsets at zoom 1, or null when the column cannot be planned
  */
 export function columnPlan(
   pages: MangaReaderPage[],
-  fitted: number
+  fit: ColumnFit | null
 ): {
   /** Height of each row at zoom 1, in pixels */
   heights: number[];
   /** Cumulative offsets at zoom 1, one per row plus the total */
   offsets: number[];
 } | null {
-  if (!(fitted > 0) || pages.length === 0) return null;
+  if (!fit || !hasFitBox(fit) || pages.length === 0) {
+    return null;
+  }
 
   const heights: number[] = [];
   const offsets: number[] = [0];
@@ -264,7 +282,7 @@ export function columnPlan(
     const page = pages[i];
     if (!(page.width > 0) || !(page.height > 0)) return null;
 
-    const width = columnRowWidth(page, fitted);
+    const width = columnRowWidth(page, fit);
     const height = width * (page.height / page.width);
     heights.push(height);
     offsets.push(offsets[i] + height);
@@ -382,34 +400,33 @@ function urlOf(index: number): string {
   return url;
 }
 
-/** The column's content box, as the fit sees it — zeroes when nothing is laid out */
-function fittedWidth(reserved: number): number {
-  const box = column?.getBoundingClientRect();
-  if (!box) return 0;
-  return columnFitted(box.width || 0, box.height || 0, reserved);
-}
-
 function columnRows(
   start: number,
   end: number,
-  fitted: number,
+  fit: ColumnFit,
   virtualColumn: boolean
 ): ColumnRow[] {
   const rows: ColumnRow[] = [];
+  const measured = hasFitBox(fit);
   for (let i = start; i < end; i++) {
     const page = columnPages[i];
     const natural = page.width > 0 ? page.width : 0;
     let width: string | undefined;
     let maxWidth: string | undefined;
-    if (virtualColumn) {
-      width = zoom * columnRowWidth(page, fitted) + "px";
+    if (virtualColumn || measured) {
+      const rowWidth = columnRowWidth(page, fit);
+      width = zoom * rowWidth + "px";
       maxWidth = width;
-    } else if (fitted > 0) {
-      width = zoom * fitted + "px";
-      maxWidth = zoom * columnRowWidth(page, fitted) + "px";
+    } else if (fit.mode === "original") {
+      if (natural > 0) {
+        width = zoom * natural + "px";
+        maxWidth = width;
+      } else {
+        width = zoom * 100 + "%";
+      }
     } else {
       width = zoom * 100 + "%";
-      if (natural > 0) maxWidth = zoom * natural + "px";
+      if (!fit.scaleUp && natural > 0) maxWidth = zoom * natural + "px";
     }
 
     rows.push({
@@ -477,12 +494,12 @@ function renderWindow(page: number, force = false): void {
  * the page's own pixels — so the plan is only right for the fit it was made at. A
  * zoom is a multiplier and does not belong here; a resize is a new plan.
  */
-function replan(fitted: number): void {
+function replan(nextFit: ColumnFit): void {
   if (!virtual) return;
-  const plan = columnPlan(columnPages, fitted);
+  const plan = columnPlan(columnPages, nextFit);
   if (!plan) return;
   virtual.plan = plan;
-  fit = fitted;
+  fit = nextFit;
 }
 
 /**
@@ -519,14 +536,12 @@ export function buildColumn(
   columnUrlOf = urlOf;
   columnUrls.clear();
   virtual = null;
-  fit = 0;
+  fit = measuredFit(0);
   layoutVersion += 1;
 
-  const fitted = fittedWidth(0);
-  const plan = columnPlan(pages, fitted);
+  const plan = columnPlan(pages, fit);
   if (plan && pages.length > COLUMN_WINDOW * 2) {
     virtual = { plan, start: 0, end: 0 };
-    fit = fitted;
     renderWindow(0);
     return;
   }
@@ -727,5 +742,5 @@ export function forgetColumn(): void {
   columnUrlOf = null;
   columnUrls.clear();
   zoom = 1;
-  fit = 0;
+  fit = unmeasuredFit();
 }

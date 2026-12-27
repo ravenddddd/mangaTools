@@ -11,11 +11,14 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { resetClient } from "./fakes/store";
 import { layOut, settle, startReader } from "../support/reader";
+import { fireEvent } from "@testing-library/react";
 import {
   buildColumn,
   COLUMN_GAP,
   columnPageAt,
   columnPageScrollFraction,
+  columnPlan,
+  columnRowWidth,
   columnScrollFraction,
   columnScrolled,
   columnWidth,
@@ -104,6 +107,15 @@ describe("where the column is scrolled", () => {
 });
 
 describe("the column's width", () => {
+  const fit = {
+    width: 800,
+    height: 600,
+    mode: "screen" as const,
+    scaleUp: false,
+  };
+  const small = { id: "small", width: 400, height: 600 };
+  const large = { id: "large", width: 1600, height: 1200 };
+
   it("uses the widest row rather than only the first page", () => {
     const into = document.createElement("div");
     document.body.appendChild(into);
@@ -121,6 +133,65 @@ describe("the column's width", () => {
       forgetColumn();
       into.remove();
     }
+  });
+
+  it("fits by window, width or original size", () => {
+    expect(columnRowWidth(small, fit)).toBe(400);
+    expect(columnRowWidth(large, fit)).toBe(600);
+
+    const scaled = { ...fit, scaleUp: true };
+    expect(columnRowWidth(small, scaled)).toBe(600);
+    expect(columnRowWidth(large, scaled)).toBe(600);
+
+    const width = { ...fit, mode: "width" as const };
+    expect(columnRowWidth(small, width)).toBe(400);
+    expect(columnRowWidth(large, width)).toBe(800);
+    expect(columnRowWidth(small, { ...width, scaleUp: true })).toBe(800);
+    expect(columnRowWidth(large, { ...width, scaleUp: true })).toBe(800);
+
+    const original = { ...fit, mode: "original" as const, scaleUp: true };
+    expect(columnRowWidth(small, original)).toBe(400);
+    expect(columnRowWidth(large, original)).toBe(1600);
+  });
+
+  it("plans heights from each row's fitted width", () => {
+    const plan = columnPlan([small, large], {
+      ...fit,
+      mode: "width",
+      scaleUp: true,
+    });
+    expect(plan?.heights).toStrictEqual([1200, 600]);
+    expect(plan?.offsets).toStrictEqual([0, 1200, 1800]);
+    expect(columnPlan([small], null)).toBeNull();
+  });
+
+  it("refits when the fit mode changes from the options panel", async () => {
+    const world = await startReader({
+      galleryId: "83",
+      ids: IDS,
+      at: 1,
+      mode: "scroll",
+    });
+    await settle();
+    const view = world.container as HTMLElement;
+    layOut(view, { left: 0, top: 0, width: 800, height: 600 });
+    window.dispatchEvent(new Event("resize"));
+    await settle();
+
+    const row = () =>
+      view.querySelector(".manga-reader-scroll-page") as HTMLElement;
+    expect(Number.parseFloat(row().style.width)).toBe(600);
+
+    const select = world.box.lightbox.querySelector(
+      "#manga-reader-fit-mode"
+    ) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: "width" } });
+    await settle();
+    expect(Number.parseFloat(row().style.width)).toBe(800);
+
+    fireEvent.change(select, { target: { value: "original" } });
+    await settle();
+    expect(Number.parseFloat(row().style.width)).toBe(1000);
   });
 });
 

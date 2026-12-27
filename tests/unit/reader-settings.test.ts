@@ -6,6 +6,7 @@
  * the pairing at once, and the pairing rows only appear in double-page mode.
  */
 import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent } from "@testing-library/react";
 import "./fakes/plugin-api";
 import { mutations } from "./fakes/plugin-api";
 import "./fakes/intl";
@@ -216,5 +217,113 @@ describe("the pairing itself", () => {
       present(),
       "scroll mode does not draw the pairing rows"
     ).toStrictEqual([false, false]);
+  });
+
+  it("shows the fit controls in every reading mode", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+    });
+    const ids = ["manga-reader-fit-mode", "manga-reader-scale-up"];
+    const present = () =>
+      ids.map((id) => world.box.lightbox.querySelector("#" + id) !== null);
+
+    expect(present(), "single-page mode draws the fit rows").toStrictEqual([
+      true,
+      true,
+    ]);
+
+    const select = settingControl(
+      world,
+      "manga-reader-fit-mode"
+    ) as HTMLSelectElement;
+    expect(select.value).toBe("screen");
+    expect([...select.options].map((option) => option.text)).toStrictEqual([
+      "Fit to screen",
+      "Fit width",
+      "Original",
+    ]);
+
+    fireEvent.change(select, { target: { value: "original" } });
+    await settle();
+    expect(
+      settingControl(world, "manga-reader-scale-up"),
+      "scale up hides under Original"
+    ).toBeNull();
+    expect(settings.readerSettings.profiles.single.fitMode).toBe("original");
+
+    fireEvent.change(select, { target: { value: "width" } });
+    await settle();
+    clickSetting(world, "manga-reader-scale-up");
+    await settle();
+    expect(settings.readerSettings.profiles.single.fitMode).toBe("width");
+    expect(settings.readerSettings.profiles.single.scaleUp).toBe(true);
+
+    clickSetting(world, "manga-reader-scroll");
+    await settle();
+    expect(present(), "scroll mode draws the fit rows too").toStrictEqual([
+      true,
+      true,
+    ]);
+    expect(
+      (settingControl(world, "manga-reader-fit-mode") as HTMLSelectElement)
+        .value,
+      "each mode keeps its own fit settings"
+    ).toBe("screen");
+    expect(
+      (settingControl(world, "manga-reader-scale-up") as HTMLInputElement)
+        .checked
+    ).toBe(false);
+
+    clickSetting(world, "manga-reader-double-page");
+    await settle();
+    expect(present(), "double pages hide the fit rows").toStrictEqual([
+      false,
+      false,
+    ]);
+  });
+
+  it("applies the fit mode and scale up classes to the screen", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+      profile: { fitMode: "width", scaleUp: true },
+    });
+    const container = world.container as HTMLElement;
+    expect(container.classList.contains("is-fit-width")).toBe(true);
+    expect(container.classList.contains("is-scale-up")).toBe(true);
+    const page = container.querySelector(".manga-reader-page") as HTMLElement;
+    expect(page.style.getPropertyValue("--page-width")).toBe("1000px");
+
+    const select = settingControl(
+      world,
+      "manga-reader-fit-mode"
+    ) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: "original" } });
+    await settle();
+    expect(container.classList.contains("is-fit-width")).toBe(false);
+    expect(container.classList.contains("is-fit-original")).toBe(true);
+    expect(container.classList.contains("is-scale-up")).toBe(false);
+  });
+
+  it("keeps double pages on the screen fit", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "double",
+      profile: { fitMode: "width", scaleUp: true },
+    });
+    const container = world.container as HTMLElement;
+    expect(container.classList.contains("is-fit-width")).toBe(false);
+    expect(container.classList.contains("is-scale-up")).toBe(false);
+    expect(
+      world.box.lightbox.querySelector("#manga-reader-fit-mode"),
+      "double pages have no fit controls"
+    ).toBeNull();
   });
 });

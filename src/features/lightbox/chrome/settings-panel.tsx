@@ -13,10 +13,12 @@ import {
   ANIMATION_MIN_MS,
   ANIMATION_STEP_MS,
   ANIMATIONS,
+  FIT_MODES,
   HEADER_MODES,
   PROGRESS_IDLE_MAX_MS,
   PROGRESS_NEVER,
   readerDuration,
+  readerFit,
   READING_MODES,
   WHEEL_ACTIONS,
   WHEEL_GESTURES,
@@ -142,6 +144,17 @@ const FOOTER_MODE_OPTIONS = [
 const WHEEL_OPTIONS = WHEEL_ACTIONS.map((action) => ({
   value: action,
   textId: WHEEL_WORDS[action],
+}));
+
+const FIT_WORDS = {
+  screen: "mangaTools.reader.options.reading.fit.screen",
+  width: "mangaTools.reader.options.reading.fit.width",
+  original: "mangaTools.reader.options.reading.fit.original",
+} as const;
+
+const FIT_OPTIONS = FIT_MODES.map((value) => ({
+  value,
+  textId: FIT_WORDS[value],
 }));
 
 const IDLE_STEP_MS = 500;
@@ -323,6 +336,7 @@ export function SettingsPanel(props: {
   const handlers = props.handlers;
   const paired = settings.readingMode === "double";
   const screenMode = settings.readingMode !== "scroll";
+  const fit = paired ? null : readerFit(settings);
   const duration = readerDuration(settings);
   const activeAnimation =
     settings.animation && settings.animation !== "none"
@@ -363,6 +377,25 @@ export function SettingsPanel(props: {
               options={DIRECTION_OPTIONS}
               onChange={(direction) => handlers.onSetting({ direction })}
             />
+          ) : null}
+          {fit ? (
+            <>
+              <SelectRow
+                id="manga-reader-fit-mode"
+                textId="mangaTools.reader.options.reading.fit"
+                value={fit.mode}
+                options={FIT_OPTIONS}
+                onChange={(fitMode) => handlers.onSetting({ fitMode })}
+              />
+              {fit.mode !== "original" ? (
+                <SwitchRow
+                  id="manga-reader-scale-up"
+                  textId="mangaTools.reader.options.reading.scaleUp"
+                  checked={Boolean(settings.scaleUp)}
+                  onChange={(scaleUp) => handlers.onSetting({ scaleUp })}
+                />
+              ) : null}
+            </>
           ) : null}
           {paired ? (
             <>

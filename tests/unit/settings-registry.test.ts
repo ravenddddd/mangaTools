@@ -74,6 +74,17 @@ describe("the settings registry", () => {
     expect(defaults.profiles.scroll).not.toHaveProperty("direction");
     expect(defaults.profiles.scroll).not.toHaveProperty("animation");
     expect(defaults.profiles.scroll).not.toHaveProperty("duration");
+    for (const profile of [
+      defaults.profiles.single,
+      defaults.profiles.scroll,
+    ]) {
+      expect(profile).toMatchObject({
+        fitMode: "screen",
+        scaleUp: false,
+      });
+    }
+    expect(defaults.profiles.double).not.toHaveProperty("fitMode");
+    expect(defaults.profiles.double).not.toHaveProperty("scaleUp");
     expect(defaults.profiles.single).toMatchObject({
       duration: { fade: 200, slide: 200, flip: 1000 },
     });

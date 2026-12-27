@@ -34,7 +34,7 @@ import {
   pressEscape,
   sceneGalleryViewer,
 } from "./stash/stash-lightbox";
-import { CLASS_PAGE, CLASS_SCROLL_PAGE } from "./stage";
+import { CLASS_PAGE, CLASS_SCROLL_PAGE, pageSpan } from "./stage";
 import {
   clearProgressDragClick,
   consumeProgressDragClick,
@@ -44,6 +44,7 @@ import { CLASS_TAKEOVER } from "./reader";
 import { askAboutImage, current, step, wanted } from "./reader-gallery";
 import {
   applyView,
+  canPan,
   refitColumn,
   screenNow,
   redrawChrome,
@@ -261,20 +262,8 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
  */
 export function pictureWidth(pages: number): number {
   if (!reader.container || pages <= 0) return 0;
-
-  const boxes = reader.container.querySelectorAll<HTMLElement>(
-    "." + CLASS_PAGE
-  );
-  let left = Number.POSITIVE_INFINITY;
-  let right = 0;
-
-  for (const box of boxes) {
-    if (!box.offsetWidth) return 0;
-    left = Math.min(left, box.offsetLeft);
-    right = Math.max(right, box.offsetLeft + box.offsetWidth);
-  }
-
-  return right > left ? right - left : 0;
+  const span = pageSpan(reader.container);
+  return span.complete ? span.width : 0;
 }
 
 /**
@@ -988,7 +977,7 @@ export function onTouchMove(event: Event): void {
     }
     return;
   }
-  if (!isZoomed(reader.view)) return;
+  if (!canPan()) return;
 
   reader.view = panned(reader.view, dx, dy);
   applyView();
@@ -1079,8 +1068,9 @@ export function onTouchUp(event: Event): void {
 
   if (gesture !== "forward" && gesture !== "back") return;
 
-  // A drag on a zoomed screen or column is a pan, and a pan does not turn pages.
-  if (zoomedNow()) return;
+  // A drag on a zoomed or overflowing screen, or a zoomed column, is a pan, and a
+  // pan does not turn pages.
+  if (canPan()) return;
 
   turnBy(lightbox, turnSign(gesture === "forward"));
 }

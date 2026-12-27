@@ -112,7 +112,28 @@ describe("settings are parsed defensively", () => {
     expect(
       at({ duration: { fade: 500, slide: 500, flip: 500 } }, "scroll").duration
     ).toBeUndefined();
+    expect(at({ fitMode: "width" }, "single").fitMode).toBe("width");
     expect(at({ direction: "ltr" }, "double").direction).toBe("ltr");
+  });
+
+  it("reads the fit mode and scale up for single pages and scroll", () => {
+    for (const mode of ["single", "scroll"] as const) {
+      expect(at({}, mode).fitMode).toBe("screen");
+      expect(at({}, mode).scaleUp).toBe(false);
+      expect(at({ fitMode: "width", scaleUp: true }, mode).fitMode).toBe(
+        "width"
+      );
+      expect(at({ fitMode: "width", scaleUp: true }, mode).scaleUp).toBe(true);
+      expect(at({ fitMode: "sideways" }, mode).fitMode).toBe("screen");
+      expect(at({ scaleUp: "yes" }, mode).scaleUp).toBe(false);
+    }
+    expect(
+      at({ fitMode: "width", scaleUp: true }, "double").fitMode,
+      "double pages ignore the fit fields"
+    ).toBeUndefined();
+    expect(at({ fitMode: "width", scaleUp: true }, "double").scaleUp).toBe(
+      undefined
+    );
   });
 
   it("reads only one of the three modes, and no other value", () => {

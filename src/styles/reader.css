@@ -122,6 +122,70 @@
 }
 
 /*
+ * Scale up to fit on the screen modes: filling the page box lets a smaller image
+ * grow, while contain keeps its aspect ratio and the box stays the fit size.
+ */
+
+.manga-reader-spread.is-scale-up:not(.is-fit-width) .manga-reader-page img {
+  height: 100%;
+  width: 100%;
+}
+
+/*
+ * Fit width: a single page fills the row, a pair shares it evenly. Without Scale up
+ * the page keeps its own pixel width, capped by the slot it is in.
+ */
+
+.manga-reader-spread.is-fit-width .manga-reader-page {
+  flex: 0 1 auto;
+  height: auto;
+  max-width: 100%;
+  width: var(--page-width, auto);
+}
+
+.manga-reader-spread.is-fit-width:not(.is-single) .manga-reader-page {
+  max-width: 50%;
+}
+
+.manga-reader-spread.is-fit-width .manga-reader-page img {
+  height: auto;
+  max-height: none;
+  width: 100%;
+}
+
+.manga-reader-spread.is-fit-width.is-scale-up .manga-reader-page {
+  flex: 1 1 0;
+  max-width: none;
+  width: auto;
+}
+
+.manga-reader-spread.is-fit-width.is-scale-up.is-single.is-side-left
+  .manga-reader-page,
+.manga-reader-spread.is-fit-width.is-scale-up.is-single.is-side-right
+  .manga-reader-page {
+  width: 100%;
+}
+
+/*
+ * Original: each page keeps its reported pixel width, even when wider or taller
+ * than the picture area.
+ */
+
+.manga-reader-spread.is-fit-original .manga-reader-page {
+  flex: 0 0 auto;
+  height: auto;
+  max-width: none;
+  width: var(--page-width, auto);
+}
+
+.manga-reader-spread.is-fit-original .manga-reader-page img {
+  height: auto;
+  max-height: none;
+  max-width: none;
+  width: 100%;
+}
+
+/*
  * The same container the other two modes put a screen in, turned into a scroll box:
  * a row per page, in reading order, the width of the picture area rather than of a
  * screen. `display: flex` is the container's own in every mode — the mode changes
@@ -705,7 +769,7 @@
  * bar is one of the things that wakes it; `pointer-events: none` would leave it
  * unreachable with a hand. Where the bar has its own row between the picture and
  * the footer this costs nothing. In the column it is an overlay: the fitted
- * width leaves it room (see `columnFitted` in scroll.ts), so at the size the
+ * width leaves it room (see `columnRowWidth` in scroll.ts), so at the size the
  * mode opens at it lies over the margin beside the page. Past that fit the pages
  * run under it, and a press there scrubs the book rather than panning the
  * column.

@@ -271,6 +271,41 @@ describe("a drag on a zoomed page", () => {
   });
 });
 
+describe("a drag on an overflowing fit width screen", () => {
+  it("pans the pages and does not turn one", async () => {
+    const world = await startReader({
+      galleryId: "8",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+      profile: { fitMode: "width" },
+    });
+    await settle();
+    const view = world.container as HTMLElement;
+    Object.defineProperties(view, {
+      clientWidth: { configurable: true, value: 900 },
+      clientHeight: { configurable: true, value: 600 },
+    });
+    layOut(view, { left: 0, top: 0, width: 900, height: 600 });
+    const page = view.querySelector(".manga-reader-page") as HTMLElement;
+    Object.defineProperties(page, {
+      offsetWidth: { configurable: true, value: 900 },
+      offsetHeight: { configurable: true, value: 1500 },
+      offsetLeft: { configurable: true, value: 0 },
+      offsetTop: { configurable: true, value: 0 },
+    });
+    const before = drawn();
+
+    view.dispatchEvent(pointer("pointerdown", { id: 1, x: 450, y: 300 }));
+    document.dispatchEvent(pointer("pointermove", { id: 1, x: 450, y: 200 }));
+    document.dispatchEvent(pointer("pointerup", { id: 1, x: 450, y: 200 }));
+    await settle();
+
+    expect(view.style.transform).toContain("translate(0px, -100px)");
+    expect(drawn(), "the drag does not turn the page").toStrictEqual(before);
+  });
+});
+
 describe("screen geometry with a transformed container", () => {
   it("maps a point into the untransformed page space", async () => {
     const world = await startReader({ galleryId: "8", ids: IDS, at: 1 });

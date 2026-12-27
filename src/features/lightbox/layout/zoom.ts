@@ -164,28 +164,32 @@ function clamp(value: number, low: number, high: number): number {
  * Clamps a view's pan so the pages stop once they have just left the picture area.
  *
  * The transform is applied about the container's middle. At zoom `z` the scaled
- * box spans `size * z`, so moving its top edge to the bottom of the box needs
- * `size * (1 + z) / 2` of travel; the same distance the other way moves its bottom
- * edge to the top. One extra pixel keeps subpixel rounding from leaving a sliver
- * visible. A zero-sized box (before layout, or in a DOM test without one) leaves
- * the view alone.
+ * content spans `contentSize * z`; moving its top edge to the bottom of the box needs
+ * `(size + contentSize * z) / 2` of travel, which is `size * (1 + z) / 2` when the
+ * content fills the picture area. One extra pixel keeps subpixel rounding from
+ * leaving a sliver visible. A zero-sized box (before layout, or in a DOM test
+ * without one) leaves the view alone.
  *
  * @param view - The view to bound
  * @param width - Picture area width, in pixels
  * @param height - Picture area height, in pixels
+ * @param contentWidth - Content width before transform, in pixels
+ * @param contentHeight - Content height before transform, in pixels
  * @returns The view with its pan within the picture area
  */
 export function clampPan(
   view: MangaReaderView,
   width: number,
-  height: number
+  height: number,
+  contentWidth = width,
+  contentHeight = height
 ): MangaReaderView {
   if (!(width > 0) || !(height > 0)) return view;
 
-  const maxX = (width * (1 + view.zoom)) / 2 + PAN_SAFETY_PX;
-  const maxY = (height * (1 + view.zoom)) / 2 + PAN_SAFETY_PX;
-  const x = clamp(view.x, -maxX, maxX);
-  const y = clamp(view.y, -maxY, maxY);
+  const boundX = (width + contentWidth * view.zoom) / 2 + PAN_SAFETY_PX;
+  const boundY = (height + contentHeight * view.zoom) / 2 + PAN_SAFETY_PX;
+  const x = clamp(view.x, -boundX, boundX);
+  const y = clamp(view.y, -boundY, boundY);
   if (x === view.x && y === view.y) return view;
   return { zoom: view.zoom, x, y };
 }

@@ -19,6 +19,50 @@ export const CLASS_SCROLL_PAGE = "manga-reader-scroll-page";
 /** A stand-in for the column rows outside the drawn window */
 export const CLASS_SCROLL_PAD = "manga-reader-scroll-pad";
 
+/** The untransformed extent of a screen's page boxes. */
+export interface PageSpan {
+  /** Span width in pixels */
+  width: number;
+  /** Span height in pixels when the vertical axis was measured, otherwise 0 */
+  height: number;
+  /** Whether every page box reported the layout sizes the measurement needed */
+  complete: boolean;
+}
+
+/**
+ * Measures the span of the page boxes in a screen container from layout offsets,
+ * which ignore the container's transform.
+ *
+ * @param container - The screen container holding the page boxes
+ * @param vertical - Whether to measure height as well as width
+ * @returns The measured span and whether every page box was laid out
+ */
+export function pageSpan(container: Element, vertical = false): PageSpan {
+  const pages = container.querySelectorAll<HTMLElement>("." + CLASS_PAGE);
+  let left = Number.POSITIVE_INFINITY;
+  let top = Number.POSITIVE_INFINITY;
+  let right = 0;
+  let bottom = 0;
+  for (const page of pages) {
+    const width = page.offsetWidth;
+    const height = vertical ? page.offsetHeight : 0;
+    if (!width || (vertical && !height)) {
+      return { width: 0, height: 0, complete: false };
+    }
+    left = Math.min(left, page.offsetLeft);
+    right = Math.max(right, page.offsetLeft + width);
+    if (vertical) {
+      top = Math.min(top, page.offsetTop);
+      bottom = Math.max(bottom, page.offsetTop + height);
+    }
+  }
+  return {
+    width: right > left ? right - left : 0,
+    height: vertical && bottom > top ? bottom - top : 0,
+    complete: true,
+  };
+}
+
 /** One page rendered in the screen (single/double) mode. */
 export interface ScreenPage {
   /** URL of the page image. */
@@ -174,11 +218,16 @@ function ScreenPages(props: { pages: ScreenPage[] }) {
     <div className={CLASS_SCREEN}>
       {props.pages.map((page) => {
         const aspectRatio = pageAspectRatio(page.width, page.height);
+        const style: React.CSSProperties & { "--page-width"?: string } = {};
+        if (aspectRatio) style.aspectRatio = aspectRatio;
+        if (page.width && page.width > 0) {
+          style["--page-width"] = page.width + "px";
+        }
         return (
           <div
             key={page.url + ":" + page.alt}
             className={CLASS_PAGE}
-            style={aspectRatio ? { aspectRatio } : undefined}
+            style={Object.keys(style).length > 0 ? style : undefined}
           >
             <PageImage src={page.url} alt={page.alt} />
           </div>
