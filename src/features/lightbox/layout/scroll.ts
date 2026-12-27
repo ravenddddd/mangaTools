@@ -21,7 +21,12 @@
  * @packageDocumentation
  */
 import type { MangaReaderPage } from "./spreads";
-import { CLASS_SCROLL_PAGE, renderStage, type ColumnRow } from "../stage";
+import {
+  CLASS_SCROLL_PAGE,
+  pageAspectRatio,
+  renderStage,
+  type ColumnRow,
+} from "../stage";
 import { settledZoom } from "./zoom";
 
 /**
@@ -410,10 +415,7 @@ function columnRows(
     rows.push({
       index: i,
       url: urlOf(i),
-      aspectRatio:
-        page.width > 0 && page.height > 0
-          ? page.width + " / " + page.height
-          : undefined,
+      aspectRatio: pageAspectRatio(page.width, page.height),
       width,
       maxWidth,
     });

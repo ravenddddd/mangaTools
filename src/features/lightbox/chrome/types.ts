@@ -26,8 +26,26 @@ export interface ChromeHandlers {
   onClose(): void;
 }
 
-/** Everything the header draws from, gathered once per pass */
-export interface ChromeState {
+/** Fields the header needs in both its loading and loaded states. */
+interface ChromeStateCommon {
+  /** The reader settings shown and changed by the header */
+  settings: MangaReaderSettings;
+  /** Current interface locale, so a language change redraws the labels */
+  locale: string;
+  /** Callbacks the header's controls invoke */
+  handlers: ChromeHandlers;
+}
+
+/** The header while the gallery is still being read; only the static controls are known yet. */
+export interface LoadingChromeState extends ChromeStateCommon {
+  /** Marks the loading state; there is no page count or chapter yet. */
+  loading: true;
+}
+
+/** The header with the gallery's pages and chapters in hand. */
+export interface LoadedChromeState extends ChromeStateCommon {
+  /** Marks the loaded state. */
+  loading: false;
   /** Where the page sits in the gallery's pages, and how many there are — both one-based */
   number: number;
   /** How many pages the gallery has, one-based */
@@ -36,12 +54,9 @@ export interface ChromeState {
   chapter: MangaReaderPlacedChapter | null;
   /** Chapters placed in reading order, for the chapter menu */
   placed: MangaReaderPlacedChapter[];
-  /** The reader settings shown and changed by the header */
-  settings: MangaReaderSettings;
   /** Whether the pages are zoomed, which is when there is a zoom to reset */
   zoomed: boolean;
-  /** Current interface locale, so a language change redraws the labels */
-  locale: string;
-  /** Callbacks the header's controls invoke */
-  handlers: ChromeHandlers;
 }
+
+/** Everything the header draws from, gathered once per pass */
+export type ChromeState = LoadingChromeState | LoadedChromeState;

@@ -35,6 +35,7 @@ interface Libraries {
     FormControl?: AnyComponent;
     Form?: { Control?: AnyComponent; Switch?: AnyComponent };
     OverlayTrigger?: AnyComponent;
+    Spinner?: AnyComponent;
     Tooltip?: AnyComponent;
   };
   FontAwesomeSolid?: Record<string, unknown>;
@@ -151,6 +152,19 @@ export function AlertHeading(props: AnyProps): ReactElement | null {
  */
 export function Button(props: AnyProps): ReactElement | null {
   const Component = libraries()?.Bootstrap?.Button;
+  return Component
+    ? React.createElement(Component as never, props as never)
+    : null;
+}
+
+/**
+ * react-bootstrap's `Spinner`, the ring Stash's own LoadingIndicator draws.
+ *
+ * @param props - Props passed to the Spinner component
+ * @returns The rendered Spinner element, or null when unavailable.
+ */
+export function Spinner(props: AnyProps): ReactElement | null {
+  const Component = libraries()?.Bootstrap?.Spinner;
   return Component
     ? React.createElement(Component as never, props as never)
     : null;

@@ -70,6 +70,7 @@
   height: 100%;
   max-width: 50%;
   flex: 0 1 auto;
+  position: relative;
 }
 
 /* A single page takes the middle of the screen on its own */
@@ -176,11 +177,11 @@
  */
 
 .manga-reader-scroll-page {
+  position: relative;
   width: 100%;
   flex-shrink: 0;
   display: flex;
   justify-content: center;
-  background: #000;
 }
 
 /*
@@ -202,6 +203,55 @@
   display: block;
   cursor: pointer;
   -webkit-user-drag: none;
+}
+
+/*
+ * Loading spinners. Each page box carries its own copied Stash LoadingIndicator
+ * while its image arrives, and a data-level one covers the display while a chunk
+ * or first screen is pending. Stash's LoadingIndicator fades in after 200ms, so
+ * cached and fast images never flash one. The image itself stays invisible until
+ * it loads: the reserved box (aspect-ratio on the row or page) keeps the spinner
+ * in place without a layout jump.
+ */
+
+.manga-reader-page img.is-loading,
+.manga-reader-scroll-page img.is-loading {
+  opacity: 0;
+}
+
+.manga-reader-page img.is-failed,
+.manga-reader-scroll-page img.is-failed {
+  visibility: hidden;
+}
+
+.manga-reader-loading,
+.manga-reader-page-spinner,
+.manga-reader-page-error {
+  align-items: center;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+
+/* The overlay centers the whole indicator, so drop Stash's page-top offset. */
+.manga-reader-loading .LoadingIndicator,
+.manga-reader-page-spinner .LoadingIndicator {
+  padding-top: 0;
+}
+
+.manga-reader-page-error {
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.manga-reader-page-error svg {
+  height: 20px;
+  opacity: 0.75;
+  width: 20px;
 }
 
 /*

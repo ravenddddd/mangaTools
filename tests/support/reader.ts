@@ -568,6 +568,19 @@ export function releaseImages(): void {
   for (const resolve of imageState.resolvers.splice(0)) resolve();
 }
 
+/** Holds reader gallery answers until the returned release runs */
+export function holdGallery(): () => void {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  answers.holdReaderGallery = pending;
+  return () => {
+    release();
+    if (answers.holdReaderGallery === pending) answers.holdReaderGallery = null;
+  };
+}
+
 /**
  * A click on a page, where in it the browser would say the pointer landed.
  *

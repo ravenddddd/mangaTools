@@ -14,10 +14,13 @@ import { inFullscreen } from "@/features/lightbox/stash/stash-lightbox";
 import { chapterName, chapterNameIn } from "./chapter-name";
 import { CLASS_CHROME, setChromeMenuOpen } from "./reveal";
 import { SettingsPanel } from "./settings-panel";
-import type { ChromeState } from "./types";
+import type { ChromeState, LoadedChromeState } from "./types";
 
 const MENU_MARGIN = 8;
 const MENU_MIN_HEIGHT = 180;
+
+/** Shared empty list for the loading state, so it allocates nothing per render. */
+const NO_CHAPTERS: LoadedChromeState["placed"] = [];
 
 type Menu = "chapters" | "settings";
 
@@ -49,14 +52,23 @@ function cleanup(): void {
 }
 
 function sameChromeState(a: ChromeState, b: ChromeState): boolean {
+  if (a.loading || b.loading) {
+    return (
+      a.loading === b.loading &&
+      a.settings === b.settings &&
+      a.locale === b.locale &&
+      a.handlers === b.handlers
+    );
+  }
   return (
+    a.settings === b.settings &&
+    a.locale === b.locale &&
+    a.handlers === b.handlers &&
     a.number === b.number &&
     a.total === b.total &&
     a.chapter === b.chapter &&
     a.placed === b.placed &&
-    a.settings === b.settings &&
-    a.zoomed === b.zoomed &&
-    a.locale === b.locale
+    a.zoomed === b.zoomed
   );
 }
 
@@ -92,7 +104,7 @@ export function ensureChrome(
     ".Lightbox-header:not(.manga-reader-chrome)"
   );
   if (stash?.parentNode) stash.parentNode.insertBefore(host, stash);
-  else lightbox.appendChild(host);
+  else lightbox.insertBefore(host, lightbox.firstChild);
 
   active = { lightbox, host, root, state };
   renderActive();
@@ -237,9 +249,12 @@ function Chrome(props: {
     action();
   };
 
-  const resetZoomLabel = state.zoomed
-    ? t("mangaTools.reader.chrome.resetZoom")
-    : "";
+  const loaded = state.loading ? null : state;
+  const placed = loaded ? loaded.placed : NO_CHAPTERS;
+  const chapter = loaded ? loaded.chapter : null;
+  const zoomed = loaded?.zoomed ?? false;
+
+  const resetZoomLabel = zoomed ? t("mangaTools.reader.chrome.resetZoom") : "";
   const fullscreenLabel = document.fullscreenEnabled
     ? t("mangaTools.reader.chrome.toggleFullscreen")
     : "";
@@ -247,7 +262,7 @@ function Chrome(props: {
 
   const rows =
     open === "chapters"
-      ? state.placed.map((chapter, index) => ({
+      ? placed.map((chapter, index) => ({
           chapter,
           name: chapterName(chapter, index),
           range: chapter.at + 1 + "–" + (chapter.to + 1),
@@ -257,7 +272,7 @@ function Chrome(props: {
   return (
     <>
       <div className="Lightbox-header-left-spacer">
-        {state.placed.length > 0 ? (
+        {placed.length > 0 ? (
           <div className="dropdown manga-reader-chapter-menu">
             <button
               type="button"
@@ -285,13 +300,13 @@ function Chrome(props: {
                 </span>
                 <span className="manga-reader-menu-count">
                   {t("mangaTools.chapters.count", {
-                    n: state.placed.length,
+                    n: placed.length,
                   })}
                 </span>
               </div>
               <div className="manga-reader-chapter-list">
                 {rows.map((row) => {
-                  const current = state.chapter?.at === row.chapter.at;
+                  const current = chapter?.at === row.chapter.at;
                   return (
                     <button
                       key={row.chapter.at}
@@ -319,10 +334,10 @@ function Chrome(props: {
 
       <div className="Lightbox-header-indicator">
         <span className="manga-reader-chapter">
-          {chapterNameIn(state.placed, state.chapter)}
+          {chapterNameIn(placed, chapter)}
         </span>
         <b className="manga-reader-counter">
-          {state.number + " / " + state.total}
+          {loaded ? loaded.number + " / " + loaded.total : ""}
         </b>
       </div>
 
@@ -348,7 +363,7 @@ function Chrome(props: {
           </div>
         </div>
 
-        {state.zoomed ? (
+        {zoomed ? (
           <Tip label={resetZoomLabel}>
             <button
               type="button"

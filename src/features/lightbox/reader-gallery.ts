@@ -65,7 +65,13 @@ import type { MangaReaderPage, MangaReaderScreen } from "./layout/spreads";
 import type { GalleryFileScope } from "@/core/gallery-files";
 import { reader } from "./reader-state";
 import { CLASS_ACTIVE, CLASS_TAKEOVER } from "./reader";
-import { closeLightbox, deactivate, sync } from "./reader-render";
+import {
+  applyChromeState,
+  closeLightbox,
+  deactivate,
+  sync,
+} from "./reader-render";
+import { showLoading } from "./loading";
 import { syncLightboxScrollbar } from "./scrollbar-gutter";
 
 const CACHE_LIMIT = 8;
@@ -312,7 +318,10 @@ export function step(silent = false): void {
   // lightbox is known to be one of this gallery's, and the drawing follows when there
   // is something to draw. A lightbox that is empty for the length of a query is an
   // honest one; a flash of pages the reader is not going to be shown is not.
+  const galleryPending =
+    reader.galleryId !== wantedId || !reader.loaded.has(wantedId);
   claim(lightbox);
+  if (galleryPending) applyChromeState(lightbox, null);
 
   // **Nothing is decided while Stash is still fetching.** A lightbox that is loading
   // has no carousel — Stash replaces the display and the header with a spinner — so
@@ -326,7 +335,7 @@ export function step(silent = false): void {
 
   // Read the gallery and hand over its chapters before anything is drawn: the
   // reading mode decides what is shown, not whether the pages are loaded.
-  if (reader.galleryId !== wantedId || !reader.loaded.has(wantedId)) {
+  if (galleryPending) {
     loadGallery(wantedId);
     return;
   }
@@ -351,15 +360,17 @@ export function step(silent = false): void {
  * Takes the lightbox over before there is anything to put in it.
  *
  * The two classes hide Stash's chrome and its carousel — see the stylesheet — and
- * draw nothing of this plugin's. So the lightbox is empty for as long as the gallery
- * takes to answer, and `deactivate` hands it all back if the answer never comes: the
- * worst case is a reader who waits and then has Stash's own lightbox, not one left
- * with no lightbox at all.
+ * the loading spinner covers the display while the gallery or its first chunk is
+ * pending. That spinner is not put over a drawn page again: the page-level spinners
+ * belong to the pages themselves. `deactivate` hands everything back if the answer
+ * never comes: the worst case is a reader who waits and then has Stash's own
+ * lightbox, not one left with no lightbox at all.
  *
  * @param lightbox - The lightbox to claim
  */
 export function claim(lightbox: Element): void {
   lightbox.classList.add(CLASS_ACTIVE, CLASS_TAKEOVER);
+  if (!reader.container) showLoading(lightbox);
 }
 
 /**

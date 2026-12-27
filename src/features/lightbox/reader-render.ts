@@ -7,6 +7,7 @@ import { getLocale } from "@/i18n";
 import { chapterAt } from "@/features/chapters/chapters";
 import { watchChapters } from "@/features/chapters/chapters-write";
 import { ensureChrome, removeChrome } from "./chrome/chrome";
+import type { ChromeHandlers, ChromeState } from "./chrome/types";
 import { chapterNameIn } from "./chrome/chapter-name";
 import { syncFooter } from "./chrome/footer";
 import {
@@ -37,10 +38,12 @@ import {
 import {
   CLASS_PAGE,
   CLASS_SCREEN,
+  decodedImage,
   mountStage,
   renderStage,
   unmountStage,
 } from "./stage";
+import { hideLoading, showLoading } from "./loading";
 import {
   type FlipPages,
   type PageCurlHandle,
@@ -293,6 +296,11 @@ export function sync(lightbox: Element, silent = false): void {
     }
   }
 
+  // The header's static controls can be drawn as soon as the gallery data is in,
+  // even while the current page chunk is still arriving.
+  const settings = readSettings();
+  const chromeModesChanged = applyChromeState(lightbox, gallery, settings);
+
   if (
     !ensurePageLoaded(
       gallery,
@@ -311,6 +319,7 @@ export function sync(lightbox: Element, silent = false): void {
       }
     )
   ) {
+    showLoading(lightbox);
     return;
   }
 
@@ -323,25 +332,12 @@ export function sync(lightbox: Element, silent = false): void {
   const page = reader.place;
   syncFooter(lightbox, page < 0 ? null : imageAt(gallery, page) || null);
 
-  const settings = readSettings();
   const scrolling = settings.readingMode === "scroll";
   const snapshot = captureSync(lightbox, gallery, settings, at);
   if (lastSync && sameSync(snapshot, lastSync)) return;
 
   let record = true;
   try {
-    ensureChrome(lightbox, chromeState(gallery, lightbox));
-    const chromeModesChanged = applyChromeModes(
-      lightbox,
-      settings.headerMode,
-      settings.footerMode
-    );
-    if (chromeModesChanged) {
-      reader.panBox = null;
-      applyView();
-    }
-    lightbox.classList.add(CLASS_TAKEOVER);
-
     // The same position said as a fraction of the book, and the one gesture that
     // crosses it. See progress.tsx. In the third mode the bar is a column too, and it is
     // drawn in the picture area rather than in a row of its own.
@@ -354,6 +350,7 @@ export function sync(lightbox: Element, silent = false): void {
     if (scrolling) {
       syncProgressBar(lightbox, gallery, at, relaid);
       const builtColumn = ensureColumn(lightbox, gallery);
+      hideLoading(lightbox);
       if (chromeModesChanged && !builtColumn) refitColumn(columnZoom());
       return;
     }
@@ -375,6 +372,7 @@ export function sync(lightbox: Element, silent = false): void {
       lightbox.contains(reader.container) &&
       (reader.container.childElementCount || reader.awaiting === at)
     ) {
+      hideLoading(lightbox);
       return;
     }
 
@@ -543,6 +541,90 @@ function syncProgressBar(
 }
 
 /**
+ * Applies the current chrome state and header/footer modes to one lightbox.
+ *
+ * @param lightbox - The lightbox whose chrome is in hand
+ * @param gallery - The gallery being read, or null while it is still loading
+ * @param settings - The reader settings to apply; read live when omitted
+ * @returns Whether the header/footer modes changed page geometry
+ */
+export function applyChromeState(
+  lightbox: Element,
+  gallery: MangaReaderGallery | null = current(),
+  settings: MangaReaderSettings = readSettings()
+): boolean {
+  ensureChrome(lightbox, chromeState(gallery, lightbox));
+  lightbox.classList.add(CLASS_TAKEOVER);
+  if (applyChromeModes(lightbox, settings.headerMode, settings.footerMode)) {
+    reader.panBox = null;
+    applyView();
+    return true;
+  }
+  return false;
+}
+
+/** Handlers already built for a lightbox; they only capture the lightbox itself. */
+const handlersByLightbox = new WeakMap<Element, ChromeHandlers>();
+
+/**
+ * The handlers the header's controls invoke.
+ *
+ * @param lightbox - The lightbox the header belongs to
+ * @returns The callbacks for the header's controls
+ */
+function chromeHandlers(lightbox: Element): ChromeHandlers {
+  const cached = handlersByLightbox.get(lightbox);
+  if (cached) return cached;
+  const handlers: ChromeHandlers = {
+    onResetZoom: () => {
+      // Which of the two zooms is in hand is the mode's business, and the button
+      // does not care: what a reader pressing it means is "back to the size the
+      // pages fit at", in whichever of the two that is.
+      if (readSettings().readingMode === "scroll") {
+        zoomColumnTo(1);
+        return;
+      }
+      reader.view = fitView();
+      applyView();
+      sync(lightbox);
+    },
+    onChapter: (to: number) => {
+      reader.place = to;
+      // A chapter is a page to go to, and in the column that means scrolling to it;
+      // in the screen modes the next pass draws the screen it is in.
+      if (readSettings().readingMode === "scroll") reader.scrollTo = to;
+      step();
+    },
+    onSetting: (next: Partial<MangaReaderSettings>) => {
+      saveReaderSettings(next);
+
+      // Three of these settings are questions about how the pages are laid out —
+      // one page or two, whether the cover stands alone, whether a wide page is a
+      // spread — and every one of them has to re-lay the pages, or the reader
+      // flips one and watches nothing happen until they reopen the lightbox. The
+      // arrival animation is the one that is not: changing it must not re-lay the
+      // pages, which would redraw the screen they are looking at for a setting
+      // that cannot change it.
+      // Nothing is re-laid here: the pass that follows compares what the settings
+      // say against what this gallery was cut by — `pairedWith` — and lays it out
+      // again when they differ. One place that decides a layout rather than two,
+      // which is how the stale cache and the freshly-pushed setting stayed in step.
+      //
+      // The pass runs whatever changed, including a setting that moves no page at
+      // all: a switch carries its own state and would look right either way, but a
+      // pair of buttons does not — the half that was pressed has to *become* the
+      // chosen one, and a mark that only moves on the next pass is a press that
+      // looks like it did nothing.
+      if (current()) sync(lightbox);
+      else applyChromeState(lightbox);
+    },
+    onClose: () => pressEscape(),
+  };
+  handlersByLightbox.set(lightbox, handlers);
+  return handlers;
+}
+
+/**
  * Everything the header draws from, gathered at the moment it is drawn.
  *
  * The chapter the reader is in comes from the chapter's own list of images — an image
@@ -550,69 +632,31 @@ function syncProgressBar(
  * before it. That is the answer Stash's own header could not give, and one of the
  * reasons this one is the plugin's.
  *
- * @param gallery - The gallery being read
+ * @param gallery - The gallery being read, or null while it is still loading
  * @param lightbox - The lightbox root element
  * @returns The inputs for ensureChrome
  */
 export function chromeState(
-  gallery: MangaReaderGallery,
+  gallery: MangaReaderGallery | null,
   lightbox: Element
-): Parameters<typeof ensureChrome>[1] {
+): ChromeState {
+  const common = {
+    settings: readSettings(),
+    locale: getLocale(),
+    handlers: chromeHandlers(lightbox),
+  };
+  if (!gallery) return { ...common, loading: true };
   const place = Math.max(reader.place, 0);
   const pageId = pageAt(gallery, place)?.id || "";
 
   return {
+    ...common,
+    loading: false,
     number: place + 1,
     total: pageTotal(gallery),
     chapter: chapterAt(gallery.chapters, pageId),
     placed: gallery.chapters,
-    settings: readSettings(),
     zoomed: zoomedNow(),
-    locale: getLocale(),
-    handlers: {
-      onResetZoom: () => {
-        // Which of the two zooms is in hand is the mode's business, and the button
-        // does not care: what a reader pressing it means is "back to the size the
-        // pages fit at", in whichever of the two that is.
-        if (readSettings().readingMode === "scroll") {
-          zoomColumnTo(1);
-          return;
-        }
-        reader.view = fitView();
-        applyView();
-        sync(lightbox);
-      },
-      onChapter: (to: number) => {
-        reader.place = to;
-        // A chapter is a page to go to, and in the column that means scrolling to it;
-        // in the screen modes the next pass draws the screen it is in.
-        if (readSettings().readingMode === "scroll") reader.scrollTo = to;
-        step();
-      },
-      onSetting: (next: Partial<MangaReaderSettings>) => {
-        saveReaderSettings(next);
-
-        // Three of these settings are questions about how the pages are laid out —
-        // one page or two, whether the cover stands alone, whether a wide page is a
-        // spread — and every one of them has to re-lay the pages, or the reader
-        // flips one and watches nothing happen until they reopen the lightbox. The
-        // arrival animation is the one that is not: changing it must not re-lay the
-        // pages, which would redraw the screen they are looking at for a setting
-        // that cannot change it.
-        // Nothing is re-laid here: the pass that follows compares what the settings
-        // say against what this gallery was cut by — `pairedWith` — and lays it out
-        // again when they differ. One place that decides a layout rather than two,
-        // which is how the stale cache and the freshly-pushed setting stayed in step.
-        //
-        // The pass runs whatever changed, including a setting that moves no page at
-        // all: a switch carries its own state and would look right either way, but a
-        // pair of buttons does not — the half that was pressed has to *become* the
-        // chosen one, and a mark that only moves on the next pass is a press that
-        // looks like it did nothing.
-        sync(lightbox);
-      },
-      onClose: () => pressEscape(),
-    },
   };
 }
 
@@ -1121,22 +1165,6 @@ export function animateScreen(
   });
 }
 
-/**
- * Resolves when the browser can paint this image without a second jolt.
- *
- * `decode()` rejects for an image that failed, which is a settle too — a screen
- * must never be held back by a page that is not coming. A DOM without `decode` has
- * no loading state to report, so there is nothing to wait for.
- *
- * @param image - The image element to decode
- * @returns A promise that resolves when the image has settled
- */
-export function decodedImage(image: HTMLImageElement): Promise<unknown> {
-  return typeof image.decode === "function"
-    ? image.decode().catch(() => {})
-    : Promise.resolve();
-}
-
 let revealTimer: number | null = null;
 
 function clearRevealTimer(): void {
@@ -1189,6 +1217,8 @@ export function draw(
   const pages = screen.pages.map((page, index) => ({
     url: pageUrl(page),
     alt: String(screen.start + index + 1),
+    width: page.width,
+    height: page.height,
   }));
   const probes = pages.map((page) => {
     const warmed = preloadedImage(page.url);
@@ -1227,6 +1257,7 @@ export function draw(
     reader.container.classList.toggle(CLASS_SINGLE, screen.pages.length === 1);
     applySide(reader.container, current(), at);
     renderStage(reader.container, { kind: "screen", pages });
+    hideLoading(reader.root);
     if (animation) {
       const incoming = reader.container.querySelector(
         "." + CLASS_SCREEN
@@ -1404,6 +1435,7 @@ export function deactivate(): void {
     removeChromeModes(reader.root);
     removeChrome(reader.root);
     removeProgress(reader.root);
+    hideLoading(reader.root);
   }
   const gallery = current();
   const page = gallery ? pageAt(gallery, reader.place) : undefined;

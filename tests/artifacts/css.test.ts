@@ -352,6 +352,10 @@ const READER_RULES: [RegExp, string][] = [
     /\.Lightbox\.manga-reader-takeover:not\(:has\(\.manga-reader-spread\)\)[\s\S]*?\.LoadingIndicator[\s\S]*?visibility:\s*hidden/,
     "native chrome stays hidden until the reader has inserted its container",
   ],
+  [
+    /\.Lightbox\.manga-reader-takeover:not\(:has\(\.manga-reader-spread\)\)\s*>\s*\.LoadingIndicator/,
+    "only Stash's direct-child LoadingIndicator is hidden; the reader's own indicator inside .manga-reader-loading must stay visible",
+  ],
 ];
 
 describe("the managing half's stylesheet", () => {

@@ -3,8 +3,12 @@
  *
  * @packageDocumentation
  */
-// biome-ignore lint/correctness/noUnusedImports: used by the classic JSX transform
 import { React, flushSyncWork, mountRoot, type ReactRoot } from "@/ui/react";
+import { useLocale } from "@/ui/use-locale";
+import { t } from "@/i18n";
+import { Icon, solidGlyph } from "@/native/stash";
+import { LoadingIndicator } from "@/native/components/Shared/LoadingIndicator";
+import { CLASS_PAGE_ERROR, CLASS_PAGE_SPINNER } from "./loading";
 
 /** One screenful's flex layer, which the slide animation moves without moving the input surface */
 export const CLASS_SCREEN = "manga-reader-screen";
@@ -21,6 +25,10 @@ export interface ScreenPage {
   url: string;
   /** Accessible label for the page, its one-based number in the gallery. */
   alt: string;
+  /** The page's width in pixels as Stash reported it, when known. */
+  width?: number;
+  /** The page's height in pixels as Stash reported it, when known. */
+  height?: number;
 }
 
 /** One page row rendered in continuous scroll mode. */
@@ -39,7 +47,7 @@ export interface ColumnRow {
 
 /** Stage view for the single and double page modes. */
 export interface ScreenStage {
-  /** Discriminator for a screen view. */
+  /** Discriminator for this screen view. */
   kind: "screen";
   /** The pages drawn on the screen, in reading order. */
   pages: ScreenPage[];
@@ -47,7 +55,7 @@ export interface ScreenStage {
 
 /** Stage view for continuous scroll mode. */
 export interface ColumnStage {
-  /** Discriminator for a column view. */
+  /** Discriminator for this column view. */
   kind: "column";
   /** The page rows drawn inside the column window. */
   rows: ColumnRow[];
@@ -63,26 +71,119 @@ export interface ColumnStage {
 /** Any stage view rendered inside the spread container. */
 export type StageView = ScreenStage | ColumnStage;
 
+/**
+ * The CSS aspect ratio for page dimensions Stash reported.
+ *
+ * @param width - The page's width in pixels, when known
+ * @param height - The page's height in pixels, when known
+ * @returns The `aspect-ratio` value, or undefined when either is unknown
+ */
+export function pageAspectRatio(
+  width?: number,
+  height?: number
+): string | undefined {
+  if (!width || !height || width <= 0 || height <= 0) return undefined;
+  return width + " / " + height;
+}
+
+/**
+ * Resolves when the browser can paint this image without a second jolt.
+ *
+ * `decode()` rejects for an image that failed, which is a settle too — a screen
+ * must never be held back by a page that is not coming. A DOM without `decode` has
+ * no loading state to report, so there is nothing to wait for.
+ *
+ * @param image - The image element to decode
+ * @returns A promise that resolves when the image has settled
+ */
+export function decodedImage(image: HTMLImageElement): Promise<unknown> {
+  return typeof image.decode === "function"
+    ? image.decode().catch(() => {})
+    : Promise.resolve();
+}
+
+/** Runs `ready` once the image has finished decoding, so its first paint does
+ *  not freeze the spinner that is still on screen. */
+function whenDecoded(image: HTMLImageElement | null, ready: () => void): void {
+  if (image) void decodedImage(image).then(ready);
+  else ready();
+}
+
+type ImageStatus = "loading" | "loaded" | "failed";
+
 function PageImage(props: { src: string; alt: string; lazy?: boolean }) {
+  useLocale();
+  const [settled, setSettled] = React.useState<{
+    src: string;
+    status: "loaded" | "failed";
+  } | null>(null);
+  const image = React.useRef<HTMLImageElement | null>(null);
+
+  React.useEffect(() => {
+    const element = image.current;
+    if (element?.complete && element.naturalWidth > 0) {
+      whenDecoded(element, () =>
+        setSettled({ src: props.src, status: "loaded" })
+      );
+    }
+  }, [props.src]);
+
+  const status: ImageStatus =
+    settled?.src === props.src ? settled.status : "loading";
+  const imageClass =
+    status === "loading"
+      ? "is-loading"
+      : status === "failed"
+        ? "is-failed"
+        : undefined;
+
   return (
-    <img
-      src={props.src}
-      alt={props.alt}
-      decoding="async"
-      loading={props.lazy ? "lazy" : undefined}
-      draggable={false}
-    />
+    <>
+      <img
+        ref={image}
+        src={props.src}
+        alt={props.alt}
+        decoding="async"
+        loading={props.lazy ? "lazy" : undefined}
+        draggable={false}
+        className={imageClass}
+        onLoad={() =>
+          whenDecoded(image.current, () =>
+            setSettled({ src: props.src, status: "loaded" })
+          )
+        }
+        onError={() => setSettled({ src: props.src, status: "failed" })}
+      />
+      {status === "loading" ? (
+        <span className={CLASS_PAGE_SPINNER}>
+          <LoadingIndicator message="" />
+        </span>
+      ) : null}
+      {status === "failed" ? (
+        <span className={CLASS_PAGE_ERROR}>
+          <Icon icon={solidGlyph("faWarning")} />
+          <span>{t("mangaTools.reader.imageFailed")}</span>
+        </span>
+      ) : null}
+    </>
   );
 }
 
 function ScreenPages(props: { pages: ScreenPage[] }) {
   return (
     <div className={CLASS_SCREEN}>
-      {props.pages.map((page) => (
-        <div key={page.url + ":" + page.alt} className={CLASS_PAGE}>
-          <PageImage src={page.url} alt={page.alt} />
-        </div>
-      ))}
+      {props.pages.map((page) => {
+        const aspectRatio = pageAspectRatio(page.width, page.height);
+        return (
+          <div
+            key={page.url + ":" + page.alt}
+            className={CLASS_PAGE}
+            style={aspectRatio ? { aspectRatio } : undefined}
+          >
+            <PageImage src={page.url} alt={page.alt} />
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -69,6 +69,7 @@
   "mangaTools.reader.chrome.resetZoom": "Reset zoom",
   "mangaTools.reader.chrome.toggleFullscreen": "Toggle Fullscreen",
   "mangaTools.reader.footer.noFileName": "No File Name",
+  "mangaTools.reader.imageFailed": "Image failed to load",
   // The reader's options panel, grouped by its reading, animation, progress
   // and wheel sections.
   "mangaTools.reader.options": "Reading options",

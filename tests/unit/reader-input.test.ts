@@ -14,13 +14,13 @@ import { resetClient } from "./fakes/store";
 import {
   dispatchKey,
   drawn,
+  holdGallery,
   press,
   settle,
   startReader,
   turn,
 } from "../support/reader";
 import { deactivate } from "../../src/features/lightbox/reader-render";
-import { answers } from "./fakes/plugin-api";
 
 const IDS = ["401", "402", "403", "404", "405"];
 
@@ -116,10 +116,7 @@ describe("the arrows", () => {
   });
 
   it("stay owned while the gallery pages are still loading", async () => {
-    let release!: () => void;
-    answers.holdReaderGallery = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const release = holdGallery();
     try {
       const world = await startReader({
         galleryId: "49",
@@ -144,7 +141,6 @@ describe("the arrows", () => {
       expect(shortcut.cancelBubble).toBe(true);
     } finally {
       release();
-      answers.holdReaderGallery = null;
       await settle(30);
     }
   });

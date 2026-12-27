@@ -7,13 +7,21 @@ import "./fakes/plugin-api";
 import "./fakes/intl";
 import { answers, queries } from "./fakes/plugin-api";
 import { resetClient } from "./fakes/store";
-import { drawn, layOut, press, settle, startReader } from "../support/reader";
+import {
+  drawn,
+  holdGallery,
+  layOut,
+  press,
+  settle,
+  startReader,
+} from "../support/reader";
 import { filterModel } from "../support/filter-model";
 import { settings } from "../../src/core/settings";
 import {
   columnZoom,
   setColumnZoom,
 } from "../../src/features/lightbox/layout/scroll";
+import { CLASS_LOADING } from "../../src/features/lightbox/loading";
 
 const pageQueries = () =>
   queries.filter((query) => query.text.includes("MangaReaderGalleryPage"));
@@ -147,6 +155,41 @@ describe("standalone image lightboxes", () => {
     );
   });
 
+  it("covers the column with a data-level spinner while a chunk is pending", async () => {
+    settings.readerTakeover = "everything";
+    const release = holdGallery();
+    const world = await startReader({
+      ...standaloneOptions(1, 2, 4),
+      mode: "scroll",
+    });
+    await settle();
+    expect(document.querySelectorAll(".manga-reader-scroll-page").length).toBe(
+      2
+    );
+
+    press("ArrowRight");
+    await settle(100);
+    expect(pageQueries().length, "the next chunk prefetches").toBe(1);
+    expect(world.box.lightbox.querySelector("." + CLASS_LOADING)).toBeNull();
+
+    press("ArrowRight");
+    await settle(60);
+    expect(
+      world.box.lightbox.querySelector("." + CLASS_LOADING),
+      "a data-level spinner covers the old column"
+    ).not.toBeNull();
+    expect(document.querySelectorAll(".manga-reader-scroll-page").length).toBe(
+      2
+    );
+
+    release();
+    await settle(150);
+    expect(world.box.lightbox.querySelector("." + CLASS_LOADING)).toBeNull();
+    expect(document.querySelectorAll(".manga-reader-scroll-page").length).toBe(
+      4
+    );
+  });
+
   it("defers a far progress-bar drag in scroll mode to one chunk fetch", async () => {
     settings.readerTakeover = "everything";
     const world = await startReader({
@@ -195,10 +238,7 @@ describe("standalone image lightboxes", () => {
 
   it("holds the handle on a single-page target while its chunk loads", async () => {
     settings.readerTakeover = "everything";
-    let release = () => {};
-    answers.holdReaderGallery = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const release = holdGallery();
     const world = await startReader(standaloneOptions(1, 2, 200));
     await settle();
 
@@ -245,10 +285,7 @@ describe("standalone image lightboxes", () => {
 
   it("returns to a loaded page while a far chunk is still loading", async () => {
     settings.readerTakeover = "everything";
-    let release = () => {};
-    answers.holdReaderGallery = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const release = holdGallery();
     const world = await startReader(standaloneOptions(1, 2, 200));
     await settle();
 

@@ -23,6 +23,7 @@
   "native.errors.header": "native.errors.header",
   "native.false": "native.false",
   "native.image_index": "native.image_index",
+  "native.loading.generic": "native.loading.generic",
   "native.name": "native.name",
   "native.settings": "native.settings",
   "native.title": "native.title",

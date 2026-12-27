@@ -299,13 +299,18 @@ body.manga-reader-scrollbar {
  * yet, hide Stash's loading indicator, native displays and footer. The lightbox
  * itself keeps its dark backdrop, so opening from a card preview never paints a
  * frame of Stash's own lightbox before the reader takes its place.
+ *
+ * Stash's busy indicator is a direct child of `.Lightbox`. The reader's copied
+ * LoadingIndicator sits inside its own `.manga-reader-loading` overlay and must
+ * stay visible through that wait.
  */
 
 .Lightbox.manga-reader-takeover:not(:has(.manga-reader-spread))
-:is(
-  .LoadingIndicator,
-  .Lightbox-display > :not(.manga-reader-spread),
-  .Lightbox-footer
-) {
+> .LoadingIndicator,
+.Lightbox.manga-reader-takeover:not(:has(.manga-reader-spread))
+  :is(
+    .Lightbox-display > :not(.manga-reader-spread):not(.manga-reader-loading),
+    .Lightbox-footer
+  ) {
   visibility: hidden;
 }

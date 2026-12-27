@@ -1503,5 +1503,7 @@ export async function fetchFilteredGalleryPaged(
  * @returns True while the lightbox is showing its loading spinner
  */
 export function lightboxIsLoading(lightbox: Element): boolean {
-  return lightbox.querySelector("." + CLASS_LOADING) !== null;
+  // Stash's busy spinner is a direct child of the lightbox; the reader's copied
+  // LoadingIndicators sit deeper in its own overlay and page boxes.
+  return lightbox.querySelector(":scope > ." + CLASS_LOADING) !== null;
 }

@@ -68,6 +68,7 @@
   "mangaTools.reader.chrome.resetZoom": "重設縮放",
   "mangaTools.reader.chrome.toggleFullscreen": "切換全螢幕",
   "mangaTools.reader.footer.noFileName": "無檔案名稱",
+  "mangaTools.reader.imageFailed": "圖片載入失敗",
   // The reader's options panel, grouped by its reading, animation, progress
   // and wheel sections.
   "mangaTools.reader.options": "閱讀選項",

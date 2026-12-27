@@ -20,6 +20,7 @@
   "native.errors.header": "Error",
   "native.false": "False",
   "native.image_index": "Image #",
+  "native.loading.generic": "Loading…",
   "native.name": "Name",
   "native.settings": "Settings",
   "native.title": "Title",
