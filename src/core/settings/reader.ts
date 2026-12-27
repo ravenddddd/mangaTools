@@ -273,6 +273,12 @@ export interface MangaReaderProfile {
   autoPlayIntervalMs?: number;
   /** Speed of automatic scrolling, in pixels per second; scroll mode only */
   autoScrollSpeed?: number;
+  /**
+   * Whether manual interactions with the pages pause auto-play. When off, the
+   * screen modes keep playing and reset the countdown on a manual turn, while the
+   * column yields during manual scrolling and resumes once the input stops.
+   */
+  pauseOnInteraction: boolean;
   /** Whether the first page is given a screen of its own; double pages only. */
   coverAlone?: boolean;
   /** Whether a page wider than it is tall is taken for a spread; double pages only. */
@@ -546,6 +552,7 @@ function readProfile(
       ? at.footerMode
       : fallback.footerMode,
     showArrows: flag("showArrows"),
+    pauseOnInteraction: flag("pauseOnInteraction"),
     wheel: wheel(),
   };
 

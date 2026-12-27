@@ -306,6 +306,17 @@ describe("the pairing itself", () => {
       12000
     );
 
+    const pause = settingControl(
+      world,
+      "manga-reader-pause-on-interaction"
+    ) as HTMLInputElement;
+    expect(pause.checked).toBe(true);
+    clickSetting(world, "manga-reader-pause-on-interaction");
+    await settle();
+    expect(settings.readerSettings.profiles.single.pauseOnInteraction).toBe(
+      false
+    );
+
     clickSetting(world, "manga-reader-scroll");
     await settle();
     const speed = settingControl(
@@ -315,6 +326,15 @@ describe("the pairing itself", () => {
     expect(speed).not.toBeNull();
     expect(speed.value).toBe("60");
     expect(settingControl(world, "manga-reader-autoplay-interval")).toBeNull();
+    expect(
+      (
+        settingControl(
+          world,
+          "manga-reader-pause-on-interaction"
+        ) as HTMLInputElement
+      ).checked,
+      "each mode keeps its own pause switch"
+    ).toBe(true);
 
     fireEvent.change(speed, { target: { value: "120" } });
     await settle();

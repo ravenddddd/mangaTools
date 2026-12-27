@@ -83,6 +83,7 @@
   "mangaTools.reader.options.animation.slide": "滑動",
   "mangaTools.reader.options.autoplay": "自動播放",
   "mangaTools.reader.options.autoplay.interval": "翻頁間隔",
+  "mangaTools.reader.options.autoplay.pauseOnInteraction": "手動操作時暫停自動播放",
   "mangaTools.reader.options.autoplay.pxPerSecond": "{n} 像素/秒",
   "mangaTools.reader.options.autoplay.speed": "捲動速度",
   "mangaTools.reader.options.chrome.always": "不隱藏",

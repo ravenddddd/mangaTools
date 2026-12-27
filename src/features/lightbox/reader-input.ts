@@ -54,10 +54,10 @@ import {
 } from "./reader-render";
 import { reader } from "./reader-state";
 import {
-  stopAutoPlay,
   holdAutoPlay,
   pauseAutoPlay,
   autoPlayTurnBlocked,
+  noteManualInteraction,
 } from "./autoplay";
 import { loadChunk, pageTotal } from "./paged";
 import { keysBelongTo } from "@/ui/keyboard";
@@ -191,11 +191,17 @@ export function onKeyDown(event: KeyboardEvent): void {
  *
  * @param lightbox - The lightbox root element to sync
  * @param direction - 1 to turn forward, -1 to turn back
+ * @param automatic - Whether auto-play started the turn rather than the reader
  * @returns Whether the reader moved
  */
-export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
+export function turnBy(
+  lightbox: Element,
+  direction: 1 | -1,
+  automatic = false
+): boolean {
   const gallery = current();
   if (!gallery) return false;
+  if (!automatic) noteManualInteraction();
 
   // One page in the column, rather than a screenful: a screenful is however much
   // fits, which is a measurement and a different answer on every window — and a page
@@ -211,7 +217,6 @@ export function turnBy(lightbox: Element, direction: 1 | -1): boolean {
 
     reader.place = next;
     reader.scrollTo = next;
-    stopAutoPlay();
     sync(lightbox);
     return true;
   }
@@ -306,10 +311,8 @@ export function seekTo(lightbox: Element, at: number): void {
   // The column goes where the seek asked: it is the only mode where the place and
   // what is on screen are two different things, so it is the only one that has to be
   // told. Idempotent, so a seek that changes nothing scrolls nowhere.
-  if (readSettings().readingMode === "scroll") {
-    reader.scrollTo = reader.place;
-    stopAutoPlay();
-  }
+  if (readSettings().readingMode === "scroll") reader.scrollTo = reader.place;
+  noteManualInteraction();
 
   sync(lightbox);
 }
@@ -598,14 +601,14 @@ export function onSpreadWheel(event: Event): void {
   // zoom and shift its horizontal scroll, so scroll the column here instead.
   if (effect === "scroll") {
     if (gesture === "plain") {
-      pauseAutoPlay();
+      noteManualInteraction();
       return;
     }
     wheel.preventDefault();
     const delta = wheelDelta(wheel);
     if (delta !== 0) {
       reader.container.scrollTop = (reader.container.scrollTop || 0) + delta;
-      pauseAutoPlay();
+      noteManualInteraction();
     }
     return;
   }
@@ -617,6 +620,7 @@ export function onSpreadWheel(event: Event): void {
   if (effect === "none") return;
   const delta = wheelDelta(wheel);
   if (delta === 0) return;
+  noteManualInteraction();
 
   if (effect === "zoom" && scrolling) {
     // Not the machinery the other two modes use, and it cannot be. There the zoom is a
@@ -711,6 +715,7 @@ export function onSpreadPress(event: Event): void {
     reader.held = false;
     return;
   }
+  noteManualInteraction();
 
   // In the column the press begins a *scroll* the reader makes with the pointer,
   // which is what a drag on a column of pages means: the same movement the wheel
@@ -752,7 +757,7 @@ export function onSpreadMove(event: Event): void {
   // — and this is why it needs no guard against the wheel. Both of them move the same
   // scroll position, so neither can be surprised by the other.
   if (reader.dragFrom) {
-    pauseAutoPlay();
+    noteManualInteraction();
     const drag = event as MouseEvent;
     reader.container.scrollLeft =
       reader.dragFrom.left - (drag.clientX - reader.dragFrom.x);
@@ -925,7 +930,7 @@ export function onTouchDown(event: Event): void {
   clearProgressDragClick();
   if (!wanted() || !reader.root || !reader.container) return;
   if (!onPictureArea(event)) return;
-  if (readSettings().readingMode === "scroll") pauseAutoPlay();
+  noteManualInteraction();
 
   reader.touches.set(down.pointerId, {
     x: down.clientX,
@@ -980,6 +985,7 @@ export function onTouchMove(event: Event): void {
     x: move.clientX,
     y: move.clientY,
   });
+  noteManualInteraction();
 
   // A pinch is read from the two fingers that are down, whatever the first one did.
   if (reader.pinch && reader.touches.size >= 2) {

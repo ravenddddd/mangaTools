@@ -84,6 +84,7 @@
   "mangaTools.reader.options.animation.slide": "Slide",
   "mangaTools.reader.options.autoplay": "Auto-play",
   "mangaTools.reader.options.autoplay.interval": "Page interval",
+  "mangaTools.reader.options.autoplay.pauseOnInteraction": "Pause on manual actions",
   "mangaTools.reader.options.autoplay.pxPerSecond": "{n} px/s",
   "mangaTools.reader.options.autoplay.speed": "Scroll speed",
   "mangaTools.reader.options.chrome.always": "Always visible",

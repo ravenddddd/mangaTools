@@ -502,6 +502,14 @@ export function SettingsPanel(props: {
               }
             />
           )}
+          <SwitchRow
+            id="manga-reader-pause-on-interaction"
+            textId="mangaTools.reader.options.autoplay.pauseOnInteraction"
+            checked={settings.pauseOnInteraction}
+            onChange={(pauseOnInteraction) =>
+              handlers.onSetting({ pauseOnInteraction })
+            }
+          />
         </div>
 
         <hr className="manga-reader-divider" />

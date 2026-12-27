@@ -114,13 +114,72 @@ describe("auto-play in the screen modes", () => {
     }
   });
 
-  it("resets the countdown on a manual turn", async () => {
+  it("pauses on a manual turn by default", async () => {
+    const world = await startReader({
+      galleryId: "58",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+      profile: { autoPlayIntervalMs: 1000, animation: "none" },
+    });
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      playButton(world).click();
+      await vi.advanceTimersByTimeAsync(600);
+
+      turn(world.box);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(drawn()).toStrictEqual(["/image/502/image"]);
+      expect(isAutoPlaying()).toBe(false);
+      expect(playButton(world).getAttribute("aria-label")).toBe(
+        "Start auto-play"
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("pauses on a manual zoom by default", async () => {
+    const world = await startReader({
+      galleryId: "59",
+      ids: IDS,
+      at: 1,
+      mode: "single",
+      profile: { autoPlayIntervalMs: 1000, animation: "none" },
+    });
+    const view = world.container as HTMLElement;
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      playButton(world).click();
+      await vi.advanceTimersByTimeAsync(0);
+      view.dispatchEvent(
+        new WheelEvent("wheel", {
+          deltaY: -120,
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      expect(isAutoPlaying()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("resets the countdown on a manual turn when pause is off", async () => {
     const world = await startReader({
       galleryId: "51",
       ids: IDS,
       at: 1,
       mode: "single",
-      profile: { autoPlayIntervalMs: 1000, animation: "none" },
+      profile: {
+        autoPlayIntervalMs: 1000,
+        animation: "none",
+        pauseOnInteraction: false,
+      },
     });
 
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -305,13 +364,20 @@ describe("auto-play in scroll mode", () => {
       });
     const cancel = vi
       .spyOn(window, "cancelAnimationFrame")
-      .mockImplementation(() => undefined);
+      .mockImplementation(() => {
+        callback = null;
+      });
     return {
       run: (now: number) => callback?.(now),
       hasFrame: () => callback !== null,
       restore: () => {
         raf.mockRestore();
         cancel.mockRestore();
+        // Flush an observer pass the test's DOM changes scheduled on the mock,
+        // so the next test's reader is not stuck waiting for it.
+        const pending = callback;
+        callback = null;
+        pending?.(16);
       },
     };
   };
@@ -422,6 +488,46 @@ describe("auto-play in scroll mode", () => {
       await Promise.resolve();
       expect(isAutoPlaying()).toBe(false);
     } finally {
+      frames.restore();
+    }
+  });
+
+  it("yields to manual scrolling briefly when pause is off", async () => {
+    const { world, container } = await scrollWorld({
+      autoScrollSpeed: 120,
+      pauseOnInteraction: false,
+    });
+    const frames = stubFrames();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      playButton(world).click();
+      await vi.advanceTimersByTimeAsync(0);
+      frames.run(1000);
+      frames.run(1100);
+      expect(container.scrollTop).toBe(12);
+
+      container.dispatchEvent(
+        new WheelEvent("wheel", {
+          deltaY: 120,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      expect(isAutoPlaying(), "manual scrolling does not stop playback").toBe(
+        true
+      );
+      expect(
+        frames.hasFrame(),
+        "the loop yields while the reader scrolls"
+      ).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(299);
+      expect(frames.hasFrame()).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(frames.hasFrame(), "and resumes after the idle window").toBe(true);
+    } finally {
+      vi.useRealTimers();
       frames.restore();
     }
   });

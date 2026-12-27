@@ -54,7 +54,7 @@ import {
   autoPlaySettingsChanged,
   holdAutoPlay,
   isAutoPlaying,
-  pauseAutoPlay,
+  noteManualInteraction,
   stopAutoPlay,
   toggleAutoPlay,
 } from "./autoplay";
@@ -466,7 +466,7 @@ function columnPageFraction(page: number): number {
 }
 
 function scrollColumnFraction(fraction: number): number {
-  pauseAutoPlay();
+  noteManualInteraction();
   const gallery = current();
   if (gallery && isWindowed(gallery)) {
     const max = Math.max(pageTotal(gallery) - 1, 0);
@@ -625,6 +625,7 @@ function chromeHandlers(lightbox: Element): ChromeHandlers {
   if (cached) return cached;
   const handlers: ChromeHandlers = {
     onResetZoom: () => {
+      noteManualInteraction();
       // Which of the two zooms is in hand is the mode's business, and the button
       // does not care: what a reader pressing it means is "back to the size the
       // pages fit at", in whichever of the two that is.
@@ -641,10 +642,8 @@ function chromeHandlers(lightbox: Element): ChromeHandlers {
       reader.place = to;
       // A chapter is a page to go to, and in the column that means scrolling to it;
       // in the screen modes the next pass draws the screen it is in.
-      if (readSettings().readingMode === "scroll") {
-        reader.scrollTo = to;
-        stopAutoPlay();
-      }
+      if (readSettings().readingMode === "scroll") reader.scrollTo = to;
+      noteManualInteraction();
       step();
     },
     onSetting: (next: Partial<MangaReaderSettings>) => {

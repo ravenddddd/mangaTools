@@ -93,6 +93,7 @@ describe("the settings registry", () => {
     expect(defaults.profiles.scroll.autoScrollSpeed).toBe(60);
     for (const profile of Object.values(defaults.profiles)) {
       expect(profile.showArrows).toBe(true);
+      expect(profile.pauseOnInteraction).toBe(true);
     }
     expect(defaults.profiles.single).toMatchObject({
       duration: { fade: 200, slide: 200, flip: 1000 },

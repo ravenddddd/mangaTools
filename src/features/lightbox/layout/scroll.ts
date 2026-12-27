@@ -698,7 +698,8 @@ export function setColumnOffset(into: HTMLElement, offset: number): void {
 /** Removes the sub-pixel offset from the column layer. */
 export function clearColumnOffset(): void {
   offsetTransform = "";
-  if (columnLayer) columnLayer.style.transform = "";
+  if (!columnLayer || columnLayer.style.transform === "") return;
+  columnLayer.style.transform = "";
 }
 
 /**

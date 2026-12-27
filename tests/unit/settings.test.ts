@@ -182,6 +182,18 @@ describe("settings are parsed defensively", () => {
     expect(at({ showArrows: "no" }, "double").showArrows).toBe(true);
   });
 
+  it("reads the pause-on-interaction switch for every mode", () => {
+    for (const mode of MODES) {
+      expect(at({}, mode).pauseOnInteraction).toBe(true);
+      expect(at({ pauseOnInteraction: false }, mode).pauseOnInteraction).toBe(
+        false
+      );
+      expect(at({ pauseOnInteraction: "no" }, mode).pauseOnInteraction).toBe(
+        true
+      );
+    }
+  });
+
   it("reads the auto-play interval and scroll speed for their own modes", () => {
     for (const mode of ["single", "double"] as const) {
       expect(at({}, mode).autoPlayIntervalMs).toBe(5000);

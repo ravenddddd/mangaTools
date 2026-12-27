@@ -11,8 +11,8 @@
  * turn is scheduled when the newly drawn screen is on show and its arrival animation
  * has finished (see autoPlayScreenReady, called from draw), so a page whose images
  * are still arriving or whose turn animation is still running is not skipped over.
- * Manual turns go through the same draw and reset the countdown, as Stash's slideshow
- * resets its timer on a manual turn.
+ * With pause on interaction off, manual turns go through the same draw and reset the
+ * countdown, as Stash's slideshow resets its timer on a manual turn.
  *
  * **The column is scrolled a frame at a time.** requestAnimationFrame advances the
  * position by the configured pixels per second, and the reader's normal scroll
@@ -20,9 +20,13 @@
  * whole pixels, so the fractional remainder of each step is carried by a transform
  * on the column's rows layer: slow speeds scroll smoothly instead of jumping a
  * pixel at a time, and one composited layer moves instead of repainting every row.
- * Any manual scrolling pauses playback instead of fighting the frame loop. A
- * windowed image list is not at the end of the book just because the loaded window
+ * A windowed image list is not at the end of the book just because the loaded window
  * ends: the loop waits for the next chunk rather than stopping there.
+ *
+ * **Manual interaction is the reader's choice.** By default any manual action on the
+ * pages pauses playback. With that setting off, the screen modes keep playing, and
+ * the column yields while the reader scrolls and resumes once the input goes idle so
+ * the two never fight over the scroll position.
  *
  * @packageDocumentation
  */
@@ -47,12 +51,15 @@ import { reader } from "./reader-state";
 const MAX_FRAME_MS = 100;
 /** How often a windowed list held at its loaded bottom asks for the next chunk, in milliseconds. */
 const CHUNK_RETRY_MS = 1000;
+/** How long the column yields before resuming after manual scrolling, in milliseconds. */
+const SCROLL_YIELD_MS = 300;
 /** Fallback frame delay where requestAnimationFrame is unavailable, in milliseconds. */
 const FALLBACK_FRAME_MS = 16;
 
 let playing = false;
 let turnTimer: number | null = null;
 let scrollFrame: number | null = null;
+let scrollResumeTimer: number | null = null;
 let lastFrameAt: number | null = null;
 let scrollPosition: number | null = null;
 let lastChunkRequestAt = 0;
@@ -106,6 +113,8 @@ function cancelScrollFrame(): void {
   scrollFrame = null;
   lastFrameAt = null;
   scrollPosition = null;
+  if (scrollResumeTimer !== null) window.clearTimeout(scrollResumeTimer);
+  scrollResumeTimer = null;
   clearColumnOffset();
 }
 
@@ -132,7 +141,7 @@ function turnPage(): void {
     return;
   }
   if (reader.place < 0 || !screenSettled()) return;
-  turnBy(lightbox, 1);
+  turnBy(lightbox, 1, true);
 }
 
 /** Asks for the windowed list's next chunk when the column is held at its loaded bottom */
@@ -264,6 +273,34 @@ export function toggleAutoPlay(): void {
   if (playing) stopAutoPlay();
   else startAutoPlay();
   redrawChrome();
+}
+
+function yieldScrollPlayback(): void {
+  if (scrollFrame !== null) {
+    cancelScrollFrame();
+  } else if (scrollResumeTimer !== null) {
+    window.clearTimeout(scrollResumeTimer);
+  } else {
+    clearColumnOffset();
+  }
+  scrollResumeTimer = window.setTimeout(() => {
+    scrollResumeTimer = null;
+    startScroll();
+  }, SCROLL_YIELD_MS);
+}
+
+/**
+ * A manual interaction with the pages. Pauses playback when the setting asks for it;
+ * otherwise the column yields briefly so the reader's scrolling wins, then resumes.
+ */
+export function noteManualInteraction(): void {
+  if (!playing) return;
+  const settings = readSettings();
+  if (settings.pauseOnInteraction) {
+    pauseAutoPlay();
+    return;
+  }
+  if (settings.readingMode === "scroll") yieldScrollPlayback();
 }
 
 /**

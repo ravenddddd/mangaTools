@@ -70,7 +70,8 @@
             "showArrows": true,
             "headerMode": "always",
             "footerMode": "always",
-            "wheel": { "plain": "turn", "shift": "scroll", "ctrl": "zoom" }
+            "wheel": { "plain": "turn", "shift": "scroll", "ctrl": "zoom" },
+            "pauseOnInteraction": true
           },
           "double": {
             "direction": "ltr",
@@ -85,7 +86,8 @@
             "showArrows": true,
             "headerMode": "always",
             "footerMode": "always",
-            "wheel": { "plain": "turn", "shift": "scroll", "ctrl": "zoom" }
+            "wheel": { "plain": "turn", "shift": "scroll", "ctrl": "zoom" },
+            "pauseOnInteraction": true
           },
           "scroll": {
             "fitMode": "screen",
@@ -97,7 +99,8 @@
             "showArrows": true,
             "headerMode": "always",
             "footerMode": "always",
-            "wheel": { "plain": "scroll", "shift": "turn", "ctrl": "zoom" }
+            "wheel": { "plain": "scroll", "shift": "turn", "ctrl": "zoom" },
+            "pauseOnInteraction": true
           }
         }
       }
