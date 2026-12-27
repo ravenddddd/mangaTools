@@ -187,6 +187,23 @@ body.manga-reader-scrollbar {
 }
 
 /*
+ * Stash pads the left and centre columns on the left only, and `flex: 1`'s zero
+ * basis lets that padding add to their width. The hidden left column keeps its
+ * padding, so the centre column is wider than the right and sits right of centre,
+ * and the centre's own left padding shifts its text again. Removing both paddings
+ * restores equal thirds and centres the name under the header and the picture.
+ */
+
+.Lightbox.manga-reader-takeover .Lightbox-footer-left {
+  padding-left: 0;
+}
+
+.Lightbox.manga-reader-takeover .Lightbox-footer-center {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/*
  * Stash puts a delete button beside the image's name in that centre column
  * (#7022), and a `d d` shortcut with it. In takeover mode there is no image it can
  * name: Stash's carousel index stays where the plugin handed the list over while the
@@ -249,7 +266,6 @@ body.manga-reader-scrollbar {
 
   .Lightbox.manga-reader-takeover .Lightbox-footer-center {
     min-width: 0;
-    padding-left: 0.5rem;
   }
 
   .Lightbox.manga-reader-takeover .Lightbox-footer-center > div {

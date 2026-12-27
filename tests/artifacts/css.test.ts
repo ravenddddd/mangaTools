@@ -299,6 +299,14 @@ const READER_RULES: [RegExp, string][] = [
     "the footer's rating and O counter are hidden, and not the column holding them",
   ],
   [
+    /\.Lightbox\.manga-reader-takeover \.Lightbox-footer-left\s*\{[^}]*padding-left:\s*0/,
+    "the hidden left column drops its padding so the footer's thirds stay equal",
+  ],
+  [
+    /\.Lightbox\.manga-reader-takeover \.Lightbox-footer-center\s*\{[^}]*padding-left:\s*0[^}]*padding-right:\s*0/,
+    "the centre column's own padding does not shift its name off centre",
+  ],
+  [
     /\.manga-reader-progress\s*\{[^}]*flex-shrink:\s*0/,
     "the bar is a row of the lightbox rather than an overlay on the pages",
   ],
