@@ -4,6 +4,35 @@ All notable changes to this project are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-28
+
+### Added
+
+- **Auto-play.** The reader turns pages in single-page and double-page modes
+  automatically at a configurable interval, or scrolls the column continuously
+  at a configurable speed.
+- **Fit modes.** Single-page and scroll modes follow Stash's lightbox display
+  modes: fit to screen, fit the width or original size, plus optional scaling
+  up for smaller pages.
+- **Reader loading states.** The reader now shows loading spinners throughout
+  and a placeholder when an image fails to load.
+- **Page arrow visibility.** The previous and next page arrows can now be
+  hidden in the reader options.
+
+### Fixed
+
+- **Image list page sync.** An optional setting makes the paged image list and
+  URL follow the reader across page boundaries, as Stash's native lightbox
+  does.
+- **Settings refresh.** Closing the lightbox or changing only the URL query no
+  longer refetches the gallery store and plugin settings.
+- **Reader interaction.** Ctrl and shift wheel gestures over the chrome use
+  the reader's own bindings, and zooming the scroll column keeps the viewport
+  centre.
+- **Small UI fixes.** The footer image name stays centred, the progress bar
+  measures its width from the page boxes, and header buttons no longer show
+  tooltips.
+
 ## [1.2.0] - 2026-12-26
 
 ### Added
