@@ -13,9 +13,8 @@ and replaces its lightbox with a configurable reader.
 - **Reader.** Replace Stash's lightbox with a configurable reader whose scope
   ranges from manga-marked galleries to all galleries and images. It offers
   single-page, double-page and continuous-scroll modes, a progress bar with
-  chapter marks, keyboard, wheel and touch controls, and auto-play that turns
-  pages on an interval or scrolls the column smoothly. Related upstream
-  requests include
+  chapter marks, keyboard, wheel and touch controls. Related upstream requests
+  include
   [stashapp/stash#4640](https://github.com/stashapp/stash/issues/4640).
 - **Chapters.** On manga galleries, take over the Chapters tab to create,
   rename, move, delete and bulk-create chapters. Chapters are stored in the
@@ -36,17 +35,21 @@ and replaces its lightbox with a configurable reader.
 
 ## Installation
 
-Add this source under **Settings → Plugins → Available Plugins → Add Source**:
+Add this source under Settings → Plugins → Available Plugins → Add Source:
 
 ```
 https://ravenddddd.github.io/stash-plugin-repo/index.yml
 ```
 
-Install **Manga Tools**, then reload plugins. Updates are available under
-**Installed Plugins → Update**.
+Install Manga Tools from the plugin manager, then reload plugins.
 
-To install manually instead, run `pnpm build` and copy the contents of
-`dist/` into `<Stash config dir>/plugins/mangaTools/`, then reload plugins.
+If you would rather not add a source, the same build is attached to the
+[latest release](https://github.com/ravenddddd/mangaTools/releases/latest).
+Unpack it into a `mangaTools` folder inside the directory Stash loads plugins
+from, then reload plugins.
+
+Developers can also build from source with `pnpm build` and copy the contents
+of `dist/` into the same folder.
 
 ## Roadmap
 
